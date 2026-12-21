@@ -1,0 +1,84 @@
+import * as THREE from "three";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { RENDER } from "../config/render";
+
+// Tints are converted back to sRGB values because the pass runs after the output conversion.
+// Final colour pass, runs after OutputPass so it works on display-space (sRGB, tone-mapped) colour.
+// Chromatic aberration (radial, grows toward the edges), split toning (cool shadows, warm
+// highlights), contrast and saturation, vignette, and a little film grain. Numbers in config/render.ts.
+
+const GradeShader = {
+  name: "GradeShader",
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    time: { value: 0 },
+    aberration: { value: RENDER.grade.aberration },
+    shadowTint: { value: new THREE.Color(RENDER.grade.shadowTint).convertLinearToSRGB() },
+    highlightTint: { value: new THREE.Color(RENDER.grade.highlightTint).convertLinearToSRGB() },
+    toneAmount: { value: RENDER.grade.toneAmount },
+    contrast: { value: RENDER.grade.contrast },
+    saturation: { value: RENDER.grade.saturation },
+    vignette: { value: RENDER.grade.vignette },
+    grain: { value: RENDER.grade.grain },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float time;
+    uniform float aberration;
+    uniform vec3 shadowTint;
+    uniform vec3 highlightTint;
+    uniform float toneAmount;
+    uniform float contrast;
+    uniform float saturation;
+    uniform float vignette;
+    uniform float grain;
+    varying vec2 vUv;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    void main() {
+      vec2 d = vUv - 0.5;
+      float r2 = dot(d, d);
+
+      // Chromatic aberration: red pushed outward, blue inward, nothing at the centre.
+      vec2 off = d * r2 * aberration;
+      vec3 c = vec3(
+        texture2D(tDiffuse, vUv + off).r,
+        texture2D(tDiffuse, vUv).g,
+        texture2D(tDiffuse, vUv - off).b
+      );
+
+      // Split toning, weighted by luminance.
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec3 tint = mix(shadowTint, highlightTint, smoothstep(0.15, 0.75, l));
+      c = mix(c, c * tint * 2.0, toneAmount);
+
+      // Contrast around mid grey, then saturation.
+      c = (c - 0.5) * contrast + 0.5;
+      float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(vec3(l2), c, saturation);
+
+      // Vignette.
+      c *= 1.0 - vignette * smoothstep(0.15, 0.75, r2 * 2.0);
+
+      // Grain, strongest in the mid tones.
+      float n = hash(vUv * 1024.0 + fract(time) * 37.0) - 0.5;
+      c += n * grain * (1.0 - abs(l2 - 0.5) * 1.5);
+
+      gl_FragColor = vec4(max(c, 0.0), 1.0);
+    }
+  `,
+};
+
+export function createGradePass(): ShaderPass {
+  return new ShaderPass(GradeShader);
+}
