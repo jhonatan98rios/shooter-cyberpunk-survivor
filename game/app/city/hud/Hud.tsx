@@ -1,0 +1,68 @@
+import type { RefObject } from "react";
+import { HUD, PLAYER } from "../config/player";
+import type { AmmoState } from "../weapons/weapon";
+
+// In-game HUD pieces (first person). They only draw what the game put in the HUD store.
+
+export function Crosshair({ aiming }: { aiming: boolean }) {
+  return <div className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 ${aiming ? "opacity-0" : ""}`} />;
+}
+
+// A "✕" on the crosshair when a bullet lands on a creature. The game fades it by writing the style.
+export function HitMarker({ markerRef }: { markerRef: RefObject<HTMLDivElement | null> }) {
+  return <div ref={markerRef} className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-2xl font-bold opacity-0">✕</div>;
+}
+
+// Red edge flash when the player is hit. The game fades it by writing the style.
+export function HurtFlash({ flashRef }: { flashRef: RefObject<HTMLDivElement | null> }) {
+  return <div ref={flashRef} className="pointer-events-none absolute inset-0 z-10 opacity-0 shadow-[inset_0_0_160px_40px_rgba(255,0,40,0.75)]" />;
+}
+
+export function AmmoCounter({ ammo }: { ammo: AmmoState }) {
+  return (
+    <div className="pointer-events-none absolute bottom-6 right-6 z-10 text-right font-mono uppercase tracking-widest">
+      <div className={`text-4xl font-bold ${ammo.mag === 0 ? "text-rose-400" : "text-cyan-300"}`}>
+        {ammo.mag}
+        <span className="text-xl text-white/60"> / ∞</span>
+      </div>
+      <div className="h-5 text-xs text-amber-300">{ammo.reloading ? "Reloading…" : ammo.mag === 0 ? "Out of ammo · R" : ""}</div>
+    </div>
+  );
+}
+
+export function HealthBar({ hp }: { hp: number }) {
+  const low = hp <= HUD.lowHp;
+  return (
+    <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 w-56 -translate-x-1/2 font-mono uppercase tracking-widest">
+      <div className="mb-1 flex justify-between text-xs text-white/70">
+        <span>Health</span>
+        <span className={low ? "text-rose-400" : "text-cyan-300"}>{hp}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded bg-black/60">
+        <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / PLAYER.hp) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function DeathScreen({ onRestart }: { onRestart: () => void }) {
+  return (
+    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 text-center uppercase tracking-widest">
+      <div className="text-3xl font-bold text-rose-400">You died</div>
+      <button onClick={onRestart} className="rounded-md bg-cyan-700/80 px-5 py-2 text-sm text-white hover:bg-cyan-600">
+        Restart
+      </button>
+    </div>
+  );
+}
+
+export function StartOverlay() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/40 text-center text-cyan-200 uppercase tracking-widest">
+      <div>Click to play</div>
+      <div className="text-xs normal-case tracking-normal text-white/70">
+        WASD move · Shift run · mouse look · click shoot · right click aim · R reload · Esc release mouse
+      </div>
+    </div>
+  );
+}

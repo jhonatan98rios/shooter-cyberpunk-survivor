@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ViewName } from "./plan";
+import { createGame, type Game } from "./game/game";
+import { createHudStore } from "./game/hud-store";
+import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, StartOverlay } from "./hud/Hud";
+
+const VIEW_LABELS: [ViewName, string][] = [
+  ["aerial", "Aerial"],
+  ["street", "Street (1.70 m)"],
+  ["intersection", "Crossing"],
+  ["cross", "Alley"],
+  ["top", "Plan"],
+];
+
+// The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD.
+export default function CityAvenue() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<Game | null>(null);
+  const hurtRef = useRef<HTMLDivElement>(null);
+  const hitRef = useRef<HTMLDivElement>(null);
+  const [hud] = useState(createHudStore);
+  const { status, message, mode, locked, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const [showWalls, setShowWalls] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const game = createGame(container, hud, (f) => {
+      if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
+      if (hitRef.current) {
+        hitRef.current.style.opacity = String(f.hit);
+        hitRef.current.style.color = f.hitKill ? "#fb7185" : "#ffffff";
+      }
+    });
+    gameRef.current = game;
+    return () => {
+      game.dispose();
+      gameRef.current = null;
+    };
+  }, [hud]);
+
+  return (
+    <div className="relative h-dvh w-screen bg-[#1b1636] text-white select-none">
+      <div ref={containerRef} className="absolute inset-0" />
+      <div className="absolute left-4 top-4 z-10 flex flex-col gap-2">
+        <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
+          Avenue (test)
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {VIEW_LABELS.map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => gameRef.current?.setView(v)}
+              className="rounded-md bg-black/50 px-3 py-1.5 text-xs tracking-wide text-white hover:bg-black/70"
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            onClick={() => gameRef.current?.setMode(mode === "fps" ? "orbit" : "fps")}
+            className={`rounded-md px-3 py-1.5 text-xs tracking-wide text-white hover:bg-black/70 ${mode === "fps" ? "bg-cyan-700/70" : "bg-black/50"}`}
+          >
+            Walk (FPS)
+          </button>
+          <button
+            onClick={() => {
+              gameRef.current?.setWalls(!showWalls);
+              setShowWalls(!showWalls);
+            }}
+            className={`rounded-md px-3 py-1.5 text-xs tracking-wide text-white hover:bg-black/70 ${showWalls ? "bg-rose-700/70" : "bg-black/50"}`}
+          >
+            Walls
+          </button>
+        </div>
+      </div>
+      {mode === "fps" && status === "ready" && (
+        <>
+          <HurtFlash flashRef={hurtRef} />
+          <HitMarker markerRef={hitRef} />
+          <Crosshair aiming={ammo.aiming} />
+          <AmmoCounter ammo={ammo} />
+          <HealthBar hp={hp} />
+          {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
+          {!locked && !dead && <StartOverlay />}
+        </>
+      )}
+      {status === "loading" && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-cyan-300 uppercase tracking-widest">
+          Loading avenue…
+        </div>
+      )}
+      {status === "error" && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-6 text-center text-red-400">
+          Failed to load the avenue: {message}
+        </div>
+      )}
+    </div>
+  );
+}

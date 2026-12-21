@@ -1,0 +1,42 @@
+import type * as THREE from "three";
+import type { HitWorld } from "../core/hits";
+import type { Squad } from "../enemies/squad";
+import type { Input } from "../player/input";
+import type { Movement } from "../player/movement";
+import type { FENCES, ViewName, WALLS } from "../plan";
+import type { Weapon } from "../weapons/weapon";
+import type { PlacedInfo } from "../world/lots";
+import type { Mode } from "./hud-store";
+
+// Test hook for browser checks: teleport, aim, read enemy and hit state from the console or from
+// a browser-driving script. Installed only outside production builds.
+
+export type AvenueDebug = {
+  renderer: THREE.WebGLRenderer; // renderer.info shows GPU memory and draw calls
+  placed: PlacedInfo[];
+  setView: (v: ViewName) => void;
+  walls: typeof WALLS;
+  fences: typeof FENCES;
+  input: Input;
+  movement: Movement;
+  setMode: (m: Mode) => void;
+  weapon: Weapon;
+  squad: Squad;
+  hits: HitWorld;
+  player: () => { hp: number; dead: boolean };
+};
+
+declare global {
+  interface Window {
+    __avenue?: AvenueDebug;
+  }
+}
+
+export function installDebug(api: AvenueDebug) {
+  if (process.env.NODE_ENV === "production") return;
+  window.__avenue = api;
+}
+
+export function removeDebug() {
+  delete window.__avenue;
+}

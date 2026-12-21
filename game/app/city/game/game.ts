@@ -1,0 +1,237 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { FENCES, VIEWS, WALLS, type ViewName } from "../plan";
+import { buildStreet } from "../street";
+import { buildEnvironment, buildNeon, createLightPools } from "../neon";
+import { createInput } from "../player/input";
+import { createMovement } from "../player/movement";
+import { Player } from "../player/player";
+import { createWeapon } from "../weapons/weapon";
+import { createSquad } from "../enemies/squad";
+import { POLICE } from "../config/enemies";
+import { HUD, PLAYER } from "../config/player";
+import { RENDER } from "../config/render";
+import { closeAudio } from "../core/audio";
+import { rectFromCentre, type Rect } from "../core/collision";
+import { createHitWorld } from "../core/hits";
+import { disposeObject } from "../core/three-utils";
+import { addLighting } from "../world/lighting";
+import { createLots } from "../world/lots";
+import { createRenderer } from "../world/renderer";
+import { createPuddles } from "../world/puddles";
+import { createWallOverlay } from "../world/walls";
+import { installDebug, removeDebug } from "./debug";
+import type { HudStore, Mode } from "./hud-store";
+
+// The whole game for the /city route: scene, player, weapon, enemies, input and the frame loop.
+// React only mounts it (CityAvenue.tsx) and draws the HUD from the store.
+
+export type Feedback = { hurt: number; hit: number; hitKill: boolean }; // 0..1, fade out every frame
+
+export type Game = {
+  setView: (v: ViewName) => void; // orbit camera preset (leaves first person)
+  setMode: (m: Mode) => void;
+  setWalls: (on: boolean) => void;
+  restart: () => void;
+  dispose: () => void;
+};
+
+export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f: Feedback) => void): Game {
+  hud.reset();
+  let disposed = false;
+  let raf = 0;
+  const state = { mode: "orbit" as Mode };
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(RENDER.sky);
+  scene.fog = new THREE.FogExp2(RENDER.sky, RENDER.fogDensity);
+  const camera = new THREE.PerspectiveCamera(RENDER.camera.fovOrbit, 1, RENDER.camera.near, RENDER.camera.far);
+  const gfx = createRenderer(container, scene, camera);
+  const dom = gfx.renderer.domElement;
+
+  const controls = new OrbitControls(camera, dom);
+  controls.maxPolarAngle = Math.PI * 0.499;
+  controls.minDistance = 3;
+  const moveCamera = (name: ViewName) => {
+    const v = VIEWS[name];
+    camera.position.set(...v.pos);
+    controls.target.set(...v.target);
+    (scene.fog as THREE.FogExp2).density = v.fog;
+    controls.update();
+  };
+  moveCamera("aerial");
+
+  // First person: collision rectangles are filled once the buildings are placed.
+  const rects: Rect[] = [
+    ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
+    ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz)),
+  ];
+  const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
+
+  const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false };
+  const input = createInput(camera, dom, {
+    onLockChange: (locked) => hud.set({ locked }),
+    onFire: () => weapon.fire(),
+    onAim: (on) => weapon.aim(on),
+    onReload: () => weapon.reload(),
+  });
+  const movement = createMovement(camera, input.controls, rects);
+  const player = new Player(camera, {
+    onDamage: (hp) => {
+      hud.set({ hp });
+      feedback.hurt = 1;
+    },
+    onDeath: () => {
+      hud.set({ dead: true });
+      weapon.aim(false);
+      input.unlock();
+    },
+  });
+  const weapon = createWeapon({
+    camera,
+    world: scene,
+    hits,
+    canFire: () => input.isLocked() && player.alive,
+    onAmmo: (ammo) => hud.set({ ammo }),
+    onDamage: (r) => {
+      feedback.hit = 1;
+      feedback.hitKill = r.killed;
+    },
+  });
+  const squad = createSquad({ type: POLICE, target: player, world: scene, hits, rects });
+  gfx.addViewmodel(weapon.scene);
+
+  const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
+  const restart = () => {
+    player.reset();
+    hud.set({ hp: player.hp, dead: false });
+    startPose();
+    squad.reset();
+    input.lock();
+  };
+
+  function setMode(m: Mode) {
+    if (m === state.mode) return;
+    state.mode = m;
+    hud.set({ mode: m });
+    if (m === "fps") {
+      controls.enabled = false;
+      camera.fov = RENDER.camera.fovFps;
+      camera.updateProjectionMatrix();
+      (scene.fog as THREE.FogExp2).density = VIEWS.street.fog;
+      input.setActive(true);
+      startPose();
+      weapon.setActive(true);
+      squad.reset();
+      gfx.setViewmodel(true);
+    } else {
+      weapon.setActive(false);
+      squad.clear();
+      gfx.setViewmodel(false);
+      input.setActive(false);
+      camera.fov = RENDER.camera.fovOrbit;
+      camera.updateProjectionMatrix();
+      const dir = camera.getWorldDirection(new THREE.Vector3());
+      controls.target.copy(camera.position).addScaledVector(dir, 20);
+      controls.enabled = true;
+      controls.update();
+    }
+  }
+
+  // ---- world ----
+  const lighting = addLighting(scene, hits);
+  const street = buildStreet();
+  scene.add(street);
+  hits.addSolid(street);
+  const puddles = RENDER.puddles.enabled ? createPuddles() : null;
+  if (puddles) scene.add(puddles.mesh);
+  const walls = createWallOverlay(scene);
+  scene.environment = buildEnvironment(gfx.renderer);
+  scene.environmentIntensity = RENDER.environmentIntensity;
+  const neon = buildNeon();
+  scene.add(neon.group);
+  const pools = createLightPools(scene, street.userData.lampHeads, neon.points);
+  const lots = createLots(scene, hits, rects);
+
+  const draco = new DRACOLoader();
+  draco.setDecoderPath("/draco/gltf/");
+  const loader = new GLTFLoader();
+  loader.setDRACOLoader(draco);
+
+  (async () => {
+    try {
+      // the city, the pistol and the enemies load at the same time; the last two may fail without
+      // stopping the avenue
+      const [placed] = await Promise.all([
+        lots.load(loader, () => disposed),
+        weapon.load(loader, scene.environment as THREE.Texture | null).catch((err) => console.error("weapon failed to load", err)),
+        squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
+      ]);
+      if (!placed) return;
+      if (state.mode === "fps") squad.reset(); // FPS was started while the model was loading
+      if (disposed) return;
+      installDebug({ renderer: gfx.renderer, placed, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
+      hud.set({ status: "ready" });
+      // the menu's "Play" button opens /city?mode=fps: start walking right away
+      if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
+    } catch (err) {
+      if (!disposed) hud.set({ status: "error", message: err instanceof Error ? err.message : String(err) });
+    }
+  })();
+
+  // ---- frame loop ----
+  let last = performance.now();
+  const tick = () => {
+    if (disposed) return;
+    const now = performance.now();
+    const dt = (now - last) / 1000;
+    last = now;
+    if (state.mode === "fps") {
+      movement.update(dt, input.intent());
+      weapon.update(dt);
+      squad.update(dt);
+      feedback.hurt = Math.max(0, feedback.hurt - dt * HUD.hurtFade);
+      feedback.hit = Math.max(0, feedback.hit - dt * HUD.hitFade);
+      onFeedback(feedback);
+    } else controls.update();
+    pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
+    puddles?.update(now / 1000);
+    gfx.render();
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+
+  return {
+    setView(v) {
+      setMode("orbit");
+      moveCamera(v);
+    },
+    setMode,
+    setWalls: walls.setVisible,
+    restart,
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      weapon.dispose();
+      squad.dispose();
+      closeAudio();
+      input.dispose();
+      pools.dispose();
+      scene.remove(neon.group);
+      disposeObject(neon.group);
+      (scene.environment as THREE.Texture | null)?.dispose();
+      controls.dispose();
+      draco.dispose();
+      lots.dispose();
+      puddles?.dispose();
+      disposeObject(street);
+      scene.remove(street);
+      walls.dispose();
+      lighting.dispose();
+      gfx.dispose();
+      removeDebug();
+    },
+  };
+}
