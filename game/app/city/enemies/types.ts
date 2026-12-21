@@ -32,6 +32,9 @@ export type EnemyType = {
   turnRate: number; // rad/s
   stopDist: number; // m: stops walking and just shoots
   separation: number; // m: they push each other apart below this distance
+  waypointRadius: number; // m: a junction waypoint counts as reached inside this distance
+  repathInterval: number; // s between route recalculations while there is no line of sight
+  stuckTime: number; // s: less than 0.5 m of progress in this time counts as stuck (repath, then respawn)
 
   // Shooting
   fireRange: number; // m
@@ -45,7 +48,7 @@ export type EnemyType = {
   hitChance: { base: number; perMetre: number; min: number; max: number }; // base - perMetre * distance, clamped
   miss: { along: Range; side: number; height: number }; // where a missed bullet ends, relative to the target
 
-  leash: number; // m: a living enemy farther than this from the target is respawned in its slot
+  leash: number; // m: last-resort respawn when an enemy is farther than this from the target (normal pathing should make it rare)
 
   // Spawning: ahead of the target along the road he is on
   spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number };

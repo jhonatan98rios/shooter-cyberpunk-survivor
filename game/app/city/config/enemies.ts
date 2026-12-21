@@ -29,6 +29,9 @@ export const POLICE: EnemyType = {
   turnRate: 6, // rad/s
   stopDist: 10, // m: he stops walking and just shoots
   separation: 0.9, // m: officers push each other apart below this distance
+  waypointRadius: 3, // m: a junction waypoint counts as reached inside this distance
+  repathInterval: 0.5, // s between route recalculations while there is no line of sight
+  stuckTime: 2, // s: less than 0.5 m of progress in this time counts as stuck (repath, then respawn)
 
   // Shooting
   fireRange: 40, // m
@@ -42,7 +45,7 @@ export const POLICE: EnemyType = {
   hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
   miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
 
-  leash: 120, // m: a living enemy farther than this from the player is respawned in its slot
+  leash: 200, // m: last resort. Navigation (enemies/nav.ts) brings them to the player, so this should rarely fire
 
   // Spawning: ahead of the player along the road he is on
   spawn: {

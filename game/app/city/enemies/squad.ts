@@ -33,7 +33,7 @@ type Opts = {
   target: Target; // who they walk toward and shoot (the player)
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
-  rects: Rect[]; // building footprints
+  rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
 };
 
 type Member = { enemy: Enemy; view: EnemyView };
@@ -164,8 +164,10 @@ export function createSquad(opts: Opts): Squad {
         continue;
       }
 
-      if (Math.hypot(e.x - target.position.x, e.z - target.position.z) > type.leash) {
-        remove(m); // strayed too far (lost on another street): bring him back next to the target
+      // Normal pathing (nav.ts) brings him to the target. Respawn him next to it only as a last resort:
+      // stuck for two checks in a row, or farther than the leash.
+      if (e.stuck || Math.hypot(e.x - target.position.x, e.z - target.position.z) > type.leash) {
+        remove(m);
         spawn(e.slot);
         continue;
       }

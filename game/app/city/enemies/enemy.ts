@@ -1,5 +1,6 @@
 import type { HitResult } from "../core/hits";
 import { randIn } from "../core/math";
+import type { Point } from "./nav";
 import type { ClipKey, EnemyType } from "./types";
 
 // One enemy's state and rules: where it is, its health, its shooting timers. No Three.js here:
@@ -19,12 +20,23 @@ export class Enemy {
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot
 
+  // Navigation (brain.ts): junctions to walk through while the target is out of sight
+  path: Point[] = [];
+  pathIdx = 0; // next waypoint in `path`
+  repathT: number; // s until the route is recalculated (staggered per slot)
+  stuckT = 0; // s into the current progress check
+  stuckX = 0; // where the check started
+  stuckZ = 0;
+  stuckWarn = false; // the last check found no progress
+  stuck = false; // two checks in a row found no progress: the squad respawns him
+
   constructor(type: EnemyType, slot: number, rng: () => number = Math.random) {
     this.type = type;
     this.slot = slot;
     this.rng = rng;
     this.hp = type.health;
     this.shootT = randIn(type.firstShot, rng);
+    this.repathT = type.repathInterval * ((slot * 0.618) % 1); // spread the slots so they do not all repath on one frame
   }
 
   // A player bullet landed. Null if he was already dead.
