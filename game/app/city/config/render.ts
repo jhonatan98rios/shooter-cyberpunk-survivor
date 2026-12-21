@@ -1,0 +1,73 @@
+// Renderer, camera, lights and post-processing. Night scene: cool moon key, dim sky fill, then
+// everything else is neon, lamps and an environment map of coloured panels (see neon.ts).
+
+export const RENDER = {
+  sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow
+  fogDensity: 0.0042,
+  pixelRatioMax: 2,
+  exposure: 1.0,
+  msaaSamples: 4,
+  environmentIntensity: 0.2,
+
+  camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500 },
+
+  hemisphere: { sky: 0x5a4fa8, ground: 0x14122a, intensity: 0.4 },
+  sun: {
+    color: 0x7f8cff,
+    intensity: 0.7,
+    position: [-260, 150, 110],
+    shadowMap: 4096,
+    shadowBox: { left: -450, right: 450, top: 240, bottom: -240, near: 10, far: 800 },
+    bias: -0.0006,
+    normalBias: 0.06,
+  },
+  // Two coloured lights at the crossing.
+  accents: [
+    { color: 0xff2a8a, intensity: 700, range: 90, position: [-14, 9, -14] },
+    { color: 0x2ad4ff, intensity: 700, range: 90, position: [14, 9, 14] },
+  ],
+
+  // Building materials that read as stone or concrete are forced matte (world/lots.ts). Glass, metal,
+  // neon and anything emissive are left alone. Matched by the GLB material name.
+  matte: { namePattern: /^(Concrete|Sidewalk|BK2_(Stone|Marble)|GV2_(Floor|Wall)|Prefab_(Brown|Red|Orange))/i, minRoughness: 0.88, maxMetalness: 0.05 },
+
+  ground: { size: 3000, color: 0x14151c, y: -0.05 },
+  wallDebug: { color: 0xff3355, opacity: 0.22 }, // the "Walls" overlay
+  bloom: { strength: 0.6, radius: 0.6, threshold: 1.2 },
+  // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
+  puddles: {
+    enabled: true,
+    tint: 0xb8c4ff, // reflection tint (display of linear colour, slightly cool)
+    strength: 0.9, // opacity of the puddle over the asphalt
+    scale: 0.04, // noise frequency: lower = bigger puddles
+    threshold: 0.5, // noise level where a puddle starts: higher = fewer puddles
+    distortion: 0.012, // ripple wobble in the reflection
+    fadeStart: 90, // metres
+    fadeEnd: 200,
+    textureWidth: 1280,
+    textureHeight: 720,
+    samples: 2,
+  },
+  // Ink outline (world/outline.ts): costs one extra scene render per frame. enabled:false skips it.
+  outline: {
+    enabled: true,
+    color: 0x0b0620, // dark violet ink, multiplied over the picture
+    strength: 0.85,
+    thickness: 1.0, // pixels
+    depthThreshold: 0.08, // on the second difference of 1/z, relative
+    normalThreshold: 0.6,
+    fadeStart: 60, // metres: lines fade out so distant blocks do not turn to mush
+    fadeEnd: 260,
+  },
+  // Final colour pass (world/grade.ts). Tints are multiplied in display space: grey (0x808080) = neutral.
+  grade: {
+    aberration: 0.025,
+    shadowTint: 0x5a6ae0, // deep blue in the shadows
+    highlightTint: 0xe09cf0, // magenta-pink in the lights (cyberpunk, not autumn orange)
+    toneAmount: 0.4,
+    contrast: 1.08,
+    saturation: 1.18,
+    vignette: 0.35,
+    grain: 0.035,
+  },
+} as const;

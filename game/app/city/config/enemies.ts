@@ -1,0 +1,56 @@
+// Enemy numbers. Units: metres, seconds, radians. The first enemy is a police officer.
+// The shape is `EnemyType` (enemies/types.ts).
+import type { EnemyType } from "../enemies/types";
+
+export const POLICE: EnemyType = {
+  name: "police",
+  count: 2,
+  model: "/3D/police_1.glb",
+  height: 1.8, // m, helmet included: the GLB is far bigger and is scaled to this
+  radius: 0.4, // m, collision circle
+  muzzle: [0.18, 1.35, 0.6], // where the P90 muzzle is, model space (+Z is front)
+  fade: 0.25, // s, animation cross-fade
+  clips: { idle: "Idle", walk: "Walk", fireIdle: "Fire Idle", fireWalk: "Fire Walk" },
+
+  // Look of the materials (the GLB's own specular-glossiness data is not read, see load-skinned.ts).
+  material: { gunName: "p90", gunMetalness: 0.4, gunRoughness: 0.5, bodyMetalness: 0, bodyRoughness: 0.8 }, // gunName: material whose name contains it
+
+  health: 60,
+  headMul: 2, // damage multiplier for a head hit
+  hitbox: {
+    body: { size: [0.6, 1.45, 0.45], y: 0.725 }, // box, m
+    head: { radius: 0.17, y: 1.64 }, // sphere, m
+  },
+  deathFall: 0.6, // s to fall backwards (the GLB has no death clip)
+  respawnDelay: 5, // s after death until a new one walks in
+
+  // Movement
+  walkSpeed: 1.7, // m/s
+  turnRate: 6, // rad/s
+  stopDist: 10, // m: he stops walking and just shoots
+  separation: 0.9, // m: officers push each other apart below this distance
+
+  // Shooting
+  fireRange: 40, // m
+  shotInterval: 0.8, // s between shots
+  shotJitter: [0.8, 1.25], // multiplier on shotInterval, random between
+  firstShot: [0.6, 1.6], // s until the first shot after spawning, random between
+  blockedRetry: 0.4, // s before looking again when a wall is in the way
+  aimPose: 1.2, // s he keeps the shooting pose after a clear shot
+  hitReaction: 0.5, // s: a hit makes him shoot back within this time
+  damage: 8, // per hit on the player
+  hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
+  miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
+
+  // Spawning: ahead of the player along the avenue
+  spawn: {
+    dist: 55, // m
+    slotSpacing: 12, // m between squad members
+    jitter: 10, // m, random extra
+    zSpread: 8, // m either side of the avenue axis
+    endMargin: 10, // m kept from the end walls
+  },
+
+  tracer: { width: 0.02, color: [0.8, 2, 3], speed: 260, length: 6 },
+  flash: { color: [1.2, 2, 3], time: 0.06, size: [0.25, 0.45], forward: 0.35 }, // forward: m ahead of the muzzle
+};

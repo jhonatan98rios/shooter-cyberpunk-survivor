@@ -1,0 +1,48 @@
+// Street dressing and light pools. Layout of the avenue itself (lots, widths, views) is in plan.ts.
+
+export const STREET_COLORS = {
+  asphalt: 0x2b2e38,
+  asphaltRoughness: 0.92, // was 0.32 + metalness 0.25: far too shiny for dry road
+  sidewalk: 0x8a8f9c,
+  lot: 0x3a3d48,
+  white: 0xe9e9f0,
+  yellow: 0xe0b040,
+  pole: 0x262a33,
+  lampHead: 0xffc27a,
+  green: 0x30ff8a,
+  red: 0xff3340,
+  fence: 0x30343f,
+} as const;
+
+export const LAMP = {
+  poleHeight: 9, // m
+  spacing: 32, // m along the avenue
+  stagger: 16, // m: the two sides are offset by this
+  range: 416, // m from the crossing, each way
+  maxX: 430, // m: no lamp beyond this
+  junctionClear: 22, // m kept free of lamps at the crossing
+  crossStart: 48, // m: first lamp along the cross street
+  crossEndMargin: 8, // m kept from the dead end
+  groundGlow: { size: 20, color: 0xffa860, opacity: 0.18 },
+  shaft: { radius: 3.6, color: 0xffb070, opacity: 0.045 },
+} as const;
+
+export const MARKINGS = {
+  junctionClear: 24, // m: no lane dashes this close to the crossing
+  dashSpacing: 9, // m
+  dashLength: 3, // m
+  lineWidth: 0.15, // m
+} as const;
+
+// Real lights follow the viewer and are handed to the nearest lamps and neon signs.
+export const LIGHT_POOLS = {
+  spots: 8,
+  points: 6,
+  spotIntensity: 1000,
+  pointIntensity: 130,
+  spotRange: 48, // m
+  pointRange: 26, // m
+  refresh: 0.2, // s between reassignments
+} as const;
+
+export const NEON_GLOW = 0.6; // one knob for the brightness of every neon surface
