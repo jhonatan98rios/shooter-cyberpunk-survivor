@@ -1,0 +1,206 @@
+import * as THREE from "three";
+import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { noiseSource, playSound } from "../core/audio";
+import type { Rect } from "../core/collision";
+import type { HitWorld } from "../core/hits";
+import { rand, randIn } from "../core/math";
+import type { Target } from "../core/target";
+import { glowTexture } from "../core/textures";
+import { disposeObject } from "../core/three-utils";
+import { createTracers } from "../fx/tracers";
+import { PLAY_HALF_X } from "../plan";
+import { think } from "./brain";
+import { Enemy, hitChance } from "./enemy";
+import { loadSkinned, type SkinnedSource } from "./load-skinned";
+import type { EnemyType } from "./types";
+import { EnemyView, type SharedAssets } from "./view";
+
+// A group of enemies of one type: spawns them ahead of the target, runs their brains each frame,
+// does their shooting (line of sight, hit chance, tracer, sound), and brings back a dead one after
+// a delay. Numbers are in config/enemies.ts. Waves will replace the fixed count later.
+
+export type Squad = {
+  load: (loader: GLTFLoader) => Promise<void>;
+  reset: () => void; // (re)spawns the whole squad ahead of the target
+  clear: () => void; // removes everybody (leaving first person)
+  update: (dt: number) => void;
+  snapshot: () => { x: number; z: number; hp: number; dead: boolean; anim: string }[];
+  dispose: () => void;
+};
+
+type Opts = {
+  type: EnemyType;
+  target: Target; // who they walk toward and shoot (the player)
+  world: THREE.Scene;
+  hits: HitWorld; // what blocks bullets; their hitboxes are registered here
+  rects: Rect[]; // building footprints
+};
+
+type Member = { enemy: Enemy; view: EnemyView };
+
+export function createSquad(opts: Opts): Squad {
+  const { type, target, world, hits, rects } = opts;
+
+  let source: SkinnedSource | null = null;
+  const members: (Member | undefined)[] = [];
+  const enemies: (Enemy | undefined)[] = []; // same slots, for the brains
+
+  // Hitboxes are invisible. They are in hits.all (the player's bullets) but not in hits.solid, so
+  // the enemies' own line-of-sight ray never sees them.
+  const shared: SharedAssets = {
+    bodyGeo: new THREE.BoxGeometry(...type.hitbox.body.size),
+    headGeo: new THREE.SphereGeometry(type.hitbox.head.radius, 8, 6),
+    hitMat: new THREE.MeshBasicMaterial({ visible: false }),
+    flashMat: new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(...type.flash.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }),
+  };
+  const tracers = createTracers(world, { ...type.tracer, color: new THREE.Color(...type.tracer.color) });
+
+  const ray = new THREE.Raycaster();
+  const tmpA = new THREE.Vector3();
+  const tmpB = new THREE.Vector3();
+  const tmpC = new THREE.Vector3();
+  const tmpEnd = new THREE.Vector3(); // where a shot ends (the tracers copy it)
+
+  // ---- audio (synthesised): quieter and duller with distance ----
+  function shotSound(dist: number) {
+    playSound(Math.min(0.35, 3 / (dist + 6)), 0.12, (a, out, t) => {
+      const src = noiseSource(a, 0.12, 0.025);
+      const bp = a.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = Math.max(700, 3500 - dist * 40);
+      src.connect(bp).connect(out);
+      src.start(t);
+    });
+  }
+
+  // ---- spawning ----
+  function spawn(slot: number) {
+    if (!source) throw new Error("enemies not loaded");
+    const enemy = new Enemy(type, slot);
+    const view = new EnemyView(source, type, shared);
+    const member: Member = { enemy, view };
+
+    // ahead of the target along the avenue, on the carriageway
+    const S = type.spawn;
+    const dirX = Math.sign(target.facing(tmpA).x) || 1;
+    enemy.x = THREE.MathUtils.clamp(target.position.x + dirX * (S.dist + slot * S.slotSpacing + rand(0, S.jitter)), -PLAY_HALF_X + S.endMargin, PLAY_HALF_X - S.endMargin);
+    enemy.z = rand(-S.zSpread, S.zSpread);
+    enemy.yaw = Math.atan2(target.position.x - enemy.x, target.position.z - enemy.z);
+
+    for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
+      hits.addHitbox(mesh, {
+        part,
+        applyDamage: (amount) => {
+          const r = enemy.takeDamage(amount, part);
+          if (r?.killed) {
+            view.hideFlash();
+            removeHitboxes(member); // bullets pass through a body on the ground
+          }
+          return r;
+        },
+      });
+    }
+    view.sync(enemy);
+    world.add(view.root);
+    view.play("walk");
+    members[slot] = member;
+    enemies[slot] = enemy;
+  }
+
+  function removeHitboxes(m: Member) {
+    hits.removeHitbox(m.view.body);
+    hits.removeHitbox(m.view.head);
+  }
+
+  function remove(m: Member) {
+    removeHitboxes(m);
+    m.view.dispose();
+  }
+
+  // ---- shooting ----
+  // One ray from the muzzle to the target's chest, longer than the distance: it tells whether a
+  // wall is in the way and, for a miss, where the bullet ends.
+  function tryShoot(m: Member, dist: number): boolean {
+    const from = m.view.muzzle(tmpA);
+    const aim = target.chest(tmpB);
+    const dir = tmpC.copy(aim).sub(from);
+    const len = dir.length();
+    dir.divideScalar(len);
+    ray.set(from, dir);
+    ray.far = len + 15;
+    const wall = ray.intersectObjects(hits.solid, true)[0];
+    if (wall && wall.distance < len - 0.3) return false; // no line of sight
+
+    const landed = m.enemy.rng() < hitChance(type, dist);
+    const end = tmpEnd;
+    if (landed) end.copy(aim);
+    else {
+      const M = type.miss;
+      end.copy(aim).addScaledVector(dir, randIn(M.along, m.enemy.rng));
+      end.x += -dir.z * rand(-M.side, M.side, m.enemy.rng);
+      end.z += dir.x * rand(-M.side, M.side, m.enemy.rng);
+      end.y += rand(-M.height, M.height, m.enemy.rng);
+      if (wall) end.copy(from).addScaledVector(dir, Math.min(end.distanceTo(from), wall.distance));
+    }
+    tracers.add(from, end);
+    m.view.fireFlash();
+    shotSound(dist);
+    if (landed) target.takeDamage(type.damage);
+    return true;
+  }
+
+  function update(dt: number) {
+    dt = Math.min(dt, 0.05);
+    for (const m of members) {
+      if (!m) continue;
+      const e = m.enemy;
+
+      if (e.dead) {
+        e.deadT += dt;
+        m.view.sync(e); // falls backward, no death clip in the GLB
+        if (e.shouldRespawn) {
+          remove(m);
+          spawn(e.slot);
+        }
+        continue;
+      }
+
+      const { dist, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      m.view.sync(e);
+      if (wantsShot) e.shotDone(tryShoot(m, dist));
+      m.view.play(e.clip(target.alive));
+      m.view.animate(dt);
+      m.view.tickFlash(dt);
+    }
+    tracers.update(dt);
+  }
+
+  const squad: Squad = {
+    async load(loader) {
+      source = await loadSkinned(loader, type);
+    },
+    reset() {
+      if (!source) return; // the model is still loading: the game calls reset() again when it is ready
+      squad.clear();
+      for (let i = 0; i < type.count; i++) spawn(i);
+    },
+    clear() {
+      for (const m of members) if (m) remove(m);
+      members.length = 0;
+      enemies.length = 0;
+    },
+    update,
+    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
+    dispose() {
+      squad.clear();
+      tracers.dispose();
+      shared.bodyGeo.dispose();
+      shared.headGeo.dispose();
+      shared.hitMat.dispose();
+      shared.flashMat.map?.dispose();
+      shared.flashMat.dispose();
+      if (source) disposeObject(source.scene);
+    },
+  };
+  return squad;
+}

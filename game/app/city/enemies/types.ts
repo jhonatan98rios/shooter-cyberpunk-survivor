@@ -1,0 +1,53 @@
+// What an enemy type is, as data. A new unit (SWAT, soldier, drone) is a new entry in
+// config/enemies.ts; only a different behaviour needs new code (brain.ts).
+// Units: metres, seconds, radians.
+
+export type Vec3 = readonly [number, number, number];
+export type Range = readonly [number, number];
+
+export type ClipKey = "idle" | "walk" | "fireIdle" | "fireWalk";
+
+export type EnemyType = {
+  name: string;
+  count: number; // how many of them the squad keeps alive (placeholder until waves exist)
+
+  // Model (skinned GLB)
+  model: string;
+  height: number; // m: the GLB is scaled to this
+  radius: number; // m, collision circle
+  muzzle: Vec3; // where the gun muzzle is, model space (+Z is front)
+  fade: number; // s, animation cross-fade
+  clips: Record<ClipKey, string>; // animation clip name for each state
+  material: { gunName: string; gunMetalness: number; gunRoughness: number; bodyMetalness: number; bodyRoughness: number };
+
+  // Health and hitboxes
+  health: number;
+  headMul: number; // damage multiplier for a head hit
+  hitbox: { body: { size: Vec3; y: number }; head: { radius: number; y: number } };
+  deathFall: number; // s to fall backwards (no death clip)
+  respawnDelay: number; // s after death until a new one walks in
+
+  // Movement
+  walkSpeed: number; // m/s
+  turnRate: number; // rad/s
+  stopDist: number; // m: stops walking and just shoots
+  separation: number; // m: they push each other apart below this distance
+
+  // Shooting
+  fireRange: number; // m
+  shotInterval: number; // s between shots
+  shotJitter: Range; // multiplier on shotInterval
+  firstShot: Range; // s until the first shot after spawning
+  blockedRetry: number; // s before looking again when a wall is in the way
+  aimPose: number; // s the shooting pose is kept after a clear shot
+  hitReaction: number; // s: a hit makes him shoot back within this time
+  damage: number; // per hit on the target
+  hitChance: { base: number; perMetre: number; min: number; max: number }; // base - perMetre * distance, clamped
+  miss: { along: Range; side: number; height: number }; // where a missed bullet ends, relative to the target
+
+  // Spawning: ahead of the target along the avenue
+  spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number };
+
+  tracer: { width: number; color: Vec3; speed: number; length: number };
+  flash: { color: Vec3; time: number; size: Range; forward: number }; // forward: m ahead of the muzzle
+};

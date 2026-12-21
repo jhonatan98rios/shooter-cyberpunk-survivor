@@ -1,0 +1,74 @@
+import type { HitResult } from "../core/hits";
+import { randIn } from "../core/math";
+import type { ClipKey, EnemyType } from "./types";
+
+// One enemy's state and rules: where it is, its health, its shooting timers. No Three.js here:
+// brain.ts decides what it does, view.ts draws it, squad.ts keeps the group.
+
+export class Enemy {
+  readonly type: EnemyType;
+  readonly slot: number;
+  readonly rng: () => number; // 0..1; pass a seeded one for repeatable tests
+  x = 0;
+  z = 0;
+  yaw = 0; // radians, 0 faces +Z
+  hp: number;
+  dead = false;
+  deadT = 0; // s since death
+  moving = false;
+  shootT: number; // s until the next shot attempt
+  aimT = 0; // s left in the shooting pose after a clear shot
+
+  constructor(type: EnemyType, slot: number, rng: () => number = Math.random) {
+    this.type = type;
+    this.slot = slot;
+    this.rng = rng;
+    this.hp = type.health;
+    this.shootT = randIn(type.firstShot, rng);
+  }
+
+  // A player bullet landed. Null if he was already dead.
+  takeDamage(amount: number, part: "body" | "head"): HitResult | null {
+    if (this.dead) return null;
+    const head = part === "head";
+    this.hp -= amount * (head ? this.type.headMul : 1);
+    if (this.hp > 0) {
+      this.shootT = Math.min(this.shootT, this.type.hitReaction); // a hit makes him answer
+      return { head, killed: false };
+    }
+    this.dead = true;
+    return { head, killed: true };
+  }
+
+  // After a shot attempt: `fired` is false when a wall was in the way.
+  shotDone(fired: boolean) {
+    if (fired) {
+      this.shootT = this.type.shotInterval * randIn(this.type.shotJitter, this.rng);
+      this.aimT = this.type.aimPose;
+    } else {
+      this.shootT = this.type.blockedRetry; // look again soon
+    }
+  }
+
+  // Which animation fits what he is doing.
+  clip(targetAlive: boolean): ClipKey {
+    const shooting = targetAlive && this.aimT > 0;
+    return this.moving ? (shooting ? "fireWalk" : "walk") : shooting ? "fireIdle" : "idle";
+  }
+
+  // 0 standing, 1 flat on the back.
+  get fall(): number {
+    const f = Math.min(1, this.deadT / this.type.deathFall);
+    return f * f;
+  }
+
+  get shouldRespawn(): boolean {
+    return this.dead && this.deadT > this.type.respawnDelay;
+  }
+}
+
+// Chance that one shot hits, falling with distance.
+export function hitChance(type: EnemyType, dist: number): number {
+  const c = type.hitChance;
+  return Math.min(c.max, Math.max(c.min, c.base - dist * c.perMetre));
+}
