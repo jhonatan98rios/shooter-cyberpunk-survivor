@@ -38,7 +38,7 @@ The system should drive difficulty (count, composition, durability) through data
 
 ### The city is the main character
 
-The city is a core pillar, not a backdrop. The target is a *minimally realistic* city, not Cyberpunk 2077 scale. The reference point for the look is closer to **GTA III / GTA San Andreas on PS2**, low-poly and browser-friendly. Reference images are in `docs/refs/`.
+The city is a core pillar, not a backdrop. The target is a *minimally realistic* city, not Cyberpunk 2077 scale. The reference point for the look is closer to **GTA III / GTA San Andreas on PS2**, low-poly and browser-friendly.
 
 > **Open question:** the original brief (no longer in the repo) asked for a cel-shaded, Spider-Man: Into the Spider-Verse look. The latest direction says PS2-era GTA III / San Andreas graphics. These are not reconciled yet. Decide before building the visual identity phase.
 
@@ -88,8 +88,7 @@ CyberpunkPsychoSurvivor/
 ├── README.md                  This file: project overview
 ├── AGENTS.md                  Rules for AI agents working in this repo
 ├── docs/
-│   ├── improvements.md        Code improvements backlog (analysis only, not scheduled)
-│   └── refs/                  Visual reference images for the look of the city
+│   └── improvements.md        Code improvements backlog (analysis only, not scheduled)
 ├── game/                      Next.js + Three.js + Rapier app (the game)
 │   ├── app/
 │   │   ├── page.tsx           Home route `/`: menu with "Play" (opens `/city?mode=fps`) and "Simulator"
@@ -268,5 +267,4 @@ Destructible Blender buildings (the Voronoi pipeline in §2) are the path to bui
 - `README.md`: this file, the project overview.
 - `AGENTS.md`: rules for AI agents. Read it before changing code.
 - `docs/improvements.md`: code improvements backlog (config extraction, shared utilities, player and enemy separation, ECS evaluation). Analysis only, not scheduled.
-- `docs/refs/`: visual reference images.
 - `.claude/skills/*/SKILL.md`: Blender and art-direction skills for agents.

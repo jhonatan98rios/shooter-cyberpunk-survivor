@@ -87,7 +87,7 @@ bun dev              # manual check at http://localhost:3000
 Also:
 
 - Check the browser console for errors on the page you touched.
-- For visual changes, take screenshots and compare them with the references in `docs/refs/`.
+- For visual changes, take screenshots and check the result in the browser.
 - Report the actual output. If a check fails or cannot run, say so. Do not claim success.
 
 Known issues are listed in [README.md](README.md) §9. Check them before assuming something is broken.
@@ -156,7 +156,6 @@ Rules for Blender work:
 | `README.md` | Project overview | Keep accurate after structural changes |
 | `AGENTS.md` | This file | Update when project rules change |
 | `docs/improvements.md` | Code improvements backlog | Analysis only, keep it in step with the code |
-| `docs/refs/` | Visual reference images | Do not edit unless asked |
 | `game/` | The Next.js game | Follow §4 and §5 |
 | `game/public/buildings/commercial_01/` | Fractured building source and output, served at `/buildings/commercial_01/` | `intact.glb` is read-only |
 | `.claude/skills/` | Agent skill library | Do not edit unless asked |
