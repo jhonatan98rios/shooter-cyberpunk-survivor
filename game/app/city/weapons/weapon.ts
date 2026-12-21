@@ -1,0 +1,166 @@
+import * as THREE from "three";
+import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { PISTOL } from "../config/weapons";
+import type { HitResult, HitWorld } from "../core/hits";
+import { createImpacts } from "../fx/impacts";
+import { createTracers } from "../fx/tracers";
+import { playPistolSound } from "./sounds";
+import { createViewmodel } from "./viewmodel";
+
+// First weapon: Sig Sauer P225 pistol, semi-auto, hitscan. Fixed stats, no random rolls (numbers in
+// config/weapons.ts). This file holds the rules: ammo, reload, cooldown, aim and the shot itself.
+// The pistol in the hands is viewmodel.ts, bullet holes and sparks are fx/impacts.ts.
+
+export type AmmoState = { mag: number; magSize: number; reloading: boolean; aiming: boolean };
+
+export type Weapon = {
+  scene: THREE.Scene; // viewmodel scene: render after the world with the depth cleared
+  load: (loader: GLTFLoader, environment: THREE.Texture | null) => Promise<void>;
+  setActive: (on: boolean) => void;
+  isActive: () => boolean;
+  update: (dt: number) => void;
+  fire: () => boolean;
+  reload: () => boolean;
+  aim: (on: boolean) => void; // hold to aim down the sights
+  ammo: () => AmmoState;
+  lastHit: () => { point: THREE.Vector3; distance: number; object: THREE.Object3D } | null; // result of the latest shot (tests)
+  dispose: () => void;
+};
+
+type Opts = {
+  camera: THREE.PerspectiveCamera;
+  world: THREE.Scene; // receives tracers, bullet holes, sparks and the muzzle light
+  hits: HitWorld; // what bullets can hit (filled by the caller once the city is built)
+  canFire: () => boolean; // false while the pointer is not locked
+  onAmmo: (a: AmmoState) => void;
+  onDamage: (r: HitResult) => void; // a bullet landed on a creature (hit marker)
+};
+
+export function createWeapon(opts: Opts): Weapon {
+  const { camera, world, hits, canFire, onAmmo, onDamage } = opts;
+
+  const viewmodel = createViewmodel(camera, world);
+  const tracers = createTracers(world, { ...PISTOL.tracer, color: new THREE.Color(...PISTOL.tracer.color) });
+  const impacts = createImpacts(world, PISTOL);
+
+  // ---- state ----
+  let active = false;
+  let mag: number = PISTOL.magSize;
+  let cooldown = 0;
+  let reloadT = -1; // < 0: not reloading
+  let aimWanted = false; // right button held
+  let aimShown = false; // last aiming value sent to the HUD
+  let lastHit: ReturnType<Weapon["lastHit"]> = null;
+
+  const raycaster = new THREE.Raycaster();
+  raycaster.far = PISTOL.range;
+  const centre = new THREE.Vector2(0, 0);
+  const tmpV = new THREE.Vector3();
+  const tmpN = new THREE.Vector3();
+  const muzzleW = new THREE.Vector3();
+
+  const ammo = (): AmmoState => ({ mag, magSize: PISTOL.magSize, reloading: reloadT >= 0, aiming: aimWanted && reloadT < 0 });
+  const emit = () => onAmmo(ammo());
+
+  function startReload(): boolean {
+    if (!active || reloadT >= 0 || mag >= PISTOL.magSize) return false;
+    reloadT = 0;
+    playPistolSound("click");
+    emit();
+    return true;
+  }
+
+  function fire(): boolean {
+    if (!active || !canFire() || reloadT >= 0 || cooldown > 0) return false;
+    if (mag <= 0) {
+      playPistolSound("dry");
+      cooldown = PISTOL.dryCooldown;
+      startReload(); // auto-reload on an empty click
+      return false;
+    }
+    mag--;
+    cooldown = PISTOL.cooldown;
+    playPistolSound("shot");
+
+    camera.updateMatrixWorld(true);
+    raycaster.setFromCamera(centre, camera);
+    const hit = raycaster.intersectObjects(hits.all, true)[0];
+    lastHit = hit ? { point: hit.point.clone(), distance: hit.distance, object: hit.object } : null;
+    viewmodel.fire(muzzleW);
+    const end = hit ? hit.point : tmpV.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, PISTOL.range);
+    tracers.add(muzzleW, end);
+    if (hit) {
+      const n = hit.face ? tmpN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize() : tmpN.set(0, 1, 0);
+      if (n.dot(raycaster.ray.direction) > 0) n.negate(); // face the shooter
+      if (!hits.tagOf(hit.object)) impacts.addDecal(hit.point, n); // no bullet holes on creatures
+      impacts.addSparks(hit.point, n);
+      const result = hits.damage(hit.object, PISTOL.damage);
+      if (result) onDamage(result);
+    }
+    emit();
+    return true;
+  }
+
+  function update(dt: number) {
+    dt = Math.min(dt, 0.05);
+    if (!active) return;
+    cooldown = Math.max(0, cooldown - dt);
+
+    // reload
+    let dip = 0;
+    if (reloadT >= 0) {
+      reloadT += dt;
+      const p = reloadT / PISTOL.reloadTime;
+      dip = Math.sin(Math.min(p, 1) * Math.PI);
+      if (p >= 1) {
+        reloadT = -1;
+        mag = PISTOL.magSize;
+        playPistolSound("click");
+        emit();
+      }
+    }
+
+    const aiming = aimWanted && reloadT < 0 && canFire();
+    if (aiming !== aimShown) {
+      aimShown = aiming;
+      emit();
+    }
+
+    viewmodel.update(dt, { aiming, dip });
+    tracers.update(dt);
+    impacts.update(dt);
+  }
+
+  const w: Weapon = {
+    scene: viewmodel.scene,
+    load: viewmodel.load,
+    setActive(on) {
+      if (on === active) return;
+      active = on;
+      viewmodel.setActive(on);
+      if (on) {
+        emit();
+      } else {
+        cooldown = 0;
+        reloadT = -1; // reload is cancelled when the weapon is put away
+        aimWanted = false;
+        aimShown = false;
+      }
+    },
+    isActive: () => active,
+    update,
+    fire,
+    reload: startReload,
+    aim(on) {
+      aimWanted = on && active;
+    },
+    ammo,
+    lastHit: () => lastHit,
+    dispose() {
+      viewmodel.dispose();
+      tracers.dispose();
+      impacts.dispose();
+    },
+  };
+  return w;
+}
