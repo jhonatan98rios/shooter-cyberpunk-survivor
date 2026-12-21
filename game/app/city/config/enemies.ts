@@ -42,12 +42,14 @@ export const POLICE: EnemyType = {
   hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
   miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
 
-  // Spawning: ahead of the player along the avenue
+  leash: 120, // m: a living enemy farther than this from the player is respawned in its slot
+
+  // Spawning: ahead of the player along the road he is on
   spawn: {
     dist: 55, // m
     slotSpacing: 12, // m between squad members
     jitter: 10, // m, random extra
-    zSpread: 8, // m either side of the avenue axis
+    zSpread: 8, // m either side of the road axis
     endMargin: 10, // m kept from the end walls
   },
 

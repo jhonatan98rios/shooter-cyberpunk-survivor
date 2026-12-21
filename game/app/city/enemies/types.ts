@@ -45,7 +45,9 @@ export type EnemyType = {
   hitChance: { base: number; perMetre: number; min: number; max: number }; // base - perMetre * distance, clamped
   miss: { along: Range; side: number; height: number }; // where a missed bullet ends, relative to the target
 
-  // Spawning: ahead of the target along the avenue
+  leash: number; // m: a living enemy farther than this from the target is respawned in its slot
+
+  // Spawning: ahead of the target along the road he is on
   spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number };
 
   tracer: { width: number; color: Vec3; speed: number; length: number };

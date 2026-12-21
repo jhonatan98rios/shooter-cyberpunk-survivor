@@ -1,18 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { FENCE_T, FENCES, LOTS, type Lot } from "./plan";
+import {
+  ASPHALT,
+  AV2_Z,
+  AV_HALF,
+  CONNECTOR_ASPHALT,
+  CONNECTOR_X,
+  CROSS_HALF,
+  CROSS_LEN,
+  FENCE_T,
+  FENCES,
+  LOTS,
+  SIDEWALKS,
+  WALLS,
+  footprint,
+  nearestRoad,
+  type Rect,
+} from "./plan";
 
 // Layout invariants: buildings never overlap each other, ids are unique, fences seal gaps without
 // sitting inside a building.
 
-type Box = { x0: number; x1: number; z0: number; z1: number };
-
-// ground footprint of a lot: the front edge is on `line`, the depth runs away from the street
-function footprint(l: Lot): Box {
-  if (l.side === "N") return { x0: l.c - l.w / 2, x1: l.c + l.w / 2, z0: l.line - l.d, z1: l.line };
-  if (l.side === "S") return { x0: l.c - l.w / 2, x1: l.c + l.w / 2, z0: l.line, z1: l.line + l.d };
-  if (l.side === "E") return { x0: l.line, x1: l.line + l.d, z0: l.c - l.w / 2, z1: l.c + l.w / 2 };
-  return { x0: l.line - l.d, x1: l.line, z0: l.c - l.w / 2, z1: l.c + l.w / 2 };
-}
+type Box = Rect;
 
 const overlap = (a: Box, b: Box, eps = 1e-6) => a.x0 < b.x1 - eps && a.x1 > b.x0 + eps && a.z0 < b.z1 - eps && a.z1 > b.z0 + eps;
 
@@ -53,5 +61,140 @@ describe("FENCES", () => {
       for (const l of LOTS) if (overlap(fb, footprint(l), FENCE_T + 0.01)) clashes.push(`fence${i}/${l.id}`);
     });
     expect(clashes).toEqual([]);
+  });
+});
+
+const fenceBox = (f: { x: number; z: number; sx: number; sz: number }): Rect => ({ x0: f.x - f.sx / 2, x1: f.x + f.sx / 2, z0: f.z - f.sz / 2, z1: f.z + f.sz / 2 });
+const ROADS: Rect[] = [...ASPHALT, ...SIDEWALKS];
+
+describe("roads", () => {
+  test("no lot footprint touches asphalt or a sidewalk", () => {
+    const clashes: string[] = [];
+    for (const l of LOTS) ROADS.forEach((r, i) => { if (overlap(footprint(l), r)) clashes.push(`${l.id}/road${i}`); });
+    expect(clashes).toEqual([]);
+  });
+  test("fences do not touch asphalt or a sidewalk", () => {
+    const clashes: string[] = [];
+    FENCES.forEach((f, i) => ROADS.forEach((r, k) => { if (overlap(fenceBox(f), r)) clashes.push(`fence${i}/road${k}`); }));
+    expect(clashes).toEqual([]);
+  });
+  test("every connector runs from A1 to A2", () => {
+    for (const x of CONNECTOR_X) {
+      const r = CONNECTOR_ASPHALT.find((c) => c.x0 === x - CROSS_HALF && c.x1 === x + CROSS_HALF && c.z0 >= 0);
+      expect(r).toBeDefined();
+      expect(r!.z0).toBe(AV_HALF);
+      expect(r!.z1).toBe(AV2_Z - AV_HALF);
+    }
+  });
+  test("the x = 0 street also continues north as a dead end", () => {
+    expect(CONNECTOR_ASPHALT.some((c) => c.x0 === -CROSS_HALF && c.z0 === -CROSS_LEN)).toBe(true);
+  });
+  test("sidewalk strips do not overlap each other", () => {
+    const clashes: string[] = [];
+    for (let i = 0; i < SIDEWALKS.length; i++) for (let j = i + 1; j < SIDEWALKS.length; j++) if (overlap(SIDEWALKS[i], SIDEWALKS[j])) clashes.push(`${i}/${j}`);
+    expect(clashes).toEqual([]);
+  });
+});
+
+describe("nearestRoad", () => {
+  test("picks the avenue or connector under the point", () => {
+    expect(nearestRoad(100, 3)).toEqual({ axis: "x", centre: 0, min: -440, max: 440 });
+    expect(nearestRoad(-100, AV2_Z - 5)).toEqual({ axis: "x", centre: AV2_Z, min: -440, max: 440 });
+    expect(nearestRoad(221, 80)).toEqual({ axis: "z", centre: 220, min: AV_HALF, max: AV2_Z - AV_HALF });
+    expect(nearestRoad(-3, 60)).toEqual({ axis: "z", centre: 0, min: AV_HALF, max: AV2_Z - AV_HALF });
+  });
+  test("the north stub reaches down to -CROSS_LEN", () => {
+    expect(nearestRoad(2, -100)).toEqual({ axis: "z", centre: 0, min: -CROSS_LEN, max: -AV_HALF });
+  });
+  test("a point on a sidewalk resolves to the nearer road", () => {
+    expect(nearestRoad(60, AV2_Z + 15).centre).toBe(AV2_Z);
+  });
+});
+
+// Walkability: flood fill on a 0.5 m grid from the player's start. Obstacles (buildings, fences, walls) are
+// inflated by the player radius. The streets must be connected and nothing behind the building lines reachable.
+describe("walkability", () => {
+  const CELL = 0.5;
+  const R = 0.4;
+  const X0 = -450;
+  const Z0 = -240;
+  const NX = 1800;
+  const NZ = 1000;
+  const blocked = new Uint8Array(NX * NZ);
+  const obstacles: Rect[] = [...LOTS.map(footprint), ...FENCES.map(fenceBox), ...WALLS.map(fenceBox)];
+  for (const o of obstacles) {
+    const i0 = Math.max(0, Math.floor((o.x0 - R - X0) / CELL));
+    const i1 = Math.min(NX - 1, Math.ceil((o.x1 + R - X0) / CELL));
+    const k0 = Math.max(0, Math.floor((o.z0 - R - Z0) / CELL));
+    const k1 = Math.min(NZ - 1, Math.ceil((o.z1 + R - Z0) / CELL));
+    for (let k = k0; k <= k1; k++)
+      for (let i = i0; i <= i1; i++) {
+        const x = X0 + (i + 0.5) * CELL;
+        const z = Z0 + (k + 0.5) * CELL;
+        if (x > o.x0 - R && x < o.x1 + R && z > o.z0 - R && z < o.z1 + R) blocked[k * NX + i] = 1;
+      }
+  }
+  const idx = (x: number, z: number) => Math.floor((z - Z0) / CELL) * NX + Math.floor((x - X0) / CELL);
+  const seen = new Uint8Array(NX * NZ);
+  const queue = new Int32Array(NX * NZ);
+  let head = 0;
+  let tail = 0;
+  seen[idx(-30, 15)] = 1;
+  queue[tail++] = idx(-30, 15);
+  while (head < tail) {
+    const c = queue[head++];
+    const i = c % NX;
+    const k = (c - i) / NX;
+    for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ni = i + di;
+      const nk = k + dk;
+      if (ni < 0 || nk < 0 || ni >= NX || nk >= NZ) continue;
+      const n = nk * NX + ni;
+      if (!blocked[n] && !seen[n]) {
+        seen[n] = 1;
+        queue[tail++] = n;
+      }
+    }
+  }
+  const reach = (x: number, z: number) => seen[idx(x, z)] === 1;
+  const free = (x: number, z: number) => blocked[idx(x, z)] === 0;
+
+  test("the start is walkable and A1 and A2 are connected", () => {
+    expect(reach(-30, 15)).toBe(true);
+    expect(reach(0, AV2_Z)).toBe(true);
+    expect(reach(-300, AV2_Z + 15)).toBe(true);
+    expect(reach(300, AV2_Z - 15)).toBe(true);
+  });
+  test("the middle of every connector and the north stub is reachable", () => {
+    for (const x of CONNECTOR_X) expect(reach(x, AV2_Z / 2)).toBe(true);
+    expect(reach(0, -100)).toBe(true);
+  });
+  test("ground behind the building lines is sealed off", () => {
+    const behind: [number, number][] = [
+      [100, -100], // behind A1 north row
+      [-300, -150],
+      [100, 90], // between the rows, deep behind the building lines
+      [-100, 90],
+      [300, 90],
+      [-300, 90],
+      [0, 215], // behind A2 south row
+      [-300, 235],
+      [300, 235],
+    ];
+    for (const [x, z] of behind) {
+      expect(free(x, z)).toBe(true); // the point itself is open ground, not inside a building
+      expect(reach(x, z)).toBe(false);
+    }
+  });
+  test("every reachable cell is on a road or sidewalk", () => {
+    const stray: string[] = [];
+    for (let k = 0; k < NZ && stray.length < 5; k++)
+      for (let i = 0; i < NX; i++) {
+        if (!seen[k * NX + i]) continue;
+        const x = X0 + (i + 0.5) * CELL;
+        const z = Z0 + (k + 0.5) * CELL;
+        if (!ROADS.some((r) => x >= r.x0 - 1e-6 && x <= r.x1 + 1e-6 && z >= r.z0 - 1e-6 && z <= r.z1 + 1e-6)) stray.push(`${x},${z}`);
+      }
+    expect(stray).toEqual([]);
   });
 });

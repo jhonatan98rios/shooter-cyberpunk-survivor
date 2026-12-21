@@ -1,5 +1,6 @@
 // Renderer, camera, lights and post-processing. Night scene: cool moon key, dim sky fill, then
 // everything else is neon, lamps and an environment map of coloured panels (see neon.ts).
+import { AV2_Z } from "../plan";
 
 export const RENDER = {
   sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow
@@ -15,16 +16,21 @@ export const RENDER = {
   sun: {
     color: 0x7f8cff,
     intensity: 0.7,
+    // Light and target are both centred on z = zCentre (the middle of the map, z -220..250) so the
+    // direction stays (-260, 150, 110) towards the origin; the shadow box covers the whole z range.
+    zCentre: 15,
     position: [-260, 150, 110],
     shadowMap: 4096,
-    shadowBox: { left: -450, right: 450, top: 240, bottom: -240, near: 10, far: 800 },
+    shadowBox: { left: -450, right: 450, top: 280, bottom: -280, near: 10, far: 800 },
     bias: -0.0006,
     normalBias: 0.06,
   },
-  // Two coloured lights at the crossing.
+  // Two coloured lights at the crossing of A1 and the x = 0 street; a mirrored pair at A2 (z offset by AV2_Z).
   accents: [
     { color: 0xff2a8a, intensity: 700, range: 90, position: [-14, 9, -14] },
     { color: 0x2ad4ff, intensity: 700, range: 90, position: [14, 9, 14] },
+    { color: 0xff2a8a, intensity: 700, range: 90, position: [-14, 9, AV2_Z - 14] },
+    { color: 0x2ad4ff, intensity: 700, range: 90, position: [14, 9, AV2_Z + 14] },
   ],
 
   // Building materials that read as stone or concrete are forced matte (world/lots.ts). Glass, metal,

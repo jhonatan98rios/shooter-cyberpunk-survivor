@@ -9,6 +9,7 @@ import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, S
 const VIEW_LABELS: [ViewName, string][] = [
   ["aerial", "Aerial"],
   ["street", "Street (1.70 m)"],
+  ["avenue2", "Avenue 2 (1.70 m)"],
   ["intersection", "Crossing"],
   ["cross", "Alley"],
   ["top", "Plan"],

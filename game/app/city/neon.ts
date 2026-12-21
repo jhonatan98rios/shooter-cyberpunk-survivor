@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { KERB_H, LOTS, MEDIAN_HALF, AV_HALF, AVENUE_HALF_LEN, CROSS_HALF } from "./plan";
+import { AVENUES, AV_HALF, CROSS_HALF, KERB_H, LOTS, MEDIAN_HALF, avenueSpans } from "./plan";
 import { LIGHT_POOLS, NEON_GLOW } from "./config/world";
 import { mulberry32 } from "./core/math";
 
@@ -56,23 +56,31 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
     pnt(lot.c + (rnd() - 0.5) * lot.w * 0.6, 8 + rnd() * 6, 2.2, b1);
   });
 
-  // LED underglow along both sides of the median, in 24 m runs of alternating colour
+  // LED underglow along both sides of each median, in runs of alternating colour; none near a junction
   const runLen = 24;
-  for (let x = -AVENUE_HALF_LEN; x < AVENUE_HALF_LEN; x += runLen) {
-    const mid = x + runLen / 2;
-    if (Math.abs(mid) < CROSS_HALF + 12 + runLen / 2) continue;
-    const color = Math.floor((x + AVENUE_HALF_LEN) / runLen) % 2 ? NEON[1] : NEON[0];
-    for (const s of [-1, 1]) {
-      items.push({ x: mid, y: KERB_H + 0.04, z: s * (MEDIAN_HALF + 0.08), sx: runLen - 1, sy: 0.08, sz: 0.1, color, gain: 2.6 });
+  let n = 0;
+  for (const a of AVENUES) {
+    for (const [x0, x1] of avenueSpans(a.z, "any", CROSS_HALF + 12)) {
+      for (let x = x0; x < x1 - 1; x += runLen, n++) {
+        const len = Math.min(runLen, x1 - x);
+        const color = n % 2 ? NEON[1] : NEON[0];
+        for (const s of [-1, 1]) {
+          items.push({ x: x + len / 2, y: KERB_H + 0.04, z: a.z + s * (MEDIAN_HALF + 0.08), sx: len - 1, sy: 0.08, sz: 0.1, color, gain: 2.6 });
+        }
+      }
     }
   }
-  // LED line along the avenue kerbs
-  for (let x = -AVENUE_HALF_LEN; x < AVENUE_HALF_LEN; x += 40) {
-    const mid = x + 20;
-    if (Math.abs(mid) < 30) continue;
-    const color = Math.floor((x + AVENUE_HALF_LEN) / 40) % 3 === 0 ? NEON[2] : NEON[1];
-    for (const s of [-1, 1]) {
-      items.push({ x: mid, y: KERB_H + 0.03, z: s * (AV_HALF + 0.06), sx: 39, sy: 0.06, sz: 0.1, color, gain: 2.2 });
+  // LED line along the avenue kerbs, in 40 m runs
+  n = 0;
+  for (const a of AVENUES) {
+    for (const [x0, x1] of avenueSpans(a.z, "any", 30)) {
+      for (let x = x0; x < x1 - 1; x += 40, n++) {
+        const len = Math.min(40, x1 - x);
+        const color = n % 3 === 0 ? NEON[2] : NEON[1];
+        for (const s of [-1, 1]) {
+          items.push({ x: x + len / 2, y: KERB_H + 0.03, z: a.z + s * (AV_HALF + 0.06), sx: len - 1, sy: 0.06, sz: 0.1, color, gain: 2.2 });
+        }
+      }
     }
   }
 

@@ -8,9 +8,9 @@ import type { Target } from "../core/target";
 import { glowTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { createTracers } from "../fx/tracers";
-import { PLAY_HALF_X } from "../plan";
 import { think } from "./brain";
 import { Enemy, hitChance } from "./enemy";
+import { spawnPoint } from "./spawn";
 import { loadSkinned, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
 import { EnemyView, type SharedAssets } from "./view";
@@ -80,11 +80,10 @@ export function createSquad(opts: Opts): Squad {
     const view = new EnemyView(source, type, shared);
     const member: Member = { enemy, view };
 
-    // ahead of the target along the avenue, on the carriageway
-    const S = type.spawn;
-    const dirX = Math.sign(target.facing(tmpA).x) || 1;
-    enemy.x = THREE.MathUtils.clamp(target.position.x + dirX * (S.dist + slot * S.slotSpacing + rand(0, S.jitter)), -PLAY_HALF_X + S.endMargin, PLAY_HALF_X - S.endMargin);
-    enemy.z = rand(-S.zSpread, S.zSpread);
+    // ahead of the target along the road he is on (see spawn.ts)
+    const p = spawnPoint(target.position, target.facing(tmpA), slot, type.spawn);
+    enemy.x = p.x;
+    enemy.z = p.z;
     enemy.yaw = Math.atan2(target.position.x - enemy.x, target.position.z - enemy.z);
 
     for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
@@ -162,6 +161,12 @@ export function createSquad(opts: Opts): Squad {
           remove(m);
           spawn(e.slot);
         }
+        continue;
+      }
+
+      if (Math.hypot(e.x - target.position.x, e.z - target.position.z) > type.leash) {
+        remove(m); // strayed too far (lost on another street): bring him back next to the target
+        spawn(e.slot);
         continue;
       }
 

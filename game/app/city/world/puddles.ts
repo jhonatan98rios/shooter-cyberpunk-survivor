@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { AV_HALF, AVENUE_HALF_LEN, CROSS_HALF, CROSS_LEN } from "../plan";
+import { AV2_Z, AV_HALF, AVENUES, AVENUE_HALF_LEN, CONNECTOR_X, CROSS_HALF, CROSS_LEN, NORTH_STUB_X } from "../plan";
 import { RENDER } from "../config/render";
 
 // Wet-street puddles with real reflections. One planar mirror (three's Reflector) lies just above
@@ -18,6 +18,10 @@ const PuddleShader = {
     textureMatrix: { value: null as THREE.Matrix4 | null }, // set by Reflector
     time: { value: 0 },
     avHalf: { value: AV_HALF },
+    avZ: { value: AVENUES.map((a) => a.z) }, // avenue centres (z)
+    crossX: { value: [...CONNECTOR_X, NORTH_STUB_X] }, // connector centres (x); the stub shares x with a connector
+    crossZ0: { value: -CROSS_LEN }, // connector band applies between these z
+    crossZ1: { value: AV2_Z },
     crossHalf: { value: CROSS_HALF },
     scale: { value: RENDER.puddles.scale },
     threshold: { value: RENDER.puddles.threshold },
@@ -41,6 +45,10 @@ const PuddleShader = {
     uniform sampler2D tDiffuse;
     uniform float time;
     uniform float avHalf;
+    uniform float avZ[2];
+    uniform float crossX[4];
+    uniform float crossZ0;
+    uniform float crossZ1;
     uniform float crossHalf;
     uniform float scale;
     uniform float threshold;
@@ -77,10 +85,14 @@ const PuddleShader = {
       float n = fbm(p * scale);
       float puddle = smoothstep(threshold, threshold + 0.05, n);
       // Road only: the avenue band and the cross-street band, a little inside the kerbs.
-      float road = max(
-        1.0 - smoothstep(avHalf - 1.0, avHalf - 0.4, abs(p.y)),
-        1.0 - smoothstep(crossHalf - 1.0, crossHalf - 0.4, abs(p.x))
-      );
+      float road = 0.0;
+      for (int i = 0; i < 2; i++) {
+        road = max(road, 1.0 - smoothstep(avHalf - 1.0, avHalf - 0.4, abs(p.y - avZ[i])));
+      }
+      float inCross = step(crossZ0, p.y) * step(p.y, crossZ1);
+      for (int i = 0; i < 4; i++) {
+        road = max(road, inCross * (1.0 - smoothstep(crossHalf - 1.0, crossHalf - 0.4, abs(p.x - crossX[i]))));
+      }
       vec3 toCam = cameraPosition - vWorld;
       float dist = length(toCam);
       float fade = 1.0 - smoothstep(fadeStart, fadeEnd, dist);
@@ -102,9 +114,13 @@ const PuddleShader = {
 
 export type Puddles = { mesh: Reflector; update: (t: number) => void; dispose: () => void };
 
+// Plane extent in z: the north stub end to A2's south kerb.
+const Z0 = -CROSS_LEN;
+const Z1 = AV2_Z + AV_HALF;
+
 export function createPuddles(): Puddles {
   const P = RENDER.puddles;
-  const geo = new THREE.PlaneGeometry(AVENUE_HALF_LEN * 2, CROSS_LEN * 2);
+  const geo = new THREE.PlaneGeometry(AVENUE_HALF_LEN * 2, Z1 - Z0);
   const mesh = new Reflector(geo, {
     color: P.tint,
     textureWidth: P.textureWidth,
@@ -114,7 +130,7 @@ export function createPuddles(): Puddles {
     shader: PuddleShader,
   });
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.015;
+  mesh.position.set(0, 0.015, (Z0 + Z1) / 2); // after the rotation the plane lies in x/z, centred between the stub end and A2's far kerb
   mesh.renderOrder = -1; // before the additive lamp glows lying on the road
   mesh.raycast = () => {}; // not solid: bullets pass through to the asphalt
   const m = mesh.material as THREE.ShaderMaterial;

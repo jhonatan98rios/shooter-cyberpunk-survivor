@@ -98,7 +98,7 @@ CyberpunkPsychoSurvivor/
 │   │   │   └── page.tsx       Route `/simulation`, renders the demolition simulator
 │   │   ├── components/
 │   │   │   └── BuildingCollapseDemo.tsx   Demolition simulator (see §5)
-│   │   └── city/              Route `/city`: one avenue with a crossing and 61 building lots
+│   │   └── city/              Route `/city`: two parallel avenues joined by three connector streets, 108 building lots
 │   │       ├── page.tsx
 │   │       ├── CityAvenue.tsx The /city page: toolbar and HUD around the game
 │   │       ├── plan.ts        Street dimensions, asset footprints, lot sequences, camera presets
@@ -112,7 +112,7 @@ CyberpunkPsychoSurvivor/
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs), walls.ts (debug overlay)
 │   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health bar, death screen
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), viewmodel.ts (fps_hands.glb, procedural animation, flash), sounds.ts
-│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), view.ts (model, animation, hitboxes), squad.ts (spawn, shooting, respawn), load-skinned.ts
+│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), view.ts (model, animation, hitboxes), squad.ts (spawn, shooting, respawn, leash), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
 │       ├── buildings/commercial_01/   Fractured demo building (intact, collapse, metadata)
@@ -179,14 +179,14 @@ Notes:
 ### Scale and layout rules
 
 - 1 Three.js unit = 1 m.
-- Standard street 14 m curb to curb. Alley 6 m. Block pitch 120 m. Avenue 26 m.
+- Standard street 14 m curb to curb. Alley 6 m. Avenue 24 m kerb to kerb, connector 16 m, avenues 160 m apart (see `app/city/plan.ts`).
 - Player eye height 1.70 m. Door 2.10 m. Lane 3.2–3.6 m. Sidewalk 3–5 m.
 
 ---
 
 ## 7. Prototype 2: first-person avenue (`/city`)
 
-Opened from the **Play** button on the home menu (`/city?mode=fps`). One avenue with a crossing, two dead-end side streets and 61 lots filled with the GLBs above. `game/app/city/world/walls.ts` draws the invisible collision walls as a debug overlay.
+Opened from the **Play** button on the home menu (`/city?mode=fps`). Two parallel avenues (A1 at z = 0, A2 at z = 160), three connector streets between them (x = -220, 0, 220), a dead-end stub north of A1 at x = 0, and 108 lots filled with the GLBs above. `game/app/city/world/walls.ts` draws the invisible collision walls as a debug overlay.
 
 ### Weapon (first gameplay mechanic)
 
@@ -203,7 +203,7 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). One avenue 
 
 `game/app/city/enemies/` (type data in `config/enemies.ts`), created by `game/app/city/game/game.ts`. Model: `game/public/3D/police_1.glb` ("SCP:CB | Legacy Mobile Task Force" by ThatJamGuy, CC-BY-4.0, source <https://sketchfab.com/3d-models/scpcb-legacy-mobile-task-force-0202975df86f4c88a654516e464c245f>; credit required). Skinned, 58 bones, 7 clips at 24 fps (`Idle`, `Walk`, `Fire Idle`, `Fire Walk` are used; `Calm *` and `Fire` are not). The GLB is ~2.8 m tall and is scaled at load to 1.8 m. It uses `KHR_materials_pbrSpecularGlossiness`, which this three.js does not read, so `enemies/load-skinned.ts` takes the diffuse texture from the JSON and sets it as the base map.
 
-- Behaviour (`POLICE` in `config/enemies.ts`): two officers spawn 55-77 m ahead of the player along the avenue. They walk straight at the player at 1.7 m/s (`Walk`), start shooting inside 40 m (`Fire Walk`) and stop at 10 m (`Fire Idle`). One hitscan shot per ~0.8 s, 8 damage, hit chance 0.8 at point blank falling to 0.15 at 40 m. A ray from the muzzle checks line of sight; a wall in the way blocks the shot. Misses draw a cyan tracer past the player. No pathfinding: they slide along buildings with the same circle-vs-rectangle collision as the player.
+- Behaviour (`POLICE` in `config/enemies.ts`): two officers spawn 55-77 m ahead of the player along the road he is on (avenue or connector; they appear behind him if ahead would leave the road). A living officer farther than 120 m (`leash`) from the player is removed and respawned the same way. They walk straight at the player at 1.7 m/s (`Walk`), start shooting inside 40 m (`Fire Walk`) and stop at 10 m (`Fire Idle`). One hitscan shot per ~0.8 s, 8 damage, hit chance 0.8 at point blank falling to 0.15 at 40 m. A ray from the muzzle checks line of sight; a wall in the way blocks the shot. Misses draw a cyan tracer past the player. There is no pathfinding (known limitation: chasing across avenues via the connectors is not smart). They slide along buildings with the same circle-vs-rectangle collision as the player.
 - Damage: 60 HP; body hit = 20, head hit = x2. There is no death clip: the body falls backward, bullets pass through the corpse, and a new officer walks in 5 s later.
 - Hitboxes are invisible meshes on layer 1 (a box and a sphere for the head); the weapon ray enables layer 1, the officers' own line-of-sight ray does not.
 - Player: 100 HP, bar at the bottom centre, red flash when hit, hit marker on the crosshair when a bullet lands. At 0 HP the pointer is released and a death screen ("You died", "Restart") appears. Test hooks (dev builds only): `window.__avenue.squad` (`snapshot()`), `window.__avenue.player()`, `window.__avenue.hits`, `window.__avenue.renderer`.

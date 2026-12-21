@@ -3,23 +3,31 @@ import { glowBoxes, NEON, type Glow, type LampHead } from "./neon";
 import { LAMP, MARKINGS, STREET_COLORS as C } from "./config/world";
 import { radialTexture, shaftTexture } from "./core/textures";
 import {
+  AVENUE_ASPHALT,
+  AVENUES,
+  AV2_Z,
   AV_HALF,
   AVENUE_HALF_LEN,
-  BUILD_LINE,
+  CONNECTOR_ASPHALT,
+  CONNECTOR_X,
   CROSS_HALF,
-  CROSS_END,
   CROSS_LEN,
-  CROSS_LINE,
   FENCES,
   FENCE_H,
+  JUNCTIONS,
   KERB_H,
   LANE_W,
-  LOT_GROUND_DEPTH,
+  LOT_GROUNDS,
   LOT_Y,
+  MEDIANS,
   MEDIAN_HALF,
+  NORTH_STUB_X,
+  SIDEWALKS,
+  avenueSpans,
+  nearJunction,
 } from "./plan";
 
-// Geometry of the avenue: asphalt, kerbs, sidewalks, median, markings, crosswalks, lamps, signals.
+// Geometry of the streets: asphalt, kerbs, sidewalks, median, markings, crosswalks, lamps, signals.
 // Everything is built from a handful of boxes and a few InstancedMeshes.
 
 type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number };
@@ -69,85 +77,54 @@ export function buildStreet(): THREE.Group {
   const sidewalkM = mat(C.sidewalk, 0.9);
   const lotM = mat(C.lot, 0.95);
 
-  // ---- Asphalt: avenue + cross street ----
-  flat(g, asphaltM, -AVENUE_HALF_LEN, AVENUE_HALF_LEN, -AV_HALF, AV_HALF, 0);
-  flat(g, asphaltM, -CROSS_HALF, CROSS_HALF, -CROSS_LEN, CROSS_LEN, 0.002);
-
-  // ---- Lot ground, sidewalks and kerbs, one quadrant at a time ----
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const xa = sx > 0 ? CROSS_HALF : -AVENUE_HALF_LEN;
-      const xb = sx > 0 ? AVENUE_HALF_LEN : -CROSS_HALF;
-      // sidewalk along the avenue
-      const za = sz > 0 ? AV_HALF : -BUILD_LINE;
-      const zb = sz > 0 ? BUILD_LINE : -AV_HALF;
-      slab(g, sidewalkM, xa, xb, za, zb, KERB_H);
-      // sidewalk along the cross street (from the building line outward)
-      const cxa = sx > 0 ? CROSS_HALF : -CROSS_LINE;
-      const cxb = sx > 0 ? CROSS_LINE : -CROSS_HALF;
-      const cza = sz > 0 ? BUILD_LINE : -CROSS_END;
-      const czb = sz > 0 ? CROSS_END : -BUILD_LINE;
-      slab(g, sidewalkM, cxa, cxb, cza, czb, KERB_H);
-      // lot ground behind the sidewalk (where the buildings stand)
-      const lxa = sx > 0 ? CROSS_LINE : -AVENUE_HALF_LEN;
-      const lxb = sx > 0 ? AVENUE_HALF_LEN : -CROSS_LINE;
-      const lza = sz > 0 ? BUILD_LINE : -LOT_GROUND_DEPTH;
-      const lzb = sz > 0 ? LOT_GROUND_DEPTH : -BUILD_LINE;
-      slab(g, lotM, lxa, lxb, lza, lzb, LOT_Y);
-    }
-  }
-  // dead end of the cross street: sidewalk strip and lot ground for the closing building
-  for (const sz of [-1, 1]) {
-    const e0 = sz > 0 ? CROSS_LEN : CROSS_END;
-    const e1 = sz > 0 ? CROSS_END : CROSS_LEN;
-    slab(g, sidewalkM, -CROSS_LINE, CROSS_LINE, sz > 0 ? e0 : -e0, sz > 0 ? e1 : -e1, KERB_H);
-    slab(g, lotM, -CROSS_LINE, CROSS_LINE, sz > 0 ? CROSS_END : -LOT_GROUND_DEPTH, sz > 0 ? LOT_GROUND_DEPTH : -CROSS_END, LOT_Y);
-  }
-
-  // ---- Median (stops 12 m before the cross-street kerb) ----
-  const medianEnd = CROSS_HALF + 12;
-  slab(g, sidewalkM, medianEnd, AVENUE_HALF_LEN, -MEDIAN_HALF, MEDIAN_HALF, KERB_H);
-  slab(g, sidewalkM, -AVENUE_HALF_LEN, -medianEnd, -MEDIAN_HALF, MEDIAN_HALF, KERB_H);
+  // ---- Asphalt, sidewalks, median and lot ground: the rectangles come from plan.ts ----
+  AVENUE_ASPHALT.forEach((r) => flat(g, asphaltM, r.x0, r.x1, r.z0, r.z1, 0));
+  CONNECTOR_ASPHALT.forEach((r) => flat(g, asphaltM, r.x0, r.x1, r.z0, r.z1, 0.002));
+  SIDEWALKS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
+  MEDIANS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
+  LOT_GROUNDS.forEach((r) => slab(g, lotM, r.x0, r.x1, r.z0, r.z1, LOT_Y));
 
   // ---- Markings ----
   const white: Box[] = [];
   const yellow: Box[] = [];
-  const nearJunction = (x: number, r: number) => Math.abs(x) < r;
   const JUNCTION = MARKINGS.junctionClear;
 
-  // lane dividers (dashed), parking edge (solid), median edge (yellow)
+  // lane dividers (dashed), parking edge (solid), median edge (yellow): none inside a junction zone
   const laneZ = MEDIAN_HALF + LANE_W; // 5.5
   const parkZ = MEDIAN_HALF + 2 * LANE_W; // 9
-  for (let x = -AVENUE_HALF_LEN + 3; x < AVENUE_HALF_LEN; x += MARKINGS.dashSpacing) {
-    if (nearJunction(x, JUNCTION)) continue;
-    for (const s of [-1, 1]) white.push({ x, y: 0.02, z: s * laneZ, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
-  }
-  for (const s of [-1, 1]) {
-    for (const side of [-1, 1]) {
-      const x0 = side > 0 ? JUNCTION : -AVENUE_HALF_LEN;
-      const x1 = side > 0 ? AVENUE_HALF_LEN : -JUNCTION;
-      white.push({ x: (x0 + x1) / 2, y: 0.02, z: s * parkZ, sx: x1 - x0, sy: 0.02, sz: MARKINGS.lineWidth });
-      yellow.push({ x: (x0 + x1) / 2, y: 0.02, z: s * (MEDIAN_HALF + 0.25), sx: x1 - x0, sy: 0.02, sz: 0.12 });
+  for (const a of AVENUES) {
+    for (let x = -AVENUE_HALF_LEN + 3; x < AVENUE_HALF_LEN; x += MARKINGS.dashSpacing) {
+      if (nearJunction(a.z, x, JUNCTION)) continue;
+      for (const s of [-1, 1]) white.push({ x, y: 0.02, z: a.z + s * laneZ, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
+    }
+    for (const [x0, x1] of avenueSpans(a.z, "any", JUNCTION)) {
+      for (const s of [-1, 1]) {
+        white.push({ x: (x0 + x1) / 2, y: 0.02, z: a.z + s * parkZ, sx: x1 - x0, sy: 0.02, sz: MARKINGS.lineWidth });
+        yellow.push({ x: (x0 + x1) / 2, y: 0.02, z: a.z + s * (MEDIAN_HALF + 0.25), sx: x1 - x0, sy: 0.02, sz: 0.12 });
+      }
     }
   }
-  // cross-street centre line (double dashes, yellow)
-  for (let z = 24; z < CROSS_LEN - 3; z += 6) {
-    for (const s of [-1, 1]) yellow.push({ x: 0, y: 0.02, z: s * z, sx: 0.15, sy: 0.02, sz: 3 });
+  // connector centre lines (double dashes, yellow): from 24 m after one avenue axis to 24 m before the other
+  const dashes = 19;
+  for (const xc of CONNECTOR_X) {
+    for (let k = 0; k <= dashes; k++) yellow.push({ x: xc, y: 0.02, z: 24 + (k * (AV2_Z - 48)) / dashes, sx: 0.15, sy: 0.02, sz: 3 });
   }
-  // zebra crosswalks: across the avenue at |x| = 10.5, across the cross street at |z| = 15
-  for (const s of [-1, 1]) {
-    for (let z = -AV_HALF + 0.75; z <= AV_HALF - 0.7; z += 1.1) {
-      white.push({ x: s * 10.5, y: 0.03, z, sx: 3, sy: 0.02, sz: 0.55 });
+  for (let z = 24; z < CROSS_LEN - 3; z += 6) yellow.push({ x: NORTH_STUB_X, y: 0.02, z: -z, sx: 0.15, sy: 0.02, sz: 3 });
+  for (const j of JUNCTIONS) {
+    // zebra crosswalks across the avenue at 10.5 m from the connector axis, across the connector 15 m from the avenue axis
+    for (const s of [-1, 1]) {
+      for (let z = -AV_HALF + 0.75; z <= AV_HALF - 0.7; z += 1.1) white.push({ x: j.x + s * 10.5, y: 0.03, z: j.z + z, sx: 3, sy: 0.02, sz: 0.55 });
     }
-    for (let x = -CROSS_HALF + 0.7; x <= CROSS_HALF - 0.6; x += 1.1) {
-      white.push({ x, y: 0.03, z: s * 15, sx: 0.55, sy: 0.02, sz: 3 });
+    // stop lines (right-hand traffic: eastbound uses z > j.z)
+    const lineZ = (MEDIAN_HALF + parkZ) / 2 + 0.2;
+    white.push({ x: j.x - 14.5, y: 0.03, z: j.z + lineZ, sx: 0.5, sy: 0.02, sz: parkZ - MEDIAN_HALF });
+    white.push({ x: j.x + 14.5, y: 0.03, z: j.z - lineZ, sx: 0.5, sy: 0.02, sz: parkZ - MEDIAN_HALF });
+    for (const n of [-1, 1]) {
+      if (!(n < 0 ? j.north : j.south)) continue;
+      for (let x = -CROSS_HALF + 0.7; x <= CROSS_HALF - 0.6; x += 1.1) white.push({ x: j.x + x, y: 0.03, z: j.z + n * 15, sx: 0.55, sy: 0.02, sz: 3 });
+      white.push({ x: j.x + n * (CROSS_HALF / 2), y: 0.03, z: j.z + n * 19.2, sx: CROSS_HALF - 0.4, sy: 0.02, sz: 0.5 });
     }
   }
-  // stop lines (right-hand traffic: eastbound uses z > 0)
-  white.push({ x: -14.5, y: 0.03, z: (MEDIAN_HALF + parkZ) / 2 + 0.2, sx: 0.5, sy: 0.02, sz: parkZ - MEDIAN_HALF });
-  white.push({ x: 14.5, y: 0.03, z: -((MEDIAN_HALF + parkZ) / 2 + 0.2), sx: 0.5, sy: 0.02, sz: parkZ - MEDIAN_HALF });
-  white.push({ x: -CROSS_HALF / 2, y: 0.03, z: -19.2, sx: CROSS_HALF - 0.4, sy: 0.02, sz: 0.5 }); // southbound lane
-  white.push({ x: CROSS_HALF / 2, y: 0.03, z: 19.2, sx: CROSS_HALF - 0.4, sy: 0.02, sz: 0.5 }); //  northbound lane
 
   const box = new THREE.BoxGeometry(1, 1, 1);
   g.add(instanced(box, mat(C.white, 0.7), white));
@@ -161,34 +138,38 @@ export function buildStreet(): THREE.Group {
   const lampPositions: { x: number; z: number }[] = [];
   const lampHeads: LampHead[] = [];
   const POLE_H = LAMP.poleHeight;
-  for (const s of [-1, 1]) {
-    const off = s > 0 ? LAMP.stagger : 0;
-    for (let x = -LAMP.range; x <= LAMP.range; x += LAMP.spacing) {
-      const lx = x + off;
-      if (nearJunction(lx, LAMP.junctionClear) || Math.abs(lx) > LAMP.maxX) continue;
-      const pz = s * (AV_HALF + 0.9);
-      poles.push({ x: lx, y: POLE_H / 2, z: pz, sx: 0.28, sy: POLE_H, sz: 0.28 });
-      arms.push({ x: lx, y: POLE_H, z: pz - s * 1.3, sx: 0.12, sy: 0.12, sz: 2.6 });
-      heads.push({ x: lx, y: POLE_H - 0.08, z: pz - s * 2.4, sx: 0.5, sy: 0.14, sz: 1.0 });
-      pools.push({ x: lx, y: 0.045, z: pz - s * 3, sx: 1, sy: 1, sz: 1 });
-      lampPositions.push({ x: lx, z: pz });
-      lampHeads.push({ x: lx, y: POLE_H - 0.3, z: pz - s * 2.4 });
-    }
-  }
-  // cross street: both kerbs, staggered, arm reaching over the roadway
-  for (const sz of [-1, 1]) {
+  for (const a of AVENUES) {
     for (const s of [-1, 1]) {
-      for (let z = LAMP.crossStart + (s > 0 ? LAMP.stagger : 0); z <= CROSS_LEN - LAMP.crossEndMargin; z += LAMP.spacing) {
-        const lz = sz * z;
-        const px = s * (CROSS_HALF + 0.9);
-        poles.push({ x: px, y: POLE_H / 2, z: lz, sx: 0.28, sy: POLE_H, sz: 0.28 });
-        arms.push({ x: px - s * 1.3, y: POLE_H, z: lz, sx: 2.6, sy: 0.12, sz: 0.12 });
-        heads.push({ x: px - s * 2.4, y: POLE_H - 0.08, z: lz, sx: 1.0, sy: 0.14, sz: 0.5 });
-        pools.push({ x: px - s * 3, y: 0.045, z: lz, sx: 1, sy: 1, sz: 1 });
-        lampPositions.push({ x: px, z: lz });
-        lampHeads.push({ x: px - s * 2.4, y: POLE_H - 0.3, z: lz });
+      const off = s > 0 ? LAMP.stagger : 0;
+      for (let x = -LAMP.range; x <= LAMP.range; x += LAMP.spacing) {
+        const lx = x + off;
+        if (nearJunction(a.z, lx, LAMP.junctionClear) || Math.abs(lx) > LAMP.maxX) continue;
+        const pz = a.z + s * (AV_HALF + 0.9);
+        poles.push({ x: lx, y: POLE_H / 2, z: pz, sx: 0.28, sy: POLE_H, sz: 0.28 });
+        arms.push({ x: lx, y: POLE_H, z: pz - s * 1.3, sx: 0.12, sy: 0.12, sz: 2.6 });
+        heads.push({ x: lx, y: POLE_H - 0.08, z: pz - s * 2.4, sx: 0.5, sy: 0.14, sz: 1.0 });
+        pools.push({ x: lx, y: 0.045, z: pz - s * 3, sx: 1, sy: 1, sz: 1 });
+        lampPositions.push({ x: lx, z: pz });
+        lampHeads.push({ x: lx, y: POLE_H - 0.3, z: pz - s * 2.4 });
       }
     }
+  }
+  // connectors: both kerbs, staggered, arm reaching over the roadway
+  const crossLamp = (xc: number, s: number, lz: number) => {
+    const px = xc + s * (CROSS_HALF + 0.9);
+    poles.push({ x: px, y: POLE_H / 2, z: lz, sx: 0.28, sy: POLE_H, sz: 0.28 });
+    arms.push({ x: px - s * 1.3, y: POLE_H, z: lz, sx: 2.6, sy: 0.12, sz: 0.12 });
+    heads.push({ x: px - s * 2.4, y: POLE_H - 0.08, z: lz, sx: 1.0, sy: 0.14, sz: 0.5 });
+    pools.push({ x: px - s * 3, y: 0.045, z: lz, sx: 1, sy: 1, sz: 1 });
+    lampPositions.push({ x: px, z: lz });
+    lampHeads.push({ x: px - s * 2.4, y: POLE_H - 0.3, z: lz });
+  };
+  for (const s of [-1, 1]) {
+    const off = s > 0 ? LAMP.stagger : 0;
+    for (const xc of CONNECTOR_X) {
+      for (let z = LAMP.crossStart + off; z <= AV2_Z - LAMP.crossStart; z += LAMP.spacing) crossLamp(xc, s, z);
+    }
+    for (let z = LAMP.crossStart + off; z <= CROSS_LEN - LAMP.crossEndMargin; z += LAMP.spacing) crossLamp(NORTH_STUB_X, s, -z);
   }
   g.add(instanced(new THREE.CylinderGeometry(0.5, 0.5, 1, 8), mat(C.pole, 0.5, 0.6), poles));
   g.add(instanced(box, mat(C.pole, 0.5, 0.6), arms));
@@ -231,17 +212,20 @@ export function buildStreet(): THREE.Group {
   const sigBodies: Box[] = [];
   const sigGreen: Box[] = [];
   const sigRed: Box[] = [];
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const px = sx * (CROSS_HALF + 1);
-      const pz = sz * (AV_HALF + 1);
-      sigPoles.push({ x: px, y: 2.75, z: pz, sx: 0.22, sy: 5.5, sz: 0.22 });
-      // head facing the avenue approach (towards +sx)
-      sigBodies.push({ x: px + sx * 0.3, y: 5.0, z: pz, sx: 0.4, sy: 1.1, sz: 0.5 });
-      sigGreen.push({ x: px + sx * 0.52, y: 4.7, z: pz, sx: 0.05, sy: 0.3, sz: 0.3 });
-      // head facing the cross-street approach (towards +sz)
-      sigBodies.push({ x: px, y: 5.0, z: pz + sz * 0.3, sx: 0.5, sy: 1.1, sz: 0.4 });
-      sigRed.push({ x: px, y: 5.3, z: pz + sz * 0.52, sx: 0.3, sy: 0.3, sz: 0.05 });
+  for (const j of JUNCTIONS) {
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        if (!(sz < 0 ? j.north : j.south)) continue; // T-junctions: only the connector side
+        const px = j.x + sx * (CROSS_HALF + 1);
+        const pz = j.z + sz * (AV_HALF + 1);
+        sigPoles.push({ x: px, y: 2.75, z: pz, sx: 0.22, sy: 5.5, sz: 0.22 });
+        // head facing the avenue approach (towards +sx)
+        sigBodies.push({ x: px + sx * 0.3, y: 5.0, z: pz, sx: 0.4, sy: 1.1, sz: 0.5 });
+        sigGreen.push({ x: px + sx * 0.52, y: 4.7, z: pz, sx: 0.05, sy: 0.3, sz: 0.3 });
+        // head facing the connector approach (towards +sz)
+        sigBodies.push({ x: px, y: 5.0, z: pz + sz * 0.3, sx: 0.5, sy: 1.1, sz: 0.4 });
+        sigRed.push({ x: px, y: 5.3, z: pz + sz * 0.52, sx: 0.3, sy: 0.3, sz: 0.05 });
+      }
     }
   }
   g.add(instanced(box, mat(C.pole, 0.5, 0.6), sigPoles));
