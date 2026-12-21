@@ -1,0 +1,45 @@
+import { describe, expect, test } from "bun:test";
+import * as THREE from "three";
+import { PLAYER } from "../config/player";
+import { Player } from "./player";
+
+const make = () => {
+  const events = { damage: [] as [number, number][], deaths: 0 };
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(1, PLAYER.eyeHeight, 2);
+  const p = new Player(camera, { onDamage: (hp, amount) => events.damage.push([hp, amount]), onDeath: () => events.deaths++ });
+  return { p, events, camera };
+};
+
+describe("Player", () => {
+  test("damage lowers hp and reports it", () => {
+    const { p, events } = make();
+    p.takeDamage(30);
+    expect(p.hp).toBe(PLAYER.hp - 30);
+    expect(events.damage).toEqual([[PLAYER.hp - 30, 30]]);
+    expect(events.deaths).toBe(0);
+  });
+  test("dies exactly once at zero, hp never negative", () => {
+    const { p, events } = make();
+    p.takeDamage(PLAYER.hp + 50);
+    expect(p.hp).toBe(0);
+    expect(p.alive).toBe(false);
+    p.takeDamage(10);
+    expect(events.deaths).toBe(1);
+    expect(events.damage.length).toBe(1);
+  });
+  test("reset brings him back at full hp", () => {
+    const { p } = make();
+    p.takeDamage(PLAYER.hp);
+    p.reset();
+    expect(p.alive).toBe(true);
+    expect(p.hp).toBe(PLAYER.hp);
+  });
+  test("the chest is below the eye", () => {
+    const { p } = make();
+    const c = p.chest(new THREE.Vector3());
+    expect(c.x).toBe(1);
+    expect(c.z).toBe(2);
+    expect(c.y).toBeCloseTo(PLAYER.eyeHeight - PLAYER.chestDrop);
+  });
+});
