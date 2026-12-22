@@ -6,7 +6,7 @@ import type { HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
 import { glowTexture } from "../core/textures";
-import { disposeObject } from "../core/three-utils";
+import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance } from "./enemy";
@@ -25,6 +25,7 @@ export type Squad = {
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number) => void;
   snapshot: () => { x: number; z: number; hp: number; dead: boolean; anim: string }[];
+  prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
 };
 
@@ -199,6 +200,11 @@ export function createSquad(opts: Opts): Squad {
       enemies.length = 0;
     },
     update,
+    prewarm() {
+      if (!source) return [];
+      const view = new EnemyView(source, type, shared);
+      return [{ object: view.root, release: () => view.dispose() }, tracers.prewarm()];
+    },
     snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
     dispose() {
       squad.clear();

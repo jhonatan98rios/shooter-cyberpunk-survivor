@@ -4,6 +4,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RENDER } from "../config/render";
+import type { WarmItem } from "../core/three-utils";
 import { createGradePass } from "./grade";
 import { OutlinePass } from "./outline";
 
@@ -14,6 +15,9 @@ export type Renderer = {
   renderer: THREE.WebGLRenderer;
   addViewmodel: (scene: THREE.Scene) => void; // call once; the pass starts disabled
   setViewmodel: (on: boolean) => void;
+  // Builds every shader program the game will need (the scene as it is now, plus `items`, plus the
+  // viewmodel scene) before the first real frame, so nothing compiles in the middle of a fight.
+  warmup: (items: WarmItem[], viewScene: THREE.Scene) => Promise<void>;
   render: () => void;
   dispose: () => void;
 };
@@ -63,6 +67,34 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
     },
     setViewmodel(on) {
       if (viewPass) viewPass.enabled = on;
+    },
+    async warmup(items, viewScene) {
+      for (const it of items) {
+        it.object.position.y = -500; // under the ground, out of sight, still submitted to every pass
+        it.object.traverse((o) => (o.frustumCulled = false)); // culled objects would never reach the warm-up frame
+        scene.add(it.object);
+      }
+      try {
+        // compileAsync builds the programs in parallel (KHR_parallel_shader_compile) and waits for them...
+        // The programs depend on what is being drawn into: the screen gets tone mapping and sRGB output, the
+        // composer's target does not. Everything is drawn into the target, so compile as if it is bound.
+        const prev = renderer.getRenderTarget();
+        renderer.setRenderTarget(target);
+        const compiling = [renderer.compileAsync(scene, camera), renderer.compileAsync(viewScene, camera)];
+        renderer.setRenderTarget(prev);
+        await Promise.all(compiling);
+        // ...but it does not know the shadow depth materials, the outline's normal material or the post
+        // passes. One real frame, with the viewmodel pass on, builds those.
+        const wasOn = viewPass?.enabled ?? false;
+        if (viewPass) viewPass.enabled = true;
+        composer.render();
+        if (viewPass) viewPass.enabled = wasOn;
+      } finally {
+        for (const it of items) {
+          it.object.removeFromParent();
+          it.release?.();
+        }
+      }
     },
     render: () => {
       grade.uniforms.time.value = performance.now() / 1000;

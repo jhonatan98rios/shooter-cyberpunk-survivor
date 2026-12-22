@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PISTOL } from "../config/weapons";
 import type { HitResult, HitWorld } from "../core/hits";
+import type { WarmItem } from "../core/three-utils";
 import { createImpacts } from "../fx/impacts";
 import { createTracers } from "../fx/tracers";
 import { playPistolSound } from "./sounds";
@@ -24,6 +25,7 @@ export type Weapon = {
   aim: (on: boolean) => void; // hold to aim down the sights
   ammo: () => AmmoState;
   lastHit: () => { point: THREE.Vector3; distance: number; object: THREE.Object3D } | null; // result of the latest shot (tests)
+  prewarm: () => WarmItem[]; // what the first shot adds to the world, for the renderer's warm-up
   dispose: () => void;
 };
 
@@ -156,6 +158,7 @@ export function createWeapon(opts: Opts): Weapon {
     },
     ammo,
     lastHit: () => lastHit,
+    prewarm: () => [tracers.prewarm(), impacts.prewarm()],
     dispose() {
       viewmodel.dispose();
       tracers.dispose();

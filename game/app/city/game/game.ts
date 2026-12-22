@@ -160,6 +160,10 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
 
+  // Nothing is drawn until the shader programs are built (gfx.warmup, below): drawing earlier would
+  // compile them one by one, each one stalling the page.
+  let warmed = false;
+
   (async () => {
     try {
       // the city, the pistol and the enemies load at the same time; the last two may fail without
@@ -172,11 +176,21 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       if (!placed) return;
       if (state.mode === "fps") squad.reset(); // FPS was started while the model was loading
       if (disposed) return;
+      performance.mark("avenue-warmup-start");
+      try {
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm()], weapon.scene);
+      } catch (err) {
+        console.warn("shader warm-up failed, they will build on first use", err);
+      }
+      performance.measure("avenue-warmup", "avenue-warmup-start");
+      if (disposed) return;
+      warmed = true;
       installDebug({ renderer: gfx.renderer, placed, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
     } catch (err) {
+      warmed = true; // show what there is under the error message
       if (!disposed) hud.set({ status: "error", message: err instanceof Error ? err.message : String(err) });
     }
   })();
@@ -198,7 +212,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     } else controls.update();
     pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
     puddles?.update(now / 1000);
-    gfx.render();
+    if (warmed) gfx.render();
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);

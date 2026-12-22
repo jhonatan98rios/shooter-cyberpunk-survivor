@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { rand, randIn } from "../core/math";
+import type { WarmItem } from "../core/three-utils";
 
 // What a bullet leaves where it lands: a bullet hole (pooled ring of flat discs) and a burst of
 // sparks (one Points object, a fixed pool of particles with a little gravity).
@@ -23,6 +24,7 @@ export type Impacts = {
   addDecal: (point: THREE.Vector3, normal: THREE.Vector3) => void;
   addSparks: (point: THREE.Vector3, normal: THREE.Vector3) => void;
   update: (dt: number) => void;
+  prewarm: () => WarmItem; // a bullet hole that shares the real material (the sparks are in the world from the start)
   dispose: () => void;
 };
 
@@ -90,6 +92,7 @@ export function createImpacts(world: THREE.Object3D, style: ImpactStyle): Impact
       }
       if (any) sparkGeo.attributes.position.needsUpdate = true;
     },
+    prewarm: () => ({ object: new THREE.Mesh(decalGeo, decalMat) }),
     dispose() {
       decals.forEach((d) => d.removeFromParent());
       sparks.removeFromParent();

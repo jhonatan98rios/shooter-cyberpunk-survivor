@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { WarmItem } from "../core/three-utils";
 
 // Bullet tracers: a thin glowing box that travels from the muzzle to the impact point. Boxes are
 // pooled, so firing never allocates meshes after the first few shots.
@@ -13,6 +14,7 @@ export type TracerStyle = {
 export type Tracers = {
   add: (from: THREE.Vector3, to: THREE.Vector3) => void;
   update: (dt: number) => void;
+  prewarm: () => WarmItem; // a tracer box that shares the real material (see WarmItem)
   dispose: () => void;
 };
 
@@ -52,6 +54,7 @@ export function createTracers(world: THREE.Object3D, style: TracerStyle): Tracer
         tr.mesh.lookAt(tmp.copy(tr.mesh.position).add(tr.dir));
       }
     },
+    prewarm: () => ({ object: new THREE.Mesh(geo, mat) }),
     dispose() {
       live.forEach((t) => t.mesh.removeFromParent());
       live.length = 0;
