@@ -31,6 +31,11 @@ export type HitWorld = {
 
 const BLAST_EDGE = 0.3;
 
+// What an explosion does at `distance` from its centre; 0 out of its radius.
+export function blastDamage(distance: number, radius: number, amount: number): number {
+  return distance <= radius ? amount * (1 - (1 - BLAST_EDGE) * (distance / radius)) : 0;
+}
+
 export function createHitWorld(): HitWorld {
   const solid: THREE.Object3D[] = [];
   const all: THREE.Object3D[] = [];
@@ -59,8 +64,8 @@ export function createHitWorld(): HitWorld {
       for (const o of [...all]) { // a copy: a death may take hitboxes out of the list
         const tag = tags.get(o);
         if (tag?.part !== "body") continue; // once per creature
-        const d = o.getWorldPosition(at).distanceTo(centre) / radius;
-        const r = d <= 1 ? tag.applyDamage(amount * (1 - (1 - BLAST_EDGE) * d)) : null;
+        const damage = blastDamage(o.getWorldPosition(at).distanceTo(centre), radius, amount);
+        const r = damage > 0 ? tag.applyDamage(damage) : null;
         if (r) results.push(r);
       }
       return results;
