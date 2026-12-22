@@ -38,8 +38,16 @@ export class Player implements Target {
   takeDamage(amount: number) {
     if (!this.alive) return;
     if (this.ride) return this.ride.takeDamage(amount);
+    this.lose(amount * (1 - this.stats.armor));
+  }
+
+  // Dead at once, whatever he wears or sits in.
+  kill() {
+    if (this.alive) this.lose(this.hp);
+  }
+
+  private lose(taken: number) {
     this.sinceHit = 0;
-    const taken = amount * (1 - this.stats.armor);
     this.hp = Math.max(0, this.hp - taken);
     this.events.onDamage(this.hp, taken);
     if (this.hp <= 0) {

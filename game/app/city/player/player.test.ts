@@ -38,6 +38,14 @@ describe("Player", () => {
     expect(p.hp).toBe(PLAYER.hp - 15);
     expect(events.damage).toEqual([[PLAYER.hp - 15, 15]]);
   });
+  test("kill ignores the armor and the car he sits in", () => {
+    const { p, events } = make();
+    p.stats = { ...p.stats, armor: 0.5 };
+    p.ride = { position: new THREE.Vector3(), takeDamage: () => {} };
+    p.kill();
+    p.kill();
+    expect([p.hp, p.alive, events.deaths]).toEqual([0, false, 1]);
+  });
   test("dies exactly once at zero, hp never negative", () => {
     const { p, events } = make();
     p.takeDamage(PLAYER.hp + 50);
