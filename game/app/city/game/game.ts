@@ -79,7 +79,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     onAim: (on) => weapon.aim(on),
     onReload: () => weapon.reload(),
   });
-  const movement = createMovement(camera, input.controls, rects);
+  const movement = createMovement(camera, rects);
   const player = new Player(camera, {
     onDamage: (hp) => {
       hud.set({ hp });

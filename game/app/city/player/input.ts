@@ -13,7 +13,7 @@ export type InputEvents = {
   onReload: () => void;
 };
 
-export type MoveIntent = { forward: number; strafe: number; run: boolean }; // forward, strafe in -1..1
+export type MoveIntent = { forward: number; strafe: number; run: boolean }; // forward, strafe in -1..1, analog
 
 export type Input = {
   controls: PointerLockControls;

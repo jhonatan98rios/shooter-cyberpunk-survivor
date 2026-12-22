@@ -1,11 +1,12 @@
-import type * as THREE from "three";
-import type { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
+import * as THREE from "three";
 import { PLAYER } from "../config/player";
 import { resolveCircle, type Rect } from "../core/collision";
 import type { MoveIntent } from "./input";
 
-// Walking on the ground plane: WASD intent in, camera position out. Collision is a circle against
+// Walking on the ground plane: move intent in, camera position out. Collision is a circle against
 // the rectangles of buildings, fences and walls (core/collision.ts). Speeds are in config/player.ts.
+// The intent is analog (a touch stick pushed halfway walks at half speed); it is capped at length 1
+// so diagonal keys are not faster than straight ones.
 
 export type Movement = {
   enter: (x: number, z: number, yaw: number) => void;
@@ -15,7 +16,9 @@ export type Movement = {
   position: () => [number, number];
 };
 
-export function createMovement(camera: THREE.PerspectiveCamera, controls: PointerLockControls, rects: Rect[]): Movement {
+export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[]): Movement {
+  const right = new THREE.Vector3();
+  const forward = new THREE.Vector3();
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
     if (resolveCircle(p, PLAYER.radius, rects)) {
@@ -33,9 +36,11 @@ export function createMovement(camera: THREE.PerspectiveCamera, controls: Pointe
       const step = Math.min(dt, 0.05) * (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed);
       const { forward: f, strafe: s } = intent;
       if (f || s) {
-        const len = Math.hypot(f, s);
-        if (f) controls.moveForward((f / len) * step);
-        if (s) controls.moveRight((s / len) * step);
+        const k = step / Math.max(1, Math.hypot(f, s));
+        camera.updateMatrix();
+        right.setFromMatrixColumn(camera.matrix, 0); // camera right, flat while there is no roll
+        forward.crossVectors(camera.up, right); // flat forward, like PointerLockControls.moveForward
+        camera.position.addScaledVector(forward, f * k).addScaledVector(right, s * k);
       }
       camera.position.y = PLAYER.eyeHeight;
       clampSolid();
