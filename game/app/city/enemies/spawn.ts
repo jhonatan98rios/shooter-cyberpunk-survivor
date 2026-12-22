@@ -44,6 +44,8 @@ function bounds(r: Pick<Road, "axis" | "min" | "max">, S: Spawn): [number, numbe
 
 // Where a squad member appears. Candidates are tried in this order, the first acceptable one
 // (isSpawnAcceptable) wins, and at most `S.tries + (roads - 1) * S.roadSamples` of them are looked at:
+// 0. With `lead` (the target is on the move): ahead of him on his road, the nearest that is hidden or farther than
+//    `S.farView`, so that he walks into them.
 // 1. On the road the target is on: `S.tries` of them, alternating ahead of him (the direction he faces
 //    along the road) and behind him, `S.dist` + slot spacing + jitter away and then `S.scanStep` farther
 //    for every pair, spread across the road axis. Past the road end a candidate stops at the end margin.
@@ -59,6 +61,7 @@ export function spawnPoint(
   S: Spawn,
   rng: () => number = Math.random,
   rects: readonly Rect[] = [],
+  lead = false,
 ): Point {
   const road = nearestRoad(target.x, target.z);
   const alongX = road.axis === "x";
@@ -83,6 +86,14 @@ export function spawnPoint(
   const [lo, hi] = bounds(road, S);
   const pos = alongX ? target.x : target.z;
   const ahead = Math.sign(alongX ? facing.x : facing.z) || 1;
+  if (lead) {
+    for (let i = 0; i < S.tries / 2; i++) {
+      const along = pos + ahead * (S.dist + slot * S.slotSpacing + rand(0, S.jitter, rng) + i * S.scanStep);
+      if (along < lo || along > hi) break; // the road ends here
+      const p = at(road, along);
+      if (Math.abs(along - pos) >= S.farView || isSpawnAcceptable(p, target, facing, S, rects)) return p;
+    }
+  }
   for (let i = 0; i < S.tries; i++) {
     const side = i % 2 === 0 ? ahead : -ahead;
     const offset = S.dist + slot * S.slotSpacing + rand(0, S.jitter, rng) + Math.floor(i / 2) * S.scanStep;

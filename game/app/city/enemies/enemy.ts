@@ -23,6 +23,7 @@ export class Enemy {
   yaw = 0; // radians, 0 faces +Z
   hp: number;
   readonly damage: number; // per hit on the target
+  hurt = false; // the player has hit him
   dead = false;
   deadT = 0; // s since death
   state: EnemyState = "chase";
@@ -47,7 +48,8 @@ export class Enemy {
   stuckZ = 0;
   stuckWarn = false; // the last check found no progress
   stuck = false; // two checks in a row found no progress: the squad moves him
-  lostT = 0; // s spent beyond the leash
+  lostT = 0; // s spent beyond the leash without closing in
+  private lastDist = Infinity;
 
   constructor(type: EnemyType, slot: number, rng: () => number = Math.random, boost: Boost = NO_BOOST) {
     this.type = type;
@@ -70,11 +72,14 @@ export class Enemy {
     this.pathIdx = 0;
     this.stuckT = this.lostT = 0;
     this.stuckWarn = this.stuck = false;
+    this.lastDist = Infinity;
   }
 
   // Call every frame with the distance to the target. True when he is no use where he is: stuck, or left behind.
   needsMove(dist: number, dt: number): boolean {
-    this.lostT = dist > this.type.leash ? this.lostT + dt : 0;
+    if (dist <= this.type.leash) this.lostT = 0;
+    else this.lostT = dist >= this.lastDist ? this.lostT + dt : Math.max(0, this.lostT - dt);
+    this.lastDist = dist;
     return this.stuck || this.lostT > this.type.lostTime;
   }
 
@@ -82,6 +87,7 @@ export class Enemy {
   takeDamage(amount: number, part: "body" | "head"): HitResult | null {
     if (this.dead) return null;
     const head = part === "head";
+    this.hurt = true;
     this.hp -= amount * (head ? this.type.headMul : 1);
     if (this.hp > 0) {
       this.shootT = Math.min(this.shootT, this.type.hitReaction); // a hit makes him answer

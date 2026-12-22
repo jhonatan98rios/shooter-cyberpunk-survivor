@@ -51,8 +51,8 @@ export const OFFICER: EnemyType = {
   hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
   miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
 
-  leash: 90, // m: farther than this from the player for lostTime he counts as left behind, and comes back near him
-  lostTime: 8, // s
+  leash: 60, // m: farther than this from the player, and not getting closer for lostTime, he counts as left behind and comes back near him
+  lostTime: 5, // s
 
   // Spawning: on the road the player is on (else a neighbouring road), out of his sight and at least `dist` away by road
   spawn: {
@@ -63,6 +63,8 @@ export const OFFICER: EnemyType = {
     zSpread: 8, // m either side of the road axis
     endMargin: 10, // m kept from the end walls
     hideAngle: Math.PI / 3, // rad (60 deg): a point farther than this from where he looks is out of view. Half the horizontal FOV is ~51 deg (70 deg vertical, 16:9), plus a margin
+    farView: 110, // m: past this he may appear in plain view, too small to notice. Only used to get ahead of a moving player
+    lead: { evasion: 0.4, chance: 0.6 }, // a player moving at this share of running speed or more finds this share of them ahead: walking away is not a way out
     tries: 8, // candidates tried on the player's own road (alternating ahead and behind)
     scanStep: 30, // m: every pair of those is this much farther along the road, so the whole road gets scanned
     roadSamples: 3, // candidates per other road when the player's own road has none out of sight (so at most 8 + 5 * 3 = 23 checks)

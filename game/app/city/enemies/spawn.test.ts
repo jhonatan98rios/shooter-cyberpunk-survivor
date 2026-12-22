@@ -128,6 +128,21 @@ describe("spawnPoint: distance along the roads", () => {
 const seen = (p: { x: number; z: number }, T: { x: number; z: number }, f: { x: number; z: number }) =>
   hasLineOfSight(T, p, RECTS) && (f.x * (p.x - T.x) + f.z * (p.z - T.z)) / (Math.hypot(f.x, f.z) * dist(p, T)) >= Math.cos(S.hideAngle);
 
+describe("spawnPoint: getting ahead of a moving target", () => {
+  test("he walks into them: ahead on his road, hidden or too far to notice", () => {
+    for (let seed = 0; seed < 20; seed++) for (let lane = 0; lane < S.lanes; lane++) {
+      const T = { x: -200, z: 0 };
+      const p = spawnPoint(T, east, lane, S, mulberry32(seed), RECTS, true);
+      expect(p.x).toBeGreaterThan(T.x + S.dist);
+      if (hasLineOfSight(T, p, RECTS)) expect(p.x - T.x).toBeGreaterThanOrEqual(S.farView);
+    }
+  });
+  test("near the end of the road there is no ahead, and the usual rules apply", () => {
+    const T = { x: PLAY_HALF_X - 20, z: 0 };
+    expect(spawnPoint(T, east, 0, S, mulberry32(1), RECTS, true).x).toBeLessThan(T.x);
+  });
+});
+
 describe("spawnPoint: widening the search", () => {
   // Every spot on these players' own road is in plain view (they look down the only long side, and the
   // other side is cut off by the road end), so the point has to come from another road.
