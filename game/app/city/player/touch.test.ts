@@ -32,6 +32,7 @@ const make = () => {
     onTrigger: (down) => log.fire.push(down),
     onAim: (on) => log.aim.push(on),
     onReload: () => log.reload++,
+    onInteract: () => {},
     onSlot: () => {},
     onCycle: () => {},
     onToggles: (t) => log.toggles.push(t),

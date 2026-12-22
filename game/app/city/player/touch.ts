@@ -21,6 +21,7 @@ export type TouchInput = Input & {
   stick: Readonly<Stick>; // for drawing: id is -1 while no finger holds it
   firePress: (pointerId: number, x: number, y: number) => void;
   reload: () => void;
+  interact: () => void;
   toggleAim: () => void;
   toggleRun: () => void;
   toggles: () => Toggles;
@@ -147,6 +148,9 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     },
     reload() {
       if (engaged) events.onReload();
+    },
+    interact() {
+      if (engaged) events.onInteract();
     },
     toggleAim() {
       if (engaged) setAim(!tg.aim);

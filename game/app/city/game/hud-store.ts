@@ -11,6 +11,9 @@ import { createProgression, type Progress } from "./progression";
 export type Mode = "orbit" | "fps";
 export type Status = "loading" | "ready" | "error";
 
+// The car that matters now: the one he drives, else the one he has just shot, else the one he could get into.
+export type CarHud = { hp: number; maxHp: number; driving: boolean; canEnter: boolean; kmh: number };
+
 export type HudState = {
   status: Status;
   message: string; // error text when status is "error"
@@ -20,6 +23,7 @@ export type HudState = {
   toggles: Toggles; // touch aim and run buttons
   portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
+  car: CarHud | null;
   hp: number;
   maxHp: number;
   progress: Progress;
@@ -38,6 +42,7 @@ export const initialHud = (): HudState => ({
   toggles: { aim: false, run: false },
   portrait: false,
   ammo: { weapon: "pistol", scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
+  car: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),

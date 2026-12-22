@@ -1,4 +1,6 @@
 import type * as THREE from "three";
+import type { Driving } from "../cars/driving";
+import type { Fleet } from "../cars/fleet";
 import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
 import type { Squad } from "../enemies/squad";
@@ -31,6 +33,8 @@ export type AvenueDebug = {
   squad: Squad;
   enemies: readonly EnemyType[]; // by tier: squad.spawn(enemies[4]) brings a soldier
   hits: HitWorld;
+  fleet: Fleet;
+  driving: Driving;
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
   director: Director;

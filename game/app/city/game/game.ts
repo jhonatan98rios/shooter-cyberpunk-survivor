@@ -11,9 +11,13 @@ import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
 import { statsAt, weaponAt, type PlayerStats } from "../player/stats";
+import type { Car } from "../cars/car";
+import { createDriving } from "../cars/driving";
+import { createFleet } from "../cars/fleet";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
+import { CARS } from "../config/cars";
 import { ENEMIES } from "../config/enemies";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
@@ -106,6 +110,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onTrigger: (down: boolean) => weapon.trigger(down),
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
+    onInteract: () => {
+      if (driving.car()) driving.leave();
+      else driving.enter();
+    },
     onSlot: (i: number) => {
       if (WEAPON_SLOTS[i]) weapon.select(WEAPON_SLOTS[i]);
     },
@@ -136,13 +144,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       input.release();
     },
   });
-  const movement = createMovement(camera, rects, () => player.stats.moveScale);
+  const movement = createMovement(camera, rects, () => player.stats.moveScale, (p, r) => fleet.pushOut(p, r));
   const weapon = createWeapon({
     stats: () => player.stats,
     camera,
     world: scene,
     hits,
-    canFire: () => input.engaged() && player.alive,
+    canFire: () => input.engaged() && player.alive && !driving.car(),
     onAmmo: (ammo) => hud.set({ ammo }),
     onDamage: (r) => {
       feedback.hit = 1;
@@ -174,14 +182,47 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     gainXp(type.xp);
   };
   const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
+
+  // ---- cars ----
+  const poles: Rect[] = []; // filled with the street
+  let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
+  let shotT = 0;
+  const fleet = createFleet({
+    world: scene, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+    onHit: (car) => {
+      shot = car;
+      shotT = CARS.shownTime;
+    },
+  });
+  const driving = createDriving({
+    camera, fleet, player, movement, rects,
+    onChange: (car) => {
+      weapon.aim(false);
+      gfx.setViewmodel(!car && state.mode === "fps");
+    },
+  });
+  const showCar = (dt: number) => {
+    shotT -= dt;
+    const driven = driving.car();
+    const near = driven || !player.alive ? null : fleet.nearest(camera.position);
+    const car = driven ?? (shotT > 0 ? shot : null) ?? near;
+    const next = car && { hp: Math.ceil(car.hp), maxHp: car.type.health, driving: !!driven, canEnter: !!near, kmh: driven ? Math.round(Math.abs(car.speed) * 3.6) : 0 };
+    const now = hud.get().car;
+    if (next?.hp !== now?.hp || next?.driving !== now?.driving || next?.canEnter !== now?.canEnter || next?.kmh !== now?.kmh) hud.set({ car: next });
+  };
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
   // One step of the world in first person.
   const simulate = (dt: number) => {
-    movement.update(dt, input.intent());
-    player.update(Math.min(dt, 0.05), movement.speed());
+    const car = driving.car();
+    if (car) driving.update(dt, input.intent());
+    else {
+      fleet.update(dt, null, null); // the car he has just left still rolls
+      movement.update(dt, input.intent());
+    }
+    player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
     weapon.update(dt);
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
@@ -191,18 +232,22 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }
     squad.update(dt, director.shooters());
+    showCar(dt);
     if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
   };
 
   // A new run: everything back to level 1. Also when first person starts.
   const startRun = () => {
+    driving.drop();
+    fleet.reset();
+    shotT = 0;
     player.reset();
     weapon.reset();
     progression.reset();
     director.reset();
     squad.clear();
     bannerT = 0;
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, threat: director.threat(), kills: 0, dead: false });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, threat: director.threat(), kills: 0, dead: false, car: null });
     startPose();
   };
   const restart = () => {
@@ -226,6 +271,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       startRun();
       gfx.setViewmodel(true);
     } else {
+      driving.drop();
       weapon.setActive(false);
       squad.clear();
       gfx.setViewmodel(false);
@@ -246,6 +292,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const street = buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
   scene.add(street);
   hits.addSolid(street);
+  poles.push(...(street.userData.poles as Rect[]));
   const puddles = quality.puddles === "off" ? null : createPuddles(quality.puddles);
   if (puddles) scene.add(puddles.mesh);
   const walls = createWallOverlay(scene);
@@ -268,12 +315,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   (async () => {
     try {
-      // the city, the pistol and the enemies load at the same time; the last two may fail without
+      // the city, the pistol, the enemies and the cars load at the same time; all but the city may fail without
       // stopping the avenue
       const [placed] = await Promise.all([
         lots.load(loader, () => disposed),
         weapon.load(loader, scene.environment as THREE.Texture | null).catch((err) => console.error("weapon failed to load", err)),
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
+        fleet.load(loader).catch((err) => console.error("cars failed to load", err)),
       ]);
       if (!placed) return;
       if (state.mode === "fps") startRun(); // first person was started while the models were loading
@@ -287,7 +335,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -319,6 +367,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     puddles?.update(now / 1000);
     if (warmed) {
       lots.cull(camera);
+      fleet.draw(camera);
       gfx.render(puddles ? () => puddles.drawMirror(gfx.renderer, scene, camera) : undefined);
       perf.frame(now - lastFrame, performance.now() - now);
     }
@@ -344,6 +393,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       cancelAnimationFrame(raf);
       weapon.dispose();
       squad.dispose();
+      fleet.dispose();
       closeAudio();
       input.dispose();
       stopPortrait?.();

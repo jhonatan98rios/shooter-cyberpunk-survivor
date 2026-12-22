@@ -11,11 +11,12 @@ export type InputEvents = {
   onTrigger: (down: boolean) => void; // left button. Pressed only while engaged; released at any time
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
+  onInteract: () => void; // get into a car, get out
   onSlot: (index: number) => void; // a number key: weapon slot, from 0
   onCycle: (step: 1 | -1) => void; // mouse wheel: next or previous weapon
 };
 
-export type MoveIntent = { forward: number; strafe: number; run: boolean }; // forward, strafe in -1..1, analog
+export type MoveIntent = { forward: number; strafe: number; run: boolean; brake?: boolean }; // brake: the handbrake of a car. forward, strafe in -1..1, analog
 
 // What the game needs from any input (mouse and keyboard here, touch in touch.ts).
 export type Input = {
@@ -38,6 +39,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (!active) return;
     keys.add(e.code);
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
+    if (e.code === KEYS.interact && !e.repeat && controls.isLocked) events.onInteract();
     const slot = (KEYS.slots as readonly string[]).indexOf(e.code);
     if (slot >= 0 && !e.repeat) events.onSlot(slot);
   };
@@ -101,6 +103,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
       forward: (held(KEYS.forward) ? 1 : 0) - (held(KEYS.back) ? 1 : 0),
       strafe: (held(KEYS.right) ? 1 : 0) - (held(KEYS.left) ? 1 : 0),
       run: held(KEYS.run),
+      brake: held(KEYS.handbrake),
     }),
     dispose() {
       window.removeEventListener("keydown", onKeyDown);
