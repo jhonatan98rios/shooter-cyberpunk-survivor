@@ -6,6 +6,7 @@ import type { EnemyType } from "./types";
 // Loads an enemy's skinned GLB once (loadModel). A type that uses it gets its own size and colours
 // (sourceFor), and every enemy of the type is a SkeletonUtils clone of the model.
 
+const CULL_MARGIN = 1.6; // an animated pose reaches farther than the bind pose the bounds are measured in
 const SIMPLE_GLOW = 0.8; // share of the texture's colour shown without any light (simple materials)
 
 export type SkinnedModel = {
@@ -66,6 +67,12 @@ export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMater
 
   gltf.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(gltf.scene, true);
+  // Bounds for the "is he on screen" test. Clones get a copy (SkinnedMesh.copy), so nobody measures them again.
+  gltf.scene.traverse((o) => {
+    if (!(o instanceof THREE.SkinnedMesh)) return;
+    o.computeBoundingSphere();
+    o.boundingSphere!.radius *= CULL_MARGIN;
+  });
   return { scene: gltf.scene, clips: new Map(gltf.animations.map((c) => [c.name, c])), height: box.max.y - box.min.y, minY: box.min.y, simple: simpleMaterials };
 }
 

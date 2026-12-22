@@ -51,7 +51,7 @@ function blobShadow(): THREE.Mesh {
 }
 
 // What all enemies of one type share.
-type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers };
+type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers; idle: EnemyView[] }; // idle: views of the dead, waiting for the next spawn
 type Member = { enemy: Enemy; view: EnemyView; kit: Kit };
 
 export function createSquad(opts: Opts): Squad {
@@ -77,6 +77,7 @@ export function createSquad(opts: Opts): Squad {
       blob,
     },
     tracers: createTracers(world, { ...type.tracer, color: new THREE.Color(...type.tracer.color) }),
+    idle: [],
   });
 
   const ray = new THREE.Raycaster();
@@ -103,7 +104,7 @@ export function createSquad(opts: Opts): Squad {
     const kit = kits.get(type);
     if (!kit) throw new Error(`enemy type not loaded: ${type.name}`);
     const enemy = new Enemy(type, slot);
-    const view = new EnemyView(kit.source, type, kit.shared);
+    const view = kit.idle.pop() ?? new EnemyView(kit.source, type, kit.shared);
     const member: Member = { enemy, view, kit };
 
     // on the target's road, out of his sight (see spawn.ts)
@@ -145,7 +146,8 @@ export function createSquad(opts: Opts): Squad {
 
   function remove(m: Member) {
     removeHitboxes(m);
-    m.view.dispose();
+    m.view.park();
+    m.kit.idle.push(m.view); // cloning a skinned model is the slow part of a spawn
   }
 
   // ---- shooting ----
@@ -244,7 +246,8 @@ export function createSquad(opts: Opts): Squad {
     snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
     dispose() {
       squad.clear();
-      for (const { source, shared, tracers } of kits.values()) {
+      for (const { source, shared, tracers, idle } of kits.values()) {
+        idle.forEach((v) => v.dispose());
         tracers.dispose();
         shared.bodyGeo.dispose();
         shared.headGeo.dispose();

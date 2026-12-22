@@ -41,7 +41,6 @@ export class EnemyView {
     this.model.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.material = source.materials.get(o.material) ?? o.material;
-        o.frustumCulled = false; // the skinned bounds are the bind pose, not the animated one
         o.castShadow = true;
       }
     });
@@ -111,6 +110,15 @@ export class EnemyView {
   }
 
   hideFlash() {
+    this.flash.visible = false;
+  }
+
+  // Off the street, to be used again for another enemy of the same type.
+  park() {
+    this.root.removeFromParent();
+    this.mixer.stopAllAction();
+    this.anim = "";
+    this.flashT = 0;
     this.flash.visible = false;
   }
 
