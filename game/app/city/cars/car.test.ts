@@ -57,13 +57,6 @@ describe("Car", () => {
       expect(Math.abs(car.yaw)).toBeLessThan(0.05);
     }
   });
-  test("does not drive through another car", () => {
-    const car = make();
-    const parked = make(0, 20);
-    run(car, 4, GAS, [], [parked]);
-    expect(car.z).toBeLessThan(20 - 2 * PANAMERA.half.z + 0.6);
-    expect(parked.z).toBe(20);
-  });
   test("enough bullets break it; a broken car does not drive, and reset repairs it", () => {
     const car = make(3, 4, 1);
     expect(car.takeDamage(PANAMERA.health - 1)).toEqual({ head: false, killed: false });

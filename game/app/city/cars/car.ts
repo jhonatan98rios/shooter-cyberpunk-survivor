@@ -104,29 +104,18 @@ export class Car {
   }
 
   // Three circles along the body, which together cover it.
-  private circles(): (P & { r: number; along: number })[] {
+  circles(): (P & { r: number; along: number })[] {
     const r = this.type.half.x;
     const reach = this.type.half.z - r;
     return [reach, 0, -reach].map((along) => ({ x: this.x + Math.sin(this.yaw) * along, z: this.z + Math.cos(this.yaw) * along, r, along }));
   }
 
-  // Out of walls and other cars. Scraping along one turns the car parallel to it, or the wheels would keep pushing
-  // into it and the car would stick.
-  collide(dt: number, rects: Rect[], others: readonly Car[]) {
-    const near = others.filter((o) => o !== this && Math.hypot(o.x - this.x, o.z - this.z) < 2 * this.type.half.z + 1);
+  // Out of walls. Scraping along one turns the car parallel to it, or the wheels would keep pushing into it and the
+  // car would stick.
+  hitWalls(dt: number, rects: Rect[]) {
     for (const c of this.circles()) {
       const q = { x: c.x, z: c.z };
       resolveCircle(q, c.r, rects);
-      for (const o of near) {
-        for (const b of o.circles()) {
-          const dx = q.x - b.x;
-          const dz = q.z - b.z;
-          const d = Math.hypot(dx, dz);
-          if (d >= c.r + b.r || d < 1e-6) continue;
-          q.x = b.x + (dx / d) * (c.r + b.r);
-          q.z = b.z + (dz / d) * (c.r + b.r);
-        }
-      }
       const px = q.x - c.x;
       const pz = q.z - c.z;
       const push = Math.hypot(px, pz);

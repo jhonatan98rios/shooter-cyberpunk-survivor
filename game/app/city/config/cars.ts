@@ -7,6 +7,7 @@ export type CarType = {
   hitbox: readonly { size: readonly [number, number, number]; y: number; z: number }[]; // boxes that stop bullets: hull and cabin
   engine: { y: number; z: number }; // m: where the smoke comes out, on the bonnet
   health: number;
+  mass: number; // kg: how the blow of a crash is shared
   wheelbase: number;
   wheelRadius: number;
   accel: number; // m/s², fades to 0 at maxSpeed
@@ -29,6 +30,7 @@ export const PANAMERA: CarType = {
   ],
   engine: { y: 0.85, z: 1.6 },
   health: 800, // 40 pistol bullets
+  mass: 2000,
   wheelbase: 2.91,
   wheelRadius: 0.373,
   accel: 13,
@@ -72,6 +74,12 @@ export const CARS = {
     flameColor: [3, 0.9, 0.12],
   },
   flames: { glow: 2.2, stretch: 0.16, sway: 0.07 }, // of a wreck: brightness, how much their height changes, m they lean per m of height
+} as const;
+
+// Two cars that hit each other (cars/crash.ts).
+export const CRASH = {
+  bounce: 0.2, // share of the speed they part with again
+  bounceFrom: 1, // m/s: slower than this one only pushes the other
 } as const;
 
 // Parked along the kerbs. The places are the same in every run.
