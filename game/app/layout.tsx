@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -16,6 +16,17 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Cyberpunk Psycho Survivor — Demolition Prototype",
   description: "Voronoi-fractured building with real-time physical collapse in Three.js + Rapier.",
+};
+
+// A game, not a document: no pinch or double-tap zoom, and the page reaches under the notch (the
+// touch controls keep clear of it with env(safe-area-inset-*)).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#05060c",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

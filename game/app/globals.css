@@ -20,6 +20,8 @@
 }
 
 body {
+  overscroll-behavior: none; /* no pull-to-refresh or rubber band while playing */
+  -webkit-tap-highlight-color: transparent;
   background: #05060c;
   color: #f4f4f5;
   font-family: Arial, Helvetica, sans-serif;
@@ -33,4 +35,12 @@ body {
   100% {
     transform: translateX(120%);
   }
+}
+
+/* The game surface: touches are game input, never page gestures (scroll, zoom, long-press menu). */
+.game-surface {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
