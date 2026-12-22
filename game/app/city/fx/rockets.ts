@@ -17,6 +17,7 @@ export type ExplosionStyle = { count: number; time: number; color: readonly [num
 
 export type Rockets = {
   launch: (from: THREE.Vector3, dir: THREE.Vector3, blast: Blast, damage: number) => void;
+  explode: (at: THREE.Vector3, radius: number, damage: number) => void; // a blast with no missile, up in the open
   update: (dt: number) => void;
   clear: () => void; // removes what is in the air
   prewarm: () => WarmItem[];
@@ -46,6 +47,15 @@ export function createRockets(world: THREE.Object3D, hits: HitWorld, style: Expl
   const dir = new THREE.Vector3();
   const look = new THREE.Vector3();
 
+  // glow: where the light is seen, `at`: where the damage is measured from
+  const boom = (glow: THREE.Vector3, at: THREE.Vector3, normal: THREE.Vector3, radius: number, damage: number) => {
+    const b = booms[boomNext++ % booms.length];
+    b.t = style.time;
+    b.radius = radius;
+    b.sprite.position.copy(glow);
+    onBlast(b.sprite.position, normal, hits.blast(at, radius, damage));
+  };
+
   const remove = (i: number) => {
     live[i].mesh.removeFromParent();
     pool.push(live[i].mesh);
@@ -61,6 +71,7 @@ export function createRockets(world: THREE.Object3D, hits: HitWorld, style: Expl
       world.add(mesh);
       live.push({ mesh, vel: direction.clone().multiplyScalar(blast.speed), blast, damage, life: MAX_LIFE });
     },
+    explode: (at, radius, damage) => boom(at, at, look.set(0, 1, 0), radius, damage),
     update(dt) {
       for (let i = live.length - 1; i >= 0; i--) {
         const s = live[i];
@@ -77,11 +88,8 @@ export function createRockets(world: THREE.Object3D, hits: HitWorld, style: Expl
           continue;
         }
         remove(i);
-        const b = booms[boomNext++ % booms.length];
-        b.t = style.time;
-        b.radius = s.blast.radius;
-        b.sprite.position.copy(hit.point).addScaledVector(dir, -0.3); // out of the wall
-        onBlast(b.sprite.position, hitNormal(hit, look), hits.blast(hit.point, s.blast.radius, s.damage));
+        const glow = s.mesh.position.copy(hit.point).addScaledVector(dir, -0.3); // out of the wall
+        boom(glow, hit.point, hitNormal(hit, look), s.blast.radius, s.damage);
       }
       for (const b of booms) {
         if (b.t <= 0) continue;

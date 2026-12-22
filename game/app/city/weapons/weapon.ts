@@ -27,6 +27,7 @@ export type Weapon = {
   update: (dt: number) => void;
   fire: () => boolean; // one shot now, if the weapon is ready
   trigger: (down: boolean) => void; // held: keeps firing at the weapon's rate, and again after a reload
+  explode: (at: THREE.Vector3, radius: number, damage: number) => void; // something else blew up: same light, sparks and sound as a missile
   reload: () => boolean;
   select: (id: WeaponId) => void; // cancels a reload; every weapon keeps its own magazine
   cycle: (step: 1 | -1) => void;
@@ -241,6 +242,7 @@ export function createWeapon(opts: Opts): Weapon {
       triggerDown = down && active;
       if (triggerDown) fire(); // no wait for the next frame
     },
+    explode: rockets.explode,
     reload: startReload,
     select,
     cycle(step) {
