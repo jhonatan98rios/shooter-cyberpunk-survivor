@@ -2,6 +2,7 @@
 
 export const PLAYER = {
   hp: 100,
+  regen: { delay: 4, rate: 0.04 }, // after `delay` s without a hit, this share of the maximum health per second
   eyeHeight: 1.7, // m
   radius: 0.4, // m, collision circle
   walkSpeed: 4.5, // m/s

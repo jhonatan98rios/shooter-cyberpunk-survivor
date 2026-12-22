@@ -55,10 +55,26 @@ describe("Player", () => {
     p.reset();
     expect(p.stats.maxHp).toBe(PLAYER.hp);
   });
+  test("health comes back only after a while without a hit", () => {
+    const { p } = make();
+    const run = (s: number) => {
+      for (let i = 0; i < s * 20; i++) p.update(0.05);
+    };
+    p.takeDamage(50);
+    run(PLAYER.regen.delay - 1);
+    p.takeDamage(10); // starts the wait again
+    run(PLAYER.regen.delay - 1);
+    expect(p.hp).toBe(PLAYER.hp - 60);
+    run(3); // 1 s of waiting, 2 s of healing
+    expect(p.hp).toBeCloseTo(PLAYER.hp - 60 + 2 * PLAYER.hp * PLAYER.regen.rate, 0);
+    run(60);
+    expect(p.hp).toBe(PLAYER.hp);
+  });
   test("the dead do not heal", () => {
     const { p } = make();
     p.takeDamage(PLAYER.hp);
     p.heal(50);
+    p.update(100);
     expect(p.hp).toBe(0);
   });
   test("the chest is below the eye", () => {

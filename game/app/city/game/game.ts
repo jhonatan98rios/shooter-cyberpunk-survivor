@@ -119,7 +119,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       hud.set({ hp });
       feedback.hurt = 1;
     },
-    onHeal: (hp) => hud.set({ hp }),
+    onHeal: (hp) => {
+      if (Math.ceil(hp) !== Math.ceil(hud.get().hp)) hud.set({ hp }); // the bar shows whole points
+    },
     onDeath: () => {
       hud.set({ dead: true });
       weapon.aim(false);
@@ -277,6 +279,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const paused = !input.engaged();
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
+      player.update(Math.min(dt, 0.05));
       movement.update(dt, input.intent());
       weapon.update(dt);
       squad.update(dt);

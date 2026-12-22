@@ -17,6 +17,7 @@ export class Player implements Target {
   stats: PlayerStats = statsAt(1);
   hp = this.stats.maxHp;
   alive = true;
+  private sinceHit = Infinity; // s
   private camera: THREE.PerspectiveCamera;
   private events: PlayerEvents;
 
@@ -31,6 +32,7 @@ export class Player implements Target {
 
   takeDamage(amount: number) {
     if (!this.alive) return;
+    this.sinceHit = 0;
     const taken = amount * (1 - this.stats.armor);
     this.hp = Math.max(0, this.hp - taken);
     this.events.onDamage(this.hp, taken);
@@ -38,6 +40,12 @@ export class Player implements Target {
       this.alive = false;
       this.events.onDeath();
     }
+  }
+
+  // Health comes back on its own when nobody has hit him for a while.
+  update(dt: number) {
+    this.sinceHit += dt;
+    if (this.sinceHit >= PLAYER.regen.delay) this.heal(this.stats.maxHp * PLAYER.regen.rate * dt);
   }
 
   heal(amount: number) {
@@ -56,6 +64,7 @@ export class Player implements Target {
     this.stats = statsAt(1);
     this.hp = this.stats.maxHp;
     this.alive = true;
+    this.sinceHit = Infinity;
   }
 
   chest(out: THREE.Vector3) {
