@@ -12,7 +12,7 @@ import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
-import { spawnPoint } from "./spawn";
+import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
 import { EnemyView, type SharedAssets } from "./view";
@@ -110,10 +110,7 @@ export function createSquad(opts: Opts): Squad {
     const member: Member = { enemy, view, kit };
 
     // on the target's road, out of his sight (see spawn.ts)
-    const p = spawnPoint(target.position, target.facing(tmpA), slot, type.spawn, Math.random, rects);
-    enemy.x = p.x;
-    enemy.z = p.z;
-    enemy.yaw = Math.atan2(target.position.x - enemy.x, target.position.z - enemy.z);
+    place(enemy);
 
     for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
       hits.addHitbox(mesh, {
@@ -134,6 +131,10 @@ export function createSquad(opts: Opts): Squad {
     view.play("walk");
     members[slot] = member;
     enemies[slot] = enemy;
+  }
+
+  function place(e: Enemy) {
+    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot, e.type.spawn, Math.random, rects), target.position);
   }
 
   function freeSlot(): number {
@@ -203,15 +204,9 @@ export function createSquad(opts: Opts): Squad {
         continue;
       }
 
-      // Normal pathing (nav.ts) brings him to the target. Respawn him next to it only as a last resort:
-      // stuck for two checks in a row, or farther than the leash.
-      if (e.stuck || Math.hypot(e.x - target.position.x, e.z - target.position.z) > e.type.leash) {
-        remove(m);
-        spawnAt(e.slot, e.type);
-        continue;
-      }
-
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
+      if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) place(e);
       m.view.sync(e);
       shooters.push({ enemy: e, dist, ready });
       if (wantsShot) e.shotDone(tryShoot(m, dist));

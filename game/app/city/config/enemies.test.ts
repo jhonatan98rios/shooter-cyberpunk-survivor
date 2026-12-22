@@ -7,10 +7,10 @@ describe("enemy classes", () => {
     expect(new Set(ENEMIES.map((e) => e.name)).size).toBe(ENEMIES.length);
     for (let i = 1; i < ENEMIES.length; i++) expect(ENEMIES[i].xp).toBeGreaterThan(ENEMIES[i - 1].xp);
   });
-  test("everybody stops inside his own firing range, and may spawn inside the leash", () => {
+  test("everybody stops inside his own firing range, and can spawn inside the leash", () => {
     for (const e of ENEMIES) {
       expect(e.stopDist).toBeLessThan(e.fireRange);
-      expect(e.spawn.maxDist).toBeLessThanOrEqual(e.leash);
+      expect(e.spawn.dist + e.spawn.jitter).toBeLessThan(e.leash);
     }
   });
   test("the head sits on top of the body at every size", () => {

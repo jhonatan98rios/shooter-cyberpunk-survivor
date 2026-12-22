@@ -120,6 +120,31 @@ describe("Enemy fall and respawn", () => {
   });
 });
 
+describe("Enemy left behind", () => {
+  const far = OFFICER.leash + 1;
+  test("needs a move only after lostTime beyond the leash, and coming back resets the wait", () => {
+    const e = make();
+    expect(e.needsMove(far, OFFICER.lostTime - 0.1)).toBe(false);
+    expect(e.needsMove(10, 0.1)).toBe(false);
+    expect(e.needsMove(far, OFFICER.lostTime - 0.1)).toBe(false);
+    expect(e.needsMove(far, 0.2)).toBe(true);
+  });
+  test("being stuck needs a move at once", () => {
+    const e = make();
+    e.stuck = true;
+    expect(e.needsMove(10, 0.01)).toBe(true);
+  });
+  test("a move keeps his wounds, clears the route and faces the target", () => {
+    const e = make();
+    e.takeDamage(30, "body");
+    e.stuck = true;
+    e.path = [{ x: 9, z: 9 }];
+    e.place({ x: 5, z: 0 }, { x: 5, z: 50 });
+    expect(e).toMatchObject({ x: 5, z: 0, yaw: 0, hp: OFFICER.health - 30, stuck: false, path: [] });
+    expect(e.needsMove(10, 0.01)).toBe(false);
+  });
+});
+
 describe("hitChance", () => {
   const c = OFFICER.hitChance;
   test("is capped at max up close", () => {

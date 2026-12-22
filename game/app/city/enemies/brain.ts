@@ -105,7 +105,7 @@ function chaseGoal(e: Enemy, target: TargetPoint, dist: number, los: boolean, re
 
   // No junctions to follow and still no line of sight: along the road to the point level with the target
   // (walking straight at it would only push him against the obstacle). He waits there; the stuck check
-  // respawns him if the target does not come into sight.
+  // moves him if the target does not come into sight.
   return roadPoint(target);
 }
 

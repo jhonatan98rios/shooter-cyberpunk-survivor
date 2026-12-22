@@ -51,11 +51,12 @@ export const OFFICER: EnemyType = {
   hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
   miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
 
-  leash: 200, // m: last resort. Navigation (enemies/nav.ts) brings them to the player, so this should rarely fire
+  leash: 90, // m: farther than this from the player for lostTime he counts as left behind, and comes back near him
+  lostTime: 8, // s
 
   // Spawning: on the road the player is on (else a neighbouring road), out of his sight and at least `dist` away by road
   spawn: {
-    dist: 55, // m, walking distance along the roads (nav.ts pathLength)
+    dist: 45, // m, walking distance along the roads (nav.ts pathLength)
     slotSpacing: 12, // m between squad members
     jitter: 10, // m, random extra
     zSpread: 8, // m either side of the road axis
@@ -65,7 +66,7 @@ export const OFFICER: EnemyType = {
     scanStep: 30, // m: every pair of those is this much farther along the road, so the whole road gets scanned
     roadSamples: 3, // candidates per other road when the player's own road has none out of sight (so at most 8 + 5 * 3 = 23 checks)
     maxPath: 300, // m, walking distance: farther than this is minutes of walking
-    maxDist: 200, // m, straight distance: no farther than the leash, or the squad would respawn him at once
+    maxDist: 200, // m, straight distance
   },
 
   tracer: { width: 0.02, color: [0.8, 2, 3], speed: 260, length: 6 },

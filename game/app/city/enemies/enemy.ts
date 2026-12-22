@@ -41,7 +41,8 @@ export class Enemy {
   stuckX = 0; // where the check started
   stuckZ = 0;
   stuckWarn = false; // the last check found no progress
-  stuck = false; // two checks in a row found no progress: the squad respawns him
+  stuck = false; // two checks in a row found no progress: the squad moves him
+  lostT = 0; // s spent beyond the leash
 
   constructor(type: EnemyType, slot: number, rng: () => number = Math.random) {
     this.type = type;
@@ -52,6 +53,23 @@ export class Enemy {
     this.strafeT = randIn(type.strafe.pause, rng);
     this.flank = (slot % 2 ? 1 : -1) * type.flank.spread * (0.5 + 0.5 * ((slot * 0.618) % 1)); // alternating sides, staggered magnitude
     this.repathT = type.repathInterval * ((slot * 0.618) % 1); // spread the slots so they do not all repath on one frame
+  }
+
+  // Puts him somewhere else, looking at `target`. Health and shooting stay as they are; the route starts over.
+  place(p: Point, target: Point) {
+    this.x = p.x;
+    this.z = p.z;
+    this.yaw = Math.atan2(target.x - p.x, target.z - p.z);
+    this.path = [];
+    this.pathIdx = 0;
+    this.stuckT = this.lostT = 0;
+    this.stuckWarn = this.stuck = false;
+  }
+
+  // Call every frame with the distance to the target. True when he is no use where he is: stuck, or left behind.
+  needsMove(dist: number, dt: number): boolean {
+    this.lostT = dist > this.type.leash ? this.lostT + dt : 0;
+    return this.stuck || this.lostT > this.type.lostTime;
   }
 
   // A player bullet landed. Null if he was already dead.

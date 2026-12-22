@@ -54,7 +54,8 @@ export type EnemyType = {
   hitChance: { base: number; perMetre: number; min: number; max: number }; // base - perMetre * distance, clamped
   miss: { along: Range; side: number; height: number }; // where a missed bullet ends, relative to the target
 
-  leash: number; // m: last-resort respawn when an enemy is farther than this from the target (normal pathing should make it rare)
+  leash: number; // m: an enemy farther than this from the target for lostTime is left behind, and is moved closer
+  lostTime: number; // s
 
   // Spawning: on the road the target is on, out of his sight (see enemies/spawn.ts)
   spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };

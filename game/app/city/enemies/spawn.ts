@@ -18,12 +18,17 @@ type Spawn = EnemyType["spawn"];
 export function isSpawnAcceptable(p: Point, target: Point, facing: Point, S: Spawn, rects: readonly Rect[]): boolean {
   const walk = pathLength(target, p);
   if (walk < S.dist || walk > S.maxPath || Math.hypot(p.x - target.x, p.z - target.z) > S.maxDist) return false;
-  if (!hasLineOfSight(target, p, rects)) return true;
+  return !isInView(p, target, facing, S.hideAngle, rects);
+}
+
+// Could the player see somebody standing at `p`? True when the line is clear and `p` is inside his view cone.
+export function isInView(p: Point, target: Point, facing: Point, hideAngle: number, rects: readonly Rect[]): boolean {
+  if (!hasLineOfSight(target, p, rects)) return false;
   const f = Math.hypot(facing.x, facing.z);
   const d = Math.hypot(p.x - target.x, p.z - target.z);
-  if (f < 1e-6 || d < 1e-6) return false; // looking straight up or down: the whole street counts as seen
+  if (f < 1e-6 || d < 1e-6) return true; // looking straight up or down: the whole street counts as seen
   const cos = (facing.x * (p.x - target.x) + facing.z * (p.z - target.z)) / (f * d);
-  return cos < Math.cos(S.hideAngle);
+  return cos >= Math.cos(hideAngle);
 }
 
 // Where along `r` a spawn may be: inside the road, off its end margins and the end walls.
