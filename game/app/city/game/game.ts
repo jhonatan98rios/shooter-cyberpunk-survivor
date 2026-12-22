@@ -246,9 +246,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const dt = (now - last) / 1000;
     const lastFrame = last;
     last = now;
-    // with touch controls, not engaged is a real pause (pause button, app in the background): the
-    // world waits. The mouse keeps the old behaviour, where releasing the pointer does not stop it.
-    const paused = !!touch && !input.engaged();
+    // not engaged is a real pause (Esc or a lost pointer lock, the touch pause button, the app in the
+    // background): the world waits
+    const paused = !input.engaged();
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
       movement.update(dt, input.intent());
