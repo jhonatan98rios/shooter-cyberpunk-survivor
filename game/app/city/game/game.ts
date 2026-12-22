@@ -119,7 +119,9 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     if (m === "fps") {
       controls.enabled = false;
       camera.fov = RENDER.camera.fovFps;
+      camera.far = RENDER.camera.farFps;
       camera.updateProjectionMatrix();
+      gfx.setShadowsLive(true);
       (scene.fog as THREE.FogExp2).density = VIEWS.street.fog;
       input.setActive(true);
       startPose();
@@ -132,7 +134,9 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       gfx.setViewmodel(false);
       input.setActive(false);
       camera.fov = RENDER.camera.fovOrbit;
+      camera.far = RENDER.camera.far;
       camera.updateProjectionMatrix();
+      gfx.setShadowsLive(false);
       const dir = camera.getWorldDirection(new THREE.Vector3());
       controls.target.copy(camera.position).addScaledVector(dir, 20);
       controls.enabled = true;

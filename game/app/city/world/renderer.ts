@@ -15,6 +15,10 @@ export type Renderer = {
   renderer: THREE.WebGLRenderer;
   addViewmodel: (scene: THREE.Scene) => void; // call once; the pass starts disabled
   setViewmodel: (on: boolean) => void;
+  // The sun shadow map is static (the sun never moves). Turn this on while something that casts a shadow
+  // moves (the enemies): it is then redrawn every RENDER.sun.shadowInterval. Turning it on or off also
+  // redraws once, so shadows of things that were removed disappear.
+  setShadowsLive: (on: boolean) => void;
   // Builds every shader program the game will need (the scene as it is now, plus `items`, plus the
   // viewmodel scene) before the first real frame, so nothing compiles in the middle of a fight.
   warmup: (items: WarmItem[], viewScene: THREE.Scene) => Promise<void>;
@@ -27,6 +31,7 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.pixelRatioMax));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // see setShadowsLive
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = RENDER.exposure;
   container.appendChild(renderer.domElement);
@@ -42,6 +47,9 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
   const grade = createGradePass();
   composer.addPass(grade);
   let viewPass: RenderPass | null = null;
+  let shadowsLive = false;
+  let shadowDirty = true;
+  let shadowAt = 0;
 
   const resize = () => {
     const w = container.clientWidth || 1;
@@ -68,6 +76,10 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
     setViewmodel(on) {
       if (viewPass) viewPass.enabled = on;
     },
+    setShadowsLive(on) {
+      shadowsLive = on;
+      shadowDirty = true;
+    },
     async warmup(items, viewScene) {
       for (const it of items) {
         it.object.position.y = -500; // under the ground, out of sight, still submitted to every pass
@@ -87,6 +99,7 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
         // passes. One real frame, with the viewmodel pass on, builds those.
         const wasOn = viewPass?.enabled ?? false;
         if (viewPass) viewPass.enabled = true;
+        renderer.shadowMap.needsUpdate = true; // the shadow depth materials are built by drawing the shadow map
         composer.render();
         if (viewPass) viewPass.enabled = wasOn;
       } finally {
@@ -97,7 +110,13 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
       }
     },
     render: () => {
-      grade.uniforms.time.value = performance.now() / 1000;
+      const now = performance.now();
+      grade.uniforms.time.value = now / 1000;
+      if (shadowDirty || (shadowsLive && now - shadowAt >= RENDER.sun.shadowInterval * 1000)) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowAt = now;
+        shadowDirty = false;
+      }
       composer.render();
     },
     dispose() {

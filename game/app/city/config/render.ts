@@ -10,7 +10,10 @@ export const RENDER = {
   msaaSamples: 4,
   environmentIntensity: 0.2,
 
-  camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500 },
+  // far: the orbit views look at the whole map from far away. First person ends where the fog has
+  // swallowed everything: exp2 fog at 0.0042 leaves 1.2% of a surface at 500 m (3% at the 440 m road ends),
+  // so nothing past it is drawn, shadowed, outlined or mirrored.
+  camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500, farFps: 500 },
 
   hemisphere: { sky: 0x5a4fa8, ground: 0x14122a, intensity: 0.4 },
   sun: {
@@ -21,6 +24,9 @@ export const RENDER = {
     zCentre: 15,
     position: [-260, 150, 110],
     shadowMap: 4096,
+    // The sun never moves, so the shadow map is drawn once. In first person the enemies cast shadows, and
+    // those are redrawn this often (s): at walking speed that is a few centimetres between updates.
+    shadowInterval: 0.05,
     shadowBox: { left: -450, right: 450, top: 280, bottom: -280, near: 10, far: 800 },
     bias: -0.0006,
     normalBias: 0.06,
