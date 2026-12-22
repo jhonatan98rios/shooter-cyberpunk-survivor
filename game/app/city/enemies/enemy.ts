@@ -1,6 +1,7 @@
 import { EVASION_MAX } from "../config/enemies";
 import type { HitResult } from "../core/hits";
 import { randIn } from "../core/math";
+import { Pushback } from "../core/pushback";
 import type { Point } from "./nav";
 import type { ClipKey, EnemyType } from "./types";
 
@@ -28,6 +29,8 @@ export class Enemy {
   deadT = 0; // s since death
   down = false; // knocked over by a car, alive: he does nothing until he is up again
   private downT = 0; // s since then
+  private fallTime: number; // s his fall takes: slower when he is shot than when something throws him over
+  readonly push = new Pushback(); // shoves from cars; works standing, down or dead
   state: EnemyState = "chase";
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot
@@ -57,6 +60,7 @@ export class Enemy {
     this.type = type;
     this.slot = slot;
     this.rng = rng;
+    this.fallTime = type.deathFall;
     this.hp = type.health * boost.health;
     this.damage = type.damage * boost.damage;
     this.shootT = randIn(type.firstShot, rng);
@@ -74,6 +78,7 @@ export class Enemy {
     this.pathIdx = 0;
     this.stuckT = this.lostT = 0;
     this.stuckWarn = this.stuck = false;
+    this.push.stop();
     this.lastDist = Infinity;
   }
 
@@ -95,14 +100,19 @@ export class Enemy {
       this.shootT = Math.min(this.shootT, this.type.hitReaction); // a hit makes him answer
       return { head, killed: false };
     }
-    this.deadT = this.type.deathFall * Math.sqrt(this.fall); // killed on the ground: he is already lying
+    this.deadT = this.fallTime * Math.sqrt(this.fall); // killed on the ground: he is already lying
     this.dead = true;
     this.down = false;
     return { head, killed: true };
   }
 
-  // A car ran him over and he lived.
-  knockDown() {
+  // Thrown over by a shove of (vx, vz) m/s: he falls fast, on his back, away from what hit him. One it has just
+  // killed falls the same way, for good.
+  knockDown(vx: number, vz: number) {
+    this.push.add(vx, vz);
+    if (this.fall > 0) return; // on the ground already
+    this.fallTime = this.type.knockdown.fall;
+    if (vx || vz) this.yaw = Math.atan2(-vx, -vz);
     if (this.dead || this.down) return;
     this.down = true;
     this.downT = this.turnT = this.aimT = this.strafeDir = 0;
@@ -112,7 +122,10 @@ export class Enemy {
   recover(dt: number): boolean {
     const { time, rise } = this.type.knockdown;
     this.downT += dt;
-    if (this.downT >= time + rise) this.down = false;
+    if (this.downT >= time + rise) {
+      this.down = false;
+      this.fallTime = this.type.deathFall;
+    }
     return this.downT >= time;
   }
 
@@ -141,8 +154,8 @@ export class Enemy {
 
   // 0 standing, 1 flat on the back.
   get fall(): number {
-    const { deathFall, knockdown: k } = this.type;
-    const f = Math.min(1, this.down ? Math.min(this.downT / deathFall, (k.time + k.rise - this.downT) / k.rise) : this.deadT / deathFall);
+    const k = this.type.knockdown;
+    const f = Math.min(1, this.down ? Math.min(this.downT / this.fallTime, (k.time + k.rise - this.downT) / k.rise) : this.deadT / this.fallTime);
     return f * f;
   }
 

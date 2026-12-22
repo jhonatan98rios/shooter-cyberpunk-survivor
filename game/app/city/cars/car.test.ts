@@ -137,6 +137,21 @@ describe("Car.impact", () => {
   });
 });
 
+describe("Car.shove", () => {
+  test("throws him ahead faster than the car, and out to the side he was on", () => {
+    const car = Object.assign(make(), { vz: 10 });
+    expect(car.shove({ x: 0, z: 3 }).x).toBeCloseTo(0);
+    expect(car.shove({ x: 0, z: 3 }).z).toBeGreaterThan(10);
+    expect(car.shove({ x: 0.8, z: 3 }).x).toBeGreaterThan(1);
+    expect(car.shove({ x: -0.8, z: 3 }).x).toBeLessThan(-1);
+  });
+  test("works for a car facing any way, also in reverse", () => {
+    const car = Object.assign(make(0, 0, 1), { vx: -8 });
+    expect(car.shove({ x: -3, z: 0.5 }).x).toBeLessThan(-8);
+    expect(car.shove({ x: -3, z: 0.5 }).z).toBeGreaterThan(0);
+  });
+});
+
 describe("runOverDamage", () => {
   test("nothing below the minimum speed, then more the faster it goes", () => {
     expect(runOverDamage(CARS.runOver.minSpeed - 0.1)).toBe(0);

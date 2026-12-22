@@ -29,7 +29,7 @@ export type EnemyType = {
   hitbox: { body: { size: Vec3; y: number }; head: { radius: number; y: number } };
   deathFall: number; // s to fall backwards (no death clip)
   corpseTime: number; // s the body stays on the ground
-  knockdown: { time: number; rise: number }; // s from being run over until he starts to get up (the fall included), s to get up
+  knockdown: { fall: number; time: number; rise: number }; // s to fall when something throws him over (dead or not), s from being run over until he starts to get up (the fall included), s to get up
 
   // Movement
   walkSpeed: number; // m/s

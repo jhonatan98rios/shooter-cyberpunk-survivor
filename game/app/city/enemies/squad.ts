@@ -38,7 +38,7 @@ type Opts = {
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
-  runOver?: (p: { x: number; z: number }, radius: number, dt: number) => number; // health he loses to a car that has just hit him, 0 for none
+  runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number } } | null; // a car has just hit him: health he loses, m/s he is shoved at
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
   // the weak enemies of the first stars forever.
@@ -202,8 +202,11 @@ export function createSquad(opts: Opts): Squad {
       if (!m) continue;
       const e = m.enemy;
 
+      e.push.step(e, e.type.radius, rects, dt);
+
       if (e.dead) {
         e.deadT += dt;
+        if (e.fall < 1) opts.pushOut?.(e, e.type.radius, 0); // the car that killed him does not go through him
         m.view.sync(e); // falls backward, no death clip in the GLB
         if (e.gone) {
           remove(m);
@@ -213,17 +216,19 @@ export function createSquad(opts: Opts): Squad {
       }
 
       if (e.down) {
-        // cars drive over him while he lies there; he gets up next to one that stands on him
-        if (e.recover(dt)) opts.pushOut?.(e, e.type.radius, 0);
+        // cars push him along while he falls and drive over him once he lies; he gets up next to one that stands on him
+        if (e.recover(dt) || e.fall < 1) opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;
       }
 
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
-      const crash = opts.runOver?.(e, e.type.radius, dt) ?? 0;
-      if (crash > 0) {
+      const crash = opts.runOver?.(e, e.type.radius, dt);
+      if (crash) {
         m.view.hideFlash();
-        if (!hurt(m, crash, "body")?.killed) e.knockDown();
+        hurt(m, crash.damage, "body");
+        e.knockDown(crash.push.x, crash.push.z);
+        opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;
       }

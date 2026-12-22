@@ -55,7 +55,11 @@ export const CARS = {
   },
   // Hitting an enemy. Slower than minSpeed only pushes him aside; from there on he falls and loses damage * speed².
   // Enough to kill: a ganger at 38 km/h, an officer at 50, a tactical at 68, a riot at 80, a soldier at 104.
-  runOver: { minSpeed: 5, damage: 0.36 }, // m/s (18 km/h); health per (m/s)²
+  runOver: {
+    minSpeed: 5, // m/s (18 km/h)
+    damage: 0.36, // health per (m/s)²
+    push: { ahead: 1.25, side: 0.35 }, // speed he is thrown at, as a share of the car's; side: per metre he was off its middle
+  },
   // Smoke from the engine of a damaged car, and flames when it is about to blow up.
   smoke: {
     from: 0.7, // share of the health

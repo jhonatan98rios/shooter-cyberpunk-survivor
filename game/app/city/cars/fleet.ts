@@ -16,6 +16,8 @@ import { parkingSpots } from "./parking";
 // Each part of the model is one InstancedMesh for all the cars, so the draw calls do not depend on how many
 // there are; every frame the cars in view are written into it. Broken cars use a second set, made from the wreck model.
 
+export type Crash = { damage: number; push: { x: number; z: number } }; // push: m/s
+
 export type Fleet = {
   load: (loader: GLTFLoader) => Promise<void>;
   cars: readonly Car[]; // empty until loaded
@@ -23,7 +25,7 @@ export type Fleet = {
   update: (dt: number, driven: Car | null, pedals: Pedals | null) => void;
   nearest: (p: { x: number; z: number }) => Car | null; // the car the player could get into from here
   pushOut: (p: { x: number; z: number }, radius: number, slide?: number) => boolean; // keeps a person out of the cars (see Car.pushOut)
-  runOver: (p: { x: number; z: number }, radius: number, dt: number) => number; // health a person here loses to a car that hit him in the last dt seconds; 0 if none did, or too slowly
+  runOver: (p: { x: number; z: number }, radius: number, dt: number) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt
   draw: (camera: THREE.Camera) => void; // once per frame, before rendering
   dispose: () => void;
 };
@@ -197,7 +199,13 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
       for (const car of cars) hit = car.pushOut(p, radius, slide) || hit;
       return hit;
     },
-    runOver: (p, radius, dt) => runOverDamage(Math.max(0, ...cars.map((c) => c.impact(p, radius, dt)))),
+    runOver(p, radius, dt) {
+      for (const car of cars) {
+        const damage = runOverDamage(car.impact(p, radius, dt));
+        if (damage > 0) return { damage, push: car.shove(p) };
+      }
+      return null;
+    },
     draw(camera) {
       if (!cars.length) return;
       camera.updateMatrixWorld();

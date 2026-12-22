@@ -192,6 +192,16 @@ export class Car {
     return first.depth <= first.v * dt + STRIDE ? first.v : 0;
   }
 
+  // m/s of the shove a person gets when this car hits him: a bit faster than the car, so he flies ahead of it, and
+  // out towards the side he was on.
+  shove(p: P): P {
+    const speed = Math.hypot(this.vx, this.vz);
+    if (speed === 0) return { x: 0, z: 0 };
+    const { ahead, side } = CARS.runOver.push;
+    const off = ((p.x - this.x) * this.vz - (p.z - this.z) * this.vx) / speed; // m from the line the car moves along
+    return { x: this.vx * ahead + this.vz * off * side, z: this.vz * ahead - this.vx * off * side };
+  }
+
   // Pushes a person out of the bodywork; true if he was touching it. slide (m): also moves him this far along
   // the side he ran into, towards its nearer corner, so someone who only walks straight ahead gets around.
   pushOut(p: P, r: number, slide = 0): boolean {

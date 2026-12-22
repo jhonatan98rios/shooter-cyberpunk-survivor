@@ -26,7 +26,7 @@ export const OFFICER: EnemyType = {
   },
   deathFall: 0.6, // s to fall backwards (the GLB has no death clip)
   corpseTime: 3, // s the body stays on the ground
-  knockdown: { time: 3, rise: 0.7 }, // run over by a car and alive: s until he starts to get up, s to get up
+  knockdown: { fall: 0.22, time: 3, rise: 0.7 }, // run over by a car: s to fall, dead or not; if alive, s until he starts to get up, s to get up
 
   // Movement
   walkSpeed: 2.6, // m/s

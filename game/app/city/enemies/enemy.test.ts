@@ -136,11 +136,11 @@ describe("Enemy knocked down", () => {
   test("falls, lies until the time is up, then gets up", () => {
     const e = make();
     e.turnT = 2;
-    e.knockDown();
+    e.knockDown(0, 0);
     expect([e.down, e.fall, e.turnT]).toEqual([true, 0, 0]);
-    run(e, OFFICER.deathFall + 0.05);
+    run(e, OFFICER.knockdown.fall + 0.02);
     expect(e.fall).toBe(1);
-    run(e, time - OFFICER.deathFall - 0.1);
+    run(e, time - OFFICER.knockdown.fall - 0.1);
     expect(e.fall).toBe(1);
     run(e, rise / 2);
     expect(e.fall).toBeGreaterThan(0);
@@ -150,29 +150,49 @@ describe("Enemy knocked down", () => {
   });
   test("a second hit does not start it over", () => {
     const e = make();
-    e.knockDown();
+    e.knockDown(0, 0);
     run(e, time - 0.5);
-    e.knockDown();
+    e.knockDown(0, 0);
     run(e, rise + 0.6);
     expect(e.down).toBe(false);
   });
   test("asks for room only once he is getting up", () => {
     const e = make();
-    e.knockDown();
+    e.knockDown(0, 0);
     expect(e.recover(time - 0.1)).toBe(false);
     expect(e.recover(0.2)).toBe(true);
   });
   test("killed on the ground, he stays lying and is not down any more", () => {
     const e = make();
-    e.knockDown();
+    e.knockDown(0, 0);
     run(e, 1);
     e.takeDamage(999, "body");
     expect([e.dead, e.down, e.fall]).toEqual([true, false, 1]);
   });
+  test("falls on his back away from what hit him, and is shoved that way", () => {
+    const e = make();
+    e.knockDown(10, 0);
+    expect(e.yaw).toBeCloseTo(-Math.PI / 2); // faces it
+    e.push.step(e, e.type.radius, [], 0.1);
+    expect(e.x).toBeGreaterThan(0.5);
+  });
+  test("one killed by the hit falls just as fast; the next bullet victim falls slowly again", () => {
+    const e = make();
+    e.takeDamage(999, "body");
+    e.knockDown(10, 0);
+    e.deadT = OFFICER.knockdown.fall;
+    expect(e.fall).toBe(1);
+    const up = make();
+    up.knockDown(10, 0);
+    run(up, time + rise + 0.1);
+    up.takeDamage(999, "body");
+    up.deadT = OFFICER.knockdown.fall;
+    expect(up.fall).toBeLessThan(0.5);
+  });
   test("the dead are not knocked down", () => {
     const e = make();
     e.takeDamage(999, "body");
-    e.knockDown();
+    e.knockDown(0, 0);
     expect(e.down).toBe(false);
   });
 });
