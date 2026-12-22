@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
 import type { HitWorld } from "../core/hits";
 
@@ -6,7 +7,7 @@ import type { HitWorld } from "../core/hits";
 // at the two crossings, then everything else is neon, lamps and an environment map of coloured panels
 // (see neon.ts). Also the big dark ground plane under everything, which bullets can hit.
 
-export function addLighting(scene: THREE.Scene, hits: HitWorld): { dispose: () => void } {
+export function addLighting(scene: THREE.Scene, hits: HitWorld, quality: Quality): { dispose: () => void } {
   const R = RENDER;
   const lights: THREE.Light[] = [];
   lights.push(new THREE.HemisphereLight(R.hemisphere.sky, R.hemisphere.ground, R.hemisphere.intensity));
@@ -16,7 +17,7 @@ export function addLighting(scene: THREE.Scene, hits: HitWorld): { dispose: () =
   sun.target.position.set(0, 0, zc);
   scene.add(sun.target);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(R.sun.shadowMap, R.sun.shadowMap);
+  sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap);
   Object.assign(sun.shadow.camera, R.sun.shadowBox);
   sun.shadow.bias = R.sun.bias;
   sun.shadow.normalBias = R.sun.normalBias;

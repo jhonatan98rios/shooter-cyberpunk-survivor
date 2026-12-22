@@ -11,6 +11,7 @@ import { Player } from "../player/player";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import { POLICE } from "../config/enemies";
+import { detectQuality } from "../config/quality";
 import { HUD, PLAYER } from "../config/player";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
@@ -48,7 +49,8 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   scene.background = new THREE.Color(RENDER.sky);
   scene.fog = new THREE.FogExp2(RENDER.sky, RENDER.fogDensity);
   const camera = new THREE.PerspectiveCamera(RENDER.camera.fovOrbit, 1, RENDER.camera.near, RENDER.camera.far);
-  const gfx = createRenderer(container, scene, camera);
+  const quality = detectQuality();
+  const gfx = createRenderer(container, scene, camera, quality);
   const dom = gfx.renderer.domElement;
 
   const controls = new OrbitControls(camera, dom);
@@ -145,18 +147,18 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   }
 
   // ---- world ----
-  const lighting = addLighting(scene, hits);
+  const lighting = addLighting(scene, hits, quality);
   const street = buildStreet();
   scene.add(street);
   hits.addSolid(street);
-  const puddles = RENDER.puddles.enabled ? createPuddles() : null;
+  const puddles = quality.puddles ? createPuddles() : null;
   if (puddles) scene.add(puddles.mesh);
   const walls = createWallOverlay(scene);
   scene.environment = buildEnvironment(gfx.renderer);
   scene.environmentIntensity = RENDER.environmentIntensity;
   const neon = buildNeon();
   scene.add(neon.group);
-  const pools = createLightPools(scene, street.userData.lampHeads, neon.points);
+  const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
   const lots = createLots(scene, hits, rects);
 
   const draco = new DRACOLoader();
@@ -189,7 +191,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, placed, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
+      installDebug({ renderer: gfx.renderer, quality, placed, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

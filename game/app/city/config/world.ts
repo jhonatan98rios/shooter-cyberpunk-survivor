@@ -34,10 +34,9 @@ export const MARKINGS = {
   lineWidth: 0.15, // m
 } as const;
 
-// Real lights follow the viewer and are handed to the nearest lamps and neon signs.
+// Real lights follow the viewer and are handed to the nearest lamps and neon signs. How many of each
+// is in config/quality.ts.
 export const LIGHT_POOLS = {
-  spots: 8,
-  points: 6,
   spotIntensity: 1000,
   pointIntensity: 130,
   spotRange: 48, // m

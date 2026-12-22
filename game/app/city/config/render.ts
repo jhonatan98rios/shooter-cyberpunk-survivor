@@ -5,9 +5,7 @@ import { AV2_Z } from "../plan";
 export const RENDER = {
   sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow
   fogDensity: 0.0042,
-  pixelRatioMax: 2,
   exposure: 1.0,
-  msaaSamples: 4,
   environmentIntensity: 0.2,
 
   // far: the orbit views look at the whole map from far away. First person ends where the fog has
@@ -23,7 +21,6 @@ export const RENDER = {
     // direction stays (-260, 150, 110) towards the origin; the shadow box covers the whole z range.
     zCentre: 15,
     position: [-260, 150, 110],
-    shadowMap: 4096,
     // The sun never moves, so the shadow map is drawn once. In first person the enemies cast shadows, and
     // those are redrawn this often (s): at walking speed that is a few centimetres between updates.
     shadowInterval: 0.05,
@@ -48,7 +45,6 @@ export const RENDER = {
   bloom: { strength: 0.6, radius: 0.6, threshold: 1.2 },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
-    enabled: true,
     tint: 0xb8c4ff, // reflection tint (display of linear colour, slightly cool)
     strength: 0.9, // opacity of the puddle over the asphalt
     scale: 0.04, // noise frequency: lower = bigger puddles
@@ -60,9 +56,8 @@ export const RENDER = {
     textureHeight: 720,
     samples: 2,
   },
-  // Ink outline (world/outline.ts): costs one extra scene render per frame. enabled:false skips it.
+  // Ink outline (world/outline.ts): costs one extra scene render per frame (see config/quality.ts).
   outline: {
-    enabled: true,
     color: 0x0b0620, // dark violet ink, multiplied over the picture
     strength: 0.85,
     thickness: 1.0, // pixels

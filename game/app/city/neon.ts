@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { AVENUES, AV_HALF, CROSS_HALF, KERB_H, LOTS, MEDIAN_HALF, avenueSpans } from "./plan";
+import type { Quality } from "./config/quality";
 import { LIGHT_POOLS, NEON_GLOW } from "./config/world";
 import { mulberry32 } from "./core/math";
 
@@ -124,9 +125,9 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
 // intensity, so the shader never recompiles.
 export type LampHead = { x: number; y: number; z: number };
 
-export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: NeonPoint[]) {
-  const SPOTS = LIGHT_POOLS.spots;
-  const POINTS = LIGHT_POOLS.points;
+export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: NeonPoint[], quality: Quality) {
+  const SPOTS = quality.lightSpots;
+  const POINTS = quality.lightPoints;
   const spots: THREE.SpotLight[] = [];
   for (let i = 0; i < SPOTS; i++) {
     const s = new THREE.SpotLight(0xffb36b, 0, LIGHT_POOLS.spotRange, 1.05, 1, 2);

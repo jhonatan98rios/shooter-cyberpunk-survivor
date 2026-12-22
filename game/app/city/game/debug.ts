@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
 import type { Squad } from "../enemies/squad";
 import type { Input } from "../player/input";
@@ -13,6 +14,7 @@ import type { Mode } from "./hud-store";
 
 export type AvenueDebug = {
   renderer: THREE.WebGLRenderer; // renderer.info shows GPU memory and draw calls
+  quality: Quality; // the tier in use (?quality=low|high forces one)
   placed: PlacedInfo[];
   setView: (v: ViewName) => void;
   walls: typeof WALLS;

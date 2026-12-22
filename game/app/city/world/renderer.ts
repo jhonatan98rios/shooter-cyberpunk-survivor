@@ -3,6 +3,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
 import type { WarmItem } from "../core/three-utils";
 import { createGradePass } from "./grade";
@@ -26,9 +27,11 @@ export type Renderer = {
   dispose: () => void;
 };
 
-export function createRenderer(container: HTMLElement, scene: THREE.Scene, camera: THREE.PerspectiveCamera): Renderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RENDER.pixelRatioMax));
+export function createRenderer(container: HTMLElement, scene: THREE.Scene, camera: THREE.PerspectiveCamera, quality: Quality): Renderer {
+  // No antialias on the canvas: everything is drawn into the composer's target (multisampled there) and the
+  // last pass is a fullscreen quad, which has no edges. A multisampled canvas would only cost memory.
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.pixelRatioMax));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // see setShadowsLive
@@ -36,10 +39,10 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
   renderer.toneMappingExposure = RENDER.exposure;
   container.appendChild(renderer.domElement);
 
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: RENDER.msaaSamples });
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality.msaaSamples });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const outline = RENDER.outline.enabled ? new OutlinePass(scene, camera) : null;
+  const outline = quality.outline ? new OutlinePass(scene, camera) : null;
   if (outline) composer.addPass(outline); // before the viewmodel pass: the weapon gets no ink
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), RENDER.bloom.strength, RENDER.bloom.radius, RENDER.bloom.threshold);
   composer.addPass(bloom);
