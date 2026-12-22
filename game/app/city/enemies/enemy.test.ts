@@ -33,6 +33,14 @@ describe("Enemy.takeDamage", () => {
   });
 });
 
+describe("Enemy boost", () => {
+  test("multiplies the health and damage of the class", () => {
+    const e = new Enemy(OFFICER, 0, mulberry32(1), { health: 2, damage: 1.5 });
+    expect([e.hp, e.damage]).toEqual([OFFICER.health * 2, OFFICER.damage * 1.5]);
+    expect([make().hp, make().damage]).toEqual([OFFICER.health, OFFICER.damage]);
+  });
+});
+
 describe("Enemy.shotDone", () => {
   test("a fired shot resets the timer inside the jitter band and raises the aim pose", () => {
     const e = make();

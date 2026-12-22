@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ENEMIES } from "../config/enemies";
-import { HORDE, STARS } from "../config/threat";
+import { ENDLESS, HORDE, STARS } from "../config/threat";
 import { mulberry32 } from "../core/math";
 import { createDirector, type Director } from "./director";
 
@@ -37,7 +37,7 @@ describe("star table", () => {
 describe("director", () => {
   test("a run opens with 1 star, horde 1 and somebody on the way", () => {
     const d = createDirector(32, mulberry32(1));
-    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0 });
+    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0 });
     expect(d.update(DT, 0).length).toBe(HORDE.opening);
   });
   test("two hordes survived give a star, up to five", () => {
@@ -76,10 +76,21 @@ describe("director", () => {
     const e = createDirector(12, mulberry32(4));
     expect(e.update(DT, 11).length).toBe(1); // room for one
   });
+  test("enemies grow only at the last star, by the same step every horde, without end", () => {
+    const d = createDirector(32, mulberry32(6));
+    run(d, STAR_TIME * (STARS.length - 1) + 1);
+    expect(d.boost()).toEqual({ health: 1, damage: 1 });
+    expect(d.threat().lastStarTime).toBeCloseTo(1, 1);
+    for (let n = 1; n <= 12; n++) {
+      run(d, HORDE.time);
+      expect(d.boost().health).toBeCloseTo(ENDLESS.health ** n);
+      expect(d.boost().damage).toBeCloseTo(ENDLESS.damage ** n);
+    }
+  });
   test("reset starts a new run", () => {
     const d = createDirector(32, mulberry32(5));
     run(d, 400);
     d.reset();
-    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0 });
+    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0 });
   });
 });

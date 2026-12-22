@@ -41,7 +41,7 @@ export const initialHud = (): HudState => ({
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),
-  threat: { stars: 1, horde: 1, time: 0 },
+  threat: { stars: 1, horde: 1, time: 0, lastStarTime: 0 },
   kills: 0,
   levelUp: null,
   dead: false,

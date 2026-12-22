@@ -10,6 +10,10 @@ import type { ClipKey, EnemyType } from "./types";
 // What he is doing (brain.ts sets it every frame): walking toward the target, standing and shooting it, or nothing (target dead).
 export type EnemyState = "chase" | "engage" | "idle";
 
+// Multipliers on what the class gives.
+export type Boost = { health: number; damage: number };
+const NO_BOOST: Boost = { health: 1, damage: 1 };
+
 export class Enemy {
   readonly type: EnemyType;
   readonly slot: number;
@@ -18,6 +22,7 @@ export class Enemy {
   z = 0;
   yaw = 0; // radians, 0 faces +Z
   hp: number;
+  readonly damage: number; // per hit on the target
   dead = false;
   deadT = 0; // s since death
   state: EnemyState = "chase";
@@ -44,11 +49,12 @@ export class Enemy {
   stuck = false; // two checks in a row found no progress: the squad moves him
   lostT = 0; // s spent beyond the leash
 
-  constructor(type: EnemyType, slot: number, rng: () => number = Math.random) {
+  constructor(type: EnemyType, slot: number, rng: () => number = Math.random, boost: Boost = NO_BOOST) {
     this.type = type;
     this.slot = slot;
     this.rng = rng;
-    this.hp = type.health;
+    this.hp = type.health * boost.health;
+    this.damage = type.damage * boost.damage;
     this.shootT = randIn(type.firstShot, rng);
     this.strafeT = randIn(type.strafe.pause, rng);
     this.flank = (slot % 2 ? 1 : -1) * type.flank.spread * (0.5 + 0.5 * ((slot * 0.618) % 1)); // alternating sides, staggered magnitude

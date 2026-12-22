@@ -177,7 +177,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     player.update(Math.min(dt, 0.05), movement.speed());
     weapon.update(dt);
     if (player.alive) {
-      for (const tier of director.update(Math.min(dt, 0.05), squad.alive())) squad.spawn(ENEMIES[tier]);
+      for (const tier of director.update(Math.min(dt, 0.05), squad.alive())) squad.spawn(ENEMIES[tier], director.boost());
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }

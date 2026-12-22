@@ -9,6 +9,10 @@ export const HORDE = {
   backlog: 6, // spawns that may wait for a free place when the street is full; the rest are dropped
 } as const;
 
+// At the last star every horde survived multiplies what the new enemies have, without end: the player stops growing
+// at the last level, so five stars always win in the long run.
+export const ENDLESS = { health: 1.15, damage: 1.1 } as const;
+
 export type Star = {
   mix: readonly [number, number, number, number, number]; // share of each tier (config/enemies.ts ENEMIES), adds up to 100
   perMinute: number; // spawns

@@ -9,7 +9,7 @@ import { glowTexture, radialTexture } from "../core/textures";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
-import { Enemy, hitChance } from "./enemy";
+import { Enemy, hitChance, type Boost } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
 import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
@@ -22,7 +22,7 @@ import { EnemyView, type SharedAssets } from "./view";
 
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
-  spawn: (type: EnemyType) => void; // one more, out of the target's sight (nothing until loaded)
+  spawn: (type: EnemyType, boost?: Boost) => void; // one more, out of the target's sight (nothing until loaded)
   alive: () => number;
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
@@ -100,10 +100,10 @@ export function createSquad(opts: Opts): Squad {
 
   // ---- spawning ----
   // The one way an enemy enters the game. A slot is a place in the group: it decides his flank and lane.
-  function spawnAt(slot: number, type: EnemyType) {
+  function spawnAt(slot: number, type: EnemyType, boost?: Boost) {
     const kit = kits.get(type);
     if (!kit) throw new Error(`enemy type not loaded: ${type.name}`);
-    const enemy = new Enemy(type, slot);
+    const enemy = new Enemy(type, slot, Math.random, boost);
     const view = kit.idle.pop() ?? new EnemyView(kit.source, type, kit.shared);
     const member: Member = { enemy, view, kit };
 
@@ -180,7 +180,7 @@ export function createSquad(opts: Opts): Squad {
     m.kit.tracers.add(from, end);
     m.view.fireFlash();
     shotSound(dist);
-    if (landed) target.takeDamage(type.damage);
+    if (landed) target.takeDamage(m.enemy.damage);
     return true;
   }
 
@@ -222,8 +222,8 @@ export function createSquad(opts: Opts): Squad {
       await Promise.all([...files].map(async ([file, t]) => models.set(file, await loadModel(loader, t, opts.simpleMaterials))));
       for (const t of opts.types) kits.set(t, createKit(t, models.get(t.model)!));
     },
-    spawn(type) {
-      if (kits.size > 0) spawnAt(freeSlot(), type);
+    spawn(type, boost) {
+      if (kits.size > 0) spawnAt(freeSlot(), type, boost);
     },
     alive: () => enemies.reduce((n, e) => n + (e && !e.dead ? 1 : 0), 0),
     clear() {
