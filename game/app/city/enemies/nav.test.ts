@@ -5,7 +5,7 @@ import { mulberry32 } from "../core/math";
 import { ASPHALT, AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
-import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES } from "./nav";
+import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES, roadPoint } from "./nav";
 
 // What the game collides with: building footprints, fences and walls (game.ts adds the same three).
 const worldRects = (): Rect[] => [
@@ -120,6 +120,18 @@ describe("findPath", () => {
     expect(p.length).toBeLessThanOrEqual(1);
     const q = findPath({ x: 1, z: AV2_Z - 3 }, { x: -150, z: 5 }); // A2 junction at x = 0 (A2 wins ties), to A1
     expect(q.map((r) => [r.x, r.z])).toEqual([[0, AV2_Z], [0, 0]]);
+  });
+});
+
+describe("roadPoint", () => {
+  test("is the point on the road's centre line level with the target", () => {
+    expect(roadPoint({ x: -44.2, z: -23 })).toEqual({ x: -44.2, z: 0 }); // behind A1's north building line
+    expect(roadPoint({ x: 100, z: AV2_Z + 9 })).toEqual({ x: 100, z: AV2_Z });
+    expect(roadPoint({ x: 224, z: 80 })).toEqual({ x: 220, z: 80 }); // connector
+    expect(roadPoint({ x: 3, z: -60 })).toEqual({ x: 0, z: -60 }); // stub
+  });
+  test("stays within the road's length", () => {
+    expect(roadPoint({ x: 600, z: 3 }).x).toBeLessThanOrEqual(440);
   });
 });
 

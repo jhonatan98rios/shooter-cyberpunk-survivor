@@ -34,7 +34,10 @@ export type EnemyType = {
   separation: number; // m: they push each other apart below this distance
   waypointRadius: number; // m: a junction waypoint counts as reached inside this distance
   repathInterval: number; // s between route recalculations while there is no line of sight
-  stuckTime: number; // s: less than 0.5 m of progress in this time counts as stuck (repath, then respawn)
+  stuckTime: number; // s: less than stuckProgress of progress in this time counts as stuck (repath, then respawn)
+  stuckProgress: number; // m that must be covered per stuckTime
+  flank: { spread: number }; // m: sideways offset of the goal while he walks in the open; each slot gets its own, alternating sides, between spread/2 and spread
+  strafe: { speed: number; time: Range; pause: Range }; // side steps while he stands and shoots: speed in m/s, how long a step lasts and how long he stands between steps (s)
 
   // Shooting
   fireRange: number; // m

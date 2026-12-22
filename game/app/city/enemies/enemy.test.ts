@@ -53,20 +53,49 @@ describe("Enemy.shotDone", () => {
 });
 
 describe("Enemy.clip", () => {
-  test("idle, walk and the shooting variants", () => {
+  test("chasing: walk, or walk-and-fire while the shooting pose is up", () => {
     const e = make();
-    expect(e.clip(true)).toBe("idle");
-    e.moving = true;
-    expect(e.clip(true)).toBe("walk");
+    e.state = "chase";
+    expect(e.clip()).toBe("walk");
     e.aimT = 1;
-    expect(e.clip(true)).toBe("fireWalk");
-    e.moving = false;
-    expect(e.clip(true)).toBe("fireIdle");
+    expect(e.clip()).toBe("fireWalk");
   });
-  test("stops the shooting pose when the target is dead", () => {
+  test("engaged: idle, or fire-idle in the shooting pose", () => {
     const e = make();
+    e.state = "engage";
+    expect(e.clip()).toBe("idle");
     e.aimT = 1;
-    expect(e.clip(false)).toBe("idle");
+    expect(e.clip()).toBe("fireIdle");
+  });
+  test("strafing always uses the walking-fire clip", () => {
+    const e = make();
+    e.state = "engage";
+    e.strafeDir = 1;
+    expect(e.strafing).toBe(true);
+    expect(e.clip()).toBe("fireWalk");
+    e.state = "chase";
+    expect(e.strafing).toBe(false); // a leftover direction does not count outside engage
+  });
+  test("idle (target dead): always idle, whatever the shooting pose", () => {
+    const e = make();
+    e.state = "idle";
+    e.aimT = 1;
+    expect(e.clip()).toBe("idle");
+  });
+});
+
+describe("Enemy.flank", () => {
+  test("is different for every slot, alternates sides and stays within [spread/2, spread]", () => {
+    const f = [0, 1, 2, 3, 4, 5, 6, 7].map((slot) => new Enemy(POLICE, slot).flank);
+    expect(new Set(f).size).toBe(f.length);
+    f.forEach((v, i) => {
+      expect(Math.sign(v)).toBe(i % 2 ? 1 : -1);
+      expect(Math.abs(v)).toBeGreaterThanOrEqual(POLICE.flank.spread / 2);
+      expect(Math.abs(v)).toBeLessThanOrEqual(POLICE.flank.spread);
+    });
+  });
+  test("does not depend on the rng", () => {
+    expect(new Enemy(POLICE, 3, mulberry32(1)).flank).toBe(new Enemy(POLICE, 3, mulberry32(99)).flank);
   });
 });
 

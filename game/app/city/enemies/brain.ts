@@ -1,78 +1,50 @@
 import { resolveCircle, type Rect } from "../core/collision";
-import { turnToward } from "../core/math";
+import { randIn, turnToward } from "../core/math";
 import type { Enemy } from "./enemy";
-import { findPath, hasLineOfSight } from "./nav";
+import { findPath, hasLineOfSight, roadPoint } from "./nav";
 
-// What a living enemy does each frame: walk toward the target until it is close and in sight, and
-// keep its shooting timers. It never shoots by itself: it says whether it wants to (the squad does
-// the raycast and reports back with `enemy.shotDone`).
-// Walking: with a clear line to the target it walks straight at it. Otherwise it follows the
-// junctions that `findPath` gives (nav.ts), and walks straight again once the target is in sight.
-// Separation and the circle-vs-rectangle slide stay on as a safety. If it makes no progress for
-// `stuckTime` it recalculates its route; after a second such period `e.stuck` is set.
+// What a living enemy does each frame. Three states (`e.state`), a plain switch:
+//   chase   no line of sight to the target, or still farther than stopDist: walk toward it.
+//   engage  line of sight and inside stopDist: stand and shoot, with short side steps (strafing).
+//   idle    the target is dead: stand.
+// It never shoots by itself: it says whether it wants to (the squad does the raycast and reports back
+// with `enemy.shotDone`).
+// Chasing: with a clear line to the target he walks at it, at his own flank offset to one side so a squad does
+// not walk in a single file. Otherwise he follows the junctions that `findPath` gives (nav.ts); with none left
+// and still no line (a target in an alley or behind a fence) he walks along his road to the point level with it.
+// Separation and the circle-vs-rectangle slide stay on as a safety. If he makes no progress for `stuckTime`
+// he recalculates his route; after a second such period `e.stuck` is set.
 
 export type TargetPoint = { x: number; z: number }; // ground position of the target
-
-const STUCK_PROGRESS = 0.5; // m that must be covered per stuckTime
 
 export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number): { dist: number; wantsShot: boolean } {
   const t = e.type;
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
   const los = hasLineOfSight(e, target, rects, t.radius);
 
-  // He stops only when he is close AND can see the target.
-  e.moving = targetAlive && (dist > t.stopDist || !los);
-
-  // where to walk: the target, or the next junction on the way to it
-  let goal: TargetPoint = target;
+  e.state = !targetAlive ? "idle" : los && dist <= t.stopDist ? "engage" : "chase";
   e.repathT -= dt;
-  if (e.moving && !los) {
-    if (e.repathT <= 0) {
-      e.path = findPath(e, target);
-      e.pathIdx = 0;
-      e.repathT = t.repathInterval;
-    }
-    // A waypoint is done when he is within waypointRadius of it, or when he is already past it, inside the
-    // corridor of the leg to the next one (a new route near a junction must not send him back to its centre).
-    for (let w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]; w; w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]) {
-      let past = false;
-      if (next) {
-        const lx = next.x - w.x;
-        const lz = next.z - w.z;
-        const along = ((e.x - w.x) * lx + (e.z - w.z) * lz) / Math.hypot(lx, lz);
-        const across = Math.abs((e.x - w.x) * lz - (e.z - w.z) * lx) / Math.hypot(lx, lz);
-        past = along > 0 && across < 2 * t.waypointRadius;
-      }
-      if (!past && Math.hypot(w.x - e.x, w.z - e.z) >= t.waypointRadius) break;
-      e.pathIdx++;
-    }
-    if (e.pathIdx < e.path.length) goal = e.path[e.pathIdx];
-  }
-  const dx = goal.x - e.x;
-  const dz = goal.z - e.z;
-  const gd = Math.hypot(dx, dz);
-  e.yaw = turnToward(e.yaw, Math.atan2(dx, dz), t.turnRate * dt);
 
-  if (e.moving && gd > 1e-4) {
-    const q = { x: e.x + (dx / gd) * t.walkSpeed * dt, z: e.z + (dz / gd) * t.walkSpeed * dt };
-    for (const o of others) {
-      if (!o || o === e || o.dead) continue;
-      const ox = q.x - o.x;
-      const oz = q.z - o.z;
-      const od = Math.hypot(ox, oz);
-      if (od < t.separation && od > 1e-4) {
-        q.x += (ox / od) * (t.separation - od) * 0.5;
-        q.z += (oz / od) * (t.separation - od) * 0.5;
-      }
-    }
-    resolveCircle(q, t.radius, rects);
-    e.x = q.x;
-    e.z = q.z;
+  let goal: TargetPoint = target; // where he faces
+  switch (e.state) {
+    case "chase":
+      e.strafeDir = 0;
+      goal = chaseGoal(e, target, dist, los, rects);
+      walk(e, goal, t.walkSpeed, others, rects, dt);
+      break;
+    case "engage":
+      strafe(e, target, dist, others, rects, dt);
+      break;
+    case "idle":
+      e.strafeDir = 0;
+      break;
   }
+  if (Math.hypot(goal.x - e.x, goal.z - e.z) < 0.1) goal = target; // standing on the goal: face the target
+  e.yaw = turnToward(e.yaw, Math.atan2(goal.x - e.x, goal.z - e.z), t.turnRate * dt);
 
-  // Stuck check: every stuckTime seconds of walking he must have covered some ground. Not when he is in a
+  // Stuck check: every stuckTime seconds of chasing he must have covered some ground. Not when he is in a
   // position to shoot (in range, in sight): waiting behind a comrade there is not being lost.
-  if (!e.moving || (los && dist <= t.fireRange)) {
+  if (e.state !== "chase" || (los && dist <= t.fireRange)) {
     e.stuckT = 0;
     e.stuckWarn = e.stuck = false;
   } else {
@@ -83,7 +55,7 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
     e.stuckT += dt;
     if (e.stuckT >= t.stuckTime) {
       e.stuckT = 0;
-      if (Math.hypot(e.x - e.stuckX, e.z - e.stuckZ) < STUCK_PROGRESS) {
+      if (Math.hypot(e.x - e.stuckX, e.z - e.stuckZ) < t.stuckProgress) {
         e.stuck = e.stuckWarn; // second period in a row
         e.stuckWarn = true;
         e.repathT = 0; // try a fresh route right away
@@ -96,4 +68,88 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
   e.shootT -= dt;
   e.aimT -= dt;
   return { dist, wantsShot: targetAlive && dist <= t.fireRange && e.shootT <= 0 };
+}
+
+// The point a chasing enemy walks to.
+function chaseGoal(e: Enemy, target: TargetPoint, dist: number, los: boolean, rects: Rect[]): TargetPoint {
+  const t = e.type;
+  if (los) {
+    // In the open: aim at a point `flank` metres to the side of the target, perpendicular to the approach.
+    // If that point is not in sight (a wall beside the target), aim at the target itself.
+    if (dist < 1e-4) return target;
+    const side = { x: target.x + ((target.z - e.z) / dist) * e.flank, z: target.z - ((target.x - e.x) / dist) * e.flank };
+    return hasLineOfSight(e, side, rects, t.radius) ? side : target;
+  }
+
+  if (e.repathT <= 0) {
+    e.path = findPath(e, target);
+    e.pathIdx = 0;
+    e.repathT = t.repathInterval;
+  }
+  // A waypoint is done when he is within waypointRadius of it, or when he is already past it, inside the
+  // corridor of the leg to the next one (a new route near a junction must not send him back to its centre).
+  for (let w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]; w; w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]) {
+    let past = false;
+    if (next) {
+      const lx = next.x - w.x;
+      const lz = next.z - w.z;
+      const along = ((e.x - w.x) * lx + (e.z - w.z) * lz) / Math.hypot(lx, lz);
+      const across = Math.abs((e.x - w.x) * lz - (e.z - w.z) * lx) / Math.hypot(lx, lz);
+      past = along > 0 && across < 2 * t.waypointRadius;
+    }
+    if (!past && Math.hypot(w.x - e.x, w.z - e.z) >= t.waypointRadius) break;
+    e.pathIdx++;
+  }
+  if (e.pathIdx < e.path.length) return e.path[e.pathIdx];
+
+  // No junctions to follow and still no line of sight: along the road to the point level with the target
+  // (walking straight at it would only push him against the obstacle). He waits there; the stuck check
+  // respawns him if the target does not come into sight.
+  return roadPoint(target);
+}
+
+// Standing and shooting, with side steps: a step of `strafe.time` one way (random side), then a pause of
+// `strafe.pause`, and so on. A step that does not get anywhere (a wall, a comrade) ends at once.
+function strafe(e: Enemy, target: TargetPoint, dist: number, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number) {
+  const S = e.type.strafe;
+  e.strafeT -= dt;
+  if (e.strafeT <= 0) {
+    e.strafeDir = e.strafeDir ? 0 : e.rng() < 0.5 ? -1 : 1;
+    e.strafeT = randIn(e.strafeDir ? S.time : S.pause, e.rng);
+  }
+  if (!e.strafeDir || dist < 1e-4) return;
+
+  const x = e.x;
+  const z = e.z;
+  const step = S.speed * dt;
+  const goal = { x: x + ((target.z - z) / dist) * e.strafeDir * step, z: z - ((target.x - x) / dist) * e.strafeDir * step }; // perpendicular to the direction to the target
+  walk(e, goal, S.speed, others, rects, dt);
+  if (Math.hypot(e.x - x, e.z - z) < step * 0.5) {
+    e.strafeDir = 0;
+    e.strafeT = randIn(S.pause, e.rng);
+  }
+}
+
+// One step toward `goal` at `speed`, pushed away from neighbours and out of buildings.
+function walk(e: Enemy, goal: TargetPoint, speed: number, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number) {
+  const t = e.type;
+  const dx = goal.x - e.x;
+  const dz = goal.z - e.z;
+  const gd = Math.hypot(dx, dz);
+  if (gd < 1e-4) return;
+  const step = Math.min(speed * dt, gd); // never past the goal
+  const q = { x: e.x + (dx / gd) * step, z: e.z + (dz / gd) * step };
+  for (const o of others) {
+    if (!o || o === e || o.dead) continue;
+    const ox = q.x - o.x;
+    const oz = q.z - o.z;
+    const od = Math.hypot(ox, oz);
+    if (od < t.separation && od > 1e-4) {
+      q.x += (ox / od) * (t.separation - od) * 0.5;
+      q.z += (oz / od) * (t.separation - od) * 0.5;
+    }
+  }
+  resolveCircle(q, t.radius, rects);
+  e.x = q.x;
+  e.z = q.z;
 }

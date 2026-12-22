@@ -31,7 +31,10 @@ export const POLICE: EnemyType = {
   separation: 0.9, // m: officers push each other apart below this distance
   waypointRadius: 3, // m: a junction waypoint counts as reached inside this distance
   repathInterval: 0.5, // s between route recalculations while there is no line of sight
-  stuckTime: 2, // s: less than 0.5 m of progress in this time counts as stuck (repath, then respawn)
+  stuckTime: 2, // s: less than stuckProgress of progress in this time counts as stuck (repath, then respawn)
+  stuckProgress: 0.5, // m that must be covered per stuckTime
+  flank: { spread: 5 }, // m: each slot walks at a point 2.5-5 m to one side of the player (alternating sides) while it has a clear line
+  strafe: { speed: 1, time: [0.6, 1.6], pause: [0.8, 2.5] }, // side steps while shooting: m/s, s per step, s standing between steps
 
   // Shooting
   fireRange: 40, // m

@@ -6,6 +6,9 @@ import type { ClipKey, EnemyType } from "./types";
 // One enemy's state and rules: where it is, its health, its shooting timers. No Three.js here:
 // brain.ts decides what it does, view.ts draws it, squad.ts keeps the group.
 
+// What he is doing (brain.ts sets it every frame): walking toward the target, standing and shooting it, or nothing (target dead).
+export type EnemyState = "chase" | "engage" | "idle";
+
 export class Enemy {
   readonly type: EnemyType;
   readonly slot: number;
@@ -16,9 +19,14 @@ export class Enemy {
   hp: number;
   dead = false;
   deadT = 0; // s since death
-  moving = false;
+  state: EnemyState = "chase";
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot
+
+  // Strafing (brain.ts): while engaged he alternates side steps and pauses
+  strafeDir: -1 | 0 | 1 = 0; // 0 standing, else which side (relative to the direction to the target)
+  strafeT: number; // s left in the current step or pause
+  readonly flank: number; // m: lateral offset of the goal while he walks in the open; signed, fixed per slot
 
   // Navigation (brain.ts): junctions to walk through while the target is out of sight
   path: Point[] = [];
@@ -36,6 +44,8 @@ export class Enemy {
     this.rng = rng;
     this.hp = type.health;
     this.shootT = randIn(type.firstShot, rng);
+    this.strafeT = randIn(type.strafe.pause, rng);
+    this.flank = (slot % 2 ? 1 : -1) * type.flank.spread * (0.5 + 0.5 * ((slot * 0.618) % 1)); // alternating sides, staggered magnitude
     this.repathT = type.repathInterval * ((slot * 0.618) % 1); // spread the slots so they do not all repath on one frame
   }
 
@@ -62,10 +72,17 @@ export class Enemy {
     }
   }
 
-  // Which animation fits what he is doing.
-  clip(targetAlive: boolean): ClipKey {
-    const shooting = targetAlive && this.aimT > 0;
-    return this.moving ? (shooting ? "fireWalk" : "walk") : shooting ? "fireIdle" : "idle";
+  get strafing(): boolean {
+    return this.state === "engage" && this.strafeDir !== 0;
+  }
+
+  // Which animation fits what he is doing: walking (shooting if the pose is up), side steps always with the
+  // walking-fire clip, standing in the shooting pose or not, nothing at all.
+  clip(): ClipKey {
+    const shooting = this.aimT > 0;
+    if (this.state === "idle") return "idle";
+    if (this.state === "chase") return shooting ? "fireWalk" : "walk";
+    return this.strafing ? "fireWalk" : shooting ? "fireIdle" : "idle";
   }
 
   // 0 standing, 1 flat on the back.

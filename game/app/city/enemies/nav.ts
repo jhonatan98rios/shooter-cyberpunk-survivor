@@ -115,3 +115,11 @@ export function findPath(from: Point, to: Point): Point[] {
   for (let v = prev[n + 1]; v !== n; v = prev[v]) path.unshift(pts[v]);
   return path;
 }
+
+// Where to walk along the road `p` is nearest to when `p` itself is not in sight (a target in an alley or behind a
+// fence): the point on that road's centre line level with `p`. The road is open, so he gets as near as he can.
+export function roadPoint(p: Point): Point {
+  const r = nearestRoad(p.x, p.z);
+  const clamp = (v: number) => Math.min(r.max, Math.max(r.min, v));
+  return r.axis === "x" ? { x: clamp(p.x), z: r.centre } : { x: r.centre, z: clamp(p.z) };
+}
