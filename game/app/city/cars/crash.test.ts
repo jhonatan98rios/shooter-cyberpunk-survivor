@@ -138,4 +138,20 @@ describe("damage", () => {
     expect(crashDamage(PANAMERA.maxSpeed)).toBeLessThan(PANAMERA.health);
     expect(2 * crashDamage(PANAMERA.maxSpeed)).toBeGreaterThan(PANAMERA.health);
   });
+  test("a wall hurts by the speed straight into it: scraping along it hardly does", () => {
+    const wall = rectFromCentre(0, 20, 400, 2);
+    const straight = make(0, 15, 0, 0, 20);
+    run([straight], 2, [wall]);
+    expect(lost(straight)).toBeGreaterThan(crashDamage(18));
+    expect(lost(straight)).toBeLessThanOrEqual(crashDamage(20));
+    const along = make(0, 17.5, Math.PI / 2 - 0.1, 20 * Math.cos(0.1), 20 * Math.sin(0.1));
+    run([along], 2, [wall], along);
+    expect(along.x).toBeGreaterThan(20);
+    expect(lost(along)).toBe(0);
+  });
+  test("standing against a wall with the pedal down does no harm", () => {
+    const a = make(0, 19 - PANAMERA.half.z);
+    run([a], 3, [rectFromCentre(0, 20, 40, 2)], a);
+    expect(lost(a)).toBe(0);
+  });
 });

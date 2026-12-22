@@ -76,7 +76,7 @@ export const CARS = {
   flames: { glow: 2.2, stretch: 0.16, sway: 0.07 }, // of a wreck: brightness, how much their height changes, m they lean per m of height
 } as const;
 
-// Two cars that hit each other (cars/crash.ts).
+// Cars that hit each other (cars/crash.ts). The damage is the same against a wall.
 export const CRASH = {
   bounce: 0.2, // share of the speed they part with again
   bounceFrom: 1, // m/s: slower than this one only pushes the other
@@ -85,7 +85,7 @@ export const CRASH = {
   // From a hit at `from` m/s, the tyres slide as with the handbrake and get their grip back over `time`: the car is
   // thrown off its line.
   loose: { from: 3, time: 0.8 },
-  // Each car loses damage * speed², with the speed they ran into each other at. Out of 800: 50 at 36 km/h, 200 at 72,
+  // Each car loses damage * speed², with the speed they ran into each other at, or into the wall. Out of 800: 50 at 36 km/h, 200 at 72,
   // 578 at top speed.
   minSpeed: 4, // m/s (14 km/h): slower than this does no harm
   damage: 0.5, // health per (m/s)²

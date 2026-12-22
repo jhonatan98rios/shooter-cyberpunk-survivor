@@ -136,8 +136,9 @@ export class Car {
   }
 
   // Out of walls. Scraping along one turns the car parallel to it, or the wheels would keep pushing into it and the
-  // car would stick.
-  hitWalls(dt: number, rects: Rect[]) {
+  // car would stick. Returns the speed (m/s) at which it ran straight into one, 0 if it did not.
+  hitWalls(dt: number, rects: Rect[]): number {
+    let speed = 0;
     for (const c of this.circles()) {
       const q = { x: c.x, z: c.z };
       resolveCircle(q, c.r, rects);
@@ -151,11 +152,13 @@ export class Car {
       if (c.along * this.speed > 0 && Math.abs(sideways) > 0.25) this.yaw += Math.sign(sideways * c.along) * Math.min(this.type.scrapeTurn * dt, Math.acos(Math.min(1, Math.abs(sideways))));
       if (this.yawRate * sideways * c.along < 0) this.yawRate = 0; // the wall stops an end that swings into it
       const into = (this.vx * px + this.vz * pz) / push; // negative: towards what it hit
+      speed = Math.max(speed, -into);
       if (into < 0) {
         this.vx -= (px / push) * into;
         this.vz -= (pz / push) * into;
       }
     }
+    return speed;
   }
 
   // The point in the car's own axes: x to its left, z ahead.

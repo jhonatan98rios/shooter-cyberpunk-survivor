@@ -33,7 +33,7 @@ export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driven
       }
     }
     for (const car of touched) {
-      car.hitWalls(dt / n, rects);
+      damage(car, car.hitWalls(dt / n, rects));
       moved.add(car);
     }
   }
