@@ -38,7 +38,12 @@ export class Player implements Target {
   takeDamage(amount: number) {
     if (!this.alive) return;
     if (this.ride) return this.ride.takeDamage(amount);
-    this.lose(amount * (1 - this.stats.armor));
+    this.hurt(amount);
+  }
+
+  // Damage that reaches him inside a car too: a crash.
+  hurt(amount: number) {
+    if (this.alive) this.lose(amount * (1 - this.stats.armor));
   }
 
   // Dead at once, whatever he wears or sits in.

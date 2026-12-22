@@ -41,6 +41,7 @@ type Opts = {
   simpleMaterials: boolean;
   liveShadows: boolean; // cars cast real shadows; without, each has a dark spot under it
   onHit: (car: Car) => void; // the player shot one
+  onCrash: (car: Car, speed: number) => void; // one ran into another or into a wall, or was hit, at this speed (m/s)
   onExplode: (car: Car, at: THREE.Vector3) => void; // one ran out of health, whoever did it. at: its middle, valid during the call
 };
 
@@ -51,7 +52,7 @@ const RAISED = [...SIDEWALKS, ...MEDIANS];
 const onKerb = (x: number, z: number) => RAISED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
-export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials, liveShadows, onHit, onExplode }: Opts): Fleet {
+export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
   const type = PANAMERA;
   const cars: Car[] = [];
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
@@ -172,7 +173,7 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
     update(dt, driven, pedals) {
       dt = Math.min(dt, 0.05);
       time += dt;
-      for (const car of moveCars(dt, cars, solids.flat(), driven, pedals)) {
+      for (const car of moveCars(dt, cars, solids.flat(), driven, pedals, onCrash)) {
         const y = heights.get(car)!;
         heights.set(car, y + ((onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
         place(car);

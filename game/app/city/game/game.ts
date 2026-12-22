@@ -12,6 +12,7 @@ import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
 import { statsAt, weaponAt, type PlayerStats } from "../player/stats";
 import type { Car } from "../cars/car";
+import { driverDamage } from "../cars/crash";
 import { createDriving } from "../cars/driving";
 import { createFleet } from "../cars/fleet";
 import { createWeapon } from "../weapons/weapon";
@@ -216,6 +217,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;
+    },
+    onCrash: (car, speed) => {
+      if (driving.car() === car && !car.broken) player.hurt(driverDamage(speed)); // a broken one blows up with him inside
     },
     onExplode: (car, at) => {
       weapon.explode(at, EXPLOSIONS.car);

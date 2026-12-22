@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { CRASH, PANAMERA } from "../config/cars";
+import { PLAYER } from "../config/player";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { Car, type Pedals } from "./car";
-import { crash, crashDamage } from "./crash";
+import { crash, crashDamage, driverDamage } from "./crash";
 import { moveCars } from "./motion";
 
 const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
@@ -153,5 +154,18 @@ describe("damage", () => {
     const a = make(0, 19 - PANAMERA.half.z);
     run([a], 3, [rectFromCentre(0, 20, 40, 2)], a);
     expect(lost(a)).toBe(0);
+  });
+  test("reports each crash once, for both cars", () => {
+    const a = make(0, 0, 0, 0, 20);
+    const b = make(0, LONG + 0.1);
+    const crashes: [Car, number][] = [];
+    for (let i = 0; i < 120; i++) moveCars(1 / 60, [a, b], [], null, null, (car, speed) => crashes.push([car, speed]));
+    expect(crashes.map(([car]) => car)).toEqual([a, b]);
+    expect(crashes[0][1]).toBe(crashes[1][1]);
+  });
+  test("the driver feels only a hard one, and survives one at top speed", () => {
+    expect(driverDamage(CRASH.driver.minSpeed - 0.1)).toBe(0);
+    expect(driverDamage(20)).toBeGreaterThan(driverDamage(10));
+    expect(driverDamage(PANAMERA.maxSpeed)).toBeLessThan(PLAYER.hp);
   });
 });

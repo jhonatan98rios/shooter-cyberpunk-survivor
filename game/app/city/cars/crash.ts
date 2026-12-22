@@ -12,6 +12,12 @@ export function crashDamage(speed: number): number {
   return speed < CRASH.minSpeed ? 0 : CRASH.damage * speed * speed;
 }
 
+// Health its driver loses in it.
+export function driverDamage(speed: number): number {
+  const { minSpeed, damage } = CRASH.driver;
+  return speed < minSpeed ? 0 : damage * speed * speed;
+}
+
 // Where the bodies overlap the most, null if they do not.
 function contact(a: Car, b: Car): Contact | null {
   if (Math.hypot(a.x - b.x, a.z - b.z) >= a.type.half.z + b.type.half.z) return null;

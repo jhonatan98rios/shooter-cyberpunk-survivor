@@ -8,13 +8,15 @@ import { crash, crashDamage } from "./crash";
 
 const STEP = 1 / 60; // s: at full speed about half a metre, so a car never jumps through a fence
 
-function damage(car: Car, speed: number) {
-  const lost = crashDamage(speed);
-  if (lost > 0) car.takeDamage(lost);
-}
-
 // driven: the car somebody is at the wheel of, with his pedals. Returns the cars that moved.
-export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driven: Car | null = null, pedals: Pedals | null = null): Set<Car> {
+// onCrash: a car hit another one or a wall at `speed` (m/s), fast enough to be damaged; it has already lost the health.
+export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driven: Car | null = null, pedals: Pedals | null = null, onCrash?: (car: Car, speed: number) => void): Set<Car> {
+  const damage = (car: Car, speed: number) => {
+    const lost = crashDamage(speed);
+    if (lost === 0) return;
+    car.takeDamage(lost);
+    onCrash?.(car, speed);
+  };
   const moved = new Set<Car>();
   const n = Math.max(1, Math.ceil(dt / STEP - 1e-6));
   for (let i = 0; i < n; i++) {

@@ -89,6 +89,8 @@ export const CRASH = {
   // 578 at top speed.
   minSpeed: 4, // m/s (14 km/h): slower than this does no harm
   damage: 0.5, // health per (m/s)²
+  // The one at the wheel, by the same speed. Out of 100 and without armor: 6 at 36 km/h, 24 at 72, 69 at top speed.
+  driver: { minSpeed: 8, damage: 0.06 },
 } as const;
 
 // Parked along the kerbs. The places are the same in every run.
