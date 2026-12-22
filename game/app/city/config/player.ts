@@ -40,7 +40,7 @@ export const TOUCH = {
 } as const;
 
 export const HUD = {
-  lowHp: 30, // the health bar turns red at or below this
+  lowHp: 0.3, // the health bar turns red at or below this share
   hurtFade: 2.5, // 1/s: how fast the red flash fades
   hitFade: 5, // 1/s: how fast the hit marker fades
 } as const;

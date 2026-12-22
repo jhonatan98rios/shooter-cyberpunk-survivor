@@ -111,7 +111,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       })
     : null;
   feedback.stick = touch?.stick ?? null;
-  const movement = createMovement(camera, rects);
   const player = new Player(camera, {
     onDamage: (hp) => {
       hud.set({ hp });
@@ -123,7 +122,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       input.release();
     },
   });
+  const movement = createMovement(camera, rects, () => player.stats.moveScale);
   const weapon = createWeapon({
+    stats: () => player.stats,
     camera,
     world: scene,
     hits,
@@ -145,7 +146,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
   const restart = () => {
     player.reset();
-    hud.set({ hp: player.hp, dead: false });
+    weapon.reset();
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, dead: false });
     startPose();
     squad.reset();
     input.engage();

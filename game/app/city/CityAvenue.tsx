@@ -30,7 +30,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, maxHp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
@@ -101,7 +101,7 @@ export default function CityAvenue() {
           <HitMarker markerRef={hitRef} />
           <Crosshair aiming={ammo.aiming} />
           <AmmoCounter ammo={ammo} top={touch} />
-          <HealthBar hp={hp} />
+          <HealthBar hp={hp} maxHp={maxHp} />
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}

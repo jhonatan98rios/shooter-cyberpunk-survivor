@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { HUD, PLAYER } from "../config/player";
+import { HUD } from "../config/player";
 import type { AmmoState } from "../weapons/weapon";
 
 // In-game HUD pieces (first person). They only draw what the game put in the HUD store.
@@ -31,16 +31,16 @@ export function AmmoCounter({ ammo, top = false }: { ammo: AmmoState; top?: bool
   );
 }
 
-export function HealthBar({ hp }: { hp: number }) {
-  const low = hp <= HUD.lowHp;
+export function HealthBar({ hp, maxHp }: { hp: number; maxHp: number }) {
+  const low = hp <= maxHp * HUD.lowHp;
   return (
     <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 w-56 -translate-x-1/2 font-mono uppercase tracking-widest">
       <div className="mb-1 flex justify-between text-xs text-white/70">
         <span>Health</span>
-        <span className={low ? "text-rose-400" : "text-cyan-300"}>{hp}</span>
+        <span className={low ? "text-rose-400" : "text-cyan-300"}>{Math.ceil(hp)}</span>
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">
-        <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / PLAYER.hp) * 100}%` }} />
+        <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / maxHp) * 100}%` }} />
       </div>
     </div>
   );

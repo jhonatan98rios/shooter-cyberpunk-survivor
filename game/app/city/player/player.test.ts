@@ -19,6 +19,13 @@ describe("Player", () => {
     expect(events.damage).toEqual([[PLAYER.hp - 30, 30]]);
     expect(events.deaths).toBe(0);
   });
+  test("armor removes its share of the damage", () => {
+    const { p, events } = make();
+    p.stats = { ...p.stats, armor: 0.25 };
+    p.takeDamage(20);
+    expect(p.hp).toBe(PLAYER.hp - 15);
+    expect(events.damage).toEqual([[PLAYER.hp - 15, 15]]);
+  });
   test("dies exactly once at zero, hp never negative", () => {
     const { p, events } = make();
     p.takeDamage(PLAYER.hp + 50);

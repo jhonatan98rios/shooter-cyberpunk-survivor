@@ -1,0 +1,20 @@
+// How the player grows. Every level adds the same step to each attribute (player/stats.ts turns a level into numbers);
+// level 1 is exactly PLAYER and PISTOL.
+
+export const LEVELING = {
+  maxLevel: 30,
+  perLevel: {
+    damage: 0.08, // share of the base damage added
+    shotInterval: 0.97, // multiplies the time between shots
+    reloadTime: 0.97, // multiplies the reload time
+    magSize: 1, // rounds
+    maxHp: 8,
+    armor: 0.02, // share of the incoming damage removed
+    move: 0.015, // share of the base speed added
+  },
+  limits: {
+    shotInterval: 0.08, // s, never faster
+    armor: 0.4,
+    move: 0.25, // at most this share added
+  },
+} as const;

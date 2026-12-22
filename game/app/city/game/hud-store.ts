@@ -18,6 +18,7 @@ export type HudState = {
   portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
   hp: number;
+  maxHp: number;
   dead: boolean;
 };
 
@@ -31,6 +32,7 @@ export const initialHud = (): HudState => ({
   portrait: false,
   ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
+  maxHp: PLAYER.hp,
   dead: false,
 });
 

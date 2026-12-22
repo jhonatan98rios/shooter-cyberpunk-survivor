@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { PLAYER } from "../config/player";
 import type { Target } from "../core/target";
+import { statsAt, type PlayerStats } from "./stats";
 
 // The player's body: health, damage and death. The camera is its eye. Input, movement and the
 // weapon are separate (input.ts, movement.ts, weapon.ts). Numbers are in config/player.ts.
@@ -11,7 +12,8 @@ export type PlayerEvents = {
 };
 
 export class Player implements Target {
-  hp: number = PLAYER.hp;
+  stats: PlayerStats = statsAt(1);
+  hp = this.stats.maxHp;
   alive = true;
   private camera: THREE.PerspectiveCamera;
   private events: PlayerEvents;
@@ -27,8 +29,9 @@ export class Player implements Target {
 
   takeDamage(amount: number) {
     if (!this.alive) return;
-    this.hp = Math.max(0, this.hp - amount);
-    this.events.onDamage(this.hp, amount);
+    const taken = amount * (1 - this.stats.armor);
+    this.hp = Math.max(0, this.hp - taken);
+    this.events.onDamage(this.hp, taken);
     if (this.hp <= 0) {
       this.alive = false;
       this.events.onDeath();
@@ -36,7 +39,8 @@ export class Player implements Target {
   }
 
   reset() {
-    this.hp = PLAYER.hp;
+    this.stats = statsAt(1);
+    this.hp = this.stats.maxHp;
     this.alive = true;
   }
 

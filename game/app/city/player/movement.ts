@@ -16,7 +16,8 @@ export type Movement = {
   position: () => [number, number];
 };
 
-export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[]): Movement {
+// speedScale multiplies both speeds (the player's attributes)
+export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1): Movement {
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const clampSolid = () => {
@@ -33,7 +34,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[]): 
       camera.position.set(x, PLAYER.eyeHeight, z);
     },
     update(dt, intent) {
-      const step = Math.min(dt, 0.05) * (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed);
+      const step = Math.min(dt, 0.05) * (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed) * speedScale();
       const { forward: f, strafe: s } = intent;
       if (f || s) {
         const k = step / Math.max(1, Math.hypot(f, s));
