@@ -1,8 +1,8 @@
-# Bestiary and horde plan
+# Bestiary
 
-Design for the horde gameplay: enemy classes, threat stars, player levels, and long-term ideas. Written on 2026-12-22.
+The horde gameplay: enemy classes, threat stars, player levels, and long-term ideas. Written on 2026-12-22.
 
-> **Status: planned, not built.** Today the game has one enemy (`POLICE` in `app/city/config/enemies.ts`), always two alive. All balance numbers here are paper estimates and a starting point for playtesting. Once a part is built, the config files are the source of truth.
+> **Status: built**, except §4 (long-term ideas). The config files (`enemies.ts`, `threat.ts`, `progression.ts` in `app/city/config/`) are the source of truth: update this page when they change.
 
 Units: metres, seconds.
 
@@ -30,7 +30,8 @@ All classes use `police_1.glb` for now, told apart by colour and size. Each clas
 
 - Only a limited number of enemies shoot at the same time, taking turns. The rest keep closing in.
 - Hit chance falls with distance, and by up to 50% more while the player runs.
-- An enemy left far behind reappears near the player, out of sight, with the HP he had.
+- An enemy left behind (farther than 60 m and not closing in for 5 s) reappears near the player, out of sight, with the HP he had. If he was never hit, a stronger class from the current star may take his place.
+- When the player is on the move, 60% of the enemies come from ahead of him.
 
 ---
 
@@ -68,9 +69,9 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 | Resistance | +2%, maximum 40% | 0% | 30% |
 | Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s |
 
-- Holding the trigger keeps firing (today it is one shot per click).
+- Holding the trigger keeps firing.
 - Health regenerates after 4 s without damage, and a level-up heals 30%.
-- Releasing the mouse pauses the game, as touch play already does.
+- Releasing the mouse pauses the game.
 
 ### Balance estimate
 
@@ -87,20 +88,23 @@ Assumes the player lands 40% of the possible damage. "Needed" is the damage per 
 | 5 stars, +3:00 | 284 | 353 |
 | 5 stars, +4:30 | 284 | 467 |
 
+### Simulated runs
+
+Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
+
+| Bot | Lasted | Stars reached |
+|---|---|---|
+| Stands still, never shoots | 0:26 | 1 |
+| Only runs, never shoots | 2:07 | 2 |
+| Beginner (35% of shots land) | 2:44 | 2 |
+| Average (55%) | 6:20 | 5 |
+| Good (75%) | 9:23 | 5 |
+
 ---
 
-## 4. Build order
+## 4. Long term: cyberpunk powers
 
-1. **Player:** attributes, XP, levels, hold to fire, healing, pause.
-2. **Enemies:** the five classes, reused models (pool), shooting in turns.
-3. **Hordes:** the director that spawns them, stars, full HUD.
-4. **Tuning:** playtest, frame rate at the enemy cap, balance, README.
-
----
-
-## 5. Long term: cyberpunk powers
-
-**Ideas only, not part of the build order above.** Do not add an ability system before this is scheduled.
+**Ideas only.** Do not add an ability system before this is scheduled.
 
 | Idea | Who | Possible effect |
 |---|---|---|
