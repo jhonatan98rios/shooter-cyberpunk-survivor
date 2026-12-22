@@ -45,4 +45,14 @@ describe("Movement", () => {
     expect(z).toBeCloseTo(0, 6);
     expect(camera.position.y).toBe(PLAYER.eyeHeight);
   });
+  test("speed() is what was really covered: it settles at the running speed and drops to 0 at a stop", () => {
+    const { m } = make();
+    const run = (forward: number) => {
+      for (let i = 0; i < 60; i++) m.update(DT, { forward, strafe: 0, run: true });
+    };
+    run(1);
+    expect(m.speed()).toBeCloseTo(PLAYER.runSpeed, 3);
+    run(0);
+    expect(m.speed()).toBeCloseTo(0, 3);
+  });
 });

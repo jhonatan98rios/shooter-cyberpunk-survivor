@@ -14,12 +14,14 @@ export type Movement = {
   teleport: (x: number, z: number) => void;
   nudge: (dx: number, dz: number) => void; // moves by a delta in 0.25 m steps with collision (tests)
   position: () => [number, number];
+  speed: () => number; // m/s covered on the ground lately: 0 when pushing against a wall
 };
 
 // speedScale multiplies both speeds (the player's attributes)
 export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1): Movement {
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
+  let speed = 0;
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
     if (resolveCircle(p, PLAYER.radius, rects)) {
@@ -32,9 +34,12 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     enter(x, z, yaw) {
       camera.rotation.set(0, yaw, 0, "YXZ");
       camera.position.set(x, PLAYER.eyeHeight, z);
+      speed = 0;
     },
     update(dt, intent) {
-      const step = Math.min(dt, 0.05) * (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed) * speedScale();
+      const { x, z } = camera.position;
+      dt = Math.min(dt, 0.05);
+      const step = dt * (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed) * speedScale();
       const { forward: f, strafe: s } = intent;
       if (f || s) {
         const k = step / Math.max(1, Math.hypot(f, s));
@@ -45,6 +50,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       }
       camera.position.y = PLAYER.eyeHeight;
       clampSolid();
+      if (dt > 0) speed += (Math.hypot(camera.position.x - x, camera.position.z - z) / dt - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
     },
     teleport(x, z) {
       camera.position.set(x, PLAYER.eyeHeight, z);
@@ -59,5 +65,6 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       }
     },
     position: () => [camera.position.x, camera.position.z],
+    speed: () => speed,
   };
 }

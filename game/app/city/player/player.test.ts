@@ -70,6 +70,13 @@ describe("Player", () => {
     run(60);
     expect(p.hp).toBe(PLAYER.hp);
   });
+  test("evasion follows the speed and stops at 1", () => {
+    const { p } = make();
+    p.update(0.05, PLAYER.runSpeed / 2);
+    expect(p.evasion).toBe(0.5);
+    p.update(0.05, PLAYER.runSpeed * 1.25);
+    expect(p.evasion).toBe(1);
+  });
   test("the dead do not heal", () => {
     const { p } = make();
     p.takeDamage(PLAYER.hp);

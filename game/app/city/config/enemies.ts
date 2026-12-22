@@ -150,6 +150,9 @@ export const SOLDIER: EnemyType = {
   flash: { ...OFFICER.flash, color: [3.2, 0.9, 0.7] },
 };
 
+// A target at full running speed is hit this much less often.
+export const EVASION_MAX = 0.5;
+
 // Taking turns at shooting (enemies/fire-turns.ts), seconds.
 export const FIRE_TURNS = {
   max: 3, // enemies shooting at the same time

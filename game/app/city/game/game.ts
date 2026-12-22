@@ -279,8 +279,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const paused = !input.engaged();
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
-      player.update(Math.min(dt, 0.05));
       movement.update(dt, input.intent());
+      player.update(Math.min(dt, 0.05), movement.speed());
       weapon.update(dt);
       squad.update(dt);
       if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });

@@ -6,7 +6,8 @@ export const PLAYER = {
   eyeHeight: 1.7, // m
   radius: 0.4, // m, collision circle
   walkSpeed: 4.5, // m/s
-  runSpeed: 8, // m/s
+  runSpeed: 8, // m/s. At this speed or more he is hardest to hit
+  speedSmooth: 6, // 1/s: how fast the measured speed follows the real one
   chestDrop: 0.35, // m below the eye: where enemies aim
   start: { x: -30, z: 15, yaw: -Math.PI / 2 }, // south sidewalk, looking east along the avenue
 } as const;

@@ -17,6 +17,7 @@ export class Player implements Target {
   stats: PlayerStats = statsAt(1);
   hp = this.stats.maxHp;
   alive = true;
+  evasion = 0;
   private sinceHit = Infinity; // s
   private camera: THREE.PerspectiveCamera;
   private events: PlayerEvents;
@@ -43,7 +44,9 @@ export class Player implements Target {
   }
 
   // Health comes back on its own when nobody has hit him for a while.
-  update(dt: number) {
+  // speed (m/s) makes him harder to hit.
+  update(dt: number, speed = 0) {
+    this.evasion = Math.min(1, speed / PLAYER.runSpeed);
     this.sinceHit += dt;
     if (this.sinceHit >= PLAYER.regen.delay) this.heal(this.stats.maxHp * PLAYER.regen.rate * dt);
   }
