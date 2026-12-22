@@ -1,0 +1,84 @@
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from "react";
+import { TOUCH } from "../config/player";
+import type { Stick } from "../player/stick";
+import type { Toggles, TouchInput } from "../player/touch";
+
+// On-screen controls for touch play: the floating move stick (drawn where the finger landed) and the
+// fire / reload / aim / run buttons at the bottom right. The stick is moved by drawStick every frame
+// through refs, without React renders.
+
+const R = TOUCH.stickRadius;
+const KNOB = Math.round(R * 0.9); // knob diameter
+
+// Where the stick rests when no finger holds it: a faded hint of where to put the thumb.
+const restPos = () => ({ x: Math.max(R + 24, window.innerWidth * 0.14), y: window.innerHeight * 0.68 });
+
+export function drawStick(stick: Readonly<Stick> | null, base: HTMLDivElement | null, knob: HTMLDivElement | null) {
+  if (!stick || !base || !knob) return;
+  const held = stick.id !== -1;
+  const rest = restPos();
+  const bx = held ? stick.baseX : rest.x;
+  const by = held ? stick.baseY : rest.y;
+  base.style.transform = `translate(${bx - R}px, ${by - R}px)`;
+  base.style.opacity = held ? "0.9" : "0.3";
+  knob.style.transform = `translate(${(held ? stick.knobX : bx) - KNOB / 2}px, ${(held ? stick.knobY : by) - KNOB / 2}px)`;
+  knob.style.opacity = held ? "1" : "0.35";
+}
+
+type Props = {
+  input: () => TouchInput | null | undefined; // read when a button is pressed
+  toggles: Toggles;
+  baseRef: RefObject<HTMLDivElement | null>;
+  knobRef: RefObject<HTMLDivElement | null>;
+};
+
+export function TouchControls({ input, toggles, baseRef, knobRef }: Props) {
+  // Button corners from the bottom right, safe areas included (notch, home bar).
+  const at = (right: number, bottom: number, size: number): CSSProperties => ({
+    width: size,
+    height: size,
+    right: `calc(env(safe-area-inset-right) + ${right}px)`,
+    bottom: `calc(env(safe-area-inset-bottom) + ${bottom}px)`,
+  });
+  const F = TOUCH.fireButton;
+  const B = TOUCH.button;
+  return (
+    <>
+      <div ref={baseRef} className="pointer-events-none absolute left-0 top-0 z-10 rounded-full border-2 border-cyan-300/60 bg-black/25" style={{ width: R * 2, height: R * 2, opacity: 0 }} />
+      <div ref={knobRef} className="pointer-events-none absolute left-0 top-0 z-10 rounded-full bg-cyan-300/70 shadow-[0_0_16px_rgba(103,232,249,0.6)]" style={{ width: KNOB, height: KNOB, opacity: 0 }} />
+      <Pad style={at(28, 36, F)} onDown={(e) => input()?.firePress(e.pointerId, e.clientX, e.clientY)} className="border-rose-400/80 bg-rose-600/40 text-sm">
+        Fire
+      </Pad>
+      <Pad style={at(28 + F + 18, 30, B)} onDown={() => input()?.toggleRun()} on={toggles.run}>
+        Run
+      </Pad>
+      <Pad style={at(28 + (F - B) / 2, 36 + F + 18, B)} onDown={() => input()?.toggleAim()} on={toggles.aim}>
+        Aim
+      </Pad>
+      <Pad style={at(28 + F + 4, 36 + F - 4, B)} onDown={() => input()?.reload()}>
+        Reload
+      </Pad>
+    </>
+  );
+}
+
+function Pad(props: { style: CSSProperties; onDown: (e: ReactPointerEvent) => void; on?: boolean; className?: string; children: ReactNode }) {
+  const { style, onDown, on, className = "", children } = props;
+  return (
+    <button
+      type="button"
+      style={style}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation(); // a button press is not a look or stick touch
+        onDown(e);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`absolute z-20 flex touch-none select-none items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 ${
+        on ? "border-cyan-200 bg-cyan-500/60 shadow-[0_0_18px_rgba(103,232,249,0.7)]" : "border-white/40 bg-black/35"
+      } ${className}`}
+    >
+      {children}
+    </button>
+  );
+}

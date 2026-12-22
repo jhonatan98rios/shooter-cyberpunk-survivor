@@ -5,6 +5,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, StartOverlay } from "./hud/Hud";
+import { drawStick, TouchControls } from "./hud/TouchControls";
 
 const VIEW_LABELS: [ViewName, string][] = [
   ["aerial", "Aerial"],
@@ -21,8 +22,10 @@ export default function CityAvenue() {
   const gameRef = useRef<Game | null>(null);
   const hurtRef = useRef<HTMLDivElement>(null);
   const hitRef = useRef<HTMLDivElement>(null);
+  const stickBaseRef = useRef<HTMLDivElement>(null);
+  const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export default function CityAvenue() {
         hitRef.current.style.opacity = String(f.hit);
         hitRef.current.style.color = f.hitKill ? "#fb7185" : "#ffffff";
       }
+      drawStick(f.stick, stickBaseRef.current, stickKnobRef.current);
     });
     gameRef.current = game;
     return () => {
@@ -81,8 +85,11 @@ export default function CityAvenue() {
           <HurtFlash flashRef={hurtRef} />
           <HitMarker markerRef={hitRef} />
           <Crosshair aiming={ammo.aiming} />
-          <AmmoCounter ammo={ammo} />
+          <AmmoCounter ammo={ammo} top={touch} />
           <HealthBar hp={hp} />
+          {touch && engaged && !dead && (
+            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
+          )}
           {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
           {!engaged && !dead && <StartOverlay />}
         </>

@@ -18,9 +18,10 @@ export function HurtFlash({ flashRef }: { flashRef: RefObject<HTMLDivElement | n
   return <div ref={flashRef} className="pointer-events-none absolute inset-0 z-10 opacity-0 shadow-[inset_0_0_160px_40px_rgba(255,0,40,0.75)]" />;
 }
 
-export function AmmoCounter({ ammo }: { ammo: AmmoState }) {
+// top: at the top right, out of the way of the touch buttons.
+export function AmmoCounter({ ammo, top = false }: { ammo: AmmoState; top?: boolean }) {
   return (
-    <div className="pointer-events-none absolute bottom-6 right-6 z-10 text-right font-mono uppercase tracking-widest">
+    <div className={`pointer-events-none absolute right-6 z-10 text-right font-mono uppercase tracking-widest ${top ? "top-4" : "bottom-6"}`}>
       <div className={`text-4xl font-bold ${ammo.mag === 0 ? "text-rose-400" : "text-cyan-300"}`}>
         {ammo.mag}
         <span className="text-xl text-white/60"> / ∞</span>

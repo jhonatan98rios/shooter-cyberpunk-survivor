@@ -6,6 +6,7 @@ import { FENCES, VIEWS, WALLS, type ViewName } from "../plan";
 import { buildStreet } from "../street";
 import { buildEnvironment, buildNeon, createLightPools } from "../neon";
 import { createInput, type Input } from "../player/input";
+import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
@@ -30,7 +31,9 @@ import type { HudStore, Mode } from "./hud-store";
 // The whole game for the /city route: scene, player, weapon, enemies, input and the frame loop.
 // React only mounts it (CityAvenue.tsx) and draws the HUD from the store.
 
-export type Feedback = { hurt: number; hit: number; hitKill: boolean }; // 0..1, fade out every frame
+// Sent to the HUD every first-person frame. hurt and hit are 0..1 and fade out; stick is the touch move
+// stick to draw (null with mouse and keyboard).
+export type Feedback = { hurt: number; hit: number; hitKill: boolean; stick: Readonly<Stick> | null };
 
 export type Game = {
   touch: TouchInput | null; // the on-screen controls call it; null with mouse and keyboard
@@ -74,7 +77,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
-  const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false };
+  const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
   const inputEvents = {
     onEngageChange: (engaged: boolean) => hud.set({ engaged }),
     onFire: () => weapon.fire(),
@@ -84,6 +87,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const touch = wantsTouch() ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
   hud.set({ touch: !!touch });
+  feedback.stick = touch?.stick ?? null;
   const movement = createMovement(camera, rects);
   const player = new Player(camera, {
     onDamage: (hp) => {
