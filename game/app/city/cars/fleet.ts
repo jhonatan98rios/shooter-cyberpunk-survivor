@@ -25,6 +25,7 @@ export type Fleet = {
   update: (dt: number, driven: Car | null, pedals: Pedals | null) => void;
   nearest: (p: { x: number; z: number }) => Car | null; // the car the player could get into from here
   pushOut: (p: { x: number; z: number }, radius: number, slide?: number) => boolean; // keeps a person out of the cars (see Car.pushOut)
+  block: (p: { x: number; z: number }, radius: number) => void; // the same, but only out of the cars standing still
   runOver: (p: { x: number; z: number }, radius: number, dt: number) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt
   draw: (camera: THREE.Camera) => void; // once per frame, before rendering
   dispose: () => void;
@@ -198,6 +199,9 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
       let hit = false;
       for (const car of cars) hit = car.pushOut(p, radius, slide) || hit;
       return hit;
+    },
+    block(p, radius) {
+      for (const car of cars) if (!car.moving) car.pushOut(p, radius);
     },
     runOver(p, radius, dt) {
       for (const car of cars) {

@@ -38,6 +38,7 @@ type Opts = {
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
+  block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
   runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number } } | null; // a car has just hit him: health he loses, m/s he is shoved at
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
@@ -118,7 +119,7 @@ export function createSquad(opts: Opts): Squad {
     for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
       hits.addHitbox(mesh, {
         part,
-        applyDamage: (amount) => hurt(member, amount, part),
+        applyDamage: (amount, push) => (push ? strike(member, amount, push) : hurt(member, amount, part)),
       });
     }
     view.sync(enemy);
@@ -136,6 +137,14 @@ export function createSquad(opts: Opts): Squad {
       removeHitboxes(m); // bullets pass through a body on the ground
       opts.onKill?.(m.enemy.type);
     }
+    return r;
+  }
+
+  // Something threw him over, a car or a blast: he loses health, falls and slides away, dead or not.
+  function strike(m: Member, amount: number, push: { x: number; z: number }): HitResult | null {
+    m.view.hideFlash();
+    const r = hurt(m, amount, "body");
+    m.enemy.knockDown(push.x, push.z);
     return r;
   }
 
@@ -202,7 +211,10 @@ export function createSquad(opts: Opts): Squad {
       if (!m) continue;
       const e = m.enemy;
 
-      e.push.step(e, e.type.radius, rects, dt);
+      if (e.push.active) {
+        e.push.step(e, e.type.radius, rects, dt);
+        opts.block?.(e, e.type.radius);
+      }
 
       if (e.dead) {
         e.deadT += dt;
@@ -225,9 +237,7 @@ export function createSquad(opts: Opts): Squad {
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
       const crash = opts.runOver?.(e, e.type.radius, dt);
       if (crash) {
-        m.view.hideFlash();
-        hurt(m, crash.damage, "body");
-        e.knockDown(crash.push.x, crash.push.z);
+        strike(m, crash.damage, crash.push);
         opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;

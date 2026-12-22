@@ -14,7 +14,7 @@ export type HitResult = { head: boolean; killed: boolean };
 
 export type HitTag = {
   part: "body" | "head";
-  applyDamage: (amount: number) => HitResult | null; // null: already dead, the bullet did nothing
+  applyDamage: (amount: number, push?: { x: number; z: number }) => HitResult | null; // push: m/s a blast shoves it at. null: already dead, the bullet did nothing
 };
 
 export type HitWorld = {
@@ -57,7 +57,7 @@ export function createHitWorld(): HitWorld {
         const tag = tags.get(o);
         if (tag?.part !== "body") continue; // once per creature
         const hit = blastAt(centre, o.getWorldPosition(at), blast);
-        const r = hit && tag.applyDamage(hit.damage);
+        const r = hit && tag.applyDamage(hit.damage, hit.push);
         if (r) results.push(r);
       }
       return results;

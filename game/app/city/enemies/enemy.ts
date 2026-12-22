@@ -27,10 +27,10 @@ export class Enemy {
   hurt = false; // the player has hit him
   dead = false;
   deadT = 0; // s since death
-  down = false; // knocked over by a car, alive: he does nothing until he is up again
+  down = false; // knocked over by a car or a blast, alive: he does nothing until he is up again
   private downT = 0; // s since then
   private fallTime: number; // s his fall takes: slower when he is shot than when something throws him over
-  readonly push = new Pushback(); // shoves from cars; works standing, down or dead
+  readonly push = new Pushback(); // shoves from cars and blasts; works standing, down or dead
   state: EnemyState = "chase";
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot

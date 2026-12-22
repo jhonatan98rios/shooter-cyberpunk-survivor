@@ -202,7 +202,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     gainXp(type.xp);
   };
   const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), runOver: (p, r, dt) => fleet.runOver(p, r, dt), simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => fleet.runOver(p, r, dt), simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----

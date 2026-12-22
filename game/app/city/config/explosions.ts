@@ -1,14 +1,14 @@
 import type { Explosion } from "../fx/explosions";
 
 // Every explosion in the game: what sets it off picks one of these. Units: metres, seconds.
-// damage is at the centre and falls to 30% at the edge of the radius.
+// damage and push (m/s; he slides about a third of that in metres) are at the centre and fall to 30% at the edge of the radius.
 
 export const EXPLOSIONS = {
   // A car out of health. `damage` also hurts other cars; on the player it counts on foot, inside the car he dies.
-  car: { radius: 8, damage: 250, player: { damage: 120 } },
+  car: { radius: 8, damage: 250, push: 15, player: { damage: 120 } },
   // The two launchers. The player's level raises their damage.
-  grenade: { radius: 4.5, damage: 130, player: { damage: 0 } },
-  missile: { radius: 7, damage: 320, player: { damage: 0 } },
+  grenade: { radius: 4.5, damage: 130, push: 11, player: { damage: 0 } },
+  missile: { radius: 7, damage: 320, push: 15, player: { damage: 0 } },
 } as const satisfies Record<string, Explosion>;
 
 // How all of them look: a glow that grows to the radius while it fades, a light and sparks.

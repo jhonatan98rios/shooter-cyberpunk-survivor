@@ -9,7 +9,7 @@ import type { WarmItem } from "../core/three-utils";
 // and shows the glow. The kinds are in config/explosions.ts.
 
 export type Explosion = Blast & {
-  player: Omit<Blast, "radius">; // what it does to the player instead
+  player: Omit<Blast, "radius" | "push">; // what it does to the player instead
 };
 
 // The player is not in the hit world (his own bullets would find him).
@@ -54,7 +54,7 @@ export function createExplosions({ world, hits, player, onBlast }: Opts): Explos
       g.radius = kind.radius;
       g.sprite.position.copy(glow);
       onBlast(g.sprite.position, normal, hits.blast(at, kind));
-      const hit = blastAt(at, player.chest(chest), { radius: kind.radius, ...kind.player });
+      const hit = blastAt(at, player.chest(chest), { ...kind, ...kind.player });
       if (hit) player.blast(hit);
     },
     update(dt) {

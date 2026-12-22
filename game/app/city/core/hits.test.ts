@@ -49,13 +49,15 @@ describe("blast", () => {
   test("hurts everybody in range once, less towards the edge, and survives a death removing hitboxes", () => {
     const hits = createHitWorld();
     const taken: Record<string, number[]> = { near: [], far: [], out: [] };
+    const shoves: Record<string, number | undefined> = {};
     for (const [name, x] of [["near", 0], ["far", 5], ["out", 5.1]] as const) {
       const body = at(x);
       const head = at(x);
       const tag = (part: "body" | "head") => ({
         part,
-        applyDamage: (n: number) => {
+        applyDamage: (n: number, push?: { x: number; z: number }) => {
           taken[name].push(n);
+          shoves[name] = push?.x;
           hits.removeHitbox(body);
           hits.removeHitbox(head);
           return { head: false, killed: true };
@@ -64,9 +66,10 @@ describe("blast", () => {
       hits.addHitbox(body, tag("body"));
       hits.addHitbox(head, tag("head"));
     }
-    expect(hits.blast(new THREE.Vector3(), { radius: 5, damage: 100 })).toHaveLength(2);
+    expect(hits.blast(new THREE.Vector3(), { radius: 5, damage: 100, push: 10 })).toHaveLength(2);
     expect(taken.near).toEqual([100]);
     expect(taken.far[0]).toBeCloseTo(30);
     expect(taken.out).toEqual([]);
+    expect(shoves.far).toBeCloseTo(3);
   });
 });
