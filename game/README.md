@@ -2,7 +2,7 @@
 
 A browser action-survival game built with **TypeScript**, **Three.js** and **Rapier** physics. The player is a cyberpsycho who causes chaos in a futuristic city, survives escalating waves of police, and levels up between fights, Vampire Survivors style.
 
-> **Status: prototype.** Two things exist today: a building-demolition demo (`/simulation`) and a first-person test avenue (`/city`) with one pistol, one enemy type (police officer) and a basic HUD. XP, levels, waves, threat stars and vehicles are planned, not built.
+> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, one pistol. `/simulation` is a separate building-demolition demo. Upgrade cards, more weapons, vehicles and cyberpunk powers are planned, not built.
 
 ---
 
@@ -44,7 +44,7 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 
 ### Scope limits (current brief)
 
-- Weapons have fixed attributes. No builds, crafting, inventories or weapon combinations.
+- The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
 - Only cars explode and damage nearby enemies for now.
 - Buildings are static in gameplay. They are simple modular blocks until destructible Blender assets arrive.
 - Bounded map. No infinite open world.
@@ -88,7 +88,7 @@ CyberpunkPsychoSurvivor/
 ├── README.md                  This file: project overview
 ├── AGENTS.md                  Rules for AI agents working in this repo
 ├── docs/
-│   ├── bestiary.md            Enemy classes and horde plan (planned, not built)
+│   ├── bestiary.md            Enemy classes, hordes, stars and levels
 │   └── improvements.md        Code improvements backlog (analysis only, not scheduled)
 ├── game/                      Next.js + Three.js + Rapier app (the game)
 │   ├── app/
@@ -105,15 +105,15 @@ CyberpunkPsychoSurvivor/
 │   │       ├── plan.ts        Street dimensions, asset footprints, lot sequences, camera presets
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
-│   │       ├── config/        Tuning numbers: player.ts, weapons.ts, enemies.ts, render.ts, world.ts
+│   │       ├── config/        Tuning numbers: player.ts, weapons.ts, enemies.ts, threat.ts (hordes, stars), progression.ts (levels), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, hits, target, textures, three-utils (disposeObject)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks)
-│   │       ├── player/        player.ts (health, damage, death), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
-│   │       ├── game/          game.ts (scene, loop, wiring), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
+│   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
+│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs), walls.ts (debug overlay)
-│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health bar, death screen
+│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, level-up message, death screen
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), viewmodel.ts (fps_hands.glb, procedural animation, flash), sounds.ts
-│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (spawn, shooting, respawn, stuck and leash fallbacks), spawn.ts (where a spawn lands: pure), load-skinned.ts
+│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
 │       ├── buildings/commercial_01/   Fractured demo building (intact, collapse, metadata)
@@ -200,19 +200,32 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - Bullets hit the buildings, street, ground and the officers' hitboxes (`PISTOL.damage` = 20 per hit). The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op, so bullets pass through them. `weapon.lastHit()` returns the point, distance and object of the latest shot.
 - HUD: ammo counter bottom right. Test hook: `window.__avenue.weapon`.
 
-### Police officer (first enemy)
+### Hordes, stars and levels
+
+Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; the numbers in use are in `config/enemies.ts`, `threat.ts` and `progression.ts`.
+
+- `game/director.ts` decides who comes and when: hordes of 45 s with a peak at the end, a star every two hordes, five stars at 6:00. It answers with tiers to spawn; `squad.ts` puts them on the street. At five stars every horde adds 15% health and 10% damage to new enemies, without end.
+- Kills give XP (`game/progression.ts`). A level raises every attribute (`player/stats.ts`) and heals 30%. The weapon, the movement and the player read those attributes, never the base numbers.
+- `enemies/fire-turns.ts` limits how many shoot at once (3 at one star, 8 at five). A running player is hit half as often.
+- An enemy who is stuck, or farther than 60 m and not getting closer for 5 s, is moved near the player, out of sight, with the health he had. If he was never hit and the current star would bring a stronger class, that one takes his place.
+- With the player on the move, 60% of the spawns come from ahead of him; if there is no hidden spot there, from 110 m or more. Without this, walking along the avenue was a way to never get hurt.
+- Releasing the mouse (Esc) pauses the game.
+
+### Enemies: the officer
+
+The five classes (`GANGER`, `OFFICER`, `RIOT`, `TACTICAL`, `SOLDIER`) share the model and behaviour below. The numbers are the officer's.
 
 `game/app/city/enemies/` (type data in `config/enemies.ts`), created by `game/app/city/game/game.ts`. Model: `game/public/3D/police_1.glb` ("SCP:CB | Legacy Mobile Task Force" by ThatJamGuy, CC-BY-4.0, source <https://sketchfab.com/3d-models/scpcb-legacy-mobile-task-force-0202975df86f4c88a654516e464c245f>; credit required). Skinned, 58 bones, 7 clips at 24 fps (`Idle`, `Walk`, `Fire Idle`, `Fire Walk` are used; `Calm *` and `Fire` are not). The GLB is ~2.8 m tall and is scaled at load to 1.8 m. It uses `KHR_materials_pbrSpecularGlossiness`, which this three.js does not read, so `enemies/load-skinned.ts` takes the diffuse texture from the JSON and sets it as the base map.
 
-- Behaviour (`POLICE` in `config/enemies.ts`): two officers spawn out of the player's sight and 55 to 300 m away by road. `spawnPoint` (`enemies/spawn.ts`, pure) accepts a point when the walking distance to it (`pathLength` in `nav.ts`: through the junctions, straight on the same road) is between 55 m and 300 m, the straight distance is at most 200 m (the leash), and the player cannot see it: either there is no clear line to it (building, fence or wall in between) or it lies outside his view cone (`POLICE.spawn.hideAngle`, 60 degrees from where he looks; half the horizontal FOV is about 51 degrees at 16:9, plus a margin). It looks at candidates in this order and takes the first acceptable one (at most 23 checks): 8 on the player's own road, alternating ahead of him and behind him (55-65 m plus 12 m per slot away, then 30 m farther for every pair, so the whole road is scanned); then, only if none was acceptable (typically near a road end looking down the long side), 3 points on each other road (level with the player, and 55+ m either side), nearest by road first, which buildings usually hide; then the farthest candidate by road that is within the limits. On a straight avenue that means behind the player, or ahead only when something blocks the view; near a road end it can be on a neighbouring street. Every spawn (start, respawn after death, stuck and leash respawns) goes through one `spawn(slot)` in `squad.ts`, so a wave system can reuse it. Each officer is in one of three states (`enemy.state`, set every frame by `think` in `enemies/brain.ts`): `chase` (no line of sight to the player, or still beyond `stopDist`, 10 m: walk toward him), `engage` (line of sight and inside `stopDist`: stand, shoot and strafe) and `idle` (the player is dead). The animation clip follows the state.
+- Behaviour (`OFFICER` in `config/enemies.ts`): enemies spawn out of the player's sight and 45 to 300 m away by road. `spawnPoint` (`enemies/spawn.ts`, pure) accepts a point when the walking distance to it (`pathLength` in `nav.ts`: through the junctions, straight on the same road) is between 45 m and 300 m, the straight distance is at most 200 m, and the player cannot see it: either there is no clear line to it (building, fence or wall in between) or it lies outside his view cone (`OFFICER.spawn.hideAngle`, 60 degrees from where he looks; half the horizontal FOV is about 51 degrees at 16:9, plus a margin). It looks at candidates in this order and takes the first acceptable one (at most 23 checks): 8 on the player's own road, alternating ahead of him and behind him (45-55 m plus 12 m per lane away, four lanes, then 30 m farther for every pair, so the whole road is scanned); then, only if none was acceptable (typically near a road end looking down the long side), 3 points on each other road (level with the player, and 45+ m either side), nearest by road first, which buildings usually hide; then the farthest candidate by road that is within the limits. On a straight avenue that means behind the player, or ahead only when something blocks the view; near a road end it can be on a neighbouring street. Each officer is in one of three states (`enemy.state`, set every frame by `think` in `enemies/brain.ts`): `chase` (no line of sight to the player, or still beyond `stopDist`, 12 m: walk toward him), `engage` (line of sight and inside `stopDist`: stand, shoot and strafe) and `idle` (the player is dead). The animation clip follows the state.
   - Navigation (`enemies/nav.ts`): the map is a road graph. Its nodes are the junction centres (A1 and A2 at each connector) plus the end of the north stub; its edges are the road pieces between neighbouring nodes. A clear line is a 2D segment test against the building footprints, fences and walls, grown by the officer's radius. Without one, the officer follows the junctions that `findPath` returns (Dijkstra from his road to the player's road; none when both are on the same road), reaching each within `waypointRadius` (3 m). The route is recalculated every `repathInterval` (0.5 s, staggered per slot). When no junction is left and the player is still out of sight (same road, but an alley or a fence in between), he walks along his road to the point level with the player (`roadPoint`) and waits there instead of pushing against the building.
-  - Flanking: while chasing with a clear line, each slot aims at a point `flank` metres to one side of the player, perpendicular to the approach (`POLICE.flank.spread` = 5 m; slots alternate sides and get 2.5 to 5 m), so the squad does not walk in a single file. If that point is not in sight (a wall beside the player) he aims at the player. Following waypoints is not affected.
-  - Strafing: in `engage` he alternates short side steps (`POLICE.strafe`: 1 m/s, 0.6 to 1.6 s per step, 0.8 to 2.5 s standing between steps; the side is chosen with the officer's rng), always perpendicular to the direction to the player, with the walking-fire clip. A step that does not get anywhere (wall, comrade) ends at once. Shooting is unchanged: the timer fires whether he stands or strafes.
-  - They push each other apart and slide along buildings with the same circle-vs-rectangle collision as the player. The stuck check does not apply while he is in range and in sight (waiting behind a comrade there is not being lost). With less than `stuckProgress` (0.5 m) covered over `stuckTime` (2 s) he recalculates the route at once; after a second such period (`stuck`) the squad respawns him near the player. A living officer farther than 200 m (`leash`) from the player is respawned the same way. Both are last resorts that normal pathing should make rare.
-  - They walk at 1.7 m/s (`Walk`), start shooting inside 40 m (`Fire Walk`) and stand at 10 m (`Fire Idle`). One hitscan shot per ~0.8 s, 8 damage, hit chance 0.8 at point blank falling to 0.15 at 40 m. A ray from the muzzle checks line of sight; a wall in the way blocks the shot. Misses draw a cyan tracer past the player.
-- Damage: 60 HP; body hit = 20, head hit = x2. There is no death clip: the body falls backward, bullets pass through the corpse, and a new officer walks in 5 s later.
-- Hitboxes are invisible meshes on layer 1 (a box and a sphere for the head); the weapon ray enables layer 1, the officers' own line-of-sight ray does not.
-- Player: 100 HP, bar at the bottom centre, red flash when hit, hit marker on the crosshair when a bullet lands. At 0 HP the pointer is released and a death screen ("You died", "Restart") appears. Test hooks (dev builds only): `window.__avenue.squad` (`snapshot()`), `window.__avenue.player()`, `window.__avenue.hits`, `window.__avenue.renderer`.
+  - Flanking: while chasing with a clear line, each slot aims at a point `flank` metres to one side of the player, perpendicular to the approach (`OFFICER.flank.spread` = 5 m; slots alternate sides and get 2.5 to 5 m), so the squad does not walk in a single file. If that point is not in sight (a wall beside the player) he aims at the player. Following waypoints is not affected.
+  - Strafing: in `engage` he alternates short side steps (`OFFICER.strafe`: 1 m/s, 0.6 to 1.6 s per step, 0.8 to 2.5 s standing between steps; the side is chosen with the officer's rng), always perpendicular to the direction to the player, with the walking-fire clip. A step that does not get anywhere (wall, comrade) ends at once. Shooting is unchanged: the timer fires whether he stands or strafes.
+  - They push each other apart and slide along buildings with the same circle-vs-rectangle collision as the player. The stuck check does not apply while he is in range and in sight (waiting behind a comrade there is not being lost). With less than `stuckProgress` (0.5 m) covered over `stuckTime` (2 s) he recalculates the route at once; after a second such period (`stuck`) the squad moves him near the player (see above).
+  - They walk at 2.6 m/s (`Walk`), may shoot inside 40 m (`Fire Walk`) and stand at 12 m (`Fire Idle`). One hitscan shot per ~0.8 s while they hold a turn, 6 damage, hit chance 0.8 at point blank falling to 0.15 at 40 m. A ray from the muzzle checks line of sight; a wall in the way blocks the shot. Misses draw a tracer past the player.
+- Damage: a hit does the player's damage (20 at level 1), a head hit x2. There is no death clip: the body falls backward, bullets pass through the corpse, and it is cleared after 3 s (its model goes back to a pool).
+- Hitboxes are invisible meshes (a box, and a sphere for the head) in `hits.all`, which the weapon ray tests, but not in `hits.solid`, which the enemies' own line-of-sight ray tests.
+- Player: 100 HP at level 1, bar at the bottom centre with the XP bar under it, red flash when hit, hit marker on the crosshair when a bullet lands. Health comes back after 4 s without a hit. At 0 HP the pointer is released and a death screen shows the run (stars, time, horde, kills, level) and "Restart". Test hooks (dev builds only) are in `window.__avenue` (`game/debug.ts`): `squad`, `enemies`, `director`, `player()`, `gainXp(n)`, `step(seconds)`, `hits`, `renderer`.
 
 ---
 
@@ -239,7 +252,8 @@ The demolition demo fetches its assets from `/buildings/commercial_01/` (`ASSET_
 - `.claude/skills/` is git-ignored (see the root `.gitignore`), so the skill library is local to this machine.
 - The visual direction is undecided: cel-shaded (original brief) versus PS2 GTA look. See §1.
 - Three.js version: the game uses `^0.187` from npm.
-- Most roadmap phases below (XP, waves, threat stars, vehicles, special units) are not started.
+- Not measured: frame rate with a full street of enemies on a real phone. The limit per quality tier is `maxEnemies` in `config/quality.ts`.
+- All enemy classes share one model, which has no run clip: soldiers slide.
 - Unused files that were removed from the repo during cleanup are kept outside it in `/home/desktop/cyberpunk-psycho-removed/`. Delete that folder when you no longer need it.
 
 ---
@@ -254,15 +268,16 @@ The phased plan, in order. One phase at a time.
 | 1 | Player movement with collisions and camera follow |
 | 2 | First urban map: streets, sidewalks, simple buildings, parked cars |
 | 3 | Basic combat: aim, one weapon with fixed stats, damage and death |
-| 4 | First enemy: chase, attack, XP reward |
-| 5 | Spawn system and waves over time |
-| 6 | XP, levels, upgrade selection |
-| 7 | Police threat: stars, police and tactical units |
+| 4 | First enemy: chase, attack, XP reward (done) |
+| 5 | Spawn system and waves over time (done) |
+| 6 | XP and levels (done), upgrade selection (not started) |
+| 7 | Police threat: stars, police and tactical units (done) |
 | 8 | Vehicles and destruction: car damage, explosions, area damage |
 | 9 | Special units and military |
 | 10 | Visual identity: cel shading, outlines, particles |
 | 11 | HUD and game flow: start, defeat, restart, upgrade screen |
 | 12 | Balance and performance |
+| 13 | Cyberpunk powers for enemies and player: super speed, electric and thermal weapons (burn), hacks. Ideas in `docs/bestiary.md` §4 |
 
 Destructible Blender buildings (the Voronoi pipeline in §2) are the path to building destruction. They are scheduled for after the static-building phase.
 
@@ -272,6 +287,6 @@ Destructible Blender buildings (the Voronoi pipeline in §2) are the path to bui
 
 - `README.md`: this file, the project overview.
 - `AGENTS.md`: rules for AI agents. Read it before changing code.
-- `docs/bestiary.md`: enemy classes, threat stars, player levels and long-term enemy powers. Planned, not built.
+- `docs/bestiary.md`: enemy classes, threat stars, player levels, and long-term ideas (cyberpunk powers).
 - `docs/improvements.md`: code improvements backlog (config extraction, shared utilities, player and enemy separation, ECS evaluation). Analysis only, not scheduled.
 - `.claude/skills/*/SKILL.md`: Blender and art-direction skills for agents.
