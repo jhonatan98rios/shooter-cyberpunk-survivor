@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { EXPLOSION_FX as FX } from "../config/explosions";
-import { blastAt, type Blast } from "../core/blast";
+import { blastAt, type Blast, type BlastHit } from "../core/blast";
 import type { HitResult, HitWorld } from "../core/hits";
 import { glowTexture } from "../core/textures";
 import type { WarmItem } from "../core/three-utils";
@@ -9,13 +9,13 @@ import type { WarmItem } from "../core/three-utils";
 // and shows the glow. The kinds are in config/explosions.ts.
 
 export type Explosion = Blast & {
-  player: Omit<Blast, "radius" | "push">; // what it does to the player instead
+  player: Omit<Blast, "radius">; // what it does to the player instead
 };
 
 // The player is not in the hit world (his own bullets would find him).
 export type BlastPlayer = {
   chest: (out: THREE.Vector3) => THREE.Vector3;
-  blast: (hit: { damage: number }) => void; // one went off near him
+  blast: (hit: BlastHit) => void; // one went off near him
 };
 
 export type Explosions = {

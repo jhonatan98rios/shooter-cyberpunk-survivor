@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PLAYER } from "../config/player";
 import { resolveCircle, type Rect } from "../core/collision";
+import { Pushback } from "../core/pushback";
 import type { MoveIntent } from "./input";
 
 // Walking on the ground plane: move intent in, camera position out. Collision is a circle against
@@ -13,6 +14,7 @@ export type Movement = {
   update: (dt: number, intent: MoveIntent) => void;
   teleport: (x: number, z: number) => void;
   nudge: (dx: number, dz: number) => void; // moves by a delta in 0.25 m steps with collision (tests)
+  shove: (vx: number, vz: number) => void; // m/s: something threw him, he slides on top of his own steps
   position: () => [number, number];
   speed: () => number; // m/s covered on the ground lately: 0 when pushing against a wall
 };
@@ -23,6 +25,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
   let speed = 0;
+  const push = new Pushback();
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
     const pushed = pushOut(p, PLAYER.radius); // walls last: a car never pushes him into one
@@ -37,6 +40,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       camera.rotation.set(0, yaw, 0, "YXZ");
       camera.position.set(x, PLAYER.eyeHeight, z);
       speed = 0;
+      push.stop();
     },
     update(dt, intent) {
       const { x, z } = camera.position;
@@ -50,6 +54,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
         forward.crossVectors(camera.up, right); // flat forward, like PointerLockControls.moveForward
         camera.position.addScaledVector(forward, f * k).addScaledVector(right, s * k);
       }
+      push.step(camera.position, PLAYER.radius, rects, dt);
       camera.position.y = PLAYER.eyeHeight;
       clampSolid();
       if (dt > 0) speed += (Math.hypot(camera.position.x - x, camera.position.z - z) / dt - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
@@ -66,6 +71,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
         clampSolid();
       }
     },
+    shove: (vx, vz) => push.add(vx, vz),
     position: () => [camera.position.x, camera.position.z],
     speed: () => speed,
   };

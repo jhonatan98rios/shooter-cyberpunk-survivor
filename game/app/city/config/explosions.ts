@@ -5,10 +5,10 @@ import type { Explosion } from "../fx/explosions";
 
 export const EXPLOSIONS = {
   // A car out of health. `damage` also hurts other cars; on the player it counts on foot, inside the car he dies.
-  car: { radius: 8, damage: 250, push: 15, player: { damage: 120 } },
+  car: { radius: 8, damage: 250, push: 15, player: { damage: 120, push: 9 } },
   // The two launchers. The player's level raises their damage.
-  grenade: { radius: 4.5, damage: 130, push: 11, player: { damage: 0 } },
-  missile: { radius: 7, damage: 320, push: 15, player: { damage: 0 } },
+  grenade: { radius: 4.5, damage: 130, push: 11, player: { damage: 0, push: 4 } },
+  missile: { radius: 7, damage: 320, push: 15, player: { damage: 0, push: 6 } },
 } as const satisfies Record<string, Explosion>;
 
 // How all of them look: a glow that grows to the radius while it fades, a light and sparks.

@@ -55,4 +55,18 @@ describe("Movement", () => {
     run(0);
     expect(m.speed()).toBeCloseTo(0, 3);
   });
+  test("a shove slides him, fades out, and a new start forgets it", () => {
+    const { m } = make();
+    const still = { forward: 0, strafe: 0, run: false };
+    m.shove(9, 0);
+    for (let i = 0; i < 80; i++) m.update(DT, still);
+    const [x, z] = m.position();
+    expect(x).toBeGreaterThan(2.8);
+    expect(x).toBeLessThan(3.01);
+    expect(z).toBe(0);
+    m.shove(9, 0);
+    m.enter(0, 0, 0);
+    m.update(DT, still);
+    expect(m.position()).toEqual([0, 0]);
+  });
 });
