@@ -4,7 +4,8 @@ import type { Stick } from "../player/stick";
 import type { Toggles, TouchInput } from "../player/touch";
 
 // On-screen controls for touch play: the floating move stick (drawn where the finger landed) and the
-// fire / reload / aim / run buttons at the bottom right. The stick is moved by drawStick every frame
+// fire / reload / aim / run buttons at the bottom right, and a pause button at the top left (there is
+// no Esc on a phone). The stick is moved by drawStick every frame
 // through refs, without React renders.
 
 const R = TOUCH.stickRadius;
@@ -46,6 +47,13 @@ export function TouchControls({ input, toggles, baseRef, knobRef }: Props) {
     <>
       <div ref={baseRef} className="pointer-events-none absolute left-0 top-0 z-10 rounded-full border-2 border-cyan-300/60 bg-black/25" style={{ width: R * 2, height: R * 2, opacity: 0 }} />
       <div ref={knobRef} className="pointer-events-none absolute left-0 top-0 z-10 rounded-full bg-cyan-300/70 shadow-[0_0_16px_rgba(103,232,249,0.6)]" style={{ width: KNOB, height: KNOB, opacity: 0 }} />
+      <Pad
+        style={{ width: 44, height: 44, left: "calc(env(safe-area-inset-left) + 12px)", top: "calc(env(safe-area-inset-top) + 12px)" }}
+        onDown={() => input()?.release()}
+        className="rounded-md text-base"
+      >
+        ❚❚
+      </Pad>
       <Pad style={at(28, 36, F)} onDown={(e) => input()?.firePress(e.pointerId, e.clientX, e.clientY)} className="border-rose-400/80 bg-rose-600/40 text-sm">
         Fire
       </Pad>
@@ -74,7 +82,7 @@ function Pad(props: { style: CSSProperties; onDown: (e: ReactPointerEvent) => vo
         onDown(e);
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className={`absolute z-20 flex touch-none select-none items-center justify-center rounded-full border-2 font-mono text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 ${
+      className={`absolute z-20 flex touch-none select-none items-center justify-center border-2 ${className.includes("rounded-") ? "" : "rounded-full"} font-mono text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 ${
         on ? "border-cyan-200 bg-cyan-500/60 shadow-[0_0_18px_rgba(103,232,249,0.7)]" : "border-white/40 bg-black/35"
       } ${className}`}
     >

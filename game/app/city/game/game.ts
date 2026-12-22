@@ -221,7 +221,11 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     const now = performance.now();
     const dt = (now - last) / 1000;
     last = now;
-    if (state.mode === "fps") {
+    // with touch controls, not engaged is a real pause (pause button, app in the background): the
+    // world waits. The mouse keeps the old behaviour, where releasing the pointer does not stop it.
+    const paused = !!touch && !input.engaged();
+    if (state.mode === "fps" && paused) onFeedback(feedback);
+    else if (state.mode === "fps") {
       movement.update(dt, input.intent());
       weapon.update(dt);
       squad.update(dt);

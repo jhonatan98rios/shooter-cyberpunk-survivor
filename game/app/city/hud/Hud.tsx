@@ -57,12 +57,14 @@ export function DeathScreen({ onRestart }: { onRestart: () => void }) {
   );
 }
 
-export function StartOverlay() {
+export function StartOverlay({ touch = false }: { touch?: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/40 text-center text-cyan-200 uppercase tracking-widest">
-      <div>Click to play</div>
+      <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
-        WASD move · Shift run · mouse look · click shoot · right click aim · R reload · Esc release mouse
+        {touch
+          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload buttons · ❚❚ pause"
+          : "WASD move · Shift run · mouse look · click shoot · right click aim · R reload · Esc release mouse"}
       </div>
     </div>
   );

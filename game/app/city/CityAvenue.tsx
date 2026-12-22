@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
@@ -16,7 +17,8 @@ const VIEW_LABELS: [ViewName, string][] = [
   ["top", "Plan"],
 ];
 
-// The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD.
+// The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD. While playing
+// with touch controls the toolbar and the menu link are hidden (thumbs land there); pause shows them.
 export default function CityAvenue() {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
@@ -27,6 +29,7 @@ export default function CityAvenue() {
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
+  const touchPlay = touch && mode === "fps" && engaged && !dead;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -49,7 +52,7 @@ export default function CityAvenue() {
   return (
     <div className="relative h-dvh w-screen bg-[#1b1636] text-white select-none">
       <div ref={containerRef} className="absolute inset-0" />
-      <div className="absolute left-4 top-4 z-10 flex flex-col gap-2">
+      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${touchPlay ? "hidden" : ""}`}>
         <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
           Avenue (test)
         </div>
@@ -87,12 +90,20 @@ export default function CityAvenue() {
           <Crosshair aiming={ammo.aiming} />
           <AmmoCounter ammo={ammo} top={touch} />
           <HealthBar hp={hp} />
-          {touch && engaged && !dead && (
+          {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
-          {!engaged && !dead && <StartOverlay />}
+          {!engaged && !dead && <StartOverlay touch={touch} />}
         </>
+      )}
+      {!touchPlay && (
+        <Link
+          href="/"
+          className="absolute bottom-4 left-4 z-20 rounded-md border border-cyan-400/60 bg-black/50 px-3 py-1.5 text-sm font-semibold tracking-wide text-cyan-300 uppercase hover:bg-cyan-400/20 sm:bottom-6 sm:left-6"
+        >
+          ← Menu
+        </Link>
       )}
       {status === "loading" && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-cyan-300 uppercase tracking-widest">
