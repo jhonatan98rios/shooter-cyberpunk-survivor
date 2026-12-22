@@ -13,7 +13,7 @@ import { parkingSpots } from "./parking";
 
 // Every car in the city: loads the model, parks them, moves the ones that roll and draws them.
 // Each part of the model is one InstancedMesh for all the cars, so the draw calls do not depend on how many
-// there are; every frame the cars in view are written into it. Broken cars use a second set with a burnt material.
+// there are; every frame the cars in view are written into it. Broken cars use a second set, made from the wreck model.
 
 export type Fleet = {
   load: (loader: GLTFLoader) => Promise<void>;
@@ -37,8 +37,8 @@ type Opts = {
   onExplode: (car: Car, at: THREE.Vector3) => void; // one ran out of health, whoever did it. at: its middle, valid during the call
 };
 
-// offset: null for the body, else where the wheel's centre is
-type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 | null };
+// offset: null for the body, else where the wheel's centre is. broken: part of the wreck. fire: its flames
+type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 | null; fire: boolean };
 
 const RAISED = [...SIDEWALKS, ...MEDIANS];
 const onKerb = (x: number, z: number) => RAISED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
@@ -51,7 +51,8 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
   const parts: Part[] = [];
   const hitboxes = new Map<Car, THREE.Mesh>();
   const solids = [rects, poles];
-  let model: THREE.Object3D | null = null;
+  const models: THREE.Object3D[] = [];
+  let time = 0; // s, moves the flames
   let blob: THREE.InstancedMesh | null = null;
   const hitGeo = mergeGeometries(type.hitbox.map((b) => new THREE.BoxGeometry(...b.size).translate(0, b.y, b.z)));
   const hitMat = new THREE.MeshBasicMaterial();
@@ -59,6 +60,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
   const frustum = new THREE.Frustum();
   const m = new THREE.Matrix4();
   const wheel = new THREE.Matrix4();
+  const flames = new THREE.Matrix4();
   const sphere = new THREE.Sphere(new THREE.Vector3(), VIEW_RADIUS);
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
@@ -71,10 +73,18 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
     box.updateMatrixWorld(); // not in the scene: nothing else does it
   };
 
+  // Flames of the nth car: they stretch and lean, each car at its own moment.
+  const flicker = (n: number) => {
+    const F = CARS.flames;
+    const t = time + n * 1.7;
+    const tall = 1 + F.stretch * (0.6 * Math.sin(t * 11) + 0.4 * Math.sin(t * 17.3));
+    return flames.set(1, F.sway * Math.sin(t * 5.1), 0, 0, 0, tall, 0, 0, 0, F.sway * Math.sin(t * 6.7), 1, 0, 0, 0, 0, 1);
+  };
+
   // The cars of one state ("broken" or not) that are in view go to the front of the buffers.
   const fill = (broken: boolean, seen: readonly Car[]) => {
     const list = seen.filter((c) => c.broken === broken);
-    for (const { mesh, broken: b, offset } of parts) {
+    for (const { mesh, broken: b, offset, fire } of parts) {
       if (b !== broken) continue;
       list.forEach((car, i) => {
         m.copy(hitboxes.get(car)!.matrixWorld);
@@ -82,6 +92,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
           euler.set(car.spin, offset.z > 0 ? -car.steer : 0, 0);
           m.multiply(wheel.makeRotationFromEuler(euler).setPosition(offset));
         }
+        if (fire) m.multiply(flicker(cars.indexOf(car)));
         mesh.setMatrixAt(i, m);
       });
       mesh.count = list.length;
@@ -93,38 +104,31 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
   return {
     cars,
     async load(loader) {
-      const { scene } = await loader.loadAsync(type.model);
-      if (simpleMaterials) simplifyMaterials(scene);
-      model = scene;
-      scene.updateMatrixWorld(true);
+      const [{ scene: whole }, { scene: wreck }] = await Promise.all([loader.loadAsync(type.model), loader.loadAsync(type.wreck)]);
       const spots = parkingSpots(type);
-      const burnt = new Map<THREE.Material, THREE.Material>();
-      const burn = (src: THREE.Material) => {
-        const c = burnt.get(src) ?? src.clone();
-        burnt.set(src, c);
-        if (c instanceof THREE.MeshStandardMaterial || c instanceof THREE.MeshLambertMaterial) {
-          c.color.set(CARS.wreck.color);
-          c.emissiveIntensity = 0; // lights out
-        }
-        return c;
-      };
-      scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        const isWheel = /^Wheel/.test(o.parent?.name ?? "");
-        const offset = isWheel ? new THREE.Vector3().setFromMatrixPosition(o.matrixWorld) : null;
+      const addPart = (o: THREE.Mesh, broken: boolean) => {
+        const mat = o.material as THREE.Material;
+        const fire = broken && o.name === "Fire";
+        if (fire) (mat as THREE.MeshBasicMaterial).color.setScalar(CARS.flames.glow);
+        const offset = /^Wheel/.test(o.parent?.name ?? "") ? new THREE.Vector3().setFromMatrixPosition(o.matrixWorld) : null;
         o.geometry.applyMatrix4(o.matrixWorld);
         if (offset) o.geometry.translate(-offset.x, -offset.y, -offset.z); // it turns around its own centre
-        for (const broken of [false, true]) {
-          const mat = o.material as THREE.Material;
-          const mesh = new THREE.InstancedMesh(o.geometry, broken ? burn(mat) : mat, spots.length);
-          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-          mesh.frustumCulled = false; // draw() does it, car by car
-          mesh.castShadow = liveShadows && !mat.transparent;
-          mesh.receiveShadow = true;
-          parts.push({ mesh, broken, offset });
-          world.add(mesh);
-        }
-      });
+        const mesh = new THREE.InstancedMesh(o.geometry, mat, spots.length);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false; // draw() does it, car by car
+        mesh.castShadow = liveShadows && !fire && !mat.transparent;
+        mesh.receiveShadow = !fire;
+        parts.push({ mesh, broken, offset, fire });
+        world.add(mesh);
+      };
+      for (const scene of [whole, wreck]) {
+        if (simpleMaterials) simplifyMaterials(scene);
+        models.push(scene);
+        scene.updateMatrixWorld(true);
+        scene.traverse((o) => {
+          if (o instanceof THREE.Mesh) addPart(o, scene === wreck);
+        });
+      }
       if (!liveShadows) {
         const mat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: radialTexture(true), transparent: true, opacity: 0.8, depthWrite: false });
         blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(type.half.x * 3.6, type.half.z * 2.9).rotateX(-Math.PI / 2).translate(0, 0.04, 0), mat, spots.length);
@@ -158,6 +162,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
     },
     update(dt, driven, pedals) {
       dt = Math.min(dt, 0.05);
+      time += dt;
       for (const car of cars) {
         if (car !== driven && !car.moving) continue;
         car.update(dt, car === driven ? pedals : null, solids.flat(), cars);
@@ -201,17 +206,16 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
     },
     dispose() {
       for (const box of hitboxes.values()) hits.removeHitbox(box);
-      for (const { mesh, broken } of parts) {
+      for (const { mesh } of parts) {
         mesh.removeFromParent();
         mesh.dispose();
-        if (broken) (mesh.material as THREE.Material).dispose();
       }
       if (blob) {
         blob.removeFromParent();
         disposeObject(blob);
         blob.dispose();
       }
-      if (model) disposeObject(model);
+      models.forEach(disposeObject);
       hitGeo.dispose();
       hitMat.dispose();
     },

@@ -2,6 +2,7 @@
 
 export type CarType = {
   model: string; // GLB, front +Z, wheels standing on y = 0. Its wheel nodes are called Wheel_FL..., the rest is body
+  wreck: string; // GLB that replaces it once it has blown up, same origin. The node called Fire burns
   half: { x: number; z: number }; // half the width and length of the body
   hitbox: readonly { size: readonly [number, number, number]; y: number; z: number }[]; // boxes that stop bullets: hull and cabin
   health: number;
@@ -19,6 +20,7 @@ export type CarType = {
 
 export const PANAMERA: CarType = {
   model: "/3D/cars/porsche_panamera.glb",
+  wreck: "/3D/cars/porsche_panamera_wreck.glb",
   half: { x: 0.98, z: 2.5 },
   hitbox: [
     { size: [1.95, 0.75, 4.95], y: 0.6, z: 0 },
@@ -43,7 +45,7 @@ export const CARS = {
   shownTime: 3, // s the health bar of a car stays up after the player shoots it
   // When its health runs out. A rocket does 320 within 7 m.
   explosion: { radius: 8, damage: 250, height: 1 }, // m, on enemies and other cars at the centre, m above the ground
-  wreck: { color: 0x2a2724 }, // tint of a broken car
+  flames: { glow: 2.2, stretch: 0.16, sway: 0.07 }, // of a wreck: brightness, how much their height changes, m they lean per m of height
 } as const;
 
 // Parked along the kerbs. The places are the same in every run.
