@@ -1,0 +1,423 @@
+"""The burnt-out wreck that replaces a car when it blows up, made from the car's own GLB.
+
+Run from the game/ folder:
+    blender -b --factory-startup --python art/cars/build_wreck.py -- export
+        writes public/3D/cars/porsche_panamera_wreck.glb
+Without "export" it only builds the scene CAR_WRECK, to look at (set WRECK_ROOT to the game/ folder if needed).
+
+Two meshes, one material each, no textures (colour is per vertex):
+    Wreck  the shell, cabin, engine, wheels and torn-off panels. Lit, opaque
+    Fire   flames. Unlit, opaque
+The game adds the smoke itself (app/city/cars/damage-fx.ts).
+Both share the car's origin (centre, on the ground), so they go exactly where the car was.
+The source car is by kulonee on Sketchfab, CC-BY-4.0: the credit is due for the wreck too.
+Units: metres. Blender axes: -Y is the front of the car, +Z up, +X its left.
+"""
+import json
+import math
+import os
+import random
+import struct
+import sys
+
+import bmesh
+import bpy
+from mathutils import Euler, Matrix, Vector, noise
+
+ROOT = os.environ.get("WRECK_ROOT") or os.getcwd()
+SOURCE = os.path.join(ROOT, "public/3D/cars/porsche_panamera.glb")
+OUT = os.path.join(ROOT, "public/3D/cars/porsche_panamera_wreck.glb")
+SCENE = "CAR_WRECK"
+
+# ---------------------------------------------------------------- tuning: edit these
+SEED = 7
+SINK = 0.13  # m the body drops: the tyres are gone
+CRUMPLE = 0.055  # m, random dents
+CHAR = (0.010, 0.009, 0.009)  # linear rgb
+SOOT = (0.028, 0.025, 0.024)
+RUST = (0.15, 0.046, 0.014)
+ASH = (0.15, 0.14, 0.13)
+PAINT = (0.16, 0.012, 0.014)  # what is left of the red
+STEEL = (0.065, 0.062, 0.06)
+FLAMES = ((1.0, 0.10, 0.008), (1.0, 0.32, 0.02), (1.0, 0.78, 0.22))  # outside to core
+# base (x, y, z), radius, height
+FIRES = [
+    ((0.12, -1.72, 0.55), 0.30, 1.05),
+    ((-0.40, -1.50, 0.52), 0.20, 0.70),
+    ((0.50, -2.00, 0.45), 0.15, 0.50),
+    ((0.10, -0.25, 0.40), 0.22, 0.62),
+    ((-0.38, 0.72, 0.42), 0.27, 0.85),
+    ((0.35, 1.75, 0.60), 0.20, 0.72),
+    ((-0.98, 0.35, 0.02), 0.12, 0.36),
+    ((1.00, 1.90, 0.02), 0.10, 0.28),
+]
+
+rng = random.Random(SEED)
+
+
+def mix(a, b, t):
+    t = max(0.0, min(1.0, t))
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+class Mesh:
+    """Collects loose faces with one flat colour each."""
+
+    def __init__(self):
+        self.verts, self.faces, self.colors = [], [], []
+
+    def add(self, verts, faces, color):
+        """color: rgb(a), or a function of the face's centre."""
+        n = len(self.verts)
+        self.verts += [Vector(v) for v in verts]
+        for f in faces:
+            self.faces.append([n + i for i in f])
+            centre = sum((Vector(verts[i]) for i in f), Vector()) / len(f)
+            self.colors.append(color(centre) if callable(color) else color)
+
+    def build(self, name, material):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(self.verts, [], self.faces)
+        layer = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+        for p, c in zip(me.polygons, self.colors):
+            for i in p.loop_indices:
+                layer.data[i].color = c if len(c) == 4 else (*c, 1.0)
+        me.color_attributes.active_color = layer
+        me.materials.append(material)
+        o = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(o)
+        return o
+
+
+# ---------------------------------------------------------------- colour
+def burnt(c, paint=True):
+    """Soot everywhere, rust in patches, ash on what looks up, paint only low at the tail."""
+    n = noise.noise(c * 1.7 + Vector((3, 1, 7)))
+    fine = noise.noise(c * 5.0)
+    col = mix(CHAR, SOOT, 0.5 + fine)
+    col = mix(col, RUST, (n + 0.35 * fine - 0.08) * 3.2)
+    if paint and c.y > 1.2 and c.z < 0.72:
+        col = mix(col, PAINT, (noise.noise(c * 2.3) + 0.25) * 2)
+    if c.z > 0.8:
+        col = mix(col, ASH, (noise.noise(c * 2.9 + Vector((9, 0, 0))) - 0.12) * 1.8)
+    k = rng.uniform(0.75, 1.3)
+    return tuple(x * k for x in col)
+
+
+def metal(c):
+    return mix(burnt(c, paint=False), STEEL, rng.uniform(0.1, 0.7))
+
+
+# ---------------------------------------------------------------- shapes
+def box(out, size, matrix, color=metal, jitter=0.012):
+    x, y, z = (s / 2 for s in size)
+    v = [matrix @ Vector((a * x, b * y, c * z)) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
+    v = [p + Vector([rng.uniform(-jitter, jitter) for _ in range(3)]) for p in v]
+    out.add(v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], color)
+
+
+def at(x, y, z, rx=0.0, ry=0.0, rz=0.0):
+    return Matrix.Translation((x, y, z)) @ Euler([math.radians(a) for a in (rx, ry, rz)]).to_matrix().to_4x4()
+
+
+def rim(out, matrix, sides=10):
+    """A bare wheel: barrel, five spokes and rags of melted tyre. Its axle is X."""
+    r, half, inner = 0.27, 0.10, 0.20
+    ring = lambda x, rad: [matrix @ Vector((x, math.cos(2 * math.pi * i / sides) * rad, math.sin(2 * math.pi * i / sides) * rad)) for i in range(sides)]
+    v = ring(-half, r) + ring(half, r) + ring(-half * 0.8, inner) + ring(half * 0.8, inner)
+    f = []
+    for i in range(sides):
+        j = (i + 1) % sides
+        a, b, c, d = 0, sides, 2 * sides, 3 * sides
+        f += [(a + i, a + j, b + j, b + i), (a + i, c + i, c + j, a + j), (b + i, b + j, d + j, d + i), (c + i, d + i, d + j, c + j)]
+    out.add(v, f, metal)
+    for i in range(5):
+        turn = Matrix.Rotation(2 * math.pi * i / 5, 4, "X")
+        box(out, (0.05, 0.055, 0.20), matrix @ turn @ at(0.03, 0, 0.11), jitter=0.004)
+    box(out, (0.12, 0.10, 0.10), matrix)
+
+
+# ---------------------------------------------------------------- the shell
+def load_shell():
+    """The car's biggest piece as one bmesh in metres, and which of its faces are painted black (the glass)."""
+    before = set(bpy.data.objects)
+    images, materials, meshes = set(bpy.data.images), set(bpy.data.materials), set(bpy.data.meshes)
+    bpy.ops.import_scene.gltf(filepath=SOURCE)
+    bpy.context.view_layer.update()
+    new = [o for o in bpy.data.objects if o not in before]
+    body = max((o for o in new if o.type == "MESH"), key=lambda o: len(o.data.polygons))
+    links = body.data.materials[0].node_tree.links
+    image = next(l.from_node.image for l in links if l.from_node.type == "TEX_IMAGE" and l.to_socket.identifier in ("Base Color", "A_Color", "B_Color"))
+    w, h = image.size
+    pixels = image.pixels[:]
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.transform(body.matrix_world)
+    uv = bm.loops.layers.uv[0]
+    glass = bm.faces.layers.int.new("glass")
+    for f in bm.faces:
+        u = sum((l[uv].uv for l in f.loops), Vector((0, 0))) / len(f.loops)
+        i = (int(u.y * h) % h * w + int(u.x * w) % w) * 4
+        f[glass] = int(max(pixels[i : i + 3]) < 0.15)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+    todo, largest = set(bm.faces), []
+    while todo:
+        stack, piece = [todo.pop()], []
+        while stack:
+            f = stack.pop()
+            piece.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in todo:
+                        todo.remove(g)
+                        stack.append(g)
+        largest = max(largest, piece, key=len)
+    keep = set(largest)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in keep], context="FACES")
+    for o in new:
+        bpy.data.objects.remove(o)
+    for block, old in ((bpy.data.meshes, meshes), (bpy.data.materials, materials), (bpy.data.images, images)):
+        for x in set(block) - old:
+            block.remove(x)
+    return bm
+
+
+def cut(bm, axis, value):
+    normal = Vector([float(i == axis) for i in range(3)])
+    bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=normal * value, plane_no=normal, dist=0.004)
+
+
+def take(bm, test):
+    """Removes the faces that pass the test and returns them as (vertices, faces)."""
+    picked = [f for f in bm.faces if test(f, f.calc_center_median())]
+    verts = list({v for f in picked for v in f.verts})
+    index = {v: i for i, v in enumerate(verts)}
+    piece = [v.co.copy() for v in verts], [[index[v] for v in f.verts] for f in picked]
+    bmesh.ops.delete(bm, geom=picked, context="FACES")
+    return piece
+
+
+def crush(p):
+    """Where a point of the healthy body ends up."""
+    q = p.copy()
+    nose = max(0.0, min(1.0, (-p.y - 1.2) / 1.35))
+    q.y += 0.30 * nose**2  # the front is pushed in...
+    q.z += 0.10 * nose * math.sin(p.x * 5 + 1)
+    q.x += 0.10 * nose * math.sin(p.z * 7)
+    roof = max(0.0, min(1.0, (p.z - 0.95) / 0.4))
+    dent = math.exp(-(((p.x - 0.25) / 0.55) ** 2) - ((p.y - 0.1) / 0.75) ** 2)
+    q.z -= roof * (0.07 + 0.24 * dent)  # ...the roof caved in, more on one side
+    q.x += roof * 0.07
+    q += noise.noise_vector(p * 2.6) * CRUMPLE * 1.3 + noise.noise_vector(p * 6.5) * CRUMPLE * 0.6
+    q.z += -SINK + 0.018 * p.x - 0.022 * p.y  # sits on its rims, nose up
+    q.z = max(q.z, 0.015)
+    return q
+
+
+def panel(out, piece, matrix, bend=0.06):
+    """A torn-off panel: centred, dented, then put where `matrix` says."""
+    verts, faces = piece
+    if not faces:
+        raise SystemExit("a panel came out empty: check the cuts against the source model")
+    centre = sum(verts, Vector()) / len(verts)
+    out.add([matrix @ (v - centre + noise.noise_vector(v * 3.1) * bend) for v in verts], faces, burnt)
+
+
+def build_wreck(out):
+    bm = load_shell()
+    glass = bm.faces.layers.int["glass"]
+    for axis, value in ((1, -2.2), (1, -1.22), (1, -0.72), (1, 0.33), (1, 1.12), (2, 0.36), (0, -0.62), (0, 0.62)):
+        cut(bm, axis, value)
+    bm.normal_update()
+    up = lambda f: abs(f.normal.z)
+    # windscreen and rear window
+    take(bm, lambda f, c: f[glass] and c.z > 0.9 and up(f) > 0.25 and abs(c.x) < 0.85)
+    hood = take(bm, lambda f, c: -2.2 < c.y < -1.22 and abs(c.x) < 0.62 and c.z > 0.68 and up(f) > 0.6)
+    side = lambda f, c: abs(f.normal.x) > 0.45 and abs(c.x) > 0.62 and 0.36 < c.z < 1.0
+    door_l = take(bm, lambda f, c: c.x > 0 and -0.72 < c.y < 0.33 and side(f, c))
+    door_r = take(bm, lambda f, c: c.x < 0 and -0.72 < c.y < 0.33 and side(f, c))
+    # holes torn in the thin parts
+    take(bm, lambda f, c: noise.noise(c * 3.3 + Vector((5, 2, 0))) > 0.47 and c.z > 0.4)
+    # finer triangles where it bends most
+    long = [e for e in bm.edges if e.calc_length() > 0.55]
+    bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.verts.index_update()
+    out.add([crush(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], burnt)
+    bm.free()
+
+    # panels: bonnet thrown open, one door hanging, the other on the ground
+    panel(out, hood, at(0.10, -1.42, 1.12, -48, 9, 6), 0.16)
+    panel(out, door_l, at(1.12, -0.62, 0.48, 0, 8, 52), 0.07)
+    panel(out, door_r, at(-1.55, 0.30, 0.10, 6, 84, 24), 0.07)
+
+    # floor, firewall and pillars that the glass used to hide
+    dark = lambda c: tuple(x * 0.8 for x in burnt(c))
+    box(out, (1.55, 3.3, 0.06), at(0, 0.2, 0.17, 1), dark, 0.02)
+    box(out, (1.45, 0.05, 0.55), at(0, -1.12, 0.46, 6), dark, 0.03)
+    box(out, (1.40, 0.24, 0.16), at(0, -0.88, 0.66, 12, 3), dark, 0.03)
+    box(out, (1.35, 0.06, 0.45), at(0, 1.45, 0.45, -10), dark, 0.03)
+    # seats: bare frames
+    for x, lean in ((0.36, -16), (-0.36, -28)):
+        box(out, (0.46, 0.46, 0.10), at(x, 0.0, 0.36, 4))
+        for dx in (-0.19, 0.19):
+            box(out, (0.05, 0.06, 0.62), at(x + dx, 0.30, 0.64, lean))
+        for dz in (0.50, 0.66, 0.84):
+            box(out, (0.40, 0.035, 0.05), at(x, 0.30 + (dz - 0.64) * math.tan(math.radians(-lean)), dz, lean))
+    box(out, (1.15, 0.42, 0.10), at(0, 0.98, 0.36, 5))
+    box(out, (1.15, 0.07, 0.42), at(0, 1.24, 0.58, -20))
+    # steering wheel on its column
+    box(out, (0.05, 0.36, 0.05), at(0.36, -0.68, 0.66, -22))
+    wheel = at(0.36, -0.50, 0.73, 68)
+    for i in range(8):
+        box(out, (0.135, 0.03, 0.03), wheel @ Matrix.Rotation(math.pi * i / 4, 4, "Z") @ at(0, 0.165, 0), jitter=0.004)
+    # engine
+    box(out, (0.62, 0.62, 0.34), at(0.02, -1.66, 0.42, 3, 5, 8))
+    for x in (-0.18, 0.20):
+        box(out, (0.17, 0.55, 0.12), at(x, -1.66, 0.62, 3, x * 90, 8))
+    box(out, (1.0, 0.07, 0.32), at(0.03, -2.08, 0.40, -14, 0, 5))
+
+    # wheels: three on their axles, askew; the fourth rolled off
+    rim(out, at(0.80, -1.55, 0.27, 0, 10, 16))
+    rim(out, at(0.80, 1.34, 0.27, 20, -7, -4))
+    rim(out, at(-0.80, 1.34, 0.27, 40, 6, 5))
+    rim(out, at(-1.36, -1.72, 0.11, 0, 86, 30))
+    for y in (-1.55, 1.34):
+        box(out, (1.5, 0.07, 0.07), at(0, y, 0.25, 0, 2))
+
+    # scraps around it
+    for _ in range(16):
+        a, r = rng.uniform(0, 2 * math.pi), rng.uniform(1.0, 1.35)
+        s = rng.uniform(0.05, 0.17)
+        box(out, (s, s * rng.uniform(0.5, 1.6), 0.018), at(math.cos(a) * r, math.sin(a) * r * 2.1, 0.03, rng.uniform(-14, 14), rng.uniform(-14, 14), rng.uniform(0, 180)), jitter=0.02)
+
+
+# ---------------------------------------------------------------- fire
+def flame(out, base, radius, height, color, sides=6):
+    """A crooked teardrop: narrow foot, belly, and a tip that leans back."""
+    lean = Vector((rng.uniform(-0.3, 0.3), rng.uniform(0.02, 0.42), 0)) * height
+    phase = rng.uniform(0, 6.3)
+    verts, faces = [], []
+    profile = ((0.0, 0.55), (0.18, 1.0), (0.45, 0.72), (0.74, 0.26))
+    for k, (t, r) in enumerate(profile):
+        for i in range(sides):
+            a = 2 * math.pi * i / sides + phase + k * 0.35
+            rad = radius * r * rng.uniform(0.78, 1.2)
+            verts.append(base + lean * t * t + Vector((math.cos(a) * rad, math.sin(a) * rad, t * height + rng.uniform(-0.05, 0.05) * height * (k > 0))))
+    verts.append(base + lean + Vector((0, 0, height)))
+    for k in range(len(profile) - 1):
+        for i in range(sides):
+            a, b = k * sides + i, k * sides + (i + 1) % sides
+            faces += [(a, b, b + sides), (a, b + sides, a + sides)]
+    top = (len(profile) - 1) * sides
+    faces += [(top + i, top + (i + 1) % sides, len(verts) - 1) for i in range(sides)]
+    out.add(verts, faces, color)
+
+
+def build_fire(out):
+    # Opaque, so a hotter flame only shows where it sticks out of the colder one: it is shifted and split into tongues
+    outer, middle, core = FLAMES
+    for base, r, h in FIRES:
+        base = Vector(base)
+
+        def shade(c, z0=base.z, h=h):  # yellow at the foot, orange, red tip
+            t = (c.z - z0) / h + rng.uniform(-0.10, 0.10)
+            return mix(core, middle, t / 0.32) if t < 0.32 else mix(middle, outer, (t - 0.32) / 0.4)
+
+        flame(out, base, r, h, shade)
+        for i in range(3):
+            a = 2.1 * i + rng.uniform(0, 1)
+            off = Vector((math.cos(a), math.sin(a), 0)) * r * 0.9
+            flame(out, base + off, r * 0.5, h * rng.uniform(0.4, 0.85), shade, 5)
+        for _ in range(2):  # sparks
+            p = base + Vector((rng.uniform(-r, r), rng.uniform(-r, r), h * rng.uniform(0.95, 1.35)))
+            s = rng.uniform(0.02, 0.04)
+            out.add([p + Vector(d) * s for d in ((1, 0, 0), (-0.5, 0.9, 0), (-0.5, -0.9, 0), (0, 0, 1.8))], [(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)], middle)
+
+
+# ---------------------------------------------------------------- materials, scene, export
+def material(name, kind):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    tree = m.node_tree
+    tree.nodes.clear()
+    output = tree.nodes.new("ShaderNodeOutputMaterial")
+    color = tree.nodes.new("ShaderNodeVertexColor")
+    color.layer_name = "Color"
+    if kind == "unlit":  # see make_unlit for the export
+        shader = tree.nodes.new("ShaderNodeEmission")
+        tree.links.new(color.outputs["Color"], shader.inputs["Color"])
+    else:
+        shader = tree.nodes.new("ShaderNodeBsdfPrincipled")
+        tree.links.new(color.outputs["Color"], shader.inputs["Base Color"])
+        shader.inputs["Metallic"].default_value = 0.0
+        shader.inputs["Roughness"].default_value = 0.85
+    tree.links.new(shader.outputs[0], output.inputs["Surface"])
+    m.use_backface_culling = kind != "wreck"  # the shell is one sheet, seen from inside too
+    return m
+
+
+def build():
+    old = bpy.data.scenes.get(SCENE)
+    if old:
+        for o in list(old.objects):
+            data = o.data
+            bpy.data.objects.remove(o)
+            if isinstance(data, bpy.types.Mesh) and not data.users:  # frees the names for the new ones
+                used = list(data.materials)
+                bpy.data.meshes.remove(data)
+                for m in used:
+                    if not m.users:
+                        bpy.data.materials.remove(m)
+        scene = old
+    else:
+        scene = bpy.data.scenes.new(SCENE)
+    bpy.context.window.scene = scene
+    objects = []
+    for name, kind, fill in (("Wreck", "wreck", build_wreck), ("Fire", "unlit", build_fire)):
+        rng.seed(SEED)
+        mesh = Mesh()
+        fill(mesh)
+        o = mesh.build(name, material("Car_" + name, kind))
+        o.data.calc_loop_triangles()
+        size = [(round(min(v.co[i] for v in o.data.vertices), 2), round(max(v.co[i] for v in o.data.vertices), 2)) for i in range(3)]
+        print(name, len(o.data.loop_triangles), "triangles, x y z:", size)
+        objects.append(o)
+    return objects
+
+
+def make_unlit(path, name):
+    """Blender writes an emission shader as a white glow without the vertex colours: say "unlit" in the GLB instead."""
+    with open(path, "rb") as f:
+        data = f.read()
+    size = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20 : 20 + size])
+    i = next(i for i, m in enumerate(gltf["materials"]) if m["name"] == name)
+    gltf["materials"][i] = {
+        "name": name,
+        "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 1},
+        "extensions": {"KHR_materials_unlit": {}},
+    }
+    gltf["extensionsUsed"] = sorted({*gltf.get("extensionsUsed", []), "KHR_materials_unlit"})
+    text = json.dumps(gltf, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = data[20 + size :]
+    with open(path, "wb") as f:
+        f.write(struct.pack("<4sIIII", b"glTF", 2, 20 + len(text) + len(rest), len(text), 0x4E4F534A) + text + rest)
+
+
+def export(objects):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=OUT, use_selection=True, use_active_scene=True, export_yup=True, export_animations=False, export_texcoords=False,
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False,
+    )
+    make_unlit(OUT, "Car_Fire")
+    print("exported:", OUT, os.path.getsize(OUT) // 1024, "KB")
+
+
+built = build()
+if "export" in sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else os.environ.get("WRECK_EXPORT"):
+    export(built)
