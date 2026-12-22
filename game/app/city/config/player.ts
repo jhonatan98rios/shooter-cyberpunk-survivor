@@ -23,6 +23,22 @@ export const KEYS = {
 // MouseEvent.button values.
 export const MOUSE = { fire: 0, aim: 2 } as const;
 
+// Touch controls (phones and tablets). Sizes are CSS pixels.
+export const TOUCH = {
+  stickZone: 0.5, // share of the screen width, from the left, where a touch starts the move stick
+  stickRadius: 56, // px from the stick centre to full speed
+  stickDeadzone: 0.12, // share of the radius that does not move the player
+  stickFollow: true, // dragging past the radius pulls the stick centre along with the finger
+  lookSpeed: 0.0055, // rad per px dragged on the right side
+  aimLookScale: 0.5, // look speed is multiplied by this while aiming
+  maxPitch: Math.PI / 2 - 0.01, // rad up or down, like the mouse look
+  runStopsOnAim: true, // turning aim on turns run off
+  runStopsOnRelease: true, // lifting the stick finger turns run off
+  fireVibrate: 12, // ms of vibration per shot where the phone supports it, 0 for none
+  button: 60, // px, reload / aim / run buttons
+  fireButton: 88, // px
+} as const;
+
 export const HUD = {
   lowHp: 30, // the health bar turns red at or below this
   hurtFade: 2.5, // 1/s: how fast the red flash fades
