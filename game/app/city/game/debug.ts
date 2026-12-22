@@ -6,7 +6,7 @@ import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
 import type { FENCES, ViewName, WALLS } from "../plan";
 import type { Weapon } from "../weapons/weapon";
-import type { PlacedInfo } from "../world/lots";
+import type { Lots, PlacedInfo } from "../world/lots";
 import type { Mode } from "./hud-store";
 
 // Test hook for browser checks: teleport, aim, read enemy and hit state from the console or from
@@ -16,6 +16,7 @@ export type AvenueDebug = {
   renderer: THREE.WebGLRenderer; // renderer.info shows GPU memory and draw calls
   quality: Quality; // the tier in use (?quality=low|high forces one)
   placed: PlacedInfo[];
+  lots: Lots; // lots.stats() tells how many lots and parts are in view
   setView: (v: ViewName) => void;
   walls: typeof WALLS;
   fences: typeof FENCES;

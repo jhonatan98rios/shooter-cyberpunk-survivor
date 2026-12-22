@@ -1,5 +1,20 @@
 import * as THREE from "three";
 
+const instanceMatrix = new THREE.Matrix4();
+
+// World-space surface normal at a raycast hit. For an instanced mesh the face normal is in the space of
+// the instance, so the instance's own matrix has to be applied before the mesh's. Without a face (a
+// point or a line) it is straight up.
+export function hitNormal(hit: THREE.Intersection, out: THREE.Vector3): THREE.Vector3 {
+  if (!hit.face) return out.set(0, 1, 0);
+  out.copy(hit.face.normal);
+  if (hit.instanceId !== undefined && (hit.object as THREE.InstancedMesh).isInstancedMesh) {
+    (hit.object as THREE.InstancedMesh).getMatrixAt(hit.instanceId, instanceMatrix);
+    out.transformDirection(instanceMatrix);
+  }
+  return out.transformDirection(hit.object.matrixWorld);
+}
+
 // Something that is not in the scene yet but will be once the game runs (a tracer, a bullet hole, an
 // enemy). The renderer adds it for one warm-up pass so its shader programs are built while the game
 // is loading and not on the first shot or the first spawn. `release` frees what the item created.

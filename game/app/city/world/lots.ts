@@ -7,6 +7,16 @@ import { disposeObject } from "../core/three-utils";
 import { RENDER } from "../config/render";
 
 // Loads the building GLBs and puts one on every lot of the plan.
+//
+// The 108 lots use 11 models of 3 to 63 parts each, so one mesh per part per lot would be ~2,000 draw
+// calls in every pass (shadow, scene, outline, puddle mirror). Instead each part of each model is ONE
+// InstancedMesh holding every lot that uses the model: 227 draw calls, whatever the lot count.
+//
+// An instanced mesh can only be culled as a whole, so culling is done here, per lot, against the
+// camera (`cull`): the instances in view are moved to the front of the buffer, nearest lot first (an
+// instanced draw has no depth sorting of its own, and far-to-near order overdraws the PBR shading many
+// times), and a draw call only draws those (onBeforeRender). Anything else (the sun shadow map, bullets)
+// sees all instances.
 
 export type PlacedInfo = {
   id: string;
@@ -69,10 +79,10 @@ function trimBelow(root: THREE.Object3D, y: number) {
 //   N/S: street runs along x, front edge on z = line.   E/W: street runs along z, front edge on x = line.
 const FACE_ROT: Record<Side, number> = { N: 0, S: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 };
 
+// The holder is a scratch copy: it only gives the world matrix of every part and the lot's box.
 function placeLot(source: THREE.Group, centre: number, line: number, side: Side): { holder: THREE.Group; box: THREE.Box3 } {
   const holder = new THREE.Group();
   const inner = source.clone(true);
-  stripGroundSlab(inner);
   inner.rotation.y = FACE_ROT[side];
   holder.add(inner);
   holder.updateMatrixWorld(true);
@@ -88,18 +98,32 @@ function placeLot(source: THREE.Group, centre: number, line: number, side: Side)
     holder.position.set(px, y, centre - cz);
   }
   holder.updateMatrixWorld(true);
-  holder.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
   return { holder, box: new THREE.Box3().setFromObject(holder) };
 }
+
+function meshesOf(root: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  root.traverse((o) => {
+    if (o instanceof THREE.Mesh) out.push(o);
+  });
+  return out;
+}
+
+// One part of one model, drawn for every lot that uses the model.
+type Part = {
+  mesh: THREE.InstancedMesh;
+  asset: string;
+  canonical: Float32Array; // matrices in lot order (never reordered)
+  inView: number; // instances at the front of the buffer that are in view
+};
 
 export type Lots = {
   // Resolves with the placed lots, or null if `cancelled()` became true while loading.
   load: (loader: GLTFLoader, cancelled: () => boolean) => Promise<PlacedInfo[] | null>;
+  // Call once per frame before drawing: only the lots in the camera's view are drawn by the scene,
+  // outline and mirror passes.
+  cull: (camera: THREE.Camera) => void;
+  stats: () => { lots: number; inView: number; parts: number }; // for tests and the debug hook
   dispose: () => void;
 };
 
@@ -107,7 +131,34 @@ export type Lots = {
 // (people cannot walk through it).
 export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): Lots {
   const loaded: THREE.Group[] = [];
-  const holders: THREE.Group[] = [];
+  const parts: Part[] = [];
+  const boxes: THREE.Box3[] = []; // per lot, in LOTS order
+  const lotsOfAsset = new Map<string, number[]>(); // lot indices, in instance order
+  const slotOf: number[] = []; // per lot: its position in lotsOfAsset
+  const near = new Map<string, number[]>(); // per asset, this frame: lots in view, nearest first
+  const far = new Map<string, number[]>(); // per asset, this frame: the other lots
+  let inView = 0;
+  const frustum = new THREE.Frustum();
+  const viewProj = new THREE.Matrix4();
+  const lastViewProj = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  const eye = new THREE.Vector3();
+  const dist: number[] = [];
+  const order: number[] = [];
+
+  // Fills every part's buffer: the lots in `near` first, then the rest.
+  function reorder() {
+    for (const part of parts) {
+      const first = near.get(part.asset)!;
+      const rest = far.get(part.asset)!;
+      const out = part.mesh.instanceMatrix.array as Float32Array;
+      let next = 0;
+      for (const li of first) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
+      part.inView = next;
+      for (const li of rest) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
+      part.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   return {
     async load(loader, cancelled) {
       const sources = new Map<string, THREE.Group>();
@@ -116,6 +167,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
         [...new Set(LOTS.map((l) => l.asset))].map(async (key) => {
           const gltf = await loader.loadAsync(`/3D/${ASSETS[key].file}.glb`);
           if (cancelled()) return;
+          stripGroundSlab(gltf.scene);
           const cut = ASSETS[key].trimBelow;
           if (cut !== undefined) trimBelow(gltf.scene, cut);
           matteStone(gltf.scene);
@@ -124,14 +176,25 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
         }),
       );
       if (cancelled()) return null;
+
+      // Place every lot on a scratch copy of its model and keep the world matrix of each part.
       const placed: PlacedInfo[] = [];
+      const lotCount = new Map<string, number>();
+      for (const l of LOTS) lotCount.set(l.asset, (lotCount.get(l.asset) ?? 0) + 1);
+      const matrices = new Map<string, Float32Array[]>(); // asset -> per part, 16 floats per lot
       for (const lot of LOTS) {
         const src = sources.get(lot.asset);
         if (!src) throw new Error(`asset not loaded: ${lot.asset}`);
         const { holder, box } = placeLot(src, lot.c, lot.line, lot.side);
-        scene.add(holder);
-        holders.push(holder);
-        hits.addSolid(holder);
+        const slots = lotsOfAsset.get(lot.asset) ?? [];
+        lotsOfAsset.set(lot.asset, slots);
+        const own = meshesOf(holder);
+        const perPart = matrices.get(lot.asset) ?? own.map(() => new Float32Array(lotCount.get(lot.asset)! * 16));
+        matrices.set(lot.asset, perPart);
+        own.forEach((m, i) => m.matrixWorld.toArray(perPart[i], slots.length * 16));
+        slotOf[boxes.length] = slots.length;
+        slots.push(boxes.length);
+        boxes.push(box);
         rects.push({ x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z });
         placed.push({
           id: lot.id,
@@ -140,10 +203,68 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
           box: { min: box.min.toArray(), max: box.max.toArray() },
         });
       }
+
+      // One InstancedMesh per part of each model.
+      for (const [asset, perPart] of matrices) {
+        const count = lotsOfAsset.get(asset)!.length;
+        meshesOf(sources.get(asset)!).forEach((src, i) => {
+          const mesh = new THREE.InstancedMesh(src.geometry, src.material, count);
+          mesh.name = src.name;
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          mesh.instanceMatrix.array.set(perPart[i]);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false; // the union of all lots is the whole city: `cull` does the work
+          mesh.computeBoundingBox(); // bullets: needs every instance, so before any cull
+          mesh.computeBoundingSphere();
+          const part: Part = { mesh, asset, canonical: perPart[i], inView: count };
+          mesh.onBeforeRender = () => {
+            mesh.count = part.inView;
+          };
+          mesh.onAfterRender = () => {
+            mesh.count = count; // the shadow map and raycasts see every instance
+          };
+          parts.push(part);
+          scene.add(mesh);
+          hits.addSolid(mesh);
+        });
+      }
+      inView = boxes.length;
+      for (const asset of lotsOfAsset.keys()) {
+        near.set(asset, []);
+        far.set(asset, []);
+      }
       return placed;
     },
+    cull(camera) {
+      if (!boxes.length) return;
+      camera.updateMatrixWorld();
+      viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      if (viewProj.equals(lastViewProj)) return; // standing still: the buffers are already right
+      lastViewProj.copy(viewProj);
+      frustum.setFromProjectionMatrix(viewProj);
+      camera.getWorldPosition(eye);
+      for (const list of near.values()) list.length = 0;
+      for (const list of far.values()) list.length = 0;
+      order.length = 0;
+      LOTS.forEach((lot, li) => {
+        if (frustum.intersectsBox(boxes[li])) {
+          dist[li] = boxes[li].distanceToPoint(eye);
+          order.push(li);
+        } else far.get(lot.asset)!.push(li);
+      });
+      order.sort((a, b) => dist[a] - dist[b]);
+      for (const li of order) near.get(LOTS[li].asset)!.push(li);
+      inView = order.length;
+      reorder();
+    },
+    stats: () => ({ lots: boxes.length, inView, parts: parts.length }),
     dispose() {
-      holders.forEach((h) => scene.remove(h));
+      for (const part of parts) {
+        part.mesh.removeFromParent();
+        part.mesh.dispose();
+      }
+      parts.length = 0;
       loaded.forEach(disposeObject);
     },
   };

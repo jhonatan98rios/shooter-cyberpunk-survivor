@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PISTOL } from "../config/weapons";
 import type { HitResult, HitWorld } from "../core/hits";
-import type { WarmItem } from "../core/three-utils";
+import { hitNormal, type WarmItem } from "../core/three-utils";
 import { createImpacts } from "../fx/impacts";
 import { createTracers } from "../fx/tracers";
 import { playPistolSound } from "./sounds";
@@ -92,7 +92,7 @@ export function createWeapon(opts: Opts): Weapon {
     const end = hit ? hit.point : tmpV.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, PISTOL.range);
     tracers.add(muzzleW, end);
     if (hit) {
-      const n = hit.face ? tmpN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).normalize() : tmpN.set(0, 1, 0);
+      const n = hitNormal(hit, tmpN);
       if (n.dot(raycaster.ray.direction) > 0) n.negate(); // face the shooter
       if (!hits.tagOf(hit.object)) impacts.addDecal(hit.point, n); // no bullet holes on creatures
       impacts.addSparks(hit.point, n);

@@ -191,7 +191,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -218,7 +218,10 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     } else controls.update();
     pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
     puddles?.update(now / 1000);
-    if (warmed) gfx.render();
+    if (warmed) {
+      lots.cull(camera);
+      gfx.render();
+    }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
