@@ -79,12 +79,12 @@ function neighbours(line: Line, p: Point): number[] {
   return [behind, ahead].filter((n) => n >= 0);
 }
 
-// Junction centres to walk through, in order, to get from `from` to `to`. Each point is attached to the
-// road it is nearest to; empty when both are on the same road (walk straight) or when there is no way.
-export function findPath(from: Point, to: Point): Point[] {
+// The route from `from` to `to` through the junctions, and how long it is. Each point is attached to the road it is
+// nearest to. Same road: no waypoints and the straight distance. Infinity (and no waypoints) when there is no way.
+function route(from: Point, to: Point): { path: Point[]; length: number } {
   const ra = nearestRoad(from.x, from.z);
   const rb = nearestRoad(to.x, to.z);
-  if (ra.axis === rb.axis && ra.centre === rb.centre && ra.min === rb.min) return [];
+  if (ra.axis === rb.axis && ra.centre === rb.centre && ra.min === rb.min) return { path: [], length: dist(from, to) };
 
   // two extra nodes for the endpoints, joined to the nodes next to them on their road
   const n = NAV_NODES.length;
@@ -110,11 +110,19 @@ export function findPath(from: Point, to: Point): Point[] {
       }
     }
   }
-  if (prev[n + 1] < 0) return [];
+  if (prev[n + 1] < 0) return { path: [], length: Infinity };
   const path: Point[] = [];
   for (let v = prev[n + 1]; v !== n; v = prev[v]) path.unshift(pts[v]);
-  return path;
+  return { path, length: best[n + 1] };
 }
+
+// Junction centres to walk through, in order, to get from `from` to `to`; empty when both are on the same road
+// (walk straight) or when there is no way.
+export const findPath = (from: Point, to: Point): Point[] => route(from, to).path;
+
+// How far it is to walk from `from` to `to` along the roads: the straight distance on the same road, otherwise
+// the length of the route through the junctions. Never shorter than the straight line.
+export const pathLength = (from: Point, to: Point): number => route(from, to).length;
 
 // Where to walk along the road `p` is nearest to when `p` itself is not in sight (a target in an alley or behind a
 // fence): the point on that road's centre line level with `p`. The road is open, so he gets as near as he can.

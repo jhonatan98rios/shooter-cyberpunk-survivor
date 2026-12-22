@@ -50,13 +50,19 @@ export const POLICE: EnemyType = {
 
   leash: 200, // m: last resort. Navigation (enemies/nav.ts) brings them to the player, so this should rarely fire
 
-  // Spawning: ahead of the player along the road he is on
+  // Spawning: on the road the player is on (else a neighbouring road), out of his sight and at least `dist` away by road
   spawn: {
-    dist: 55, // m
+    dist: 55, // m, walking distance along the roads (nav.ts pathLength)
     slotSpacing: 12, // m between squad members
     jitter: 10, // m, random extra
     zSpread: 8, // m either side of the road axis
     endMargin: 10, // m kept from the end walls
+    hideAngle: Math.PI / 3, // rad (60 deg): a point farther than this from where he looks is out of view. Half the horizontal FOV is ~51 deg (70 deg vertical, 16:9), plus a margin
+    tries: 8, // candidates tried on the player's own road (alternating ahead and behind)
+    scanStep: 30, // m: every pair of those is this much farther along the road, so the whole road gets scanned
+    roadSamples: 3, // candidates per other road when the player's own road has none out of sight (so at most 8 + 5 * 3 = 23 checks)
+    maxPath: 300, // m, walking distance: farther than this is minutes of walking
+    maxDist: 200, // m, straight distance: no farther than the leash, or the squad would respawn him at once
   },
 
   tracer: { width: 0.02, color: [0.8, 2, 3], speed: 260, length: 6 },

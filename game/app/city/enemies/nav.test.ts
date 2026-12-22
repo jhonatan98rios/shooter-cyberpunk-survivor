@@ -5,7 +5,7 @@ import { mulberry32 } from "../core/math";
 import { ASPHALT, AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
-import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES, roadPoint } from "./nav";
+import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES, pathLength, roadPoint } from "./nav";
 
 // What the game collides with: building footprints, fences and walls (game.ts adds the same three).
 const worldRects = (): Rect[] => [
@@ -200,4 +200,20 @@ describe("everybody reaches the target", () => {
       expect(stuckLog).toEqual([]); // nobody needed the respawn fallback
     }, 120000);
   }
+});
+
+describe("pathLength", () => {
+  test("on the same road it is the straight distance", () => {
+    expect(pathLength({ x: -50, z: 3 }, { x: 70, z: -4 })).toBeCloseTo(Math.hypot(120, 7));
+  });
+  test("between roads it goes through the junctions", () => {
+    expect(pathLength({ x: -100, z: 0 }, { x: -100, z: AV2_Z })).toBeCloseTo(360); // 100 to the connector, 160 along it, 100 back
+    expect(pathLength({ x: 20, z: 0 }, { x: 0, z: 40 })).toBeCloseTo(60); // along A1 to the junction, then up the connector
+  });
+  test("is never shorter than the straight line", () => {
+    for (const a of NAV_NODES) for (const b of NAV_NODES) expect(pathLength(a, b)).toBeGreaterThanOrEqual(Math.hypot(a.x - b.x, a.z - b.z) - 1e-9);
+    const a = { x: 30, z: 40 };
+    const b = { x: 225, z: 100 };
+    expect(pathLength(a, b)).toBeGreaterThanOrEqual(Math.hypot(a.x - b.x, a.z - b.z));
+  });
 });

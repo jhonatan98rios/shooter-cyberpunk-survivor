@@ -15,13 +15,13 @@ import { loadSkinned, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
 import { EnemyView, type SharedAssets } from "./view";
 
-// A group of enemies of one type: spawns them ahead of the target, runs their brains each frame,
+// A group of enemies of one type: spawns them out of the target's sight, runs their brains each frame,
 // does their shooting (line of sight, hit chance, tracer, sound), and brings back a dead one after
 // a delay. Numbers are in config/enemies.ts. Waves will replace the fixed count later.
 
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
-  reset: () => void; // (re)spawns the whole squad ahead of the target
+  reset: () => void; // (re)spawns the whole squad out of the target's sight
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number) => void;
   snapshot: () => { x: number; z: number; hp: number; dead: boolean; anim: string }[];
@@ -74,14 +74,16 @@ export function createSquad(opts: Opts): Squad {
   }
 
   // ---- spawning ----
+  // The one way an enemy enters the game: reset(), a respawn after death and the stuck and leash respawns all
+  // call it, so a wave system can call it too with any slot count.
   function spawn(slot: number) {
     if (!source) throw new Error("enemies not loaded");
     const enemy = new Enemy(type, slot);
     const view = new EnemyView(source, type, shared);
     const member: Member = { enemy, view };
 
-    // ahead of the target along the road he is on (see spawn.ts)
-    const p = spawnPoint(target.position, target.facing(tmpA), slot, type.spawn);
+    // on the target's road, out of his sight (see spawn.ts)
+    const p = spawnPoint(target.position, target.facing(tmpA), slot, type.spawn, Math.random, rects);
     enemy.x = p.x;
     enemy.z = p.z;
     enemy.yaw = Math.atan2(target.position.x - enemy.x, target.position.z - enemy.z);

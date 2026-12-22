@@ -362,8 +362,8 @@ export const LOT_GROUNDS: Rect[] = [
 
 // The road a point is nearest to, with that road's extent along its axis (for spawning and AI). Avenues first,
 // then connectors; ties (inside a crossing) go to the first. axis "x": road runs along X, centre is its z.
-type Road = { axis: "x" | "z"; centre: number; min: number; max: number; half: number };
-const ROADS: Road[] = [
+export type Road = { axis: "x" | "z"; centre: number; min: number; max: number; half: number };
+export const ROADS: Road[] = [
   ...AVENUES.map((a): Road => ({ axis: "x", centre: a.z, min: -AVENUE_HALF_LEN, max: AVENUE_HALF_LEN, half: AV_HALF })),
   ...CONNECTOR_X.map((x): Road => ({ axis: "z", centre: x, min: CONNECTOR_Z0, max: CONNECTOR_Z1, half: CROSS_HALF })),
   { axis: "z", centre: NORTH_STUB_X, min: -CROSS_LEN, max: -AV_HALF, half: CROSS_HALF },

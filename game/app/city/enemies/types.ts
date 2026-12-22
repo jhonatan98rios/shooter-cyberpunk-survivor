@@ -53,8 +53,8 @@ export type EnemyType = {
 
   leash: number; // m: last-resort respawn when an enemy is farther than this from the target (normal pathing should make it rare)
 
-  // Spawning: ahead of the target along the road he is on
-  spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number };
+  // Spawning: on the road the target is on, out of his sight (see enemies/spawn.ts)
+  spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };
 
   tracer: { width: number; color: Vec3; speed: number; length: number };
   flash: { color: Vec3; time: number; size: Range; forward: number }; // forward: m ahead of the muzzle
