@@ -8,7 +8,7 @@ import { KEYS, MOUSE } from "../config/player";
 
 export type InputEvents = {
   onEngageChange: (engaged: boolean) => void;
-  onFire: () => void; // left button, only while engaged
+  onTrigger: (down: boolean) => void; // left button. Pressed only while engaged; released at any time
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
 };
@@ -37,22 +37,27 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
   };
   const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
-  const onBlur = () => keys.clear();
+  const onBlur = () => {
+    keys.clear();
+    events.onTrigger(false);
+  };
   const onClick = () => {
     if (active && !controls.isLocked) controls.lock();
   };
   const onMouseDown = (e: MouseEvent) => {
     if (!active || !controls.isLocked) return;
-    if (e.button === MOUSE.fire) events.onFire();
+    if (e.button === MOUSE.fire) events.onTrigger(true);
     else if (e.button === MOUSE.aim) events.onAim(true);
   };
   const onMouseUp = (e: MouseEvent) => {
-    if (e.button === MOUSE.aim) events.onAim(false);
+    if (e.button === MOUSE.fire) events.onTrigger(false);
+    else if (e.button === MOUSE.aim) events.onAim(false);
   };
   const onContextMenu = (e: Event) => e.preventDefault();
   const onLock = () => events.onEngageChange(true);
   const onUnlock = () => {
     keys.clear();
+    events.onTrigger(false);
     events.onEngageChange(false);
   };
 

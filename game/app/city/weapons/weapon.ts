@@ -8,7 +8,7 @@ import { createTracers } from "../fx/tracers";
 import { playPistolSound } from "./sounds";
 import { createViewmodel, type ViewmodelOptions } from "./viewmodel";
 
-// First weapon: Sig Sauer P225 pistol, semi-auto, hitscan. Fixed stats, no random rolls (numbers in
+// First weapon: Sig Sauer P225 pistol, hitscan, fires for as long as the trigger is held. Fixed stats, no random rolls (numbers in
 // config/weapons.ts). This file holds the rules: ammo, reload, cooldown, aim and the shot itself.
 // The pistol in the hands is viewmodel.ts, bullet holes and sparks are fx/impacts.ts.
 
@@ -20,7 +20,8 @@ export type Weapon = {
   setActive: (on: boolean) => void;
   isActive: () => boolean;
   update: (dt: number) => void;
-  fire: () => boolean;
+  fire: () => boolean; // one shot now, if the weapon is ready
+  trigger: (down: boolean) => void; // held: keeps firing at the weapon's rate, and again after a reload
   reload: () => boolean;
   aim: (on: boolean) => void; // hold to aim down the sights
   ammo: () => AmmoState;
@@ -36,6 +37,7 @@ type Opts = {
   canFire: () => boolean; // false while the player is not engaged (pointer not locked)
   onAmmo: (a: AmmoState) => void;
   onDamage: (r: HitResult) => void; // a bullet landed on a creature (hit marker)
+  onShot?: () => void; // a round left the barrel
   view?: ViewmodelOptions;
 };
 
@@ -50,6 +52,7 @@ export function createWeapon(opts: Opts): Weapon {
   let active = false;
   let mag: number = PISTOL.magSize;
   let cooldown = 0;
+  let triggerDown = false;
   let reloadT = -1; // < 0: not reloading
   let aimWanted = false; // right button held
   let aimShown = false; // last aiming value sent to the HUD
@@ -101,13 +104,18 @@ export function createWeapon(opts: Opts): Weapon {
       if (result) onDamage(result);
     }
     emit();
+    opts.onShot?.();
     return true;
   }
 
   function update(dt: number) {
     dt = Math.min(dt, 0.05);
     if (!active) return;
-    cooldown = Math.max(0, cooldown - dt);
+    // The time a shot is late by goes into the next wait, so the rate of fire does not depend on the frame rate.
+    cooldown -= dt;
+    const late = Math.min(0, cooldown);
+    cooldown = Math.max(0, cooldown);
+    if (triggerDown && cooldown === 0 && fire()) cooldown += late;
 
     // reload
     let dip = 0;
@@ -145,6 +153,7 @@ export function createWeapon(opts: Opts): Weapon {
         emit();
       } else {
         cooldown = 0;
+        triggerDown = false;
         reloadT = -1; // reload is cancelled when the weapon is put away
         aimWanted = false;
         aimShown = false;
@@ -153,6 +162,10 @@ export function createWeapon(opts: Opts): Weapon {
     isActive: () => active,
     update,
     fire,
+    trigger(down) {
+      triggerDown = down && active;
+      if (triggerDown) fire(); // no wait for the next frame
+    },
     reload: startReload,
     aim(on) {
       aimWanted = on && active;

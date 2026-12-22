@@ -7,7 +7,7 @@ import { createStick, look, stickEnd, stickMove, stickStart, type Stick } from "
 // on-screen controls call. Pointer Events, several fingers at once, each tracked by pointerId:
 // - a finger landing on the left part of the screen starts the move stick where it lands (stick.ts);
 // - a finger landing anywhere else on the game surface turns the view while it drags;
-// - the fire button fires and then turns the view with the same finger (firePress).
+// - the fire button holds the trigger until that finger lifts, and turns the view with it (firePress).
 // "Engaged" means playing: set by a tap on the game surface (or engage()), cleared by release(),
 // by turning the input off, and when the page is hidden.
 
@@ -33,6 +33,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
   let engaged = false;
   const stick = createStick();
   const view = { id: -1, x: 0, y: 0 }; // the finger turning the view
+  let fireId = -1; // the finger holding the fire button
   const tg: Toggles = { aim: false, run: false };
 
   const emitToggles = () => events.onToggles({ ...tg });
@@ -49,9 +50,15 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     emitToggles();
   };
 
+  const fireEnd = () => {
+    if (fireId === -1) return;
+    fireId = -1;
+    events.onTrigger(false);
+  };
   const dropFingers = () => {
     stickEnd(stick);
     view.id = -1;
+    fireEnd();
   };
   const reset = () => {
     dropFingers();
@@ -100,6 +107,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
       if (TOUCH.runStopsOnRelease) setRun(false);
     }
     if (e.pointerId === view.id) view.id = -1;
+    if (e.pointerId === fireId) fireEnd();
   };
   const onHidden = () => {
     if (document.hidden) setEngaged(false);
@@ -127,7 +135,10 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     intent: (): MoveIntent => ({ forward: stick.y, strafe: stick.x, run: tg.run }),
     firePress(id, x, y) {
       if (!engaged) return;
-      events.onFire();
+      if (fireId === -1) {
+        fireId = id;
+        events.onTrigger(true);
+      }
       startView(id, x, y); // dragging off the fire button turns the view
     },
     reload() {

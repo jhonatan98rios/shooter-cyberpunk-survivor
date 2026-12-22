@@ -25,11 +25,11 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: number; reload: number; aim: boolean[]; engaged: boolean[]; toggles: Toggles[] };
+let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; toggles: Toggles[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
-    onFire: () => log.fire++,
+    onTrigger: (down) => log.fire.push(down),
     onAim: (on) => log.aim.push(on),
     onReload: () => log.reload++,
     onToggles: (t) => log.toggles.push(t),
@@ -46,7 +46,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: 0, reload: 0, aim: [], engaged: [], toggles: [] };
+  log = { fire: [], reload: 0, aim: [], engaged: [], toggles: [] };
 });
 
 afterEach(() => {
@@ -102,12 +102,27 @@ describe("touch input", () => {
     up(1);
     expect(input.intent().run).toBe(!TOUCH.runStopsOnRelease);
   });
+  test("the trigger is released when that finger lifts, when the game pauses and when the page loses focus", () => {
+    const input = make();
+    input.engage();
+    input.firePress(5, 900, 600);
+    up(3); // another finger
+    expect(log.fire).toEqual([true]);
+    up(5);
+    expect(log.fire).toEqual([true, false]);
+    input.firePress(6, 900, 600);
+    input.release();
+    input.engage();
+    input.firePress(7, 900, 600);
+    win.dispatchEvent(new Event("blur"));
+    expect(log.fire).toEqual([true, false, true, false, true, false]);
+  });
   test("fire fires and the same finger then turns the view", () => {
     const input = make();
     input.engage();
     input.firePress(5, 900, 600);
     move(5, 900, 500); // drag up: look up
-    expect(log.fire).toBe(1);
+    expect(log.fire).toEqual([true]);
     expect(camera.rotation.x).toBeCloseTo(100 * TOUCH.lookSpeed, 6);
   });
   test("buttons do nothing until engaged", () => {
@@ -115,7 +130,7 @@ describe("touch input", () => {
     input.firePress(5, 900, 600);
     input.reload();
     input.toggleAim();
-    expect([log.fire, log.reload, log.aim.length]).toEqual([0, 0, 0]);
+    expect([log.fire.length, log.reload, log.aim.length]).toEqual([0, 0, 0]);
   });
   test("release and a hidden page drop the fingers and the toggles", () => {
     const input = make();

@@ -64,7 +64,7 @@ export function StartOverlay({ touch = false }: { touch?: boolean }) {
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
           ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload buttons · ❚❚ pause"
-          : "WASD move · Shift run · mouse look · click shoot · right click aim · R reload · Esc pause"}
+          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · Esc pause"}
       </div>
     </div>
   );

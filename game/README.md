@@ -193,8 +193,8 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 `game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` hands and animation, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Model: `game/public/3D/fps_hands.glb` (Sig Sauer P225 + hands, CC-BY-4.0 by Ulrik Langvandsbråten, authored in cm, no skeleton, no animations).
 
-- Pistol, semi-auto, hitscan from the screen centre. Fixed stats in `PISTOL` (`config/weapons.ts`): 12 rounds, 0.17 s between shots, 1.35 s reload, infinite reserve (no ammo pickups exist yet).
-- Controls: left click fires (pointer must be locked), hold right click to aim down the sights (gun moves closer and centred, crosshair dot hides, bob and recoil shrink; cancelled by a reload), `R` reloads, empty click reloads automatically.
+- Pistol, hitscan from the screen centre. Fixed stats in `PISTOL` (`config/weapons.ts`): 12 rounds, 0.17 s between shots while the trigger is held, 1.35 s reload, infinite reserve (no ammo pickups exist yet).
+- Controls: hold left click to fire (pointer must be locked; Esc pauses), hold right click to aim down the sights (gun moves closer and centred, crosshair dot hides, bob and recoil shrink; cancelled by a reload), `R` reloads, empty click reloads automatically.
 - The viewmodel has its own scene, drawn as a second `RenderPass` with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
 - Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, synthesised gunshot (WebAudio, no sound files).
 - Bullets hit the buildings, street, ground and the officers' hitboxes (`PISTOL.damage` = 20 per hit). The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op, so bullets pass through them. `weapon.lastHit()` returns the point, distance and object of the latest shot.

@@ -96,10 +96,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (engaged && touchMode) enterLandscape(); // this runs inside the starting tap: fullscreen is allowed
       hud.set({ engaged });
     },
-    onFire: () => {
-      // a short buzz per shot on touch phones that can (Android; iOS has no vibration API)
-      if (weapon.fire() && touchMode && TOUCH.fireVibrate > 0) navigator.vibrate?.(TOUCH.fireVibrate);
-    },
+    onTrigger: (down: boolean) => weapon.trigger(down),
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
   };
@@ -135,6 +132,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onDamage: (r) => {
       feedback.hit = 1;
       feedback.hitKill = r.killed;
+    },
+    onShot: () => {
+      // a short buzz per shot on touch phones that can (Android; iOS has no vibration API)
+      if (touchMode && TOUCH.fireVibrate > 0) navigator.vibrate?.(TOUCH.fireVibrate);
     },
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });

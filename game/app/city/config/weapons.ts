@@ -1,9 +1,9 @@
-// First weapon: Sig Sauer P225 pistol, semi-auto, hitscan. Fixed stats, no random rolls.
+// First weapon: Sig Sauer P225 pistol, hitscan. Fixed stats, no random rolls.
 // Units: metres, seconds. The viewmodel poses are in camera space.
 
 export const PISTOL = {
   magSize: 12,
-  cooldown: 0.17, // s between shots (semi-auto: one shot per click)
+  cooldown: 0.17, // s between shots while the trigger is held
   dryCooldown: 0.25, // s after clicking on an empty magazine
   reloadTime: 1.35, // s
   range: 250, // m
