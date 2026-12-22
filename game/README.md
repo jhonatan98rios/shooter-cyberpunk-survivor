@@ -107,12 +107,12 @@ CyberpunkPsychoSurvivor/
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
 │   │       ├── config/        Tuning numbers: player.ts, weapons.ts, enemies.ts, threat.ts (hordes, stars), progression.ts (levels), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, hits, target, textures, three-utils (disposeObject)
-│   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks)
+│   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles, grenades, blasts)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
 │   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs), walls.ts (debug overlay)
-│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, level-up message, death screen
-│   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), viewmodel.ts (fps_hands.glb, procedural animation, flash), sounds.ts
+│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, level-up message, death screen, scope. WeaponBar.tsx: weapon selector
+│   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
 │   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
@@ -168,7 +168,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower |
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
-| `fps_hands.glb` | — | First-person pistol and hands (see Weapon below) |
+| `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
 | `police_1.glb` | — | Police officer, skinned (see Police officer below) |
 
 Notes:
@@ -189,16 +189,18 @@ Notes:
 
 Opened from the **Play** button on the home menu (`/city?mode=fps`). Two parallel avenues (A1 at z = 0, A2 at z = 160), three connector streets between them (x = -220, 0, 220), a dead-end stub north of A1 at x = 0, and 108 lots filled with the GLBs above. `game/app/city/world/walls.ts` draws the invisible collision walls as a debug overlay.
 
-### Weapon (first gameplay mechanic)
+### Weapons
 
-`game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` hands and animation, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Model: `game/public/3D/fps_hands.glb` (Sig Sauer P225 + hands, CC-BY-4.0 by Ulrik Langvandsbråten, authored in cm, no skeleton, no animations).
+`game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` animation, `hands.ts`, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Models: `game/public/3D/viewmodel/`, one rigged hand (mirrored for the left), and one GLB plus one SVG icon per weapon. Rules for a new one: [docs/viewmodel.md](docs/viewmodel.md).
 
-- Pistol, hitscan from the screen centre. Fixed stats in `PISTOL` (`config/weapons.ts`): 12 rounds, 0.17 s between shots while the trigger is held, 1.35 s reload, infinite reserve (no ammo pickups exist yet).
-- Controls: hold left click to fire (pointer must be locked; Esc pauses), hold right click to aim down the sights (gun moves closer and centred, crosshair dot hides, bob and recoil shrink; cancelled by a reload), `R` reloads, empty click reloads automatically.
-- The viewmodel has its own scene, drawn as a second `RenderPass` with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
-- Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, synthesised gunshot (WebAudio, no sound files).
-- Bullets hit the buildings, street, ground and the officers' hitboxes (`PISTOL.damage` = 20 per hit). The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op, so bullets pass through them. `weapon.lastHit()` returns the point, distance and object of the latest shot.
-- HUD: ammo counter bottom right. Test hook: `window.__avenue.weapon`.
+- Ten weapons, fixed stats in `WEAPONS` (`config/weapons.ts`): pistol, dual pistols, revolver, SMG, rifle, machine gun, shotgun, sniper, grenade launcher, missile launcher. All are available from the start, for testing. **Their numbers are a first guess**: only the pistol is balanced against the hordes.
+- Selector at the bottom centre (`hud/WeaponBar.tsx`): keys `1` to `9` and `0`, mouse wheel, or a tap. Changing weapon cancels a reload; every weapon keeps its own magazine, with infinite reserve.
+- Hold left click to fire, hold right click to aim (dual pistols cannot; the sniper shows a scope), `R` reloads, an empty click reloads by itself.
+- Bullets are hitscan. Each can stray by `spread`, less when aiming; the shotgun fires nine. The two launchers fire a projectile (`fx/rockets.ts`) whose blast hurts every enemy in its radius (`HitWorld.blast`), less towards the edge. Walls do not stop a blast and it does not hurt the player.
+- Player levels multiply the numbers of whatever weapon is held (`weaponAt` in `player/stats.ts`).
+- The viewmodel has its own scene, drawn as a second pass with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
+- Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, explosions, synthesised sounds (WebAudio, no sound files).
+- The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op. `weapon.lastHit()` returns the latest hit. Test hook: `window.__avenue.weapon` (`select("rifle")`, `cycle(1)`).
 
 ### Hordes, stars and levels
 
