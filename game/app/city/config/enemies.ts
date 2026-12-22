@@ -25,7 +25,7 @@ export const OFFICER: EnemyType = {
     head: { radius: 0.17, y: 1.64 }, // sphere, m
   },
   deathFall: 0.6, // s to fall backwards (the GLB has no death clip)
-  respawnDelay: 5, // s after death until a new one walks in
+  corpseTime: 3, // s the body stays on the ground
 
   // Movement
   walkSpeed: 2.6, // m/s
@@ -57,7 +57,8 @@ export const OFFICER: EnemyType = {
   // Spawning: on the road the player is on (else a neighbouring road), out of his sight and at least `dist` away by road
   spawn: {
     dist: 45, // m, walking distance along the roads (nav.ts pathLength)
-    slotSpacing: 12, // m between squad members
+    slotSpacing: 12, // m between lanes
+    lanes: 4, // squad members share this many distances, or a big group would stretch across the map
     jitter: 10, // m, random extra
     zSpread: 8, // m either side of the road axis
     endMargin: 10, // m kept from the end walls
@@ -154,9 +155,8 @@ export const SOLDIER: EnemyType = {
 // A target at full running speed is hit this much less often.
 export const EVASION_MAX = 0.5;
 
-// Taking turns at shooting (enemies/fire-turns.ts), seconds.
+// Taking turns at shooting (enemies/fire-turns.ts), seconds. How many at once depends on the stars (threat.ts).
 export const FIRE_TURNS = {
-  max: 3, // enemies shooting at the same time
   hold: [2, 3.5], // how long a turn lasts, random between
   rest: 5, // after a turn the others go first for this long (much less and the nearest few keep every turn)
   windup: [0.25, 0.7], // aiming before the first shot of a turn

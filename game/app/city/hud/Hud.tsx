@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 import { HUD } from "../config/player";
+import { STARS } from "../config/threat";
+import type { Threat } from "../game/director";
 import type { HudState } from "../game/hud-store";
 import type { Progress } from "../game/progression";
 import type { PlayerStats } from "../player/stats";
@@ -44,6 +46,26 @@ export function HealthBar({ hp, maxHp }: { hp: number; maxHp: number }) {
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">
         <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / maxHp) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+// Threat stars, horde, time and kills, at the top centre. low: leaves the top line free for the fps monitor.
+export function ThreatBar({ threat, kills, low }: { threat: Threat; kills: number; low: boolean }) {
+  return (
+    <div className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-center font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000] ${low ? "top-10" : "top-3"}`}>
+      <div className="whitespace-nowrap text-2xl leading-none" aria-label={`${threat.stars} of ${STARS.length} stars`}>
+        {STARS.map((_, i) => (
+          <span key={i} className={i < threat.stars ? "text-amber-300" : "text-white/25"}>
+            ★
+          </span>
+        ))}
+      </div>
+      <div className="mt-1 whitespace-nowrap text-[11px] text-white/80">
+        Horde {threat.horde} · {clock(threat.time)} · {kills} kills
       </div>
     </div>
   );

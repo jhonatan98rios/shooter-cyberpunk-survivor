@@ -30,6 +30,7 @@ export type Quality = {
   ambient: number; // multiplies the sky light: makes up for the lights a tier does not have
   lampGlow: number; // multiplies the painted light under the lamps, which replaces the real one
   viewDistance: number; // m, first person: nothing is drawn past it
+  maxEnemies: number; // alive at the same time: one is about 12,500 triangles and 3 draw calls
   fogDensity: number; // first person: exp2 fog that hides everything by viewDistance
 };
 
@@ -37,22 +38,22 @@ export const QUALITY_TIERS: Record<QualityName, Quality> = {
   max: {
     name: "max", msaaSamples: 4, post: "full", shadows: "live", shadowMap: 4096, outline: true, puddles: "mirror",
     lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, lodDistance: Infinity, ambient: 1, lampGlow: 1,
-    viewDistance: 500, fogDensity: 0.0042,
+    maxEnemies: 32, viewDistance: 500, fogDensity: 0.0042,
   },
   high: {
     name: "high", msaaSamples: 0, post: "lite", shadows: "static", shadowMap: 2048, outline: false, puddles: "fake",
     lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
-    viewDistance: 250, fogDensity: 0.008,
+    maxEnemies: 24, viewDistance: 250, fogDensity: 0.008,
   },
   medium: {
     name: "medium", msaaSamples: 0, post: "inline", shadows: "off", shadowMap: 0, outline: false, puddles: "fake",
     lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, lodDistance: 60, ambient: 5, lampGlow: 5,
-    viewDistance: 200, fogDensity: 0.01,
+    maxEnemies: 16, viewDistance: 200, fogDensity: 0.01,
   },
   low: {
     name: "low", msaaSamples: 0, post: "none", shadows: "off", shadowMap: 0, outline: false, puddles: "off",
     lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, lodDistance: 40, ambient: 6, lampGlow: 3.5,
-    viewDistance: 150, fogDensity: 0.0133,
+    maxEnemies: 12, viewDistance: 150, fogDensity: 0.0133,
   },
 };
 

@@ -6,7 +6,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, StartOverlay, XpBar } from "./hud/Hud";
+import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
@@ -20,8 +20,8 @@ const VIEW_LABELS: [ViewName, string][] = [
   ["top", "Plan"],
 ];
 
-// The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD. While playing
-// with touch controls the toolbar and the menu link are hidden (thumbs land there); pause shows them.
+// The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD. The toolbar is
+// hidden while playing, and with touch controls the menu link too (thumbs land there); pause shows them.
 export default function CityAvenue() {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
@@ -30,12 +30,13 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, maxHp, progress, levelUp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
-  const touchPlay = touch && mode === "fps" && engaged && !dead;
+  const playing = mode === "fps" && engaged && !dead;
+  const touchPlay = touch && playing;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -64,7 +65,7 @@ export default function CityAvenue() {
   return (
     <div className="game-surface relative h-dvh w-screen bg-[#1b1636] text-white">
       <div ref={containerRef} className="absolute inset-0" />
-      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${touchPlay ? "hidden" : ""}`}>
+      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${playing ? "hidden" : ""}`}>
         <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
           Avenue (test)
         </div>
@@ -102,6 +103,7 @@ export default function CityAvenue() {
           <Crosshair aiming={ammo.aiming} />
           <AmmoCounter ammo={ammo} top={touch} />
           <HealthBar hp={hp} maxHp={maxHp} />
+          {playing && <ThreatBar threat={threat} kills={kills} low={stats} />}
           <XpBar progress={progress} />
           {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
           {touchPlay && (

@@ -28,7 +28,7 @@ export type EnemyType = {
   headMul: number; // damage multiplier for a head hit
   hitbox: { body: { size: Vec3; y: number }; head: { radius: number; y: number } };
   deathFall: number; // s to fall backwards (no death clip)
-  respawnDelay: number; // s after death until a new one walks in
+  corpseTime: number; // s the body stays on the ground
 
   // Movement
   walkSpeed: number; // m/s
@@ -58,7 +58,7 @@ export type EnemyType = {
   lostTime: number; // s
 
   // Spawning: on the road the target is on, out of his sight (see enemies/spawn.ts)
-  spawn: { dist: number; slotSpacing: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };
+  spawn: { dist: number; slotSpacing: number; lanes: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };
 
   tracer: { width: number; color: Vec3; speed: number; length: number };
   flash: { color: Vec3; time: number; size: Range; forward: number }; // forward: m ahead of the muzzle

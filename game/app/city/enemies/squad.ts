@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { noiseSource, playSound } from "../core/audio";
-import { FIRE_TURNS } from "../config/enemies";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
@@ -17,16 +16,16 @@ import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./l
 import type { EnemyType } from "./types";
 import { EnemyView, type SharedAssets } from "./view";
 
-// A group of enemies of any mix of types: spawns them out of the target's sight, runs their brains each frame,
-// does their shooting (line of sight, hit chance, tracer, sound), and brings back a dead one after
-// a delay. Numbers are in config/enemies.ts. Waves will replace the fixed count later.
+// The enemies on the street, of any mix of types: puts them there out of the target's sight, runs their brains each
+// frame, does their shooting (line of sight, hit chance, tracer, sound), and clears the bodies. Who comes and when is
+// up to the director (game/director.ts). Numbers are in config/enemies.ts.
 
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
-  reset: () => void; // clears and spawns the starting roster out of the target's sight
-  spawn: (type: EnemyType) => void; // one more
+  spawn: (type: EnemyType) => void; // one more, out of the target's sight (nothing until loaded)
+  alive: () => number;
   clear: () => void; // removes everybody (leaving first person)
-  update: (dt: number) => void;
+  update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
   snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; anim: string }[];
   prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
@@ -34,7 +33,6 @@ export type Squad = {
 
 type Opts = {
   types: readonly EnemyType[]; // every type that can appear: their models load up front
-  roster: readonly EnemyType[]; // who is there at the start
   target: Target; // who they walk toward and shoot (the player)
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
@@ -134,7 +132,7 @@ export function createSquad(opts: Opts): Squad {
   }
 
   function place(e: Enemy) {
-    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot, e.type.spawn, Math.random, rects), target.position);
+    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot % e.type.spawn.lanes, e.type.spawn, Math.random, rects), target.position);
   }
 
   function freeSlot(): number {
@@ -187,7 +185,7 @@ export function createSquad(opts: Opts): Squad {
   }
 
   const shooters: Shooter[] = []; // refilled every frame
-  function update(dt: number) {
+  function update(dt: number, maxShooters: number) {
     dt = Math.min(dt, 0.05);
     shooters.length = 0;
     for (const m of members) {
@@ -197,9 +195,9 @@ export function createSquad(opts: Opts): Squad {
       if (e.dead) {
         e.deadT += dt;
         m.view.sync(e); // falls backward, no death clip in the GLB
-        if (e.shouldRespawn) {
+        if (e.gone) {
           remove(m);
-          spawnAt(e.slot, e.type);
+          members[e.slot] = enemies[e.slot] = undefined;
         }
         continue;
       }
@@ -214,7 +212,7 @@ export function createSquad(opts: Opts): Squad {
       m.view.animate(dt);
       m.view.tickFlash(dt);
     }
-    giveTurns(shooters, FIRE_TURNS.max, dt);
+    giveTurns(shooters, maxShooters, dt);
     for (const k of kits.values()) k.tracers.update(dt);
   }
 
@@ -224,14 +222,10 @@ export function createSquad(opts: Opts): Squad {
       await Promise.all([...files].map(async ([file, t]) => models.set(file, await loadModel(loader, t, opts.simpleMaterials))));
       for (const t of opts.types) kits.set(t, createKit(t, models.get(t.model)!));
     },
-    reset() {
-      if (kits.size === 0) return; // the models are still loading: the game calls reset() again when it is ready
-      squad.clear();
-      opts.roster.forEach((t, i) => spawnAt(i, t));
-    },
     spawn(type) {
       if (kits.size > 0) spawnAt(freeSlot(), type);
     },
+    alive: () => enemies.reduce((n, e) => n + (e && !e.dead ? 1 : 0), 0),
     clear() {
       for (const m of members) if (m) remove(m);
       members.length = 0;

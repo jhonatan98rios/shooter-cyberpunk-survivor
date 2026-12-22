@@ -9,6 +9,7 @@ import type { PlayerStats } from "../player/stats";
 import type { FENCES, ViewName, WALLS } from "../plan";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
+import type { Director } from "./director";
 import type { Mode } from "./hud-store";
 import type { Progress } from "./progression";
 
@@ -32,6 +33,8 @@ export type AvenueDebug = {
   hits: HitWorld;
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
+  director: Director;
+  step: (seconds: number) => void; // plays that much time at once, in steps of 1/30 s
 };
 
 declare global {

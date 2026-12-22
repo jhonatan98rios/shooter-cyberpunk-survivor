@@ -114,8 +114,9 @@ export class Enemy {
     return f * f;
   }
 
-  get shouldRespawn(): boolean {
-    return this.dead && this.deadT > this.type.respawnDelay;
+  // The body has been on the ground long enough.
+  get gone(): boolean {
+    return this.dead && this.deadT > this.type.corpseTime;
   }
 }
 

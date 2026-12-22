@@ -99,7 +99,7 @@ describe("Enemy.flank", () => {
   });
 });
 
-describe("Enemy fall and respawn", () => {
+describe("Enemy fall and body", () => {
   test("falls from 0 to 1 over deathFall and stays at 1", () => {
     const e = make();
     expect(e.fall).toBe(0);
@@ -108,15 +108,15 @@ describe("Enemy fall and respawn", () => {
     e.deadT = OFFICER.deathFall * 10;
     expect(e.fall).toBe(1);
   });
-  test("respawns only when dead for longer than respawnDelay", () => {
+  test("the body goes only after corpseTime", () => {
     const e = make();
     e.deadT = 100;
-    expect(e.shouldRespawn).toBe(false); // alive
+    expect(e.gone).toBe(false); // alive
     e.dead = true;
-    e.deadT = OFFICER.respawnDelay - 0.1;
-    expect(e.shouldRespawn).toBe(false);
-    e.deadT = OFFICER.respawnDelay + 0.1;
-    expect(e.shouldRespawn).toBe(true);
+    e.deadT = OFFICER.corpseTime - 0.1;
+    expect(e.gone).toBe(false);
+    e.deadT = OFFICER.corpseTime + 0.1;
+    expect(e.gone).toBe(true);
   });
 });
 

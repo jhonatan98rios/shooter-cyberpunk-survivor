@@ -6,7 +6,7 @@ describe("quality tiers", () => {
     const tiers = QUALITY_NAMES.map((n) => QUALITY_TIERS[n]); // cheapest first
     for (let i = 1; i < tiers.length; i++) {
       const [a, b] = [tiers[i - 1], tiers[i]];
-      for (const k of ["msaaSamples", "shadowMap", "lightSpots", "lightPoints", "accents", "viewDistance", "lodDistance"] as const) {
+      for (const k of ["msaaSamples", "shadowMap", "lightSpots", "lightPoints", "accents", "viewDistance", "lodDistance", "maxEnemies"] as const) {
         expect(a[k]).toBeLessThanOrEqual(b[k]);
       }
       expect(Number(a.outline)).toBeLessThanOrEqual(Number(b.outline));

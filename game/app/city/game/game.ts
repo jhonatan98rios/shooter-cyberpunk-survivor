@@ -13,7 +13,8 @@ import { Player } from "../player/player";
 import { statsAt } from "../player/stats";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
-import { ENEMIES, OFFICER } from "../config/enemies";
+import type { EnemyType } from "../enemies/types";
+import { ENEMIES } from "../config/enemies";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
 import { XP } from "../config/progression";
@@ -30,6 +31,7 @@ import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
+import { createDirector } from "./director";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
 import type { HudStore, Mode } from "./hud-store";
@@ -160,19 +162,39 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     hud.set({ progress });
   };
-  const squad = createSquad({ types: ENEMIES, roster: [OFFICER, OFFICER], target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const onKill = (type: EnemyType) => {
+    hud.set({ kills: hud.get().kills + 1 });
+    gainXp(type.xp);
+  };
+  const director = createDirector(quality.maxEnemies);
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
+  // One step of the world in first person.
+  const simulate = (dt: number) => {
+    movement.update(dt, input.intent());
+    player.update(Math.min(dt, 0.05), movement.speed());
+    weapon.update(dt);
+    if (player.alive) {
+      for (const tier of director.update(Math.min(dt, 0.05), squad.alive())) squad.spawn(ENEMIES[tier]);
+      const threat = director.threat();
+      if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
+    }
+    squad.update(dt, director.shooters());
+    if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
+  };
+
   // A new run: everything back to level 1. Also when first person starts.
   const startRun = () => {
     player.reset();
     weapon.reset();
     progression.reset();
+    director.reset();
+    squad.clear();
     bannerT = 0;
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, dead: false });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, threat: director.threat(), kills: 0, dead: false });
     startPose();
-    squad.reset();
   };
   const restart = () => {
     startRun();
@@ -245,7 +267,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
       ]);
       if (!placed) return;
-      if (state.mode === "fps") squad.reset(); // FPS was started while the model was loading
+      if (state.mode === "fps") startRun(); // first person was started while the models were loading
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
@@ -256,7 +278,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -279,11 +301,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const paused = !input.engaged();
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
-      movement.update(dt, input.intent());
-      player.update(Math.min(dt, 0.05), movement.speed());
-      weapon.update(dt);
-      squad.update(dt);
-      if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
+      simulate(dt);
       feedback.hurt = Math.max(0, feedback.hurt - dt * HUD.hurtFade);
       feedback.hit = Math.max(0, feedback.hit - dt * HUD.hitFade);
       onFeedback(feedback);
