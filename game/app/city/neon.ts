@@ -53,8 +53,10 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
     const a1 = pick();
     let b1 = pick();
     if (b1 === a1) b1 = NEON[(NEON.indexOf(a1) + 2) % NEON.length];
-    pnt(lot.c, 3.4, 2, a1);
-    pnt(lot.c + (rnd() - 0.5) * lot.w * 0.6, 8 + rnd() * 6, 2.2, b1);
+    // Far enough out that the inverse-square falloff does not burn a white hot spot into the facade
+    // (at 2 m a 130-intensity point light blew the wall out and fed the bloom): the sidewalk is 5-6 m wide.
+    pnt(lot.c, 3.4, LIGHT_POOLS.neonOffset, a1);
+    pnt(lot.c + (rnd() - 0.5) * lot.w * 0.6, 8 + rnd() * 6, LIGHT_POOLS.neonOffset, b1);
   });
 
   // LED underglow along both sides of each median, in runs of alternating colour; none near a junction

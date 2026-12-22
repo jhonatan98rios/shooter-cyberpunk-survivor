@@ -40,6 +40,13 @@ export const RENDER = {
   // neon and anything emissive are left alone. Matched by the GLB material name.
   matte: { namePattern: /^(Concrete|Sidewalk|BK2_(Stone|Marble)|GV2_(Floor|Wall)|Prefab_(Brown|Red|Orange))/i, minRoughness: 0.88, maxMetalness: 0.05 },
 
+  // Authored emissive strengths vary wildly (one neon tube ships at 8). Flat-colour emissives are capped so
+  // that colour x strength never exceeds this luminance (world/lots.ts): bright enough to glow, not a white blob.
+  emissiveMaxLuminance: 1.2,
+  // Mirror-like glass (roughness 0.08) turns every pooled neon light into a pin-point glint that blooms and
+  // reads as a floating light bulb on the facade. Building materials are never smoother than this.
+  minRoughness: 0.35,
+
   ground: { size: 3000, color: 0x14151c, y: -0.05 },
   wallDebug: { color: 0xff3355, opacity: 0.22 }, // the "Walls" overlay
   bloom: { strength: 0.6, radius: 0.6, threshold: 1.2 },

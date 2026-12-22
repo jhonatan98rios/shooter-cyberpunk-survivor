@@ -38,9 +38,10 @@ export const MARKINGS = {
 // is in config/quality.ts.
 export const LIGHT_POOLS = {
   spotIntensity: 1000,
-  pointIntensity: 130,
+  pointIntensity: 90,
   spotRange: 48, // m
   pointRange: 26, // m
+  neonOffset: 4.5, // m: how far in front of its facade a neon bounce light hangs
   refresh: 0.2, // s between reassignments
 } as const;
 

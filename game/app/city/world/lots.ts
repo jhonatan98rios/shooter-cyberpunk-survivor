@@ -50,6 +50,31 @@ function matteStone(root: THREE.Object3D) {
   });
 }
 
+// Some models ship neon at an emissive strength of 8, which bloom turns into a white smear. Flat-colour
+// emissives are capped to RENDER.emissiveMaxLuminance; textured ones (windows, signs) are authored in range.
+function capEmissive(root: THREE.Object3D) {
+  const seen = new Set<THREE.Material>();
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (seen.has(m) || !(m instanceof THREE.MeshStandardMaterial) || m.emissiveMap) continue;
+      seen.add(m);
+      const lum = 0.2126 * m.emissive.r + 0.7152 * m.emissive.g + 0.0722 * m.emissive.b; // linear colour
+      if (lum > 0) m.emissiveIntensity = Math.min(m.emissiveIntensity, RENDER.emissiveMaxLuminance / lum);
+    }
+  });
+}
+
+// Keeps pooled point lights from showing up as pin-point glints on glass and polished metal.
+function softenGlints(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (m instanceof THREE.MeshStandardMaterial) m.roughness = Math.max(m.roughness, RENDER.minRoughness);
+    }
+  });
+}
+
 // Cuts triangles that lie entirely below `y` (local space). For models whose ground slab is merged
 // into a real mesh. Geometry is replaced, never edited in place.
 function trimBelow(root: THREE.Object3D, y: number) {
@@ -71,6 +96,52 @@ function trimBelow(root: THREE.Object3D, y: number) {
     for (const i of new Set(keep)) box.expandByPoint(v.fromBufferAttribute(pos, i));
     ng.boundingBox = box;
     ng.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    o.geometry = ng;
+  });
+}
+
+// Removes the loose LED rods from the mesh called `name`: thin vertical tubes (under 0.3 m across, 4-40 m
+// tall) that hang on a facade at some height and start and end at nothing. A mesh is a soup of separate
+// solids, so the triangles are grouped by shared vertices first; full-height frame lines (taller than 40 m)
+// and horizontal strips are kept. Geometry is replaced, never edited in place.
+function dropLooseRods(root: THREE.Object3D, name: string) {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.name !== name) return;
+    const g = o.geometry as THREE.BufferGeometry;
+    const pos = g.getAttribute("position");
+    const idx = g.index ? Array.from(g.index.array) : Array.from({ length: pos.count }, (_, i) => i);
+    // weld: vertices at the same place belong to the same solid
+    const parent = Array.from({ length: pos.count }, (_, i) => i);
+    const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a])));
+    const first = new Map<string, number>();
+    for (let i = 0; i < pos.count; i++) {
+      const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+      const j = first.get(k);
+      if (j === undefined) first.set(k, i);
+      else parent[find(i)] = find(j);
+    }
+    for (let t = 0; t < idx.length; t += 3) {
+      parent[find(idx[t])] = find(idx[t + 1]);
+      parent[find(idx[t + 1])] = find(idx[t + 2]);
+    }
+    const box = new Map<number, THREE.Box3>();
+    const v = new THREE.Vector3();
+    for (const i of idx) {
+      const r = find(i);
+      const b = box.get(r) ?? box.set(r, new THREE.Box3()).get(r)!;
+      b.expandByPoint(v.fromBufferAttribute(pos, i));
+    }
+    const rod = (r: number) => {
+      const s = box.get(r)!.getSize(new THREE.Vector3());
+      return s.x < 0.3 && s.z < 0.3 && s.y > 4 && s.y < 40;
+    };
+    const keep: number[] = [];
+    for (let t = 0; t < idx.length; t += 3) if (!rod(find(idx[t]))) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+    if (keep.length === idx.length) return;
+    const ng = g.clone();
+    ng.setIndex(keep);
+    ng.computeBoundingBox();
+    ng.computeBoundingSphere();
     o.geometry = ng;
   });
 }
@@ -175,7 +246,11 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mi
           stripGroundSlab(gltf.scene);
           const cut = ASSETS[key].trimBelow;
           if (cut !== undefined) trimBelow(gltf.scene, cut);
+          const rods = ASSETS[key].dropRods;
+          if (rods) dropLooseRods(gltf.scene, rods);
           matteStone(gltf.scene);
+          capEmissive(gltf.scene);
+          softenGlints(gltf.scene);
           sources.set(key, gltf.scene);
           loaded.push(gltf.scene);
         }),

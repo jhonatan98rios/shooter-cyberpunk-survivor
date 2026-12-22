@@ -58,8 +58,8 @@ export type AssetKey =
 
 // `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
 // vertices are all below this local Y are cut at load time.
-export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; trimBelow?: number }> = {
-  money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, trimBelow: -0.1 },
+export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; trimBelow?: number; dropRods?: string }> = {
+  money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
   tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4 },
   brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6 },
   building: { file: "cyberpunk_building_v2", w: 16, d: 14, h: 24.7 },
