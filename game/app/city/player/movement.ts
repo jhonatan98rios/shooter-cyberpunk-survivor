@@ -17,14 +17,16 @@ export type Movement = {
   speed: () => number; // m/s covered on the ground lately: 0 when pushing against a wall
 };
 
-// speedScale multiplies both speeds (the player's attributes)
-export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1): Movement {
+// speedScale multiplies both speeds (the player's attributes). pushOut: moves the point out of things that are not
+// rectangles on the map (cars)
+export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1, pushOut: (p: { x: number; z: number }, radius: number) => boolean = () => false): Movement {
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
   let speed = 0;
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
-    if (resolveCircle(p, PLAYER.radius, rects)) {
+    const pushed = pushOut(p, PLAYER.radius); // walls last: a car never pushes him into one
+    if (resolveCircle(p, PLAYER.radius, rects) || pushed) {
       camera.position.x = p.x;
       camera.position.z = p.z;
     }

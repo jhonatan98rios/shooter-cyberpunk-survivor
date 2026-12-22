@@ -37,6 +37,7 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
+  pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
   // the weak enemies of the first stars forever.
@@ -208,6 +209,7 @@ export function createSquad(opts: Opts): Squad {
       }
 
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      opts.pushOut?.(e, e.type.radius, e.type.walkSpeed * 0.5 * dt);
       // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
       if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
         const next = e.hurt ? undefined : opts.relief?.();

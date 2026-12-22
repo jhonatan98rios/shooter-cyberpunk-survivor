@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { rectFromCentre, resolveCircle } from "./collision";
+import { clearShare, rectFromCentre, resolveCircle } from "./collision";
 
 const wall = rectFromCentre(0, 0, 10, 2); // x -5..5, z -1..1
 
@@ -45,5 +45,15 @@ describe("resolveCircle", () => {
       // may not satisfy both when the gap is too small, but must never end deep inside one
       expect(Math.hypot(p.x - cx, p.z - cz)).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe("clearShare", () => {
+  const wall = [{ x0: 4, x1: 5, z0: -5, z1: 5 }];
+  test("stops at the first rectangle", () => expect(clearShare({ x: 0, z: 0 }, { x: 8, z: 0 }, wall)).toBeCloseTo(0.5, 6));
+  test("is 1 when nothing is in the way", () => {
+    expect(clearShare({ x: 0, z: 0 }, { x: 3, z: 0 }, wall)).toBe(1);
+    expect(clearShare({ x: 0, z: 0 }, { x: -8, z: 0 }, wall)).toBe(1);
+    expect(clearShare({ x: 0, z: 6 }, { x: 8, z: 6 }, wall)).toBe(1);
   });
 });

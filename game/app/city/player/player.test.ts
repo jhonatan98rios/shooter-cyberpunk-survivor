@@ -20,6 +20,17 @@ describe("Player", () => {
     expect(events.damage).toEqual([[PLAYER.hp - 30, 30]]);
     expect(events.deaths).toBe(0);
   });
+  test("in a car, the car is the target and takes the damage", () => {
+    const { p, events } = make();
+    let taken = 0;
+    p.ride = { position: new THREE.Vector3(50, 1, 60), takeDamage: (n) => (taken += n) };
+    p.takeDamage(30);
+    expect(taken).toBe(30);
+    expect(p.hp).toBe(PLAYER.hp);
+    expect(events.damage).toEqual([]);
+    expect(p.position.x).toBe(50);
+    expect(p.chest(new THREE.Vector3()).z).toBe(60);
+  });
   test("armor removes its share of the damage", () => {
     const { p, events } = make();
     p.stats = { ...p.stats, armor: 0.25 };

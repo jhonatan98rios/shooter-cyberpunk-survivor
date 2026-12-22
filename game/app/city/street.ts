@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { glowBoxes, NEON, type Glow, type LampHead } from "./neon";
 import { LAMP, MARKINGS, STREET_COLORS as C } from "./config/world";
+import { rectFromCentre } from "./core/collision";
 import { radialTexture, shaftTexture } from "./core/textures";
 import {
   AVENUE_ASPHALT,
@@ -268,5 +269,6 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
 
   g.userData.lampPositions = lampPositions;
   g.userData.lampHeads = lampHeads;
+  g.userData.poles = [...poles, ...sigPoles].map((p) => rectFromCentre(p.x, p.z, p.sx, p.sz)); // lamp and signal posts, for the cars
   return g;
 }

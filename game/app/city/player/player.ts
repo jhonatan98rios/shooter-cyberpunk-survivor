@@ -13,11 +13,15 @@ export type PlayerEvents = {
   onDeath: () => void;
 };
 
+// What he sits in: enemies aim at it, and it takes the damage.
+export type Ride = { position: THREE.Vector3; takeDamage: (amount: number) => void };
+
 export class Player implements Target {
   stats: PlayerStats = statsAt(1);
   hp = this.stats.maxHp;
   alive = true;
   evasion = 0;
+  ride: Ride | null = null;
   private sinceHit = Infinity; // s
   private camera: THREE.PerspectiveCamera;
   private events: PlayerEvents;
@@ -28,11 +32,12 @@ export class Player implements Target {
   }
 
   get position() {
-    return this.camera.position;
+    return this.ride?.position ?? this.camera.position;
   }
 
   takeDamage(amount: number) {
     if (!this.alive) return;
+    if (this.ride) return this.ride.takeDamage(amount);
     this.sinceHit = 0;
     const taken = amount * (1 - this.stats.armor);
     this.hp = Math.max(0, this.hp - taken);
@@ -68,9 +73,11 @@ export class Player implements Target {
     this.hp = this.stats.maxHp;
     this.alive = true;
     this.sinceHit = Infinity;
+    this.ride = null;
   }
 
   chest(out: THREE.Vector3) {
+    if (this.ride) return out.copy(this.ride.position);
     return out.set(this.camera.position.x, this.camera.position.y - PLAYER.chestDrop, this.camera.position.z);
   }
 

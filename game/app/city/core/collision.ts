@@ -41,3 +41,24 @@ export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rec
   }
   return moved;
 }
+
+// How much of the way from a to b is free before the first rectangle, 0..1. Rectangles around `a` itself do not count.
+export function clearShare(a: { x: number; z: number }, b: { x: number; z: number }, rects: readonly Rect[]): number {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  let share = 1;
+  for (const q of rects) {
+    let t0 = -Infinity;
+    let t1 = Infinity;
+    for (const [from, d, lo, hi] of [[a.x, dx, q.x0, q.x1], [a.z, dz, q.z0, q.z1]] as const) {
+      if (Math.abs(d) < 1e-9) {
+        if (from <= lo || from >= hi) t1 = -Infinity; // beside it all the way
+        continue;
+      }
+      t0 = Math.max(t0, Math.min((lo - from) / d, (hi - from) / d));
+      t1 = Math.min(t1, Math.max((lo - from) / d, (hi - from) / d));
+    }
+    if (t0 < t1 && t0 >= 0 && t0 < share) share = t0;
+  }
+  return share;
+}
