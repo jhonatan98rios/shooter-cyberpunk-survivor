@@ -3,11 +3,12 @@ import { CARS, PANAMERA } from "../config/cars";
 import { GANGER, OFFICER, SOLDIER } from "../config/enemies";
 import { rectFromCentre } from "../core/collision";
 import { Car, runOverDamage, type Pedals } from "./car";
+import { moveCars } from "./motion";
 
 const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
 const make = (x = 0, z = 0, yaw = 0) => new Car(PANAMERA, { x, z, yaw });
 const run = (car: Car, s: number, pedals: Pedals | null, rects = [] as ReturnType<typeof rectFromCentre>[], others: Car[] = []) => {
-  for (let t = 0; t < s; t += 1 / 30) car.update(1 / 30, pedals, rects, others);
+  for (let t = 0; t < s; t += 1 / 30) moveCars(1 / 30, [car, ...others], rects, car, pedals);
 };
 
 describe("Car", () => {
@@ -43,7 +44,7 @@ describe("Car", () => {
   });
   test("a wall stops it, at full speed and with a slow frame", () => {
     const car = make();
-    for (let i = 0; i < 300; i++) car.update(0.05, GAS, [rectFromCentre(0, 100, 40, 0.6)]);
+    for (let i = 0; i < 300; i++) moveCars(0.05, [car], [rectFromCentre(0, 100, 40, 0.6)], car, GAS);
     expect(car.z).toBeLessThan(100 - PANAMERA.half.z + 0.1);
     expect(car.z).toBeGreaterThan(90);
     expect(Math.abs(car.speed)).toBeLessThan(1);
@@ -59,7 +60,7 @@ describe("Car", () => {
   test("does not drive through another car", () => {
     const car = make();
     const parked = make(0, 20);
-    run(car, 4, GAS, [], [car, parked]);
+    run(car, 4, GAS, [], [parked]);
     expect(car.z).toBeLessThan(20 - 2 * PANAMERA.half.z + 0.6);
     expect(parked.z).toBe(20);
   });

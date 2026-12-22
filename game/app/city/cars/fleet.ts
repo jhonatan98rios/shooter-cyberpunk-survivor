@@ -10,6 +10,7 @@ import { disposeObject } from "../core/three-utils";
 import { KERB_H, MEDIANS, SIDEWALKS } from "../plan";
 import { Car, runOverDamage, type Pedals } from "./car";
 import { createDamageFx } from "./damage-fx";
+import { moveCars } from "./motion";
 import { parkingSpots } from "./parking";
 
 // Every car in the city: loads the model, parks them, moves the ones that roll and draws them.
@@ -171,9 +172,7 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
     update(dt, driven, pedals) {
       dt = Math.min(dt, 0.05);
       time += dt;
-      for (const car of cars) {
-        if (car !== driven && !car.moving) continue;
-        car.update(dt, car === driven ? pedals : null, solids.flat(), cars);
+      for (const car of moveCars(dt, cars, solids.flat(), driven, pedals)) {
         const y = heights.get(car)!;
         heights.set(car, y + ((onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
         place(car);

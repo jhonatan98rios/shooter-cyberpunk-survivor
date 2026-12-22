@@ -11,8 +11,6 @@ export type Pose = { x: number; z: number; yaw: number }; // yaw 0 faces +Z
 
 type P = { x: number; z: number };
 const PARKED: Pedals = { throttle: 0, steer: 0, handbrake: true };
-const STEP = 1 / 60; // s: at full speed about half a metre, so a car never jumps through a fence
-
 const STRIDE = 0.4; // m: how far a person may have walked into the car in one frame
 
 // Health someone loses when a car hits him at `speed` (m/s); 0 when it only pushes him.
@@ -75,16 +73,9 @@ export class Car {
     return true;
   }
 
-  // pedals: null with nobody at the wheel. others: cars it can hit.
-  update(dt: number, pedals: Pedals | null, rects: Rect[], others: readonly Car[] = []) {
-    const n = Math.max(1, Math.ceil(dt / STEP - 1e-6));
-    for (let i = 0; i < n; i++) {
-      this.drive(dt / n, this.broken || !pedals ? PARKED : pedals);
-      this.collide(dt / n, rects, others);
-    }
-  }
-
-  private drive(dt: number, { throttle, steer, handbrake }: Pedals) {
+  // One short step (motion.ts). pedals: null with nobody at the wheel.
+  drive(dt: number, pedals: Pedals | null) {
+    const { throttle, steer, handbrake } = this.broken || !pedals ? PARKED : pedals;
     const t = this.type;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -121,7 +112,7 @@ export class Car {
 
   // Out of walls and other cars. Scraping along one turns the car parallel to it, or the wheels would keep pushing
   // into it and the car would stick.
-  private collide(dt: number, rects: Rect[], others: readonly Car[]) {
+  collide(dt: number, rects: Rect[], others: readonly Car[]) {
     const near = others.filter((o) => o !== this && Math.hypot(o.x - this.x, o.z - this.z) < 2 * this.type.half.z + 1);
     for (const c of this.circles()) {
       const q = { x: c.x, z: c.z };
