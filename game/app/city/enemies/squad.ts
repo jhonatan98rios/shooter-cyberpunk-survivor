@@ -5,7 +5,7 @@ import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
-import { glowTexture } from "../core/textures";
+import { glowTexture, radialTexture } from "../core/textures";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers } from "../fx/tracers";
 import { think } from "./brain";
@@ -35,7 +35,17 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
+  simpleMaterials?: boolean; // cheap materials (low quality tier)
+  blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
+
+// Flat on the road, drawn by every enemy as a clone.
+function blobShadow(): THREE.Mesh {
+  const mat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: radialTexture(true), transparent: true, opacity: 0.6, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4).rotateX(-Math.PI / 2), mat);
+  mesh.position.y = 0.04;
+  return mesh;
+}
 
 type Member = { enemy: Enemy; view: EnemyView };
 
@@ -53,6 +63,7 @@ export function createSquad(opts: Opts): Squad {
     headGeo: new THREE.SphereGeometry(type.hitbox.head.radius, 8, 6),
     hitMat: new THREE.MeshBasicMaterial({ visible: false }),
     flashMat: new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(...type.flash.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }),
+    blob: opts.blobShadow ? blobShadow() : null,
   };
   const tracers = createTracers(world, { ...type.tracer, color: new THREE.Color(...type.tracer.color) });
 
@@ -187,7 +198,7 @@ export function createSquad(opts: Opts): Squad {
 
   const squad: Squad = {
     async load(loader) {
-      source = await loadSkinned(loader, type);
+      source = await loadSkinned(loader, type, opts.simpleMaterials);
     },
     reset() {
       if (!source) return; // the model is still loading: the game calls reset() again when it is ready
@@ -214,6 +225,7 @@ export function createSquad(opts: Opts): Squad {
       shared.hitMat.dispose();
       shared.flashMat.map?.dispose();
       shared.flashMat.dispose();
+      if (shared.blob) disposeObject(shared.blob);
       if (source) disposeObject(source.scene);
     },
   };

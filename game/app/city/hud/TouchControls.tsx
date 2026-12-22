@@ -70,6 +70,7 @@ export function TouchControls({ input, toggles, baseRef, knobRef }: Props) {
   );
 }
 
+// No backdrop blur here: over a moving picture the phone blurs it again every frame.
 function Pad(props: { style: CSSProperties; onDown: (e: ReactPointerEvent) => void; on?: boolean; className?: string; children: ReactNode }) {
   const { style, onDown, on, className = "", children } = props;
   return (
@@ -82,7 +83,7 @@ function Pad(props: { style: CSSProperties; onDown: (e: ReactPointerEvent) => vo
         onDown(e);
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className={`absolute z-20 flex touch-none select-none items-center justify-center border-2 ${className.includes("rounded-") ? "" : "rounded-full"} font-mono text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm active:scale-95 ${
+      className={`absolute z-20 flex touch-none select-none items-center justify-center border-2 ${className.includes("rounded-") ? "" : "rounded-full"} font-mono text-[11px] font-bold uppercase tracking-wider text-white active:scale-95 ${
         on ? "border-cyan-200 bg-cyan-500/60 shadow-[0_0_18px_rgba(103,232,249,0.7)]" : "border-white/40 bg-black/35"
       } ${className}`}
     >

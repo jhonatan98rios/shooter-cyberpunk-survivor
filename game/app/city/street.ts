@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { glowBoxes, NEON, type Glow, type LampHead } from "./neon";
 import { LAMP, MARKINGS, STREET_COLORS as C } from "./config/world";
 import { radialTexture, shaftTexture } from "./core/textures";
@@ -71,7 +72,24 @@ function flat(group: THREE.Group, material: THREE.Material, x0: number, x1: numb
   group.add(mesh);
 }
 
-export function buildStreet(): THREE.Group {
+// Joins the plain meshes added so far into one per material: about 30 draw calls become 3.
+function mergeSlabs(group: THREE.Group) {
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const o of [...group.children] as THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]) {
+    o.updateMatrix();
+    byMaterial.set(o.material, [...(byMaterial.get(o.material) ?? []), o.geometry.applyMatrix4(o.matrix)]);
+    group.remove(o);
+  }
+  for (const [material, geos] of byMaterial) {
+    const mesh = new THREE.Mesh(mergeGeometries(geos), material);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+}
+
+// shafts: the faint light cones under the lamps (see-through, so they cost pixels). lampGlow: strength of the
+// light painted on the ground.
+export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): THREE.Group {
   const g = new THREE.Group();
   const asphaltM = mat(C.asphalt, C.asphaltRoughness); // dry asphalt: matte. Wet shine comes only from the puddles (world/puddles.ts)
   const sidewalkM = mat(C.sidewalk, 0.9);
@@ -83,6 +101,8 @@ export function buildStreet(): THREE.Group {
   SIDEWALKS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
   MEDIANS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
   LOT_GROUNDS.forEach((r) => slab(g, lotM, r.x0, r.x1, r.z0, r.z1, LOT_Y));
+
+  mergeSlabs(g);
 
   // ---- Markings ----
   const white: Box[] = [];
@@ -180,7 +200,7 @@ export function buildStreet(): THREE.Group {
     map: radialTexture(),
     color: LAMP.groundGlow.color,
     transparent: true,
-    opacity: LAMP.groundGlow.opacity,
+    opacity: Math.min(1, LAMP.groundGlow.opacity * lampGlow),
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -197,6 +217,7 @@ export function buildStreet(): THREE.Group {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
+    forceSinglePass: true, // additive: back and front add up the same in one draw
   });
   const shafts = instanced(
     new THREE.ConeGeometry(LAMP.shaft.radius, SHAFT_H, 20, 1, true),
@@ -205,7 +226,7 @@ export function buildStreet(): THREE.Group {
   );
   shafts.receiveShadow = false;
   shafts.raycast = () => {};
-  g.add(shafts);
+  if (withShafts) g.add(shafts);
 
   // ---- Traffic signals: one pole per corner, a head facing each approach ----
   const sigPoles: Box[] = [];

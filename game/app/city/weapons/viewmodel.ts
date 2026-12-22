@@ -3,6 +3,7 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { PISTOL } from "../config/weapons";
 import { angleDiff, easeInOut, randIn } from "../core/math";
 import { glowTexture } from "../core/textures";
+import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
 
 // The pistol in the player's hands (fps_hands.glb): its own scene, its pose animation and the muzzle
@@ -24,13 +25,19 @@ export type Viewmodel = {
   dispose: () => void;
 };
 
-export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Object3D): Viewmodel {
+export type ViewmodelOptions = {
+  simpleMaterials?: boolean; // cheap materials (low quality tier)
+  muzzleLight?: boolean; // a shot lights the city; without it the city has one light less to shade
+};
+
+export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Object3D, { simpleMaterials = false, muzzleLight = true }: ViewmodelOptions = {}): Viewmodel {
   const V = PISTOL.view;
   const F = PISTOL.flash;
 
   const scene = new THREE.Scene();
   scene.environmentIntensity = 0.5;
-  scene.add(new THREE.HemisphereLight(0x9a8cff, 0x1c1636, 1.6));
+  // without an environment map (simple materials) the sky light has to do its work too
+  scene.add(new THREE.HemisphereLight(0x9a8cff, simpleMaterials ? 0x5a4a78 : 0x1c1636, simpleMaterials ? 5 : 1.6));
   const key = new THREE.DirectionalLight(0xb8c4ff, 2.2);
   key.position.set(-0.6, 1, 0.5);
   scene.add(key);
@@ -55,9 +62,9 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   muzzle.add(flash);
   const flashLight = new THREE.PointLight(0xffb468, 0, 2.5, 2); // lights the hands
   muzzle.add(flashLight);
-  // Light for the city: always present (intensity 0) so the light count never changes.
+  // Light for the city: always present (intensity 0) so the light count never changes, or never.
   const worldLight = new THREE.PointLight(0xffb468, 0, F.worldLightRange, 2);
-  world.add(worldLight);
+  if (muzzleLight) world.add(worldLight);
 
   let modelGroup: THREE.Group | null = null;
   let active = false;
@@ -81,6 +88,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
     async load(loader, environment) {
       const gltf = await loader.loadAsync(PISTOL.model);
       modelGroup = gltf.scene;
+      if (simpleMaterials) simplifyMaterials(gltf.scene);
       const model = new THREE.Group();
       model.add(gltf.scene);
       model.scale.setScalar(PISTOL.modelScale);

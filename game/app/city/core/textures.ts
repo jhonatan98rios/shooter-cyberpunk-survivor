@@ -18,11 +18,12 @@ export function glowTexture(): THREE.CanvasTexture {
   return t;
 }
 
-// Soft radial falloff (for ground glow).
-export function radialTexture(): THREE.CanvasTexture {
+// Soft radial falloff (for ground glow). opaque: on black instead of transparent, for use as an alpha map.
+export function radialTexture(opaque = false): THREE.CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = 128;
   const g = c.getContext("2d")!;
+  if (opaque) g.fillRect(0, 0, 128, 128); // the default fill is black
   const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   grad.addColorStop(0, "rgba(255,255,255,1)");
   grad.addColorStop(0.35, "rgba(255,255,255,0.35)");

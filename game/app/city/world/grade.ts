@@ -49,6 +49,9 @@ const GradeShader = {
       vec2 d = vUv - 0.5;
       float r2 = dot(d, d);
 
+      #ifdef LITE
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      #else
       // Chromatic aberration: red pushed outward, blue inward, nothing at the centre.
       vec2 off = d * r2 * aberration;
       vec3 c = vec3(
@@ -56,6 +59,7 @@ const GradeShader = {
         texture2D(tDiffuse, vUv).g,
         texture2D(tDiffuse, vUv - off).b
       );
+      #endif
 
       // Split toning, weighted by luminance.
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -70,15 +74,18 @@ const GradeShader = {
       // Vignette.
       c *= 1.0 - vignette * smoothstep(0.15, 0.75, r2 * 2.0);
 
+      #ifndef LITE
       // Grain, strongest in the mid tones.
       float n = hash(vUv * 1024.0 + fract(time) * 37.0) - 0.5;
       c += n * grain * (1.0 - abs(l2 - 0.5) * 1.5);
+      #endif
 
       gl_FragColor = vec4(max(c, 0.0), 1.0);
     }
   `,
 };
 
-export function createGradePass(): ShaderPass {
-  return new ShaderPass(GradeShader);
+// lite: no aberration (two texture reads less per pixel) and no grain.
+export function createGradePass(lite = false): ShaderPass {
+  return new ShaderPass({ ...GradeShader, defines: lite ? { LITE: "" } : {} });
 }

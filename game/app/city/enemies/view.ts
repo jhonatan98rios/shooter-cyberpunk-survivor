@@ -13,6 +13,7 @@ export type SharedAssets = {
   headGeo: THREE.BufferGeometry;
   hitMat: THREE.Material;
   flashMat: THREE.SpriteMaterial;
+  blob: THREE.Mesh | null; // spot shadow to clone, where the quality tier has no real shadows
 };
 
 export class EnemyView {
@@ -25,6 +26,7 @@ export class EnemyView {
   private model: THREE.Object3D;
   private mixer: THREE.AnimationMixer;
   private actions = new Map<string, THREE.AnimationAction>();
+  private blob: THREE.Mesh | null = null;
   private flash: THREE.Sprite;
   private flashT = 0;
   private muzzleLocal: THREE.Vector3;
@@ -57,6 +59,11 @@ export class EnemyView {
     this.flash.scale.setScalar(0.35);
     this.flash.visible = false;
     this.root.add(this.flash);
+
+    if (shared.blob) {
+      this.blob = shared.blob.clone(); // shares geometry and material
+      this.root.add(this.blob);
+    }
   }
 
   // Copies the enemy's place and facing onto the model; a dead one lies down.
@@ -64,6 +71,7 @@ export class EnemyView {
     this.root.position.set(e.x, 0, e.z);
     this.root.rotation.y = e.yaw;
     this.root.rotation.x = e.dead ? -e.fall * (Math.PI / 2) : 0;
+    if (this.blob) this.blob.visible = !e.dead; // it would tilt with the falling body
   }
 
   play(key: ClipKey) {

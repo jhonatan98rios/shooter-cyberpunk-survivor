@@ -6,7 +6,7 @@ import { hitNormal, type WarmItem } from "../core/three-utils";
 import { createImpacts } from "../fx/impacts";
 import { createTracers } from "../fx/tracers";
 import { playPistolSound } from "./sounds";
-import { createViewmodel } from "./viewmodel";
+import { createViewmodel, type ViewmodelOptions } from "./viewmodel";
 
 // First weapon: Sig Sauer P225 pistol, semi-auto, hitscan. Fixed stats, no random rolls (numbers in
 // config/weapons.ts). This file holds the rules: ammo, reload, cooldown, aim and the shot itself.
@@ -36,12 +36,13 @@ type Opts = {
   canFire: () => boolean; // false while the player is not engaged (pointer not locked)
   onAmmo: (a: AmmoState) => void;
   onDamage: (r: HitResult) => void; // a bullet landed on a creature (hit marker)
+  view?: ViewmodelOptions;
 };
 
 export function createWeapon(opts: Opts): Weapon {
   const { camera, world, hits, canFire, onAmmo, onDamage } = opts;
 
-  const viewmodel = createViewmodel(camera, world);
+  const viewmodel = createViewmodel(camera, world, opts.view);
   const tracers = createTracers(world, { ...PISTOL.tracer, color: new THREE.Color(...PISTOL.tracer.color) });
   const impacts = createImpacts(world, PISTOL);
 

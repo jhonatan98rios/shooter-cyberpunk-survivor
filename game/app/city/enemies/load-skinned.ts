@@ -1,8 +1,11 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { simplifyMaterials } from "../core/simple-materials";
 import type { EnemyType } from "./types";
 
 // Loads an enemy's skinned GLB once. Every enemy of the type is a SkeletonUtils clone of it.
+
+const SIMPLE_GLOW = 0.8; // share of the texture's colour shown without any light (simple materials)
 
 export type SkinnedSource = {
   scene: THREE.Group;
@@ -11,7 +14,7 @@ export type SkinnedSource = {
   lift: number; // m: raises the model so its feet stand on y = 0
 };
 
-export async function loadSkinned(loader: GLTFLoader, type: EnemyType): Promise<SkinnedSource> {
+export async function loadSkinned(loader: GLTFLoader, type: EnemyType, simpleMaterials = false): Promise<SkinnedSource> {
   const gltf = await loader.loadAsync(type.model);
 
   // Some GLBs (Sketchfab downloads) use KHR_materials_pbrSpecularGlossiness, which this three.js no
@@ -38,6 +41,17 @@ export async function loadSkinned(loader: GLTFLoader, type: EnemyType): Promise<
     );
   });
   await Promise.all(jobs);
+  if (simpleMaterials) {
+    simplifyMaterials(gltf.scene);
+    // no street lights reach him in this mode: he glows a little in his own colours, or he is a black shape
+    gltf.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const m = o.material as THREE.MeshLambertMaterial;
+      m.emissive.set(0xffffff);
+      m.emissiveMap = m.map;
+      m.emissiveIntensity = m.map ? SIMPLE_GLOW : SIMPLE_GLOW * 0.1;
+    });
+  }
 
   gltf.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(gltf.scene, true);
