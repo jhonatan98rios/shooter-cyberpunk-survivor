@@ -24,6 +24,7 @@ export class Car {
   steer = 0; // rad, angle of the front wheels; positive is right
   spin = 0; // rad the wheels have rolled
   hp = 0;
+  private exploded = false;
 
   constructor(type: CarType, home: Pose) {
     this.type = type;
@@ -36,6 +37,7 @@ export class Car {
     Object.assign(this, this.home);
     this.vx = this.vz = this.steer = this.spin = 0;
     this.hp = this.type.health;
+    this.exploded = false;
   }
 
   get broken() {
@@ -56,6 +58,13 @@ export class Car {
     if (this.broken) return null;
     this.hp = Math.max(0, this.hp - amount);
     return { head: false, killed: this.broken };
+  }
+
+  // True once after it breaks: it is time to blow up.
+  explode(): boolean {
+    if (!this.broken || this.exploded) return false;
+    this.exploded = true;
+    return true;
   }
 
   // pedals: null with nobody at the wheel. others: cars it can hit.

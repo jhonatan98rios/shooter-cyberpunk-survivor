@@ -73,6 +73,16 @@ describe("Car", () => {
     car.reset();
     expect([car.hp, car.broken, car.z]).toEqual([PANAMERA.health, false, 4]);
   });
+  test("explodes once per life", () => {
+    const car = make();
+    expect(car.explode()).toBe(false);
+    car.takeDamage(PANAMERA.health);
+    expect([car.explode(), car.explode()]).toEqual([true, false]);
+    car.reset();
+    expect(car.explode()).toBe(false);
+    car.takeDamage(PANAMERA.health);
+    expect(car.explode()).toBe(true);
+  });
   test("keeps people out, also when it is turned", () => {
     const car = make(10, 5, Math.PI / 2); // long side along X
     const p = { x: 12, z: 5.5 };
