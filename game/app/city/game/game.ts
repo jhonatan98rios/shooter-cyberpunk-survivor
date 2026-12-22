@@ -13,7 +13,7 @@ import { Player } from "../player/player";
 import { statsAt } from "../player/stats";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
-import { POLICE } from "../config/enemies";
+import { ENEMIES, OFFICER } from "../config/enemies";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
 import { XP } from "../config/progression";
@@ -160,7 +160,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     hud.set({ progress });
   };
-  const squad = createSquad({ types: [POLICE], roster: [POLICE, POLICE], target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: ENEMIES, roster: [OFFICER, OFFICER], target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
@@ -256,7 +256,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { POLICE } from "../config/enemies";
+import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
 import { AV2_Z, CONNECTOR_Z0, CONNECTOR_Z1, FENCES, footprint, LOTS, nearestRoad, PLAY_HALF_X, ROADS, WALLS } from "../plan";
 import { hasLineOfSight, pathLength } from "./nav";
 import { isSpawnAcceptable, spawnPoint } from "./spawn";
 
-const S = POLICE.spawn;
+const S = OFFICER.spawn;
 const rng = () => mulberry32(3);
 const east = { x: 1, z: 0 };
 const west = { x: -1, z: 0 };

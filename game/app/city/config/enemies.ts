@@ -1,22 +1,24 @@
-// Enemy numbers. Units: metres, seconds, radians. The first enemy is a police officer.
-// The shape is `EnemyType` (enemies/types.ts).
+// Enemy numbers. Units: metres, seconds, radians. The shape is `EnemyType` (enemies/types.ts).
+// OFFICER has every number spelled out; the other classes start from it and change what makes them different
+// (see docs/bestiary.md). They all use the same model for now, told apart by colour and size.
 import type { EnemyType } from "../enemies/types";
 
-export const POLICE: EnemyType = {
-  name: "police",
+export const OFFICER: EnemyType = {
+  name: "officer",
   model: "/3D/police_1.glb",
   look: { tint: [1, 1, 1], glow: [0, 0, 0] },
   height: 1.8, // m, helmet included: the GLB is far bigger and is scaled to this
   radius: 0.4, // m, collision circle
   muzzle: [0.18, 1.35, 0.6], // where the P90 muzzle is, model space (+Z is front)
   fade: 0.25, // s, animation cross-fade
+  walkClipSpeed: 1.7, // m/s the walk clips were made for: faster units play them faster
   clips: { idle: "Idle", walk: "Walk", fireIdle: "Fire Idle", fireWalk: "Fire Walk" },
 
   // Look of the materials (the GLB's own specular-glossiness data is not read, see load-skinned.ts).
   material: { gunName: "p90", gunMetalness: 0.4, gunRoughness: 0.5, bodyMetalness: 0, bodyRoughness: 0.8 }, // gunName: material whose name contains it
 
   xp: 2,
-  health: 60,
+  health: 70,
   headMul: 2, // damage multiplier for a head hit
   hitbox: {
     body: { size: [0.6, 1.45, 0.45], y: 0.725 }, // box, m
@@ -26,9 +28,9 @@ export const POLICE: EnemyType = {
   respawnDelay: 5, // s after death until a new one walks in
 
   // Movement
-  walkSpeed: 1.7, // m/s
+  walkSpeed: 2.6, // m/s
   turnRate: 6, // rad/s
-  stopDist: 10, // m: he stops walking and just shoots
+  stopDist: 12, // m: he stops walking and just shoots
   separation: 0.9, // m: officers push each other apart below this distance
   waypointRadius: 3, // m: a junction waypoint counts as reached inside this distance
   repathInterval: 0.5, // s between route recalculations while there is no line of sight
@@ -45,7 +47,7 @@ export const POLICE: EnemyType = {
   blockedRetry: 0.4, // s before looking again when a wall is in the way
   aimPose: 1.2, // s he keeps the shooting pose after a clear shot
   hitReaction: 0.5, // s: a hit makes him shoot back within this time
-  damage: 8, // per hit on the player
+  damage: 6, // per hit on the player
   hitChance: { base: 0.8, perMetre: 0.017, min: 0.15, max: 0.8 }, // base - perMetre * distance, clamped
   miss: { along: [2, 12], side: 1.2, height: 0.5 }, // where a missed bullet ends, relative to the player
 
@@ -69,3 +71,84 @@ export const POLICE: EnemyType = {
   tracer: { width: 0.02, color: [0.8, 2, 3], speed: 260, length: 6 },
   flash: { color: [1.2, 2, 3], time: 0.06, size: [0.25, 0.45], forward: 0.35 }, // forward: m ahead of the muzzle
 };
+
+// The officer at another height: the hitboxes, the muzzle and the collision circle grow with him.
+function sized(height: number): Pick<EnemyType, "height" | "radius" | "muzzle" | "hitbox"> {
+  const k = height / OFFICER.height;
+  const { body, head } = OFFICER.hitbox;
+  const [mx, my, mz] = OFFICER.muzzle;
+  const [bx, by, bz] = body.size;
+  return {
+    height,
+    radius: OFFICER.radius * k,
+    muzzle: [mx * k, my * k, mz * k],
+    hitbox: { body: { size: [bx * k, by * k, bz * k], y: body.y * k }, head: { radius: head.radius * k, y: head.y * k } },
+  };
+}
+
+// Weak, comes in numbers.
+export const GANGER: EnemyType = {
+  ...OFFICER,
+  ...sized(1.72),
+  name: "ganger",
+  look: { tint: [2, 1.1, 0.5], glow: [0.05, 0.02, 0] },
+  xp: 1,
+  health: 40,
+  walkSpeed: 3.2,
+  stopDist: 6,
+  fireRange: 20,
+  shotInterval: 1,
+  damage: 4,
+  tracer: { ...OFFICER.tracer, color: [3, 1.6, 0.6] },
+  flash: { ...OFFICER.flash, color: [3, 1.8, 0.8] },
+};
+
+// A tank that walks into your face.
+export const RIOT: EnemyType = {
+  ...OFFICER,
+  ...sized(1.98),
+  name: "riot",
+  look: { tint: [0.5, 1.5, 2.2], glow: [0, 0.025, 0.05] },
+  xp: 5,
+  health: 180,
+  walkSpeed: 2.2,
+  stopDist: 5,
+  fireRange: 18,
+  shotInterval: 1.1,
+  damage: 9,
+};
+
+// Fast, long range, fires in bursts.
+export const TACTICAL: EnemyType = {
+  ...OFFICER,
+  name: "tactical",
+  look: { tint: [1.7, 0.6, 2.2], glow: [0.03, 0, 0.05] },
+  xp: 8,
+  health: 130,
+  walkSpeed: 3.4,
+  stopDist: 16,
+  shotInterval: 0.35,
+  damage: 7,
+  tracer: { ...OFFICER.tracer, color: [2.4, 0.8, 3] },
+  flash: { ...OFFICER.flash, color: [2.4, 1, 3] },
+};
+
+// Very fast and strong: only a running player gets away from him.
+export const SOLDIER: EnemyType = {
+  ...OFFICER,
+  ...sized(1.92),
+  name: "soldier",
+  look: { tint: [2.6, 0.45, 0.4], glow: [0.08, 0, 0] },
+  xp: 20,
+  health: 300,
+  walkSpeed: 7,
+  turnRate: 9,
+  stopDist: 8,
+  shotInterval: 0.4,
+  damage: 14,
+  tracer: { ...OFFICER.tracer, color: [3.2, 0.5, 0.4] },
+  flash: { ...OFFICER.flash, color: [3.2, 0.9, 0.7] },
+};
+
+// By tier, weakest first.
+export const ENEMIES = [GANGER, OFFICER, RIOT, TACTICAL, SOLDIER] as const;

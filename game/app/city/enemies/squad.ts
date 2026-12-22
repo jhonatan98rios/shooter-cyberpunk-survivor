@@ -210,7 +210,7 @@ export function createSquad(opts: Opts): Squad {
       const { dist, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
       m.view.sync(e);
       if (wantsShot) e.shotDone(tryShoot(m, dist));
-      m.view.play(e.clip());
+      m.view.play(e.clip(), e.strafing);
       m.view.animate(dt);
       m.view.tickFlash(dt);
     }

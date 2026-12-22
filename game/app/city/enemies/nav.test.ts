@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { POLICE } from "../config/enemies";
+import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
 import { ASPHALT, AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
@@ -14,7 +14,7 @@ const worldRects = (): Rect[] => [
   ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz)),
 ];
 const RECTS = worldRects();
-const R = POLICE.radius;
+const R = OFFICER.radius;
 const inside = (p: { x: number; z: number }, q: Rect, m = 0) => p.x > q.x0 - m && p.x < q.x1 + m && p.z > q.z0 - m && p.z < q.z1 + m;
 const nodeIndex = (x: number, z: number) => NAV_NODES.findIndex((n) => n.x === x && n.z === z);
 
@@ -177,14 +177,14 @@ describe("everybody reaches the target", () => {
     test(`target on ${target.name}, group ${batch + 1}/${BATCHES}`, () => {
       const enemies = starts.flatMap((s, i) => {
         if (i % BATCHES !== batch) return [];
-        const e = new Enemy(POLICE, i, mulberry32(i + 1));
+        const e = new Enemy(OFFICER, i, mulberry32(i + 1));
         e.x = s.x;
         e.z = s.z;
         return [e];
       });
       const arrived = (e: Enemy) => {
         const d = Math.hypot(target.x - e.x, target.z - e.z);
-        return d <= POLICE.stopDist || (d <= POLICE.fireRange && hasLineOfSight(e, target, RECTS, R));
+        return d <= OFFICER.stopDist || (d <= OFFICER.fireRange && hasLineOfSight(e, target, RECTS, R));
       };
       let time = 0;
       const stuckLog: string[] = [];

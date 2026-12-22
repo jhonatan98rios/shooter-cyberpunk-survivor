@@ -17,6 +17,7 @@ export type EnemyType = {
   radius: number; // m, collision circle
   muzzle: Vec3; // where the gun muzzle is, model space (+Z is front)
   fade: number; // s, animation cross-fade
+  walkClipSpeed: number; // m/s at which the walk clips look right
   clips: Record<ClipKey, string>; // animation clip name for each state
   material: { gunName: string; gunMetalness: number; gunRoughness: number; bodyMetalness: number; bodyRoughness: number };
 

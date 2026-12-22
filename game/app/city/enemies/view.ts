@@ -5,6 +5,8 @@ import type { Enemy } from "./enemy";
 import type { SkinnedSource } from "./load-skinned";
 import type { ClipKey, EnemyType } from "./types";
 
+const MAX_CLIP_RATE = 2.4; // legs faster than this look like a cartoon: past it the feet slide
+
 // What one enemy looks like: the skinned model, its animations, invisible hitboxes and the muzzle
 // flash. It draws the state of an `Enemy` and has no gameplay rules.
 
@@ -74,7 +76,7 @@ export class EnemyView {
     if (this.blob) this.blob.visible = !e.dead; // it would tilt with the falling body
   }
 
-  play(key: ClipKey) {
+  play(key: ClipKey, strafing = false) {
     const name = this.type.clips[key];
     if (this.anim === name) return;
     const clip = this.source.clips.get(name);
@@ -84,6 +86,8 @@ export class EnemyView {
       next = this.mixer.clipAction(clip);
       this.actions.set(name, next);
     }
+    // side steps are slow whoever he is; walking keeps up with his speed
+    next.timeScale = key === "walk" || (key === "fireWalk" && !strafing) ? Math.min(MAX_CLIP_RATE, this.type.walkSpeed / this.type.walkClipSpeed) : 1;
     next.reset().fadeIn(this.type.fade).play();
     this.actions.get(this.anim)?.fadeOut(this.type.fade);
     this.anim = name;

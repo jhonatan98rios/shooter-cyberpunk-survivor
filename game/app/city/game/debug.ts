@@ -2,6 +2,7 @@ import type * as THREE from "three";
 import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
 import type { Squad } from "../enemies/squad";
+import type { EnemyType } from "../enemies/types";
 import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
 import type { PlayerStats } from "../player/stats";
@@ -27,6 +28,7 @@ export type AvenueDebug = {
   setMode: (m: Mode) => void;
   weapon: Weapon;
   squad: Squad;
+  enemies: readonly EnemyType[]; // by tier: squad.spawn(enemies[4]) brings a soldier
   hits: HitWorld;
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
