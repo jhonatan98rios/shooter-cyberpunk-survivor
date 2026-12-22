@@ -8,7 +8,7 @@ import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H, MEDIANS, SIDEWALKS } from "../plan";
-import { Car, type Pedals } from "./car";
+import { Car, runOverDamage, type Pedals } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { parkingSpots } from "./parking";
 
@@ -23,6 +23,7 @@ export type Fleet = {
   update: (dt: number, driven: Car | null, pedals: Pedals | null) => void;
   nearest: (p: { x: number; z: number }) => Car | null; // the car the player could get into from here
   pushOut: (p: { x: number; z: number }, radius: number, slide?: number) => boolean; // keeps a person out of the cars (see Car.pushOut)
+  runOver: (p: { x: number; z: number }, radius: number, dt: number) => number; // health a person here loses to a car that hit him in the last dt seconds; 0 if none did, or too slowly
   draw: (camera: THREE.Camera) => void; // once per frame, before rendering
   dispose: () => void;
 };
@@ -196,6 +197,7 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
       for (const car of cars) hit = car.pushOut(p, radius, slide) || hit;
       return hit;
     },
+    runOver: (p, radius, dt) => runOverDamage(Math.max(0, ...cars.map((c) => c.impact(p, radius, dt)))),
     draw(camera) {
       if (!cars.length) return;
       camera.updateMatrixWorld();

@@ -130,8 +130,8 @@ describe("Enemy fall and body", () => {
 
 describe("Enemy knocked down", () => {
   const { time, rise } = OFFICER.knockdown;
-  const run = (e: Enemy, s: number, blocked = false) => {
-    for (let t = 0; t < s; t += 0.01) e.recover(0.01, blocked);
+  const run = (e: Enemy, s: number) => {
+    for (let t = 0; t < s; t += 0.01) e.recover(0.01);
   };
   test("falls, lies until the time is up, then gets up", () => {
     const e = make();
@@ -156,13 +156,11 @@ describe("Enemy knocked down", () => {
     run(e, rise + 0.6);
     expect(e.down).toBe(false);
   });
-  test("stays on the ground while something is on top of him", () => {
+  test("asks for room only once he is getting up", () => {
     const e = make();
     e.knockDown();
-    run(e, time + 5, true);
-    expect([e.down, e.fall]).toEqual([true, 1]);
-    run(e, rise + 0.1);
-    expect(e.down).toBe(false);
+    expect(e.recover(time - 0.1)).toBe(false);
+    expect(e.recover(0.2)).toBe(true);
   });
   test("killed on the ground, he stays lying and is not down any more", () => {
     const e = make();

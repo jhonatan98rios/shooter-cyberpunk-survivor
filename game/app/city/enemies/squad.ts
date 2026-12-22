@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
-import type { HitWorld } from "../core/hits";
+import type { HitResult, HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
 import { glowTexture, radialTexture } from "../core/textures";
@@ -26,7 +26,7 @@ export type Squad = {
   alive: () => number;
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
-  snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; anim: string }[];
+  snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; down: boolean; anim: string }[];
   prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
 };
@@ -38,6 +38,7 @@ type Opts = {
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
+  runOver?: (p: { x: number; z: number }, radius: number, dt: number) => number; // health he loses to a car that has just hit him, 0 for none
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
   // the weak enemies of the first stars forever.
@@ -117,15 +118,7 @@ export function createSquad(opts: Opts): Squad {
     for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
       hits.addHitbox(mesh, {
         part,
-        applyDamage: (amount) => {
-          const r = enemy.takeDamage(amount, part);
-          if (r?.killed) {
-            view.hideFlash();
-            removeHitboxes(member); // bullets pass through a body on the ground
-            opts.onKill?.(type);
-          }
-          return r;
-        },
+        applyDamage: (amount) => hurt(member, amount, part),
       });
     }
     view.sync(enemy);
@@ -133,6 +126,17 @@ export function createSquad(opts: Opts): Squad {
     view.play("walk");
     members[slot] = member;
     enemies[slot] = enemy;
+  }
+
+  // The player hurt him, with a weapon or a car.
+  function hurt(m: Member, amount: number, part: "body" | "head"): HitResult | null {
+    const r = m.enemy.takeDamage(amount, part);
+    if (r?.killed) {
+      m.view.hideFlash();
+      removeHitboxes(m); // bullets pass through a body on the ground
+      opts.onKill?.(m.enemy.type);
+    }
+    return r;
   }
 
   function place(e: Enemy) {
@@ -208,7 +212,21 @@ export function createSquad(opts: Opts): Squad {
         continue;
       }
 
+      if (e.down) {
+        // cars drive over him while he lies there; he gets up next to one that stands on him
+        if (e.recover(dt)) opts.pushOut?.(e, e.type.radius, 0);
+        m.view.sync(e);
+        continue;
+      }
+
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      const crash = opts.runOver?.(e, e.type.radius, dt) ?? 0;
+      if (crash > 0) {
+        m.view.hideFlash();
+        if (!hurt(m, crash, "body")?.killed) e.knockDown();
+        m.view.sync(e);
+        continue;
+      }
       opts.pushOut?.(e, e.type.radius, e.type.walkSpeed * 0.5 * dt);
       // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
       if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
@@ -253,7 +271,7 @@ export function createSquad(opts: Opts): Squad {
         return [{ object: view.root, release: () => view.dispose() }, kit.tracers.prewarm()];
       });
     },
-    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
+    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, down: e.down, anim: view.anim })),
     dispose() {
       squad.clear();
       for (const { source, shared, tracers, idle } of kits.values()) {

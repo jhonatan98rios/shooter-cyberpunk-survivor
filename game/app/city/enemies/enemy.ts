@@ -108,12 +108,12 @@ export class Enemy {
     this.downT = this.turnT = this.aimT = this.strafeDir = 0;
   }
 
-  // Call every frame while he is down. blocked: something is on top of him, he cannot get up yet.
-  recover(dt: number, blocked: boolean) {
+  // Call every frame while he is down. True once he is getting up: he needs the room.
+  recover(dt: number): boolean {
     const { time, rise } = this.type.knockdown;
-    if (blocked && this.downT + dt >= time) return;
     this.downT += dt;
     if (this.downT >= time + rise) this.down = false;
+    return this.downT >= time;
   }
 
   // After a shot attempt: `fired` is false when a wall was in the way.
