@@ -85,6 +85,10 @@ export const CRASH = {
   // From a hit at `from` m/s, the tyres slide as with the handbrake and get their grip back over `time`: the car is
   // thrown off its line.
   loose: { from: 3, time: 0.8 },
+  // Each car loses damage * speed², with the speed they ran into each other at. Out of 800: 50 at 36 km/h, 200 at 72,
+  // 578 at top speed.
+  minSpeed: 4, // m/s (14 km/h): slower than this does no harm
+  damage: 0.5, // health per (m/s)²
 } as const;
 
 // Parked along the kerbs. The places are the same in every run.

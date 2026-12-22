@@ -7,6 +7,11 @@ import type { Car } from "./car";
 // n: unit vector from b to a, the way a is pushed. depth: m they overlap. x, z: where they touch.
 type Contact = { nx: number; nz: number; depth: number; x: number; z: number };
 
+// Health a car loses in a crash at `speed` (m/s).
+export function crashDamage(speed: number): number {
+  return speed < CRASH.minSpeed ? 0 : CRASH.damage * speed * speed;
+}
+
 // Where the bodies overlap the most, null if they do not.
 function contact(a: Car, b: Car): Contact | null {
   if (Math.hypot(a.x - b.x, a.z - b.z) >= a.type.half.z + b.type.half.z) return null;

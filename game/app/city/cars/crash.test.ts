@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { PANAMERA } from "../config/cars";
+import { CRASH, PANAMERA } from "../config/cars";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { Car, type Pedals } from "./car";
-import { crash } from "./crash";
+import { crash, crashDamage } from "./crash";
 import { moveCars } from "./motion";
 
 const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
@@ -107,5 +107,35 @@ describe("off-centre hits", () => {
     a.yawRate = a.loose = 1;
     a.reset();
     expect([a.yawRate, a.loose, a.moving]).toEqual([0, 0, false]);
+  });
+});
+
+describe("damage", () => {
+  const lost = (c: Car) => PANAMERA.health - c.hp;
+  test("both cars lose the same, once per crash", () => {
+    const a = make(0, 0, 0, 0, 20);
+    const b = make(0, LONG + 0.1);
+    run([a, b], 5);
+    expect(lost(a)).toBeCloseTo(lost(b), 6);
+    expect(lost(a)).toBeGreaterThan(crashDamage(19));
+    expect(lost(a)).toBeLessThanOrEqual(crashDamage(20));
+  });
+  test("grows with the speed, and a slow bump does none", () => {
+    expect(crashDamage(CRASH.minSpeed - 0.1)).toBe(0);
+    expect(crashDamage(20)).toBeGreaterThan(2 * crashDamage(10));
+    const a = make(0, 0, 0, 0, 3);
+    const b = make(0, LONG + 0.05);
+    run([a, b], 3);
+    expect([lost(a), lost(b)]).toEqual([0, 0]);
+  });
+  test("pushing a car with the engine does no harm", () => {
+    const a = make();
+    const b = make(0, LONG);
+    run([a, b], 3, [], a);
+    expect([lost(a), lost(b)]).toEqual([0, 0]);
+  });
+  test("a new car survives one crash at top speed, not two", () => {
+    expect(crashDamage(PANAMERA.maxSpeed)).toBeLessThan(PANAMERA.health);
+    expect(2 * crashDamage(PANAMERA.maxSpeed)).toBeGreaterThan(PANAMERA.health);
   });
 });
