@@ -14,7 +14,7 @@ import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import { POLICE } from "../config/enemies";
 import { detectQuality } from "../config/quality";
-import { HUD, PLAYER } from "../config/player";
+import { HUD, PLAYER, TOUCH } from "../config/player";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
@@ -78,13 +78,17 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
+  const touchMode = wantsTouch();
   const inputEvents = {
     onEngageChange: (engaged: boolean) => hud.set({ engaged }),
-    onFire: () => weapon.fire(),
+    onFire: () => {
+      // a short buzz per shot on touch phones that can (Android; iOS has no vibration API)
+      if (weapon.fire() && touchMode && TOUCH.fireVibrate > 0) navigator.vibrate?.(TOUCH.fireVibrate);
+    },
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
   };
-  const touch = wantsTouch() ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
+  const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
   hud.set({ touch: !!touch });
   feedback.stick = touch?.stick ?? null;
