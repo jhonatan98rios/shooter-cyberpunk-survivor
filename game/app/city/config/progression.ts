@@ -18,3 +18,11 @@ export const LEVELING = {
     move: 0.25, // at most this share added
   },
 } as const;
+
+// XP to go from level N to the next: first + step * (N - 1).
+export const XP = {
+  first: 6,
+  step: 4,
+  levelUpHeal: 0.3, // share of the new maximum health given back on a level-up
+  bannerTime: 3, // s the level-up message stays on screen
+} as const;

@@ -20,6 +20,8 @@ export type EnemyType = {
   clips: Record<ClipKey, string>; // animation clip name for each state
   material: { gunName: string; gunMetalness: number; gunRoughness: number; bodyMetalness: number; bodyRoughness: number };
 
+  xp: number; // what killing one is worth
+
   // Health and hitboxes
   health: number;
   headMul: number; // damage multiplier for a head hit

@@ -10,11 +10,13 @@ import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
+import { statsAt } from "../player/stats";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import { POLICE } from "../config/enemies";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
+import { XP } from "../config/progression";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
@@ -28,6 +30,7 @@ import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
+import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
 import type { HudStore, Mode } from "./hud-store";
 
@@ -116,6 +119,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       hud.set({ hp });
       feedback.hurt = 1;
     },
+    onHeal: (hp) => hud.set({ hp }),
     onDeath: () => {
       hud.set({ dead: true });
       weapon.aim(false);
@@ -140,16 +144,36 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
-  const squad = createSquad({ type: POLICE, target: player, world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const progression = createProgression();
+  let bannerT = 0; // s left of the level-up message
+  const gainXp = (xp: number) => {
+    const from = progression.get().level;
+    const levels = progression.add(xp);
+    const progress = progression.get();
+    if (levels > 0) {
+      player.levelUp(progress.level);
+      weapon.refresh();
+      bannerT = XP.bannerTime;
+      hud.set({ maxHp: player.stats.maxHp, levelUp: { level: progress.level, from: statsAt(from), to: player.stats } });
+    }
+    hud.set({ progress });
+  };
+  const squad = createSquad({ type: POLICE, target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
-  const restart = () => {
+  // A new run: everything back to level 1. Also when first person starts.
+  const startRun = () => {
     player.reset();
     weapon.reset();
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, dead: false });
+    progression.reset();
+    bannerT = 0;
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, dead: false });
     startPose();
     squad.reset();
+  };
+  const restart = () => {
+    startRun();
     input.engage();
   };
 
@@ -165,9 +189,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       gfx.setShadowsLive(true);
       (scene.fog as THREE.FogExp2).density = quality.fogDensity;
       input.setActive(true);
-      startPose();
       weapon.setActive(true);
-      squad.reset();
+      startRun();
       gfx.setViewmodel(true);
     } else {
       weapon.setActive(false);
@@ -231,7 +254,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive }) });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, hits, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -257,6 +280,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       movement.update(dt, input.intent());
       weapon.update(dt);
       squad.update(dt);
+      if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
       feedback.hurt = Math.max(0, feedback.hurt - dt * HUD.hurtFade);
       feedback.hit = Math.max(0, feedback.hit - dt * HUD.hitFade);
       onFeedback(feedback);

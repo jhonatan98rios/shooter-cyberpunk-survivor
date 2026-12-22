@@ -26,6 +26,7 @@ export type Weapon = {
   reload: () => boolean;
   aim: (on: boolean) => void; // hold to aim down the sights
   reset: () => void; // full magazine, nothing in progress (a new run)
+  refresh: () => void; // the attributes changed: tell the HUD
   ammo: () => AmmoState;
   lastHit: () => { point: THREE.Vector3; distance: number; object: THREE.Object3D } | null; // result of the latest shot (tests)
   prewarm: () => WarmItem[]; // what the first shot adds to the world, for the renderer's warm-up
@@ -179,6 +180,7 @@ export function createWeapon(opts: Opts): Weapon {
       reloadT = -1;
       if (active) emit();
     },
+    refresh: emit,
     ammo,
     lastHit: () => lastHit,
     prewarm: () => [tracers.prewarm(), impacts.prewarm()],

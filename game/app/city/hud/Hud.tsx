@@ -1,5 +1,8 @@
 import type { RefObject } from "react";
 import { HUD } from "../config/player";
+import type { HudState } from "../game/hud-store";
+import type { Progress } from "../game/progression";
+import type { PlayerStats } from "../player/stats";
 import type { AmmoState } from "../weapons/weapon";
 
 // In-game HUD pieces (first person). They only draw what the game put in the HUD store.
@@ -34,13 +37,56 @@ export function AmmoCounter({ ammo, top = false }: { ammo: AmmoState; top?: bool
 export function HealthBar({ hp, maxHp }: { hp: number; maxHp: number }) {
   const low = hp <= maxHp * HUD.lowHp;
   return (
-    <div className="pointer-events-none absolute bottom-6 left-1/2 z-10 w-56 -translate-x-1/2 font-mono uppercase tracking-widest">
+    <div className="pointer-events-none absolute bottom-8 left-1/2 z-10 w-56 -translate-x-1/2 font-mono uppercase tracking-widest">
       <div className="mb-1 flex justify-between text-xs text-white/70">
         <span>Health</span>
         <span className={low ? "text-rose-400" : "text-cyan-300"}>{Math.ceil(hp)}</span>
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">
         <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / maxHp) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+// Under the health bar.
+export function XpBar({ progress: { level, xp, xpNext } }: { progress: Progress }) {
+  return (
+    <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex w-56 -translate-x-1/2 items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-amber-300">
+      <span className="whitespace-nowrap">Lv {level}</span>
+      <div className="h-1 flex-1 overflow-hidden rounded bg-black/60">
+        <div className="h-full bg-amber-300 transition-[width] duration-200" style={{ width: `${xpNext ? (xp / xpNext) * 100 : 100}%` }} />
+      </div>
+      {!xpNext && <span>Max</span>}
+    </div>
+  );
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const STAT_LINES: [string, (s: PlayerStats) => string][] = [
+  ["Damage", (s) => s.damage.toFixed(0)],
+  ["Shots / s", (s) => (1 / s.shotInterval).toFixed(1)],
+  ["Reload", (s) => `${s.reloadTime.toFixed(2)} s`],
+  ["Magazine", (s) => String(s.magSize)],
+  ["Health", (s) => String(s.maxHp)],
+  ["Resistance", (s) => pct(s.armor)],
+  ["Speed", (s) => pct(s.moveScale)],
+];
+
+export function LevelUpBanner({ levelUp }: { levelUp: NonNullable<HudState["levelUp"]> }) {
+  const lines = STAT_LINES.map(([label, show]) => [label, show(levelUp.from), show(levelUp.to)]).filter(([, a, b]) => a !== b);
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[22%] z-10 -translate-x-1/2 rounded-md bg-black/50 px-3 py-2 text-center font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000]">
+      <div className="text-2xl font-bold text-amber-300">Level up · {levelUp.level}</div>
+      <div className="mt-1 grid grid-cols-2 gap-x-6 text-left text-[11px] text-white/90">
+        {lines.map(([label, a, b]) => (
+          <div key={label} className="flex justify-between gap-3 whitespace-nowrap">
+            <span className="text-white/60">{label}</span>
+            <span>
+              {a} → <span className="text-cyan-300">{b}</span>
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );

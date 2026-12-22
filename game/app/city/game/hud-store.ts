@@ -1,7 +1,9 @@
 import { PLAYER } from "../config/player";
 import { PISTOL } from "../config/weapons";
 import type { Toggles } from "../player/touch";
+import type { PlayerStats } from "../player/stats";
 import type { AmmoState } from "../weapons/weapon";
+import { createProgression, type Progress } from "./progression";
 
 // What the HUD shows. The game writes it, React reads it (useSyncExternalStore). No library.
 
@@ -19,6 +21,8 @@ export type HudState = {
   ammo: AmmoState;
   hp: number;
   maxHp: number;
+  progress: Progress;
+  levelUp: { level: number; from: PlayerStats; to: PlayerStats } | null; // the message on screen after a level-up
   dead: boolean;
 };
 
@@ -33,6 +37,8 @@ export const initialHud = (): HudState => ({
   ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
+  progress: createProgression().get(),
+  levelUp: null,
   dead: false,
 });
 

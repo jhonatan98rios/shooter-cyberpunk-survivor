@@ -36,6 +36,7 @@ type Opts = {
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
+  onKill?: (type: EnemyType) => void; // the player killed one
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
 
@@ -108,6 +109,7 @@ export function createSquad(opts: Opts): Squad {
           if (r?.killed) {
             view.hideFlash();
             removeHitboxes(member); // bullets pass through a body on the ground
+            opts.onKill?.(type);
           }
           return r;
         },

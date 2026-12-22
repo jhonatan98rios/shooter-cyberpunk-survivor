@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { PLAYER } from "../config/player";
+import { XP } from "../config/progression";
 import { Player } from "./player";
 
 const make = () => {
-  const events = { damage: [] as [number, number][], deaths: 0 };
+  const events = { damage: [] as [number, number][], heals: [] as number[], deaths: 0 };
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(1, PLAYER.eyeHeight, 2);
-  const p = new Player(camera, { onDamage: (hp, amount) => events.damage.push([hp, amount]), onDeath: () => events.deaths++ });
+  const p = new Player(camera, { onDamage: (hp, amount) => events.damage.push([hp, amount]), onHeal: (hp) => events.heals.push(hp), onDeath: () => events.deaths++ });
   return { p, events, camera };
 };
 
@@ -41,6 +42,24 @@ describe("Player", () => {
     p.reset();
     expect(p.alive).toBe(true);
     expect(p.hp).toBe(PLAYER.hp);
+  });
+  test("a level-up raises the maximum and heals a share of it, never past it", () => {
+    const { p, events } = make();
+    p.takeDamage(60);
+    p.levelUp(3);
+    expect(p.stats.maxHp).toBeGreaterThan(PLAYER.hp);
+    expect(p.hp).toBeCloseTo(PLAYER.hp - 60 + p.stats.maxHp * XP.levelUpHeal);
+    for (let i = 4; i < 9; i++) p.levelUp(i);
+    expect(p.hp).toBe(p.stats.maxHp);
+    expect(events.heals.length).toBeGreaterThan(0);
+    p.reset();
+    expect(p.stats.maxHp).toBe(PLAYER.hp);
+  });
+  test("the dead do not heal", () => {
+    const { p } = make();
+    p.takeDamage(PLAYER.hp);
+    p.heal(50);
+    expect(p.hp).toBe(0);
   });
   test("the chest is below the eye", () => {
     const { p } = make();

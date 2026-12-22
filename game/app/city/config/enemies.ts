@@ -15,6 +15,7 @@ export const POLICE: EnemyType = {
   // Look of the materials (the GLB's own specular-glossiness data is not read, see load-skinned.ts).
   material: { gunName: "p90", gunMetalness: 0.4, gunRoughness: 0.5, bodyMetalness: 0, bodyRoughness: 0.8 }, // gunName: material whose name contains it
 
+  xp: 2,
   health: 60,
   headMul: 2, // damage multiplier for a head hit
   hitbox: {

@@ -4,10 +4,12 @@ import type { HitWorld } from "../core/hits";
 import type { Squad } from "../enemies/squad";
 import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
+import type { PlayerStats } from "../player/stats";
 import type { FENCES, ViewName, WALLS } from "../plan";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
 import type { Mode } from "./hud-store";
+import type { Progress } from "./progression";
 
 // Test hook for browser checks: teleport, aim, read enemy and hit state from the console or from
 // a browser-driving script. Installed only outside production builds.
@@ -26,7 +28,8 @@ export type AvenueDebug = {
   weapon: Weapon;
   squad: Squad;
   hits: HitWorld;
-  player: () => { hp: number; dead: boolean };
+  player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
+  gainXp: (xp: number) => void;
 };
 
 declare global {
