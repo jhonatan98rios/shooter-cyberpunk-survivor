@@ -68,12 +68,12 @@ export class EnemyView {
     }
   }
 
-  // Copies the enemy's place and facing onto the model; a dead one lies down.
+  // Copies the enemy's place and facing onto the model; one who is dead or knocked over lies down.
   sync(e: Enemy) {
     this.root.position.set(e.x, 0, e.z);
     this.root.rotation.y = e.yaw;
-    this.root.rotation.x = e.dead ? -e.fall * (Math.PI / 2) : 0;
-    if (this.blob) this.blob.visible = !e.dead; // it would tilt with the falling body
+    this.root.rotation.x = -e.fall * (Math.PI / 2);
+    if (this.blob) this.blob.visible = e.fall === 0; // it would tilt with the falling body
   }
 
   play(key: ClipKey, strafing = false) {

@@ -128,6 +128,57 @@ describe("Enemy fall and body", () => {
   });
 });
 
+describe("Enemy knocked down", () => {
+  const { time, rise } = OFFICER.knockdown;
+  const run = (e: Enemy, s: number, blocked = false) => {
+    for (let t = 0; t < s; t += 0.01) e.recover(0.01, blocked);
+  };
+  test("falls, lies until the time is up, then gets up", () => {
+    const e = make();
+    e.turnT = 2;
+    e.knockDown();
+    expect([e.down, e.fall, e.turnT]).toEqual([true, 0, 0]);
+    run(e, OFFICER.deathFall + 0.05);
+    expect(e.fall).toBe(1);
+    run(e, time - OFFICER.deathFall - 0.1);
+    expect(e.fall).toBe(1);
+    run(e, rise / 2);
+    expect(e.fall).toBeGreaterThan(0);
+    expect(e.fall).toBeLessThan(1);
+    run(e, rise);
+    expect([e.down, e.fall]).toEqual([false, 0]);
+  });
+  test("a second hit does not start it over", () => {
+    const e = make();
+    e.knockDown();
+    run(e, time - 0.5);
+    e.knockDown();
+    run(e, rise + 0.6);
+    expect(e.down).toBe(false);
+  });
+  test("stays on the ground while something is on top of him", () => {
+    const e = make();
+    e.knockDown();
+    run(e, time + 5, true);
+    expect([e.down, e.fall]).toEqual([true, 1]);
+    run(e, rise + 0.1);
+    expect(e.down).toBe(false);
+  });
+  test("killed on the ground, he stays lying and is not down any more", () => {
+    const e = make();
+    e.knockDown();
+    run(e, 1);
+    e.takeDamage(999, "body");
+    expect([e.dead, e.down, e.fall]).toEqual([true, false, 1]);
+  });
+  test("the dead are not knocked down", () => {
+    const e = make();
+    e.takeDamage(999, "body");
+    e.knockDown();
+    expect(e.down).toBe(false);
+  });
+});
+
 describe("Enemy left behind", () => {
   const far = OFFICER.leash + 1;
   test("needs a move after lostTime beyond the leash without closing in; coming back resets the wait", () => {

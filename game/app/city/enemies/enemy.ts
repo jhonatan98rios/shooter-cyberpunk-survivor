@@ -26,6 +26,8 @@ export class Enemy {
   hurt = false; // the player has hit him
   dead = false;
   deadT = 0; // s since death
+  down = false; // knocked over by a car, alive: he does nothing until he is up again
+  private downT = 0; // s since then
   state: EnemyState = "chase";
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot
@@ -93,8 +95,25 @@ export class Enemy {
       this.shootT = Math.min(this.shootT, this.type.hitReaction); // a hit makes him answer
       return { head, killed: false };
     }
+    this.deadT = this.type.deathFall * Math.sqrt(this.fall); // killed on the ground: he is already lying
     this.dead = true;
+    this.down = false;
     return { head, killed: true };
+  }
+
+  // A car ran him over and he lived.
+  knockDown() {
+    if (this.dead || this.down) return;
+    this.down = true;
+    this.downT = this.turnT = this.aimT = this.strafeDir = 0;
+  }
+
+  // Call every frame while he is down. blocked: something is on top of him, he cannot get up yet.
+  recover(dt: number, blocked: boolean) {
+    const { time, rise } = this.type.knockdown;
+    if (blocked && this.downT + dt >= time) return;
+    this.downT += dt;
+    if (this.downT >= time + rise) this.down = false;
   }
 
   // After a shot attempt: `fired` is false when a wall was in the way.
@@ -122,7 +141,8 @@ export class Enemy {
 
   // 0 standing, 1 flat on the back.
   get fall(): number {
-    const f = Math.min(1, this.deadT / this.type.deathFall);
+    const { deathFall, knockdown: k } = this.type;
+    const f = Math.min(1, this.down ? Math.min(this.downT / deathFall, (k.time + k.rise - this.downT) / k.rise) : this.deadT / deathFall);
     return f * f;
   }
 
