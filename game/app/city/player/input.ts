@@ -15,8 +15,8 @@ export type InputEvents = {
 
 export type MoveIntent = { forward: number; strafe: number; run: boolean }; // forward, strafe in -1..1, analog
 
+// What the game needs from any input (mouse and keyboard here, touch in touch.ts).
 export type Input = {
-  controls: PointerLockControls;
   setActive: (on: boolean) => void; // turning it off releases the pointer and forgets held keys
   engaged: () => boolean; // the player is in control (pointer locked)
   engage: () => void;
@@ -67,7 +67,6 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
   controls.addEventListener("unlock", onUnlock);
 
   return {
-    controls,
     setActive(on) {
       active = on;
       if (!on) {
