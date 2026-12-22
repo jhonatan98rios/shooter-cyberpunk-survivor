@@ -33,7 +33,7 @@ type Opts = {
   camera: THREE.PerspectiveCamera;
   world: THREE.Scene; // receives tracers, bullet holes, sparks and the muzzle light
   hits: HitWorld; // what bullets can hit (filled by the caller once the city is built)
-  canFire: () => boolean; // false while the pointer is not locked
+  canFire: () => boolean; // false while the player is not engaged (pointer not locked)
   onAmmo: (a: AmmoState) => void;
   onDamage: (r: HitResult) => void; // a bullet landed on a creature (hit marker)
 };

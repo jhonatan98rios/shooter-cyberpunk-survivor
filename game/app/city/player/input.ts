@@ -4,10 +4,11 @@ import { KEYS, MOUSE } from "../config/player";
 
 // Keyboard, mouse and pointer lock for first person. Bindings are in config/player.ts. It does
 // nothing until `setActive(true)`. Mouse look is done by PointerLockControls on the camera.
+// "Engaged" means the player is in control: here, the pointer is locked.
 
 export type InputEvents = {
-  onLockChange: (locked: boolean) => void;
-  onFire: () => void; // left button, only while the pointer is locked
+  onEngageChange: (engaged: boolean) => void;
+  onFire: () => void; // left button, only while engaged
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
 };
@@ -17,9 +18,9 @@ export type MoveIntent = { forward: number; strafe: number; run: boolean }; // f
 export type Input = {
   controls: PointerLockControls;
   setActive: (on: boolean) => void; // turning it off releases the pointer and forgets held keys
-  isLocked: () => boolean;
-  lock: () => void;
-  unlock: () => void;
+  engaged: () => boolean; // the player is in control (pointer locked)
+  engage: () => void;
+  release: () => void;
   intent: () => MoveIntent;
   dispose: () => void;
 };
@@ -49,10 +50,10 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (e.button === MOUSE.aim) events.onAim(false);
   };
   const onContextMenu = (e: Event) => e.preventDefault();
-  const onLock = () => events.onLockChange(true);
+  const onLock = () => events.onEngageChange(true);
   const onUnlock = () => {
     keys.clear();
-    events.onLockChange(false);
+    events.onEngageChange(false);
   };
 
   window.addEventListener("keydown", onKeyDown);
@@ -74,9 +75,9 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
         if (controls.isLocked) controls.unlock();
       }
     },
-    isLocked: () => controls.isLocked,
-    lock: () => controls.lock(),
-    unlock: () => controls.unlock(),
+    engaged: () => controls.isLocked,
+    engage: () => controls.lock(),
+    release: () => controls.unlock(),
     intent: () => ({
       forward: (held(KEYS.forward) ? 1 : 0) - (held(KEYS.back) ? 1 : 0),
       strafe: (held(KEYS.right) ? 1 : 0) - (held(KEYS.left) ? 1 : 0),

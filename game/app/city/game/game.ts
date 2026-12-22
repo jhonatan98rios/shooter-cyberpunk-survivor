@@ -74,7 +74,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false };
   const input = createInput(camera, dom, {
-    onLockChange: (locked) => hud.set({ locked }),
+    onEngageChange: (engaged) => hud.set({ engaged }),
     onFire: () => weapon.fire(),
     onAim: (on) => weapon.aim(on),
     onReload: () => weapon.reload(),
@@ -88,14 +88,14 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     onDeath: () => {
       hud.set({ dead: true });
       weapon.aim(false);
-      input.unlock();
+      input.release();
     },
   });
   const weapon = createWeapon({
     camera,
     world: scene,
     hits,
-    canFire: () => input.isLocked() && player.alive,
+    canFire: () => input.engaged() && player.alive,
     onAmmo: (ammo) => hud.set({ ammo }),
     onDamage: (r) => {
       feedback.hit = 1;
@@ -111,7 +111,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     hud.set({ hp: player.hp, dead: false });
     startPose();
     squad.reset();
-    input.lock();
+    input.engage();
   };
 
   function setMode(m: Mode) {

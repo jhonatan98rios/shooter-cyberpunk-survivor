@@ -22,7 +22,7 @@ export default function CityAvenue() {
   const hurtRef = useRef<HTMLDivElement>(null);
   const hitRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, locked, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export default function CityAvenue() {
           <AmmoCounter ammo={ammo} />
           <HealthBar hp={hp} />
           {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
-          {!locked && !dead && <StartOverlay />}
+          {!engaged && !dead && <StartOverlay />}
         </>
       )}
       {status === "loading" && (

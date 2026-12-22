@@ -11,7 +11,7 @@ export type HudState = {
   status: Status;
   message: string; // error text when status is "error"
   mode: Mode;
-  locked: boolean; // pointer lock
+  engaged: boolean; // the player is in control (pointer lock on desktop)
   ammo: AmmoState;
   hp: number;
   dead: boolean;
@@ -21,7 +21,7 @@ export const initialHud = (): HudState => ({
   status: "loading",
   message: "",
   mode: "orbit",
-  locked: false,
+  engaged: false,
   ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
   dead: false,
