@@ -5,7 +5,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FENCES, VIEWS, WALLS, type ViewName } from "../plan";
 import { buildStreet } from "../street";
 import { buildEnvironment, buildNeon, createLightPools } from "../neon";
-import { createInput } from "../player/input";
+import { createInput, type Input } from "../player/input";
+import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
 import { createWeapon } from "../weapons/weapon";
@@ -32,6 +33,7 @@ import type { HudStore, Mode } from "./hud-store";
 export type Feedback = { hurt: number; hit: number; hitKill: boolean }; // 0..1, fade out every frame
 
 export type Game = {
+  touch: TouchInput | null; // the on-screen controls call it; null with mouse and keyboard
   setView: (v: ViewName) => void; // orbit camera preset (leaves first person)
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
@@ -73,12 +75,15 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false };
-  const input = createInput(camera, dom, {
-    onEngageChange: (engaged) => hud.set({ engaged }),
+  const inputEvents = {
+    onEngageChange: (engaged: boolean) => hud.set({ engaged }),
     onFire: () => weapon.fire(),
-    onAim: (on) => weapon.aim(on),
+    onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
-  });
+  };
+  const touch = wantsTouch() ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
+  const input: Input = touch ?? createInput(camera, dom, inputEvents);
+  hud.set({ touch: !!touch });
   const movement = createMovement(camera, rects);
   const player = new Player(camera, {
     onDamage: (hp) => {
@@ -227,6 +232,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   raf = requestAnimationFrame(tick);
 
   return {
+    touch,
     setView(v) {
       setMode("orbit");
       moveCamera(v);
@@ -257,4 +263,12 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       removeDebug();
     },
   };
+}
+
+// Touch controls when the main pointer is a finger. ?touch=1 or ?touch=0 forces the choice (touch=1
+// on a desktop drives the touch controls with the mouse, one finger at a time).
+function wantsTouch(): boolean {
+  const forced = new URLSearchParams(window.location.search).get("touch");
+  if (forced === "1" || forced === "0") return forced === "1";
+  return window.matchMedia("(pointer: coarse)").matches;
 }

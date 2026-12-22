@@ -1,5 +1,6 @@
 import { PLAYER } from "../config/player";
 import { PISTOL } from "../config/weapons";
+import type { Toggles } from "../player/touch";
 import type { AmmoState } from "../weapons/weapon";
 
 // What the HUD shows. The game writes it, React reads it (useSyncExternalStore). No library.
@@ -12,6 +13,8 @@ export type HudState = {
   message: string; // error text when status is "error"
   mode: Mode;
   engaged: boolean; // the player is in control (pointer lock on desktop)
+  touch: boolean; // on-screen touch controls instead of mouse and keyboard
+  toggles: Toggles; // touch aim and run buttons
   ammo: AmmoState;
   hp: number;
   dead: boolean;
@@ -22,6 +25,8 @@ export const initialHud = (): HudState => ({
   message: "",
   mode: "orbit",
   engaged: false,
+  touch: false,
+  toggles: { aim: false, run: false },
   ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
   dead: false,
