@@ -114,10 +114,29 @@ export function LevelUpBanner({ levelUp }: { levelUp: NonNullable<HudState["leve
   );
 }
 
-export function DeathScreen({ onRestart }: { onRestart: () => void }) {
+export function DeathScreen({ threat, level, kills, onRestart }: { threat: Threat; level: number; kills: number; onRestart: () => void }) {
+  const lines: [string, string][] = [
+    ["Survived", clock(threat.time)],
+    ...(threat.lastStarTime > 0 ? [[`At ${STARS.length} stars`, clock(threat.lastStarTime)] as [string, string]] : []),
+    ["Horde", String(threat.horde)],
+    ["Kills", String(kills)],
+    ["Level", String(level)],
+  ];
   return (
     <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 text-center uppercase tracking-widest">
       <div className="text-3xl font-bold text-rose-400">You died</div>
+      <div className="text-2xl leading-none text-amber-300">
+        {"★".repeat(threat.stars)}
+        <span className="text-white/25">{"★".repeat(STARS.length - threat.stars)}</span>
+      </div>
+      <div className="grid gap-1 font-mono text-sm">
+        {lines.map(([label, value]) => (
+          <div key={label} className="flex w-56 justify-between">
+            <span className="text-white/60">{label}</span>
+            <span className="text-cyan-300">{value}</span>
+          </div>
+        ))}
+      </div>
       <button onClick={onRestart} className="rounded-md bg-cyan-700/80 px-5 py-2 text-sm text-white hover:bg-cyan-600">
         Restart
       </button>

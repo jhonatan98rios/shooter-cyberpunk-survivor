@@ -110,7 +110,7 @@ export default function CityAvenue() {
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
-          {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
+          {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}
           {!engaged && !dead && <StartOverlay touch={touch} />}
         </>
       )}

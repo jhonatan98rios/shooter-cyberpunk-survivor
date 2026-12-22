@@ -125,7 +125,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (Math.ceil(hp) !== Math.ceil(hud.get().hp)) hud.set({ hp }); // the bar shows whole points
     },
     onDeath: () => {
-      hud.set({ dead: true });
+      hud.set({ dead: true, threat: director.threat() });
       weapon.aim(false);
       input.release();
     },
