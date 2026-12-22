@@ -2,7 +2,7 @@
 
 A browser action-survival game built with **TypeScript**, **Three.js** and **Rapier** physics. The player is a cyberpsycho who causes chaos in a futuristic city, survives escalating waves of police, and levels up between fights, Vampire Survivors style.
 
-> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, one pistol. `/simulation` is a separate building-demolition demo. Upgrade cards, more weapons, vehicles and cyberpunk powers are planned, not built.
+> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, ten weapons, and parked cars to steal and drive. `/simulation` is a separate building-demolition demo. Upgrade cards, car explosions, traffic and cyberpunk powers are planned, not built.
 
 ---
 
@@ -45,7 +45,7 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 ### Scope limits (current brief)
 
 - The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
-- Only cars explode and damage nearby enemies for now.
+- Only cars will explode and damage nearby enemies (not built yet: for now they only break).
 - Buildings are static in gameplay. They are simple modular blocks until destructible Blender assets arrive.
 - Bounded map. No infinite open world.
 
@@ -105,7 +105,8 @@ CyberpunkPsychoSurvivor/
 │   │       ├── plan.ts        Street dimensions, asset footprints, lot sequences, camera presets
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
-│   │       ├── config/        Tuning numbers: player.ts, weapons.ts, enemies.ts, threat.ts (hordes, stars), progression.ts (levels), render.ts, world.ts
+│   │       ├── cars/          car.ts (driving, collision, health: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), driving.ts (getting in and out, chase camera)
+│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, enemies.ts, threat.ts (hordes, stars), progression.ts (levels), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, hits, target, textures, three-utils (disposeObject)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles, grenades, blasts)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
@@ -169,6 +170,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
+| `cars/porsche_panamera.glb` | 2.13 × 1.43 × 5.03 | Parked and driven car (see Cars below) |
 | `police_1.glb` | — | Police officer, skinned (see Police officer below) |
 
 Notes:
@@ -201,6 +203,19 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - The viewmodel has its own scene, drawn as a second pass with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
 - Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, explosions, synthesised sounds (WebAudio, no sound files).
 - The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op. `weapon.lastHit()` returns the latest hit. Test hook: `window.__avenue.weapon` (`select("rifle")`, `cycle(1)`).
+
+### Cars
+
+`game/app/city/cars/`, numbers in `config/cars.ts`. Model: `game/public/3D/cars/porsche_panamera.glb` ("Porsche Panamera | Low Poly Stylized" by kulonee, CC-BY-4.0, source <https://sketchfab.com/3d-models/porsche-panamera-low-poly-stylized-f38a3a838e134e5981dea90f235be6c2>; credit required).
+
+- 76 cars are parked along the kerbs, always in the same places (`PARKING.seed`). There is no traffic. A new run puts them back, repaired.
+- `F` next to a car steals it, `F` again gets out (the car rolls to a stop). W/S accelerate, brake and reverse, A/D steer, Space is the handbrake. On touch: a Steal / Exit button and the move stick; there is no handbrake.
+- Driving is seen from high behind the car (`CHASE_CAMERA`); the mouse looks to the sides. The player cannot shoot from a car.
+- The physics is an arcade model in `car.ts`, without Rapier: buildings, fences, lamp and signal posts and other cars stop it. Crashes do no damage and parked cars do not move when hit. Enemies are pushed aside, not hurt.
+- Health: 800, on a bar over the player's while driving, next to a car, and for 3 s after shooting one. The player's bullets and blasts hurt any car. While he drives, enemies shoot at the car and it takes all the damage for him. At 0 it is wrecked: dark, lights out, cannot be driven, and he is thrown out. No explosion yet.
+- Enemy bullets pass through parked cars: they are no cover, and they do not block the enemies' line of sight.
+- Drawing: one InstancedMesh per part for all cars, filled every frame with the cars in view.
+- Test hooks: `window.__avenue.fleet` and `.driving`.
 
 ### Hordes, stars and levels
 
@@ -274,7 +289,7 @@ The phased plan, in order. One phase at a time.
 | 5 | Spawn system and waves over time (done) |
 | 6 | XP and levels (done), upgrade selection (not started) |
 | 7 | Police threat: stars, police and tactical units (done) |
-| 8 | Vehicles and destruction: car damage, explosions, area damage |
+| 8 | Vehicles and destruction: cars to steal and drive, with health (done), explosions, area damage (not started) |
 | 9 | Special units and military |
 | 10 | Visual identity: cel shading, outlines, particles |
 | 11 | HUD and game flow: start, defeat, restart, upgrade screen |
