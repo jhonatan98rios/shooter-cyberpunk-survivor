@@ -14,6 +14,7 @@ const enemyAt = (x: number, z: number, type: EnemyType = STRAIGHT, slot = 0, rng
   const e = new Enemy(type, slot, rng);
   e.x = x;
   e.z = z;
+  e.turnT = 1; // may shoot
   return e;
 };
 
@@ -55,6 +56,13 @@ describe("think", () => {
     expect(think(e, { x: 0, z: 5 }, true, [], [], 0.01).wantsShot).toBe(false);
     e.shootT = 0;
     expect(think(e, { x: 0, z: 5 }, false, [], [], 0.01).wantsShot).toBe(false);
+  });
+  test("without a turn he never wants a shot, but says he is ready for one", () => {
+    const e = enemyAt(0, 0);
+    e.shootT = e.turnT = 0;
+    expect(think(e, { x: 0, z: 5 }, true, [], [], 0.01)).toMatchObject({ ready: true, wantsShot: false });
+    const wall = rectFromCentre(0, 3, 40, 1);
+    expect(think(e, { x: 0, z: 6 }, true, [], [wall], 0.01).ready).toBe(false);
   });
   test("timers count down", () => {
     const e = enemyAt(0, 0);

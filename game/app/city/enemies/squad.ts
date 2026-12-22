@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { noiseSource, playSound } from "../core/audio";
+import { FIRE_TURNS } from "../config/enemies";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
@@ -10,6 +11,7 @@ import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance } from "./enemy";
+import { giveTurns, type Shooter } from "./fire-turns";
 import { spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
@@ -183,8 +185,10 @@ export function createSquad(opts: Opts): Squad {
     return true;
   }
 
+  const shooters: Shooter[] = []; // refilled every frame
   function update(dt: number) {
     dt = Math.min(dt, 0.05);
+    shooters.length = 0;
     for (const m of members) {
       if (!m) continue;
       const e = m.enemy;
@@ -207,13 +211,15 @@ export function createSquad(opts: Opts): Squad {
         continue;
       }
 
-      const { dist, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
       m.view.sync(e);
+      shooters.push({ enemy: e, dist, ready });
       if (wantsShot) e.shotDone(tryShoot(m, dist));
       m.view.play(e.clip(), e.strafing);
       m.view.animate(dt);
       m.view.tickFlash(dt);
     }
+    giveTurns(shooters, FIRE_TURNS.max, dt);
     for (const k of kits.values()) k.tracers.update(dt);
   }
 

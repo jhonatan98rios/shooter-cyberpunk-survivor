@@ -8,7 +8,7 @@ import { findPath, hasLineOfSight, roadPoint } from "./nav";
 //   engage  line of sight and inside stopDist: stand and shoot, with short side steps (strafing).
 //   idle    the target is dead: stand.
 // It never shoots by itself: it says whether it wants to (the squad does the raycast and reports back
-// with `enemy.shotDone`).
+// with `enemy.shotDone`). He only wants to while he holds a turn (fire-turns.ts); `ready` says he could use one.
 // Chasing: with a clear line to the target he walks at it, at his own flank offset to one side so a squad does
 // not walk in a single file. Otherwise he follows the junctions that `findPath` gives (nav.ts); with none left
 // and still no line (a target in an alley or behind a fence) he walks along his road to the point level with it.
@@ -17,7 +17,7 @@ import { findPath, hasLineOfSight, roadPoint } from "./nav";
 
 export type TargetPoint = { x: number; z: number }; // ground position of the target
 
-export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number): { dist: number; wantsShot: boolean } {
+export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number): { dist: number; ready: boolean; wantsShot: boolean } {
   const t = e.type;
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
   const los = hasLineOfSight(e, target, rects, t.radius);
@@ -67,7 +67,8 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
 
   e.shootT -= dt;
   e.aimT -= dt;
-  return { dist, wantsShot: targetAlive && dist <= t.fireRange && e.shootT <= 0 };
+  const inRange = targetAlive && dist <= t.fireRange;
+  return { dist, ready: inRange && los, wantsShot: inRange && e.turnT > 0 && e.shootT <= 0 };
 }
 
 // The point a chasing enemy walks to.

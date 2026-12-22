@@ -150,5 +150,13 @@ export const SOLDIER: EnemyType = {
   flash: { ...OFFICER.flash, color: [3.2, 0.9, 0.7] },
 };
 
+// Taking turns at shooting (enemies/fire-turns.ts), seconds.
+export const FIRE_TURNS = {
+  max: 3, // enemies shooting at the same time
+  hold: [2, 3.5], // how long a turn lasts, random between
+  rest: 5, // after a turn the others go first for this long (much less and the nearest few keep every turn)
+  windup: [0.25, 0.7], // aiming before the first shot of a turn
+} as const;
+
 // By tier, weakest first.
 export const ENEMIES = [GANGER, OFFICER, RIOT, TACTICAL, SOLDIER] as const;

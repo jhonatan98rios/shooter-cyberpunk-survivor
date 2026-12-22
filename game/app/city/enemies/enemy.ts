@@ -23,6 +23,10 @@ export class Enemy {
   shootT: number; // s until the next shot attempt
   aimT = 0; // s left in the shooting pose after a clear shot
 
+  // Taking turns (fire-turns.ts): he only shoots while he holds one
+  turnT = 0; // s left in his turn, 0 without one
+  restT = 0; // s until he may be picked first again
+
   // Strafing (brain.ts): while engaged he alternates side steps and pauses
   strafeDir: -1 | 0 | 1 = 0; // 0 standing, else which side (relative to the direction to the target)
   strafeT: number; // s left in the current step or pause
