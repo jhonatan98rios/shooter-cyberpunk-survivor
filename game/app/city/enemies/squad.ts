@@ -7,30 +7,32 @@ import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
 import { glowTexture, radialTexture } from "../core/textures";
 import { disposeObject, type WarmItem } from "../core/three-utils";
-import { createTracers } from "../fx/tracers";
+import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance } from "./enemy";
 import { spawnPoint } from "./spawn";
-import { loadSkinned, type SkinnedSource } from "./load-skinned";
+import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
 import { EnemyView, type SharedAssets } from "./view";
 
-// A group of enemies of one type: spawns them out of the target's sight, runs their brains each frame,
+// A group of enemies of any mix of types: spawns them out of the target's sight, runs their brains each frame,
 // does their shooting (line of sight, hit chance, tracer, sound), and brings back a dead one after
 // a delay. Numbers are in config/enemies.ts. Waves will replace the fixed count later.
 
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
-  reset: () => void; // (re)spawns the whole squad out of the target's sight
+  reset: () => void; // clears and spawns the starting roster out of the target's sight
+  spawn: (type: EnemyType) => void; // one more
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number) => void;
-  snapshot: () => { x: number; z: number; hp: number; dead: boolean; anim: string }[];
+  snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; anim: string }[];
   prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
 };
 
 type Opts = {
-  type: EnemyType;
+  types: readonly EnemyType[]; // every type that can appear: their models load up front
+  roster: readonly EnemyType[]; // who is there at the start
   target: Target; // who they walk toward and shoot (the player)
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
@@ -48,25 +50,34 @@ function blobShadow(): THREE.Mesh {
   return mesh;
 }
 
-type Member = { enemy: Enemy; view: EnemyView };
+// What all enemies of one type share.
+type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers };
+type Member = { enemy: Enemy; view: EnemyView; kit: Kit };
 
 export function createSquad(opts: Opts): Squad {
-  const { type, target, world, hits, rects } = opts;
+  const { target, world, hits, rects } = opts;
 
-  let source: SkinnedSource | null = null;
+  const models = new Map<string, SkinnedModel>(); // by file
+  const kits = new Map<EnemyType, Kit>(); // empty until loaded
   const members: (Member | undefined)[] = [];
   const enemies: (Enemy | undefined)[] = []; // same slots, for the brains
 
   // Hitboxes are invisible. They are in hits.all (the player's bullets) but not in hits.solid, so
   // the enemies' own line-of-sight ray never sees them.
-  const shared: SharedAssets = {
-    bodyGeo: new THREE.BoxGeometry(...type.hitbox.body.size),
-    headGeo: new THREE.SphereGeometry(type.hitbox.head.radius, 8, 6),
-    hitMat: new THREE.MeshBasicMaterial({ visible: false }),
-    flashMat: new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(...type.flash.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }),
-    blob: opts.blobShadow ? blobShadow() : null,
-  };
-  const tracers = createTracers(world, { ...type.tracer, color: new THREE.Color(...type.tracer.color) });
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const flashMap = glowTexture();
+  const blob = opts.blobShadow ? blobShadow() : null;
+  const createKit = (type: EnemyType, model: SkinnedModel): Kit => ({
+    source: sourceFor(model, type),
+    shared: {
+      bodyGeo: new THREE.BoxGeometry(...type.hitbox.body.size),
+      headGeo: new THREE.SphereGeometry(type.hitbox.head.radius, 8, 6),
+      hitMat,
+      flashMat: new THREE.SpriteMaterial({ map: flashMap, color: new THREE.Color(...type.flash.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }),
+      blob,
+    },
+    tracers: createTracers(world, { ...type.tracer, color: new THREE.Color(...type.tracer.color) }),
+  });
 
   const ray = new THREE.Raycaster();
   const tmpA = new THREE.Vector3();
@@ -87,13 +98,13 @@ export function createSquad(opts: Opts): Squad {
   }
 
   // ---- spawning ----
-  // The one way an enemy enters the game: reset(), a respawn after death and the stuck and leash respawns all
-  // call it, so a wave system can call it too with any slot count.
-  function spawn(slot: number) {
-    if (!source) throw new Error("enemies not loaded");
+  // The one way an enemy enters the game. A slot is a place in the group: it decides his flank and lane.
+  function spawnAt(slot: number, type: EnemyType) {
+    const kit = kits.get(type);
+    if (!kit) throw new Error(`enemy type not loaded: ${type.name}`);
     const enemy = new Enemy(type, slot);
-    const view = new EnemyView(source, type, shared);
-    const member: Member = { enemy, view };
+    const view = new EnemyView(kit.source, type, kit.shared);
+    const member: Member = { enemy, view, kit };
 
     // on the target's road, out of his sight (see spawn.ts)
     const p = spawnPoint(target.position, target.facing(tmpA), slot, type.spawn, Math.random, rects);
@@ -122,6 +133,11 @@ export function createSquad(opts: Opts): Squad {
     enemies[slot] = enemy;
   }
 
+  function freeSlot(): number {
+    const i = members.findIndex((m) => !m);
+    return i < 0 ? members.length : i;
+  }
+
   function removeHitboxes(m: Member) {
     hits.removeHitbox(m.view.body);
     hits.removeHitbox(m.view.head);
@@ -136,6 +152,7 @@ export function createSquad(opts: Opts): Squad {
   // One ray from the muzzle to the target's chest, longer than the distance: it tells whether a
   // wall is in the way and, for a miss, where the bullet ends.
   function tryShoot(m: Member, dist: number): boolean {
+    const type = m.enemy.type;
     const from = m.view.muzzle(tmpA);
     const aim = target.chest(tmpB);
     const dir = tmpC.copy(aim).sub(from);
@@ -157,7 +174,7 @@ export function createSquad(opts: Opts): Squad {
       end.y += rand(-M.height, M.height, m.enemy.rng);
       if (wall) end.copy(from).addScaledVector(dir, Math.min(end.distanceTo(from), wall.distance));
     }
-    tracers.add(from, end);
+    m.kit.tracers.add(from, end);
     m.view.fireFlash();
     shotSound(dist);
     if (landed) target.takeDamage(type.damage);
@@ -175,16 +192,16 @@ export function createSquad(opts: Opts): Squad {
         m.view.sync(e); // falls backward, no death clip in the GLB
         if (e.shouldRespawn) {
           remove(m);
-          spawn(e.slot);
+          spawnAt(e.slot, e.type);
         }
         continue;
       }
 
       // Normal pathing (nav.ts) brings him to the target. Respawn him next to it only as a last resort:
       // stuck for two checks in a row, or farther than the leash.
-      if (e.stuck || Math.hypot(e.x - target.position.x, e.z - target.position.z) > type.leash) {
+      if (e.stuck || Math.hypot(e.x - target.position.x, e.z - target.position.z) > e.type.leash) {
         remove(m);
-        spawn(e.slot);
+        spawnAt(e.slot, e.type);
         continue;
       }
 
@@ -195,17 +212,22 @@ export function createSquad(opts: Opts): Squad {
       m.view.animate(dt);
       m.view.tickFlash(dt);
     }
-    tracers.update(dt);
+    for (const k of kits.values()) k.tracers.update(dt);
   }
 
   const squad: Squad = {
     async load(loader) {
-      source = await loadSkinned(loader, type, opts.simpleMaterials);
+      const files = new Map(opts.types.map((t) => [t.model, t]));
+      await Promise.all([...files].map(async ([file, t]) => models.set(file, await loadModel(loader, t, opts.simpleMaterials))));
+      for (const t of opts.types) kits.set(t, createKit(t, models.get(t.model)!));
     },
     reset() {
-      if (!source) return; // the model is still loading: the game calls reset() again when it is ready
+      if (kits.size === 0) return; // the models are still loading: the game calls reset() again when it is ready
       squad.clear();
-      for (let i = 0; i < type.count; i++) spawn(i);
+      opts.roster.forEach((t, i) => spawnAt(i, t));
+    },
+    spawn(type) {
+      if (kits.size > 0) spawnAt(freeSlot(), type);
     },
     clear() {
       for (const m of members) if (m) remove(m);
@@ -214,21 +236,25 @@ export function createSquad(opts: Opts): Squad {
     },
     update,
     prewarm() {
-      if (!source) return [];
-      const view = new EnemyView(source, type, shared);
-      return [{ object: view.root, release: () => view.dispose() }, tracers.prewarm()];
+      return [...kits].flatMap(([type, kit]) => {
+        const view = new EnemyView(kit.source, type, kit.shared);
+        return [{ object: view.root, release: () => view.dispose() }, kit.tracers.prewarm()];
+      });
     },
-    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
+    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, anim: view.anim })),
     dispose() {
       squad.clear();
-      tracers.dispose();
-      shared.bodyGeo.dispose();
-      shared.headGeo.dispose();
-      shared.hitMat.dispose();
-      shared.flashMat.map?.dispose();
-      shared.flashMat.dispose();
-      if (shared.blob) disposeObject(shared.blob);
-      if (source) disposeObject(source.scene);
+      for (const { source, shared, tracers } of kits.values()) {
+        tracers.dispose();
+        shared.bodyGeo.dispose();
+        shared.headGeo.dispose();
+        shared.flashMat.dispose();
+        source.materials.forEach((m) => m.dispose());
+      }
+      hitMat.dispose();
+      flashMap.dispose();
+      if (blob) disposeObject(blob);
+      for (const m of models.values()) disposeObject(m.scene);
     },
   };
   return squad;

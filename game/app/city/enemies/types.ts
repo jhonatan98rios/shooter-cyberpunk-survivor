@@ -9,10 +9,10 @@ export type ClipKey = "idle" | "walk" | "fireIdle" | "fireWalk";
 
 export type EnemyType = {
   name: string;
-  count: number; // how many of them the squad keeps alive (placeholder until waves exist)
 
   // Model (skinned GLB)
-  model: string;
+  model: string; // types that share a GLB load it once
+  look: { tint: Vec3; glow: Vec3 }; // tint multiplies the model's colours; glow is light of its own added on top (PBR materials only)
   height: number; // m: the GLB is scaled to this
   radius: number; // m, collision circle
   muzzle: Vec3; // where the gun muzzle is, model space (+Z is front)

@@ -40,6 +40,7 @@ export class EnemyView {
     this.model.position.y = source.lift;
     this.model.traverse((o) => {
       if (o instanceof THREE.Mesh) {
+        o.material = source.materials.get(o.material) ?? o.material;
         o.frustumCulled = false; // the skinned bounds are the bind pose, not the animated one
         o.castShadow = true;
       }

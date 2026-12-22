@@ -160,7 +160,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     hud.set({ progress });
   };
-  const squad = createSquad({ type: POLICE, target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: [POLICE], roster: [POLICE, POLICE], target: player, onKill: (t) => gainXp(t.xp), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);

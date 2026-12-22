@@ -3,18 +3,29 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { simplifyMaterials } from "../core/simple-materials";
 import type { EnemyType } from "./types";
 
-// Loads an enemy's skinned GLB once. Every enemy of the type is a SkeletonUtils clone of it.
+// Loads an enemy's skinned GLB once (loadModel). A type that uses it gets its own size and colours
+// (sourceFor), and every enemy of the type is a SkeletonUtils clone of the model.
 
 const SIMPLE_GLOW = 0.8; // share of the texture's colour shown without any light (simple materials)
+
+export type SkinnedModel = {
+  scene: THREE.Group;
+  clips: Map<string, THREE.AnimationClip>;
+  height: number; // GLB units
+  minY: number;
+  simple: boolean;
+};
 
 export type SkinnedSource = {
   scene: THREE.Group;
   clips: Map<string, THREE.AnimationClip>;
+  materials: Map<THREE.Material, THREE.Material>; // the model's material -> this type's copy of it
   scale: number; // GLB units to metres, from the type's height
   lift: number; // m: raises the model so its feet stand on y = 0
 };
 
-export async function loadSkinned(loader: GLTFLoader, type: EnemyType, simpleMaterials = false): Promise<SkinnedSource> {
+// `type` gives the file and how its materials are set up.
+export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMaterials = false): Promise<SkinnedModel> {
   const gltf = await loader.loadAsync(type.model);
 
   // Some GLBs (Sketchfab downloads) use KHR_materials_pbrSpecularGlossiness, which this three.js no
@@ -55,6 +66,22 @@ export async function loadSkinned(loader: GLTFLoader, type: EnemyType, simpleMat
 
   gltf.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(gltf.scene, true);
-  const scale = type.height / (box.max.y - box.min.y);
-  return { scene: gltf.scene, clips: new Map(gltf.animations.map((c) => [c.name, c])), scale, lift: -box.min.y * scale };
+  return { scene: gltf.scene, clips: new Map(gltf.animations.map((c) => [c.name, c])), height: box.max.y - box.min.y, minY: box.min.y, simple: simpleMaterials };
+}
+
+// The model at the type's size and in its colours. Geometry and textures stay shared, and a copied material
+// compiles to the same shader program.
+export function sourceFor(model: SkinnedModel, type: EnemyType): SkinnedSource {
+  const tint = new THREE.Color(...type.look.tint);
+  const materials = new Map<THREE.Material, THREE.Material>();
+  model.scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || materials.has(o.material)) return;
+    const m = o.material.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+    m.color.multiply(tint);
+    if (model.simple) m.emissive.multiply(tint);
+    else m.emissive.set(...type.look.glow);
+    materials.set(o.material, m);
+  });
+  const scale = type.height / model.height;
+  return { scene: model.scene, clips: model.clips, materials, scale, lift: -model.minY * scale };
 }
