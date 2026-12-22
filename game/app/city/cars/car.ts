@@ -1,4 +1,4 @@
-import type { CarType } from "../config/cars";
+import { CARS, type CarType } from "../config/cars";
 import { resolveCircle, type Rect } from "../core/collision";
 import type { HitResult } from "../core/hits";
 
@@ -12,6 +12,14 @@ export type Pose = { x: number; z: number; yaw: number }; // yaw 0 faces +Z
 type P = { x: number; z: number };
 const PARKED: Pedals = { throttle: 0, steer: 0, handbrake: true };
 const STEP = 1 / 60; // s: at full speed about half a metre, so a car never jumps through a fence
+
+const STRIDE = 0.4; // m: how far a person may have walked into the car in one frame
+
+// Health someone loses when a car hits him at `speed` (m/s); 0 when it only pushes him.
+export function runOverDamage(speed: number): number {
+  const { minSpeed, damage } = CARS.runOver;
+  return speed < minSpeed ? 0 : damage * speed * speed;
+}
 
 export class Car {
   readonly type: CarType;
@@ -163,6 +171,25 @@ export class Car {
   distanceTo(p: P): number {
     const l = this.toLocal(p);
     return Math.hypot(Math.max(0, Math.abs(l.x) - this.type.half.x), Math.max(0, Math.abs(l.z) - this.type.half.z));
+  }
+
+  // m/s at which the bodywork ran into a person during the last dt seconds; 0 if it did not. Looks back along
+  // the car's movement for the side that reached him: a passing car does not hurt someone who walks into its door.
+  impact(p: P, r: number, dt: number): number {
+    if (!this.moving) return 0;
+    const l = this.toLocal(p);
+    const sin = Math.sin(this.yaw);
+    const cos = Math.cos(this.yaw);
+    const sides = [
+      { at: l.x, half: this.type.half.x + r, v: this.vx * cos - this.vz * sin },
+      { at: l.z, half: this.type.half.z + r, v: this.speed },
+    ];
+    if (sides.some((s) => Math.abs(s.at) >= s.half)) return 0;
+    const [first] = sides
+      .filter((s) => s.v !== 0)
+      .map((s) => ({ depth: s.half - s.at * Math.sign(s.v), v: Math.abs(s.v) }))
+      .sort((a, b) => a.depth / a.v - b.depth / b.v);
+    return first.depth <= first.v * dt + STRIDE ? first.v : 0;
   }
 
   // Pushes a person out of the bodywork; true if he was touching it. slide (m): also moves him this far along

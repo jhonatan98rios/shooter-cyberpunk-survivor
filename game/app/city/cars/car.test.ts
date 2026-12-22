@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { PANAMERA } from "../config/cars";
+import { CARS, PANAMERA } from "../config/cars";
+import { GANGER, OFFICER, SOLDIER } from "../config/enemies";
 import { rectFromCentre } from "../core/collision";
-import { Car, type Pedals } from "./car";
+import { Car, runOverDamage, type Pedals } from "./car";
 
 const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
 const make = (x = 0, z = 0, yaw = 0) => new Car(PANAMERA, { x, z, yaw });
@@ -104,5 +105,48 @@ describe("Car", () => {
       }
       expect(p.x).toBeLessThan(-9);
     }
+  });
+});
+
+describe("Car.impact", () => {
+  const { x: hx, z: hz } = PANAMERA.half;
+  const R = 0.4;
+  const DT = 1 / 60;
+  const moving = (vx: number, vz: number, yaw = 0) => Object.assign(make(0, 0, yaw), { vx, vz });
+
+  test("the bumper hits at the speed of the car, in both directions", () => {
+    expect(moving(0, 20).impact({ x: 0.3, z: hz + R - 0.2 }, R, DT)).toBeCloseTo(20);
+    expect(moving(0, -8).impact({ x: 0, z: -hz - R + 0.1 }, R, DT)).toBeCloseTo(8);
+  });
+  test("turns with the car", () => {
+    expect(moving(20, 0, Math.PI / 2).impact({ x: hz + R - 0.2, z: 0 }, R, DT)).toBeCloseTo(20);
+  });
+  test("a slow frame at top speed still counts", () => {
+    expect(moving(0, PANAMERA.maxSpeed).impact({ x: 0, z: hz + R - PANAMERA.maxSpeed * 0.05 }, R, 0.05)).toBeCloseTo(PANAMERA.maxSpeed);
+  });
+  test("walking into the side or the back of a passing car is no hit", () => {
+    expect(moving(0, 20).impact({ x: hx + R - 0.1, z: 0 }, R, DT)).toBe(0);
+    expect(moving(0, 20).impact({ x: 0, z: -hz - R + 0.1 }, R, DT)).toBe(0);
+  });
+  test("a sideways slide hits with the side, at the speed of the slide", () => {
+    expect(moving(9, 3).impact({ x: hx + R - 0.1, z: 0 }, R, DT)).toBeCloseTo(9);
+  });
+  test("nothing out of reach, and nothing from a parked car", () => {
+    expect(moving(0, 20).impact({ x: 0, z: hz + R + 0.1 }, R, DT)).toBe(0);
+    expect(make().impact({ x: 0, z: hz }, R, DT)).toBe(0);
+  });
+});
+
+describe("runOverDamage", () => {
+  test("nothing below the minimum speed, then more the faster it goes", () => {
+    expect(runOverDamage(CARS.runOver.minSpeed - 0.1)).toBe(0);
+    expect(runOverDamage(CARS.runOver.minSpeed)).toBeGreaterThan(0);
+    expect(runOverDamage(20)).toBeGreaterThan(runOverDamage(10));
+  });
+  test("weak enemies die at city speed, a soldier only near top speed", () => {
+    expect(runOverDamage(11)).toBeGreaterThan(GANGER.health);
+    expect(runOverDamage(11)).toBeLessThan(OFFICER.health);
+    expect(runOverDamage(25)).toBeLessThan(SOLDIER.health);
+    expect(runOverDamage(PANAMERA.maxSpeed * 0.9)).toBeGreaterThan(SOLDIER.health);
   });
 });
