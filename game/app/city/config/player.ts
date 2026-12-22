@@ -20,10 +20,12 @@ export const KEYS = {
   right: ["KeyD", "ArrowRight"],
   run: ["ShiftLeft", "ShiftRight"],
   reload: "KeyR",
+  slots: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
 } as const;
 
 // MouseEvent.button values.
 export const MOUSE = { fire: 0, aim: 2 } as const;
+export const WHEEL_PAUSE = 90; // ms: a touchpad sends dozens of wheel events for one swipe
 
 // Touch controls (phones and tablets). Sizes are CSS pixels.
 export const TOUCH = {

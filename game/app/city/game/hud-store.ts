@@ -25,7 +25,7 @@ export type HudState = {
   progress: Progress;
   threat: Threat; // updated once per second
   kills: number;
-  levelUp: { level: number; from: PlayerStats; to: PlayerStats } | null; // the message on screen after a level-up
+  levelUp: { level: number; from: PlayerStats; to: PlayerStats } | null; // the message on screen after a level-up. Weapon numbers are those of the weapon in the hands
   dead: boolean;
 };
 
@@ -37,7 +37,7 @@ export const initialHud = (): HudState => ({
   touch: false,
   toggles: { aim: false, run: false },
   portrait: false,
-  ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
+  ammo: { weapon: "pistol", scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),

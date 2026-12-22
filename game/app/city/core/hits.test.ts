@@ -39,3 +39,34 @@ describe("HitWorld", () => {
     expect(h.damage(wall, 5)).toBeNull();
   });
 });
+
+describe("blast", () => {
+  const at = (x: number) => {
+    const o = new THREE.Object3D();
+    o.position.x = x;
+    return o;
+  };
+  test("hurts everybody in range once, less towards the edge, and survives a death removing hitboxes", () => {
+    const hits = createHitWorld();
+    const taken: Record<string, number[]> = { near: [], far: [], out: [] };
+    for (const [name, x] of [["near", 0], ["far", 5], ["out", 5.1]] as const) {
+      const body = at(x);
+      const head = at(x);
+      const tag = (part: "body" | "head") => ({
+        part,
+        applyDamage: (n: number) => {
+          taken[name].push(n);
+          hits.removeHitbox(body);
+          hits.removeHitbox(head);
+          return { head: false, killed: true };
+        },
+      });
+      hits.addHitbox(body, tag("body"));
+      hits.addHitbox(head, tag("head"));
+    }
+    expect(hits.blast(new THREE.Vector3(), 5, 100)).toHaveLength(2);
+    expect(taken.near).toEqual([100]);
+    expect(taken.far[0]).toBeCloseTo(30);
+    expect(taken.out).toEqual([]);
+  });
+});

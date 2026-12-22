@@ -10,7 +10,7 @@ import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
-import { statsAt } from "../player/stats";
+import { statsAt, weaponAt, type PlayerStats } from "../player/stats";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
@@ -19,6 +19,7 @@ import { qualityWithout, type EffectName, type QualityName, type ResolutionName 
 import { HUD, PLAYER, TOUCH } from "../config/player";
 import { XP } from "../config/progression";
 import { RENDER } from "../config/render";
+import { WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
@@ -50,6 +51,7 @@ export type Game = {
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
   restart: () => void;
+  selectWeapon: (id: WeaponId) => void;
   setResolution: (r: ResolutionName) => void;
   stats: () => PerfSample & RenderStats; // averages since the last call
   dispose: () => void;
@@ -104,6 +106,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onTrigger: (down: boolean) => weapon.trigger(down),
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
+    onSlot: (i: number) => {
+      if (WEAPON_SLOTS[i]) weapon.select(WEAPON_SLOTS[i]);
+    },
+    onCycle: (step: 1 | -1) => weapon.cycle(step),
   };
   const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
@@ -149,6 +155,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
   const progression = createProgression();
+  const withWeapon = (s: PlayerStats): PlayerStats => ({ ...s, ...weaponAt(WEAPONS[weapon.ammo().weapon], s) }); // for the level-up message
   let bannerT = 0; // s left of the level-up message
   const gainXp = (xp: number) => {
     const from = progression.get().level;
@@ -158,7 +165,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       player.levelUp(progress.level);
       weapon.refresh();
       bannerT = XP.bannerTime;
-      hud.set({ maxHp: player.stats.maxHp, levelUp: { level: progress.level, from: statsAt(from), to: player.stats } });
+      hud.set({ maxHp: player.stats.maxHp, levelUp: { level: progress.level, from: withWeapon(statsAt(from)), to: withWeapon(player.stats) } });
     }
     hud.set({ progress });
   };
@@ -176,6 +183,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     movement.update(dt, input.intent());
     player.update(Math.min(dt, 0.05), movement.speed());
     weapon.update(dt);
+    // through a scope the same hand movement turns the view less, as much as the picture is larger
+    input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
     if (player.alive) {
       for (const tier of director.update(Math.min(dt, 0.05), squad.alive())) squad.spawn(ENEMIES[tier], director.boost());
       const threat = director.threat();
@@ -327,6 +336,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     setMode,
     setWalls: walls.setVisible,
     restart,
+    selectWeapon: weapon.select,
     setResolution: gfx.setResolution,
     stats: () => ({ ...perf.sample(), ...gfx.stats() }),
     dispose() {

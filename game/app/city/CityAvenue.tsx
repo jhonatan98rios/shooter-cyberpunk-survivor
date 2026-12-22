@@ -6,9 +6,10 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
+import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
+import { WeaponBar } from "./hud/WeaponBar";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
 const VIEW_LABELS: [ViewName, string][] = [
@@ -100,11 +101,13 @@ export default function CityAvenue() {
         <>
           <HurtFlash flashRef={hurtRef} />
           <HitMarker markerRef={hitRef} />
-          <Crosshair aiming={ammo.aiming} />
+          {ammo.scoped && <ScopeOverlay />}
+          <Crosshair ammo={ammo} />
           <AmmoCounter ammo={ammo} top={touch} />
           <HealthBar hp={hp} maxHp={maxHp} />
           {playing && <ThreatBar threat={threat} kills={kills} low={stats} />}
           <XpBar progress={progress} />
+          {!dead && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />

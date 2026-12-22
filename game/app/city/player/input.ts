@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
-import { KEYS, MOUSE } from "../config/player";
+import { KEYS, MOUSE, WHEEL_PAUSE } from "../config/player";
 
 // Keyboard, mouse and pointer lock for first person. Bindings are in config/player.ts. It does
 // nothing until `setActive(true)`. Mouse look is done by PointerLockControls on the camera.
@@ -11,6 +11,8 @@ export type InputEvents = {
   onTrigger: (down: boolean) => void; // left button. Pressed only while engaged; released at any time
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
+  onSlot: (index: number) => void; // a number key: weapon slot, from 0
+  onCycle: (step: 1 | -1) => void; // mouse wheel: next or previous weapon
 };
 
 export type MoveIntent = { forward: number; strafe: number; run: boolean }; // forward, strafe in -1..1, analog
@@ -22,6 +24,7 @@ export type Input = {
   engage: () => void;
   release: () => void;
   intent: () => MoveIntent;
+  setLookScale: (k: number) => void; // slows the view down through a scope; 1 is normal
   dispose: () => void;
 };
 
@@ -35,6 +38,8 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (!active) return;
     keys.add(e.code);
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
+    const slot = (KEYS.slots as readonly string[]).indexOf(e.code);
+    if (slot >= 0 && !e.repeat) events.onSlot(slot);
   };
   const onKeyUp = (e: KeyboardEvent) => keys.delete(e.code);
   const onBlur = () => {
@@ -53,6 +58,12 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (e.button === MOUSE.fire) events.onTrigger(false);
     else if (e.button === MOUSE.aim) events.onAim(false);
   };
+  let wheelAt = 0;
+  const onWheel = (e: WheelEvent) => {
+    if (!active || !controls.isLocked || e.deltaY === 0 || e.timeStamp - wheelAt < WHEEL_PAUSE) return;
+    wheelAt = e.timeStamp;
+    events.onCycle(e.deltaY > 0 ? 1 : -1);
+  };
   const onContextMenu = (e: Event) => e.preventDefault();
   const onLock = () => events.onEngageChange(true);
   const onUnlock = () => {
@@ -67,6 +78,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
   window.addEventListener("mouseup", onMouseUp);
   dom.addEventListener("click", onClick);
   dom.addEventListener("mousedown", onMouseDown);
+  dom.addEventListener("wheel", onWheel, { passive: true });
   dom.addEventListener("contextmenu", onContextMenu);
   controls.addEventListener("lock", onLock);
   controls.addEventListener("unlock", onUnlock);
@@ -82,6 +94,9 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     engaged: () => controls.isLocked,
     engage: () => controls.lock(),
     release: () => controls.unlock(),
+    setLookScale(k) {
+      controls.pointerSpeed = k;
+    },
     intent: () => ({
       forward: (held(KEYS.forward) ? 1 : 0) - (held(KEYS.back) ? 1 : 0),
       strafe: (held(KEYS.right) ? 1 : 0) - (held(KEYS.left) ? 1 : 0),
@@ -94,6 +109,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
       window.removeEventListener("mouseup", onMouseUp);
       dom.removeEventListener("click", onClick);
       dom.removeEventListener("mousedown", onMouseDown);
+      dom.removeEventListener("wheel", onWheel);
       dom.removeEventListener("contextmenu", onContextMenu);
       controls.removeEventListener("lock", onLock);
       controls.removeEventListener("unlock", onUnlock);

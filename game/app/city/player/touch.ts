@@ -31,6 +31,7 @@ const STICK = { radius: TOUCH.stickRadius, deadzone: TOUCH.stickDeadzone, follow
 export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events: TouchEvents): TouchInput {
   let active = false;
   let engaged = false;
+  let lookScale = 1;
   const stick = createStick();
   const view = { id: -1, x: 0, y: 0 }; // the finger turning the view
   let fireId = -1; // the finger holding the fire button
@@ -94,7 +95,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     if (!engaged) return;
     if (e.pointerId === stick.id) stickMove(stick, e.clientX, e.clientY, STICK);
     else if (e.pointerId === view.id) {
-      const speed = TOUCH.lookSpeed * (tg.aim ? TOUCH.aimLookScale : 1);
+      const speed = TOUCH.lookSpeed * Math.min(tg.aim ? TOUCH.aimLookScale : 1, lookScale);
       const r = look(camera.rotation.y, camera.rotation.x, e.clientX - view.x, e.clientY - view.y, speed, TOUCH.maxPitch);
       camera.rotation.set(r.pitch, r.yaw, 0, "YXZ");
       view.x = e.clientX;
@@ -132,6 +133,9 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
       if (active) setEngaged(true);
     },
     release: () => setEngaged(false),
+    setLookScale(k) {
+      lookScale = k;
+    },
     intent: (): MoveIntent => ({ forward: stick.y, strafe: stick.x, run: tg.run }),
     firePress(id, x, y) {
       if (!engaged) return;

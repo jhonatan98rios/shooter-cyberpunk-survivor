@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { PLAYER } from "../config/player";
 import { LEVELING } from "../config/progression";
-import { PISTOL } from "../config/weapons";
-import { statsAt } from "./stats";
+import { PISTOL, WEAPONS } from "../config/weapons";
+import { statsAt, weaponAt } from "./stats";
 
 describe("statsAt", () => {
-  test("level 1 is the base player and pistol", () => {
-    expect(statsAt(1)).toEqual({ damage: PISTOL.damage, shotInterval: PISTOL.cooldown, reloadTime: PISTOL.reloadTime, magSize: PISTOL.magSize, maxHp: PLAYER.hp, armor: 0, moveScale: 1 });
+  test("level 1 is the base player, and every weapon as it is in the config", () => {
+    for (const w of Object.values(WEAPONS)) expect(weaponAt(w, statsAt(1))).toEqual({ damage: w.damage, shotInterval: w.cooldown, reloadTime: w.reloadTime, magSize: w.magSize });
+    expect(statsAt(1)).toEqual({ damage: 1, shotInterval: 1, reloadTime: 1, magSize: 1, maxHp: PLAYER.hp, armor: 0, moveScale: 1 });
   });
   test("no attribute ever gets worse, up to the last level", () => {
     for (let l = 2; l <= LEVELING.maxLevel; l++) {
@@ -15,6 +16,9 @@ describe("statsAt", () => {
       for (const k of ["armor", "moveScale"] as const) expect(b[k]).toBeGreaterThanOrEqual(a[k]);
       for (const k of ["shotInterval", "reloadTime"] as const) expect(b[k]).toBeLessThanOrEqual(a[k]);
     }
+  });
+  test("the pistol gains one round per level", () => {
+    for (let l = 1; l <= LEVELING.maxLevel; l++) expect(weaponAt(PISTOL, statsAt(l)).magSize).toBe(PISTOL.magSize + l - 1);
   });
   test("the limits hold at the last level", () => {
     const s = statsAt(LEVELING.maxLevel);

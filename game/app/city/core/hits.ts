@@ -1,4 +1,4 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 
 // What bullets can hit. One owner for the target lists, so nobody else pushes into or splices a
 // shared array.
@@ -24,7 +24,12 @@ export type HitWorld = {
   removeHitbox: (o: THREE.Object3D) => void;
   tagOf: (o: THREE.Object3D) => HitTag | undefined;
   damage: (o: THREE.Object3D, amount: number) => HitResult | null; // damages whatever owns `o`, if anything
+  // An explosion: every creature within `radius` is hurt, `amount` at the centre down to BLAST_EDGE of it
+  // at the edge. Walls do not stop it.
+  blast: (centre: THREE.Vector3, radius: number, amount: number) => HitResult[];
 };
+
+const BLAST_EDGE = 0.3;
 
 export function createHitWorld(): HitWorld {
   const solid: THREE.Object3D[] = [];
@@ -48,5 +53,17 @@ export function createHitWorld(): HitWorld {
     },
     tagOf: (o) => tags.get(o),
     damage: (o, amount) => tags.get(o)?.applyDamage(amount) ?? null,
+    blast(centre, radius, amount) {
+      const results: HitResult[] = [];
+      const at = new THREE.Vector3();
+      for (const o of [...all]) { // a copy: a death may take hitboxes out of the list
+        const tag = tags.get(o);
+        if (tag?.part !== "body") continue; // once per creature
+        const d = o.getWorldPosition(at).distanceTo(centre) / radius;
+        const r = d <= 1 ? tag.applyDamage(amount * (1 - (1 - BLAST_EDGE) * d)) : null;
+        if (r) results.push(r);
+      }
+      return results;
+    },
   };
 }

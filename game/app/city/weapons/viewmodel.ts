@@ -1,27 +1,30 @@
 import * as THREE from "three";
-import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { PISTOL } from "../config/weapons";
+import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RENDER } from "../config/render";
+import { HANDS, SHOT_FX, WEAPONS, type WeaponId } from "../config/weapons";
 import { angleDiff, easeInOut, randIn } from "../core/math";
 import { glowTexture } from "../core/textures";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
+import { attachHands, type Hand, type HandSide } from "./hands";
+import type { WeaponType } from "./types";
 
-// The pistol in the player's hands (fps_hands.glb): its own scene, its pose animation and the muzzle
+// The weapons in the player's hands (hands.ts), one shown at a time: their own scene, its pose animation and the muzzle
 // flash. The scene is never clipped by walls, never fogged and never shadowed: the renderer draws
 // it as a second pass after the world with the depth buffer cleared. The animations are procedural
-// (the GLB has no skeleton): recoil, reload dip, walk bob, mouse sway, idle breathing, draw-in.
+// (the hands only hold a finger pose): recoil, reload dip, walk bob, mouse sway, idle breathing, draw-in.
 // All numbers are in config/weapons.ts.
-
-const REST_POS = new THREE.Vector3(...PISTOL.restPos);
-const ADS_POS = new THREE.Vector3(...PISTOL.adsPos);
 
 export type Viewmodel = {
   scene: THREE.Scene; // render after the world with the depth cleared
   load: (loader: GLTFLoader, environment: THREE.Texture | null) => Promise<void>;
   setActive: (on: boolean) => void; // turning it on plays the draw-in
-  // dip: 0..1 how far down the reload has pulled the pistol. aiming: right button held and allowed.
+  show: (id: WeaponId) => void; // puts this weapon in the hands and plays the draw-in
+  // dip: 0..1 how far down the reload has pulled the weapon. aiming: right button held and allowed.
   update: (dt: number, state: { aiming: boolean; dip: number }) => void;
+  aimed: () => number; // 0 hip, 1 fully aimed
   fire: (muzzleWorld: THREE.Vector3) => void; // recoil and muzzle flash; writes the muzzle position
+  lightBlast: (at: THREE.Vector3) => void; // an explosion lights the city
   dispose: () => void;
 };
 
@@ -30,9 +33,24 @@ export type ViewmodelOptions = {
   muzzleLight?: boolean; // a shot lights the city; without it the city has one light less to shade
 };
 
+const SCOPE_AT = 0.9; // the scope picture replaces the weapon when it is this much aimed
+// Where a gun sits in the rig: one is in the centre, two are left and right of it.
+const gunX = (type: WeaponType, i: number) => (type.dual ? (i ? -type.dual : type.dual) : 0);
+
+function pointAt(model: THREE.Object3D, name: string) {
+  const o = model.getObjectByName(name);
+  if (!o) throw new Error(`a weapon has no "${name}" empty`);
+  return o.getWorldPosition(new THREE.Vector3());
+}
+
 export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Object3D, { simpleMaterials = false, muzzleLight = true }: ViewmodelOptions = {}): Viewmodel {
-  const V = PISTOL.view;
-  const F = PISTOL.flash;
+  // One gun in the hands. Dual weapons have two, and they take turns.
+  type Gun = { group: THREE.Group; muzzle: THREE.Vector3; slide?: THREE.Object3D; slideRest: number; hands: Map<HandSide, Hand>; kick: number };
+  type Held = { root: THREE.Group; guns: Gun[]; adsPos: THREE.Vector3 };
+  const held = new Map<WeaponId, Held>();
+  let id: WeaponId = "pistol";
+  let nextGun = 0;
+  const X = SHOT_FX.explosion;
 
   const scene = new THREE.Scene();
   scene.environmentIntensity = 0.5;
@@ -48,29 +66,26 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   const root = new THREE.Group(); // follows the camera exactly
   root.matrixAutoUpdate = false;
   const rig = new THREE.Group(); // animated pose, camera space
-  rig.position.copy(REST_POS);
   root.add(rig);
   const muzzle = new THREE.Object3D();
-  rig.add(muzzle);
   scene.add(root);
   scene.visible = false;
 
   const flashTex = glowTexture();
-  const flashMat = new THREE.SpriteMaterial({ map: flashTex, color: new THREE.Color(...F.color), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+  const flashMat = new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
   const flash = new THREE.Sprite(flashMat);
   flash.visible = false;
   muzzle.add(flash);
   const flashLight = new THREE.PointLight(0xffb468, 0, 2.5, 2); // lights the hands
   muzzle.add(flashLight);
   // Light for the city: always present (intensity 0) so the light count never changes, or never.
-  const worldLight = new THREE.PointLight(0xffb468, 0, F.worldLightRange, 2);
+  const worldLight = new THREE.PointLight(0xffb468, 0, 22, 2);
   if (muzzleLight) world.add(worldLight);
 
-  let modelGroup: THREE.Group | null = null;
   let active = false;
   let aimT = 0; // 0 hip, 1 fully aimed
-  let kick = 0;
   let flashT = 0;
+  let blastT = 0;
   let drawT = 1;
   let bobT = 0;
   let swayX = 0;
@@ -81,35 +96,58 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   let speed = 0;
   const prevPos = new THREE.Vector3();
   const tmp = new THREE.Vector3();
+  const restPos = new THREE.Vector3();
   const base = new THREE.Vector3();
+  const elbow = new THREE.Vector3();
+
+  function build(type: WeaponType, gltf: GLTF, hand: GLTF): Held {
+    const root = new THREE.Group();
+    const guns = (type.dual ? [0, 1] : [0]).map((i): Gun => {
+      const model = gltf.scene.clone(true);
+      const group = new THREE.Group();
+      group.position.x = gunX(type, i);
+      const muzzle = pointAt(model, "muzzle"); // before it goes into the group: weapon space
+      const hands = type.dual ? attachHands(model, hand, i ? [["L", "socket_R"]] : [["R", "socket_R"]]) : attachHands(model, hand);
+      const slide = model.getObjectByName("slide");
+      group.add(model);
+      root.add(group);
+      return { group, muzzle, slide, slideRest: slide?.position.z ?? 0, hands, kick: 0 };
+    });
+    const sight = pointAt(gltf.scene, "sight");
+    const adsPos = type.dual ? new THREE.Vector3(...type.restPos) : new THREE.Vector3(-sight.x, -sight.y, -type.adsDistance - sight.z);
+    root.traverse((o) => {
+      o.frustumCulled = false;
+    });
+    return { root, guns, adsPos };
+  }
 
   return {
     scene,
     async load(loader, environment) {
-      const gltf = await loader.loadAsync(PISTOL.model);
-      modelGroup = gltf.scene;
-      if (simpleMaterials) simplifyMaterials(gltf.scene);
-      const model = new THREE.Group();
-      model.add(gltf.scene);
-      model.scale.setScalar(PISTOL.modelScale);
-      model.rotation.y = Math.PI; // the GLB points its barrel toward +Z; the camera looks down -Z
-      model.traverse((o) => {
-        o.frustumCulled = false;
-      });
-      // pivot on the pistol: grip centre sits at the rig origin
-      model.updateMatrixWorld(true);
-      let pistol: THREE.Object3D | null = null;
-      gltf.scene.traverse((o) => {
-        if (/^Pistolius/.test(o.name) && o instanceof THREE.Mesh) pistol = o;
-      });
-      const box = new THREE.Box3().setFromObject(pistol ?? model);
-      const c = box.getCenter(new THREE.Vector3());
-      model.position.set(-c.x, -c.y, -c.z);
-      muzzle.position.set(0, (box.max.y - box.min.y) * 0.5 + PISTOL.muzzleOffset.y, box.min.z - c.z + PISTOL.muzzleOffset.z);
-      rig.add(model);
+      const ids = Object.keys(WEAPONS) as WeaponId[];
+      const assets = [...new Set(ids.map((k) => WEAPONS[k].asset))];
+      const [hand, ...models] = await Promise.all([HANDS.model, ...assets.map((a) => `${a}.glb`)].map((url) => loader.loadAsync(url)));
+      if (simpleMaterials) for (const g of [hand, ...models]) simplifyMaterials(g.scene);
+      for (const k of ids) {
+        const gear = build(WEAPONS[k], models[assets.indexOf(WEAPONS[k].asset)], hand);
+        gear.root.visible = k === id;
+        rig.add(gear.root);
+        held.set(k, gear);
+      }
       scene.environment = environment;
-      model.name = "viewmodel";
     },
+    show(next) {
+      const from = held.get(id);
+      const to = held.get(next);
+      if (from) from.root.visible = false;
+      if (to) to.root.visible = true;
+      id = next;
+      nextGun = 0;
+      drawT = 0;
+      aimT = 0;
+      flashT = 0;
+    },
+    aimed: () => aimT,
     setActive(on) {
       if (on === active) return;
       active = on;
@@ -126,6 +164,9 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
     },
     update(dt, { aiming, dip }) {
       if (!active) return;
+      const type = WEAPONS[id];
+      const { view: V, flash: F } = type;
+      const gear = held.get(id);
       clock += dt;
       camera.updateMatrixWorld(true);
 
@@ -144,13 +185,19 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       swayX = THREE.MathUtils.lerp(swayX, THREE.MathUtils.clamp(dt > 0 ? dYaw / dt : 0, -V.swayLimit, V.swayLimit), k);
       swayY = THREE.MathUtils.lerp(swayY, THREE.MathUtils.clamp(dt > 0 ? dPitch / dt : 0, -V.swayLimit, V.swayLimit), k);
 
-      kick *= Math.exp(-V.kickDecay * dt);
       drawT = Math.min(1, drawT + dt / V.drawTime);
       aimT += ((aiming ? 1 : 0) - aimT) * (1 - Math.exp(-V.aimRate * dt));
 
       const hip = 1 - aimT * V.aimHipCut; // bob, sway and recoil shrink while aiming
       const kickAim = 1 - aimT * V.aimKickKeep;
-      base.lerpVectors(REST_POS, ADS_POS, aimT);
+      restPos.fromArray(type.restPos);
+      base.lerpVectors(restPos, gear?.adsPos ?? restPos, aimT);
+      const fov = THREE.MathUtils.lerp(RENDER.camera.fovFps, type.aimFov, aimT);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      rig.visible = !(type.scope && aimT > SCOPE_AT);
       bobT += dt * (V.bobRate + speed * V.bobRateSpeed);
       const bob = Math.min(speed / V.bobSpeedFull, V.bobSpeedMax) * hip;
       const draw = 1 - easeInOut(drawT);
@@ -158,16 +205,27 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
 
       rig.position.set(
         base.x + Math.sin(bobT) * V.bobSide * bob - swayX * V.swayMove * hip + dip * V.dipSide,
-        base.y + Math.abs(Math.cos(bobT)) * V.bobLift * bob + swayY * V.swayMove * hip + breathe - dip * V.dipDrop - draw * V.drawDrop - kick * V.kickLift * hip,
-        base.z + kick * V.kickBack * kickAim,
+        base.y + Math.abs(Math.cos(bobT)) * V.bobLift * bob + swayY * V.swayMove * hip + breathe - dip * V.dipDrop - draw * V.drawDrop,
+        base.z,
       );
       rig.rotation.set(
-        kick * V.kickPitch * kickAim - dip * V.dipPitch + draw * V.drawPitch + swayY * V.swayPitch * hip,
+        -dip * V.dipPitch + draw * V.drawPitch + swayY * V.swayPitch * hip,
         swayX * V.swayYaw * hip - dip * V.dipYaw,
         -dip * V.dipRoll + Math.sin(bobT) * V.bobRoll * bob,
       );
       root.matrix.copy(camera.matrixWorld);
       root.matrixWorldNeedsUpdate = true;
+      const guns = gear?.guns ?? [];
+      guns.forEach((g, i) => {
+        g.kick *= Math.exp(-V.kickDecay * dt);
+        g.group.position.set(gunX(type, i), -g.kick * V.kickLift * hip, g.kick * V.kickBack * kickAim);
+        g.group.rotation.x = g.kick * V.kickPitch * kickAim;
+        if (g.slide) g.slide.position.z = g.slideRest + g.kick * type.slideTravel;
+      });
+      // the elbows move with the weapon but do not turn with it: the wrists bend
+      root.updateMatrixWorld(true);
+      for (const g of guns)
+        for (const [side, hand] of g.hands) hand.aimForearm(elbow.fromArray(HANDS.elbow[side]).add(rig.position).add(g.group.position).applyMatrix4(root.matrix));
 
       // muzzle flash
       flashT = Math.max(0, flashT - dt);
@@ -178,19 +236,32 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
         flashMat.rotation = Math.random() * Math.PI;
       }
       flashLight.intensity = f * F.handsLight;
-      worldLight.intensity = f * F.worldLight;
+      blastT = Math.max(0, blastT - dt);
+      worldLight.intensity = Math.max(f * F.worldLight, (blastT / X.lightTime) * X.light);
     },
     fire(muzzleWorld) {
-      kick = 1;
+      const F = WEAPONS[id].flash;
+      const guns = held.get(id)?.guns ?? [];
+      const gun = guns[nextGun++ % Math.max(1, guns.length)];
+      if (gun) {
+        gun.kick = 1;
+        gun.group.add(muzzle);
+        muzzle.position.copy(gun.muzzle);
+      }
       flashT = F.time;
+      flashMat.color.setRGB(...F.color);
       muzzle.getWorldPosition(muzzleWorld);
-      worldLight.position.copy(muzzleWorld);
+      if (blastT <= 0) worldLight.position.copy(muzzleWorld);
+    },
+    lightBlast(at) {
+      blastT = X.lightTime;
+      worldLight.position.copy(at);
     },
     dispose() {
       worldLight.removeFromParent();
       flashMat.dispose();
       flashTex.dispose();
-      if (modelGroup) disposeObject(modelGroup);
+      disposeObject(root);
       scene.environment = null; // owned by the world scene
     },
   };

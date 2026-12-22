@@ -1,6 +1,8 @@
 import type { RefObject } from "react";
 import { HUD } from "../config/player";
+import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
+import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
 import type { HudState } from "../game/hud-store";
 import type { Progress } from "../game/progression";
@@ -9,8 +11,29 @@ import type { AmmoState } from "../weapons/weapon";
 
 // In-game HUD pieces (first person). They only draw what the game put in the HUD store.
 
-export function Crosshair({ aiming }: { aiming: boolean }) {
-  return <div className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 ${aiming ? "opacity-0" : ""}`} />;
+// The circle is where bullets of a weapon with a wide spread land.
+export function Crosshair({ ammo }: { ammo: AmmoState }) {
+  const { spread, dual } = WEAPONS[ammo.weapon];
+  const size = (Math.tan(spread.hip) / Math.tan((RENDER.camera.fovFps * Math.PI) / 360)) * 100; // % of the screen height
+  return (
+    <>
+      {spread.hip >= 0.02 && !ammo.aiming && (
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/40" style={{ width: `${size}dvh`, height: `${size}dvh` }} />
+      )}
+      <div className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 ${ammo.aiming && !dual ? "opacity-0" : ""}`} />
+    </>
+  );
+}
+
+// The picture through a scope: a black mask with a round hole, and a cross.
+export function ScopeOverlay() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10" style={{ background: "radial-gradient(circle at center, transparent 42dvh, #000 42.4dvh)" }}>
+      <div className="absolute left-1/2 top-1/2 h-[84dvh] w-px -translate-x-1/2 -translate-y-1/2 bg-black/80" />
+      <div className="absolute left-1/2 top-1/2 h-px w-[84dvh] -translate-x-1/2 -translate-y-1/2 bg-black/80" />
+      <div className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rose-500" />
+    </div>
+  );
 }
 
 // A "✕" on the crosshair when a bullet lands on a creature. The game fades it by writing the style.
@@ -150,8 +173,8 @@ export function StartOverlay({ touch = false }: { touch?: boolean }) {
       <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
-          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload buttons · ❚❚ pause"
-          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · Esc pause"}
+          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload buttons · tap a weapon to change · ❚❚ pause"
+          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · 1-0 or wheel weapon · Esc pause"}
       </div>
     </div>
   );

@@ -1,64 +1,16 @@
-// First weapon: Sig Sauer P225 pistol, hitscan. Fixed stats, no random rolls.
-// Units: metres, seconds. The viewmodel poses are in camera space.
+import type { WeaponType } from "../weapons/types";
 
-export const PISTOL = {
-  magSize: 12,
-  cooldown: 0.17, // s between shots while the trigger is held
-  dryCooldown: 0.25, // s after clicking on an empty magazine
-  reloadTime: 1.35, // s
-  range: 250, // m
-  damage: 20, // per hit on an enemy (a head hit multiplies it, see enemies.ts)
+// Fixed stats, no random rolls. Units: metres, seconds, radians. The viewmodel poses are in camera space.
+// The models are built by art/viewmodel/build_viewmodel.py (rules for a new one: docs/viewmodel.md).
 
-  model: "/3D/fps_hands.glb",
-  modelScale: 0.01, // the GLB is authored in centimetres
-  restPos: [0.12, -0.15, -0.46], // hip pose
-  adsPos: [-0.005, -0.0865, -0.36], // aiming: centred and closer, sights on the screen centre
-  muzzleOffset: { y: -0.022, z: -0.005 }, // from the pistol's bounding box edge
+export const HANDS = {
+  model: "/3D/viewmodel/hand.glb", // one right hand; the left one is its mirror image
+  // Where each forearm points, from the weapon: the elbows are off screen.
+  elbow: { R: [0.18, -0.25, 0.38], L: [-0.38, -0.25, 0.38] },
+} as const;
 
-  // Procedural viewmodel animation (the GLB has no skeleton).
-  view: {
-    drawTime: 0.45, // s to bring the weapon up
-    drawDrop: 0.35, // m below its pose at the start of the draw
-    drawPitch: 0.6, // rad
-    aimRate: 16, // 1/s: how fast it blends between hip and aimed
-    aimHipCut: 0.85, // bob, sway and recoil shrink by this much when fully aimed
-    aimKickKeep: 0.4, // recoil shrinks by this much when aimed
-    kickDecay: 17, // 1/s
-    kickBack: 0.06, // m
-    kickLift: 0.008, // m
-    kickPitch: 0.16, // rad
-    dipSide: 0.03, // m, reload dip
-    dipDrop: 0.17, // m
-    dipPitch: 0.35, // rad
-    dipYaw: 0.1, // rad
-    dipRoll: 0.35, // rad
-    bobRate: 4, // rad/s at rest; grows with walking speed
-    bobRateSpeed: 1.1, // extra rad/s per m/s of speed
-    bobSpeedFull: 4.5, // m/s at which the bob is 1
-    bobSpeedMax: 1.8, // bob cap
-    bobSide: 0.007, // m
-    bobLift: 0.008, // m
-    bobRoll: 0.01, // rad
-    speedCap: 12, // m/s, speed used for bob
-    speedSmooth: 10, // 1/s
-    swayRate: 12, // 1/s
-    swayLimit: 4, // rad/s of look speed that counts
-    swayMove: 0.004, // m per rad/s
-    swayYaw: 0.012, // rad per rad/s
-    swayPitch: 0.008, // rad per rad/s
-    breatheRate: 1.6, // rad/s
-    breatheSize: 0.0015, // m
-  },
-
-  flash: {
-    time: 0.05, // s
-    scale: [0.08, 0.14], // m, random between
-    color: [3, 2.2, 1.2], // above 1.0 so it blooms
-    handsLight: 2.5, // intensity on the hands, at the start of the flash
-    worldLight: 220, // intensity on the city, at the start of the flash
-    worldLightRange: 22, // m
-  },
-
+// Shared by every weapon.
+export const SHOT_FX = {
   tracer: { width: 0.014, color: [3, 2, 1], speed: 320, length: 7 }, // m, colour above 1.0, m/s, m
 
   decals: { count: 40, radius: 0.045, opacity: 0.85 },
@@ -74,4 +26,219 @@ export const PISTOL = {
     life: [0.15, 0.4], // s
     gravity: 9.8, // m/s²
   },
+  // Explosions: a glow that grows to the blast radius while it fades.
+  explosion: { count: 8, time: 0.45, color: [5, 2.2, 0.7], light: 900, lightTime: 0.25 },
 } as const;
+
+// Procedural viewmodel animation of a pistol. Heavier weapons change a few numbers.
+const VIEW = {
+  drawTime: 0.45, // s to bring the weapon up
+  drawDrop: 0.35, // m below its pose at the start of the draw
+  drawPitch: 0.6, // rad
+  aimRate: 16, // 1/s: how fast it blends between hip and aimed
+  aimHipCut: 0.85, // bob, sway and recoil shrink by this much when fully aimed
+  aimKickKeep: 0.4, // recoil shrinks by this much when aimed
+  kickDecay: 17, // 1/s
+  kickBack: 0.06, // m
+  kickLift: 0.008, // m
+  kickPitch: 0.16, // rad
+  dipSide: 0.03, // m, reload dip
+  dipDrop: 0.17, // m
+  dipPitch: 0.35, // rad
+  dipYaw: 0.1, // rad
+  dipRoll: 0.35, // rad
+  bobRate: 4, // rad/s at rest; grows with walking speed
+  bobRateSpeed: 1.1, // extra rad/s per m/s of speed
+  bobSpeedFull: 4.5, // m/s at which the bob is 1
+  bobSpeedMax: 1.8, // bob cap
+  bobSide: 0.007, // m
+  bobLift: 0.008, // m
+  bobRoll: 0.01, // rad
+  speedCap: 12, // m/s, speed used for bob
+  speedSmooth: 10, // 1/s
+  swayRate: 12, // 1/s
+  swayLimit: 4, // rad/s of look speed that counts
+  swayMove: 0.004, // m per rad/s
+  swayYaw: 0.012, // rad per rad/s
+  swayPitch: 0.008, // rad per rad/s
+  breatheRate: 1.6, // rad/s
+  breatheSize: 0.0015, // m
+};
+
+const FLASH: WeaponType["flash"] = {
+  time: 0.05, // s
+  scale: [0.08, 0.14], // m, random between
+  color: [3, 2.2, 1.2], // above 1.0 so it blooms
+  handsLight: 2.5, // intensity on the hands, at the start of the flash
+  worldLight: 220, // intensity on the city, at the start of the flash
+  worldLightRange: 22, // m
+};
+
+const PISTOL_SOUND = { gain: 0.5, length: 0.25, bright: 5000, thump: 160 };
+const BASE = { dryCooldown: 0.25, range: 250, pellets: 1, slideTravel: 0, flash: FLASH } as const;
+const LONG_GUN = { ...VIEW, drawTime: 0.55, kickBack: 0.035, kickPitch: 0.05, kickLift: 0.003 };
+
+// The pistol is the reference the player's levels are balanced on.
+export const PISTOL = {
+  ...BASE,
+  name: "Pistol",
+  asset: "/3D/viewmodel/pistol",
+  magSize: 12,
+  cooldown: 0.17,
+  reloadTime: 1.35,
+  damage: 20,
+  spread: { hip: 0, aim: 0 },
+  restPos: [0.12, -0.15, -0.36],
+  adsDistance: 0.36,
+  aimFov: 70,
+  slideTravel: 0.028,
+  sound: PISTOL_SOUND,
+  view: VIEW,
+} as const satisfies WeaponType;
+
+const ALL = {
+  pistol: PISTOL,
+  dual: {
+    ...PISTOL,
+    name: "Dual pistols",
+    dual: 0.17,
+    magSize: 24,
+    cooldown: 0.1,
+    reloadTime: 2.1,
+    damage: 16,
+    spread: { hip: 0.012, aim: 0.012 },
+    restPos: [0, -0.16, -0.38],
+  },
+  revolver: {
+    ...BASE,
+    name: "Revolver",
+    asset: "/3D/viewmodel/revolver",
+    magSize: 6,
+    cooldown: 0.42,
+    reloadTime: 1.8,
+    damage: 65,
+    spread: { hip: 0.004, aim: 0 },
+    restPos: [0.12, -0.15, -0.36],
+    adsDistance: 0.36,
+    aimFov: 62,
+    sound: { gain: 0.7, length: 0.4, bright: 4200, thump: 120 },
+    view: { ...VIEW, kickDecay: 9, kickBack: 0.08, kickPitch: 0.38 },
+  },
+  smg: {
+    ...BASE,
+    name: "SMG",
+    asset: "/3D/viewmodel/smg",
+    magSize: 32,
+    cooldown: 0.07,
+    reloadTime: 1.6,
+    damage: 12,
+    spread: { hip: 0.024, aim: 0.008 },
+    restPos: [0.12, -0.17, -0.34],
+    adsDistance: 0.3,
+    aimFov: 60,
+    sound: { gain: 0.36, length: 0.16, bright: 5600, thump: 190 },
+    view: { ...LONG_GUN, drawTime: 0.45, kickBack: 0.02, kickPitch: 0.03 },
+  },
+  rifle: {
+    ...BASE,
+    name: "Rifle",
+    asset: "/3D/viewmodel/rifle",
+    magSize: 30,
+    cooldown: 0.11,
+    reloadTime: 1.9,
+    damage: 24,
+    spread: { hip: 0.016, aim: 0.002 },
+    restPos: [0.12, -0.18, -0.33],
+    adsDistance: 0.3,
+    aimFov: 50,
+    sound: { gain: 0.48, length: 0.24, bright: 4600, thump: 140 },
+    view: LONG_GUN,
+  },
+  lmg: {
+    ...BASE,
+    name: "Machine gun",
+    asset: "/3D/viewmodel/lmg",
+    magSize: 90,
+    cooldown: 0.085,
+    reloadTime: 3.6,
+    damage: 22,
+    spread: { hip: 0.034, aim: 0.014 },
+    restPos: [0.13, -0.2, -0.33],
+    adsDistance: 0.3,
+    aimFov: 58,
+    sound: { gain: 0.52, length: 0.22, bright: 3800, thump: 115 },
+    view: { ...LONG_GUN, drawTime: 0.8, swayMove: 0.007, kickBack: 0.03, kickPitch: 0.035 },
+  },
+  shotgun: {
+    ...BASE,
+    name: "Shotgun",
+    asset: "/3D/viewmodel/shotgun",
+    magSize: 7,
+    cooldown: 0.8,
+    reloadTime: 2.4,
+    range: 60,
+    damage: 14,
+    pellets: 9,
+    spread: { hip: 0.065, aim: 0.045 },
+    restPos: [0.13, -0.18, -0.36],
+    adsDistance: 0.34,
+    aimFov: 60,
+    sound: { gain: 0.8, length: 0.45, bright: 3200, thump: 95 },
+    view: { ...LONG_GUN, kickDecay: 8, kickBack: 0.1, kickPitch: 0.22 },
+  },
+  sniper: {
+    ...BASE,
+    name: "Sniper",
+    asset: "/3D/viewmodel/sniper",
+    magSize: 5,
+    cooldown: 1.2,
+    reloadTime: 2.6,
+    range: 500,
+    damage: 180,
+    spread: { hip: 0.05, aim: 0 },
+    restPos: [0.13, -0.19, -0.33],
+    adsDistance: 0.2,
+    aimFov: 16,
+    scope: true,
+    sound: { gain: 0.85, length: 0.6, bright: 3600, thump: 80 },
+    view: { ...LONG_GUN, drawTime: 0.7, kickDecay: 6, kickBack: 0.12, kickPitch: 0.2 },
+  },
+  grenade: {
+    ...BASE,
+    name: "Grenade launcher",
+    asset: "/3D/viewmodel/grenade",
+    magSize: 6,
+    cooldown: 0.6,
+    reloadTime: 3,
+    damage: 130,
+    spread: { hip: 0, aim: 0 },
+    projectile: { speed: 38, gravity: 12, radius: 4.5, size: 0.09 },
+    restPos: [0.13, -0.19, -0.33],
+    adsDistance: 0.3,
+    aimFov: 60,
+    sound: { gain: 0.6, length: 0.3, bright: 1400, thump: 110 },
+    view: { ...LONG_GUN, kickDecay: 9, kickBack: 0.07, kickPitch: 0.14 },
+  },
+  launcher: {
+    ...BASE,
+    name: "Missile launcher",
+    asset: "/3D/viewmodel/launcher",
+    magSize: 3,
+    cooldown: 1,
+    reloadTime: 3.4,
+    damage: 320,
+    spread: { hip: 0, aim: 0 },
+    projectile: { speed: 70, gravity: 0, radius: 7, size: 0.13 },
+    restPos: [0.17, -0.22, -0.36],
+    adsDistance: 0.34,
+    aimFov: 50,
+    sound: { gain: 0.8, length: 0.6, bright: 1800, thump: 70 },
+    view: { ...LONG_GUN, drawTime: 0.9, kickDecay: 7, kickBack: 0.1, kickPitch: 0.1 },
+  },
+} as const satisfies Record<string, WeaponType>;
+
+export type WeaponId = keyof typeof ALL;
+export const WEAPONS: Record<WeaponId, WeaponType> = ALL;
+
+// The order in the selector and on the number keys (1 to 9, then 0).
+export const WEAPON_SLOTS = Object.keys(WEAPONS) as WeaponId[];
