@@ -167,7 +167,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     gainXp(type.xp);
   };
   const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);

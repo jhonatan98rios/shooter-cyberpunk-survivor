@@ -130,12 +130,17 @@ describe("Enemy fall and body", () => {
 
 describe("Enemy left behind", () => {
   const far = OFFICER.leash + 1;
-  test("needs a move only after lostTime beyond the leash, and coming back resets the wait", () => {
+  test("needs a move after lostTime beyond the leash without closing in; coming back resets the wait", () => {
     const e = make();
-    expect(e.needsMove(far, OFFICER.lostTime - 0.1)).toBe(false);
+    expect(e.needsMove(far, 0.1)).toBe(false);
+    expect(e.needsMove(far, OFFICER.lostTime)).toBe(false);
     expect(e.needsMove(10, 0.1)).toBe(false);
-    expect(e.needsMove(far, OFFICER.lostTime - 0.1)).toBe(false);
-    expect(e.needsMove(far, 0.2)).toBe(true);
+    expect(e.needsMove(far, OFFICER.lostTime)).toBe(false);
+    expect(e.needsMove(far + 1, 0.2)).toBe(true);
+  });
+  test("one who is far but on his way is left alone", () => {
+    const e = make();
+    for (let d = OFFICER.leash + 80; d > OFFICER.leash; d -= 0.1) expect(e.needsMove(d, 0.05)).toBe(false);
   });
   test("being stuck needs a move at once", () => {
     const e = make();

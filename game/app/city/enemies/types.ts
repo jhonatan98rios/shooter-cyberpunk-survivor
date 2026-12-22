@@ -54,11 +54,11 @@ export type EnemyType = {
   hitChance: { base: number; perMetre: number; min: number; max: number }; // base - perMetre * distance, clamped
   miss: { along: Range; side: number; height: number }; // where a missed bullet ends, relative to the target
 
-  leash: number; // m: an enemy farther than this from the target for lostTime is left behind, and is moved closer
+  leash: number; // m: an enemy farther than this from the target, and not closing in for lostTime, is left behind, and is moved closer
   lostTime: number; // s
 
   // Spawning: on the road the target is on, out of his sight (see enemies/spawn.ts)
-  spawn: { dist: number; slotSpacing: number; lanes: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };
+  spawn: { dist: number; slotSpacing: number; lanes: number; jitter: number; zSpread: number; endMargin: number; hideAngle: number; farView: number; lead: { evasion: number; chance: number }; tries: number; scanStep: number; roadSamples: number; maxDist: number; maxPath: number };
 
   tracer: { width: number; color: Vec3; speed: number; length: number };
   flash: { color: Vec3; time: number; size: Range; forward: number }; // forward: m ahead of the muzzle

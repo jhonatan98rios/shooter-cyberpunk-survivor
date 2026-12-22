@@ -13,6 +13,7 @@ const LAST_STAR_HORDE = HORDE.perStar * (STARS.length - 1); // hordes to survive
 export type Director = {
   update: (dt: number, alive: number) => readonly number[]; // tiers (index into ENEMIES) that enter now
   threat: () => Threat;
+  pick: () => number; // a tier from the current star's mix
   boost: () => Boost; // what enemies entering now have on top of their class
   shooters: () => number; // how many enemies may shoot at once
   reset: () => void;
@@ -47,6 +48,7 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
       }
       return out;
     },
+    pick: pickTier,
     threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time) }),
     boost() {
       const n = Math.max(0, horde() - LAST_STAR_HORDE);

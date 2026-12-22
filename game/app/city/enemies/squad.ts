@@ -38,6 +38,9 @@ type Opts = {
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
+  // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
+  // the weak enemies of the first stars forever.
+  relief?: () => { type: EnemyType; boost: Boost };
   onKill?: (type: EnemyType) => void; // the player killed one
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
@@ -132,7 +135,9 @@ export function createSquad(opts: Opts): Squad {
   }
 
   function place(e: Enemy) {
-    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot % e.type.spawn.lanes, e.type.spawn, Math.random, rects), target.position);
+    const S = e.type.spawn;
+    const lead = target.evasion >= S.lead.evasion && Math.random() < S.lead.chance;
+    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot % S.lanes, S, Math.random, rects, lead), target.position);
   }
 
   function freeSlot(): number {
@@ -204,7 +209,15 @@ export function createSquad(opts: Opts): Squad {
 
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
       // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
-      if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) place(e);
+      if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
+        const next = e.hurt ? undefined : opts.relief?.();
+        if (next && next.type.xp > e.type.xp) {
+          remove(m);
+          spawnAt(e.slot, next.type, next.boost);
+          continue;
+        }
+        place(e);
+      }
       m.view.sync(e);
       shooters.push({ enemy: e, dist, ready });
       if (wantsShot) e.shotDone(tryShoot(m, dist));
