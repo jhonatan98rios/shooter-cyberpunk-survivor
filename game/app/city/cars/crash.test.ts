@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { PANAMERA } from "../config/cars";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { Car, type Pedals } from "./car";
+import { crash } from "./crash";
 import { moveCars } from "./motion";
 
 const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
@@ -64,5 +65,47 @@ describe("two cars", () => {
     const moved = moveCars(1 / 60, [make(0, 0, 0, 0, 20), b], []);
     expect(moved.has(b)).toBe(false);
     expect(b.moving).toBe(false);
+  });
+});
+
+describe("off-centre hits", () => {
+  test("a hit on a corner turns the driver's car away and spins both", () => {
+    for (const side of [1, -1]) {
+      const a = make(0, 0, 0, 0, 20);
+      const b = make(1.1 * side, LONG);
+      run([a, b], 1.5, [], a);
+      expect(a.x * side).toBeLessThan(-0.5);
+      expect(b.x * side).toBeGreaterThan(1.3);
+      expect(Math.abs(a.yaw)).toBeGreaterThan(0.1);
+      expect(Math.abs(b.yaw)).toBeGreaterThan(0.1);
+    }
+  });
+  test("a hit on the rear half of the side swings that end away", () => {
+    const b = make();
+    run([make(4, -1.6, -Math.PI / 2, -15, 0), b], 1);
+    expect(b.x).toBeLessThan(-1);
+    expect(b.yaw).toBeGreaterThan(0.2); // its tail goes to -X, so its nose to +X
+  });
+  test("a blow does not add energy", () => {
+    const energy = (c: Car) => (c.type.mass * (c.vx ** 2 + c.vz ** 2) + c.inertia * c.yawRate ** 2) / 2;
+    for (let i = 0; i < 60; i++) {
+      const a = make(0, 0, 0, 0, 20);
+      const b = make(Math.sin(i) * 1.9, LONG - 0.6, i * 0.7);
+      const before = energy(a) + energy(b);
+      crash(a, b);
+      expect(energy(a) + energy(b)).toBeLessThanOrEqual(before * (1 + 1e-9));
+    }
+  });
+  test("the spin dies out, and reset clears it", () => {
+    const a = make();
+    a.yawRate = 5;
+    a.loose = 0.5;
+    expect(a.moving).toBe(true);
+    expect(a.impact({ x: 0, z: 0 }, 0.4, 1 / 60)).toBe(0);
+    run([a], 3);
+    expect(a.moving).toBe(false);
+    a.yawRate = a.loose = 1;
+    a.reset();
+    expect([a.yawRate, a.loose, a.moving]).toEqual([0, 0, false]);
   });
 });

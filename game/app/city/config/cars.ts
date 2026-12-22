@@ -80,6 +80,11 @@ export const CARS = {
 export const CRASH = {
   bounce: 0.2, // share of the speed they part with again
   bounceFrom: 1, // m/s: slower than this one only pushes the other
+  friction: 0.4, // how hard the bodies rub along each other, as a share of how hard they press
+  spinFade: 4, // 1/s: how fast the spin of a crash dies out
+  // From a hit at `from` m/s, the tyres slide as with the handbrake and get their grip back over `time`: the car is
+  // thrown off its line.
+  loose: { from: 3, time: 0.8 },
 } as const;
 
 // Parked along the kerbs. The places are the same in every run.

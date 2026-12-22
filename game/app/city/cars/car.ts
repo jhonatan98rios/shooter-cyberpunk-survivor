@@ -1,4 +1,4 @@
-import { CARS, type CarType } from "../config/cars";
+import { CARS, CRASH, type CarType } from "../config/cars";
 import { resolveCircle, type Rect } from "../core/collision";
 import type { HitResult } from "../core/hits";
 
@@ -29,6 +29,8 @@ export class Car {
   vz = 0;
   steer = 0; // rad, angle of the front wheels; positive is right
   spin = 0; // rad the wheels have rolled
+  yawRate = 0; // rad/s a crash spins it at, on top of the steering
+  loose = 0; // s left with little grip after a crash
   hp = 0;
   private exploded = false;
 
@@ -41,7 +43,7 @@ export class Car {
   // Back to its parking place, as new.
   reset() {
     Object.assign(this, this.home);
-    this.vx = this.vz = this.steer = this.spin = 0;
+    this.vx = this.vz = this.steer = this.spin = this.yawRate = this.loose = 0;
     this.hp = this.type.health;
     this.exploded = false;
   }
@@ -56,7 +58,25 @@ export class Car {
   }
 
   get moving() {
-    return this.vx !== 0 || this.vz !== 0;
+    return this.vx !== 0 || this.vz !== 0 || this.yawRate !== 0;
+  }
+
+  // kg m²: how hard it is to spin, as a solid box.
+  get inertia() {
+    const { x, z } = this.type.half;
+    return (this.type.mass * (x * x + z * z)) / 3;
+  }
+
+  // m/s of the point of the car that is at p.
+  velocityAt(p: P): P {
+    return { x: this.vx + this.yawRate * (p.z - this.z), z: this.vz - this.yawRate * (p.x - this.x) };
+  }
+
+  // A blow of (jx, jz) kg m/s at p.
+  hit(p: P, jx: number, jz: number) {
+    this.vx += jx / this.type.mass;
+    this.vz += jz / this.type.mass;
+    this.yawRate += ((p.z - this.z) * jx - (p.x - this.x) * jz) / this.inertia;
   }
 
   // Null if it was already broken.
@@ -88,7 +108,9 @@ export class Car {
     else if (throttle < 0) v = Math.min(v, Math.max(-t.reverseSpeed, v + t.accel * throttle * dt));
     else v = toZero(t.coast);
     if (handbrake) v = toZero(t.brake * 0.4);
-    side *= Math.exp(-(handbrake ? t.grip.handbrake : t.grip.road) * dt);
+    const slip = handbrake ? 1 : this.loose / CRASH.loose.time; // after a crash the grip comes back little by little
+    side *= Math.exp(-(t.grip.road + (t.grip.handbrake - t.grip.road) * slip) * dt);
+    this.loose = Math.max(0, this.loose - dt);
     if (Math.abs(side) < 0.02) side = 0;
 
     this.vx = sin * v + cos * side;
@@ -98,6 +120,9 @@ export class Car {
     const limit = t.steer.atSpeed + (t.steer.max - t.steer.atSpeed) * (1 - fast) ** 2;
     this.steer += (steer * limit - this.steer) * (1 - Math.exp(-t.steer.rate * dt));
     this.yaw -= (v / t.wheelbase) * Math.tan(this.steer) * (handbrake ? 1.5 : 1) * dt;
+    this.yaw += this.yawRate * dt;
+    this.yawRate *= Math.exp(-CRASH.spinFade * dt);
+    if (Math.abs(this.yawRate) < 0.02) this.yawRate = 0;
     this.spin += (v / t.wheelRadius) * dt;
     this.x += this.vx * dt;
     this.z += this.vz * dt;
@@ -124,6 +149,7 @@ export class Car {
       this.z += pz;
       const sideways = (px * Math.cos(this.yaw) - pz * Math.sin(this.yaw)) / push; // of the push, -1..1; near 0 is head-on
       if (c.along * this.speed > 0 && Math.abs(sideways) > 0.25) this.yaw += Math.sign(sideways * c.along) * Math.min(this.type.scrapeTurn * dt, Math.acos(Math.min(1, Math.abs(sideways))));
+      if (this.yawRate * sideways * c.along < 0) this.yawRate = 0; // the wall stops an end that swings into it
       const into = (this.vx * px + this.vz * pz) / push; // negative: towards what it hit
       if (into < 0) {
         this.vx -= (px / push) * into;
@@ -156,7 +182,7 @@ export class Car {
   // m/s at which the bodywork ran into a person during the last dt seconds; 0 if it did not. Looks back along
   // the car's movement for the side that reached him: a passing car does not hurt someone who walks into its door.
   impact(p: P, r: number, dt: number): number {
-    if (!this.moving) return 0;
+    if (this.vx === 0 && this.vz === 0) return 0; // standing, or only spinning
     const l = this.toLocal(p);
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
