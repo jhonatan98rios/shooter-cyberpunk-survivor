@@ -178,7 +178,7 @@ export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials
         place(car);
       }
       // a car broken by one of these explosions blows up in the next frame
-      for (const car of cars.filter((c) => c.explode())) onExplode(car, middle.set(car.x, heights.get(car)! + CARS.explosion.height, car.z));
+      for (const car of cars.filter((c) => c.explode())) onExplode(car, middle.set(car.x, heights.get(car)! + CARS.explosionHeight, car.z));
       damageFx.update(dt, cars, (c) => heights.get(c)!, viewer);
     },
     nearest(p) {

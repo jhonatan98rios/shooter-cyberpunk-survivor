@@ -1,4 +1,5 @@
 import type { WeaponType } from "../weapons/types";
+import { EXPLOSIONS } from "./explosions";
 
 // Fixed stats, no random rolls. Units: metres, seconds, radians. The viewmodel poses are in camera space.
 // The models are built by art/viewmodel/build_viewmodel.py (rules for a new one: docs/viewmodel.md).
@@ -26,8 +27,6 @@ export const SHOT_FX = {
     life: [0.15, 0.4], // s
     gravity: 9.8, // m/s²
   },
-  // Explosions: a glow that grows to the blast radius while it fades.
-  explosion: { count: 8, time: 0.45, color: [5, 2.2, 0.7], light: 900, lightTime: 0.25 },
 } as const;
 
 // Procedural viewmodel animation of a pistol. Heavier weapons change a few numbers.
@@ -210,9 +209,9 @@ const ALL = {
     magSize: 6,
     cooldown: 0.6,
     reloadTime: 3,
-    damage: 130,
+    damage: EXPLOSIONS.grenade.damage,
     spread: { hip: 0, aim: 0 },
-    projectile: { speed: 38, gravity: 12, radius: 4.5, size: 0.09 },
+    projectile: { speed: 38, gravity: 12, size: 0.09, explosion: EXPLOSIONS.grenade },
     restPos: [0.13, -0.19, -0.33],
     adsDistance: 0.3,
     aimFov: 60,
@@ -226,9 +225,9 @@ const ALL = {
     magSize: 3,
     cooldown: 1,
     reloadTime: 3.4,
-    damage: 320,
+    damage: EXPLOSIONS.missile.damage,
     spread: { hip: 0, aim: 0 },
-    projectile: { speed: 70, gravity: 0, radius: 7, size: 0.13 },
+    projectile: { speed: 70, gravity: 0, size: 0.13, explosion: EXPLOSIONS.missile },
     restPos: [0.17, -0.22, -0.36],
     adsDistance: 0.34,
     aimFov: 50,

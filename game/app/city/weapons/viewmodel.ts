@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RENDER } from "../config/render";
-import { HANDS, SHOT_FX, WEAPONS, type WeaponId } from "../config/weapons";
+import { EXPLOSION_FX as X } from "../config/explosions";
+import { HANDS, WEAPONS, type WeaponId } from "../config/weapons";
 import { angleDiff, easeInOut, randIn } from "../core/math";
 import { glowTexture } from "../core/textures";
 import { simplifyMaterials } from "../core/simple-materials";
@@ -50,7 +51,6 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   const held = new Map<WeaponId, Held>();
   let id: WeaponId = "pistol";
   let nextGun = 0;
-  const X = SHOT_FX.explosion;
 
   const scene = new THREE.Scene();
   scene.environmentIntensity = 0.5;

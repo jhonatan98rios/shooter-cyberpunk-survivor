@@ -1,4 +1,4 @@
-import type { Blast } from "../fx/rockets";
+import type { Projectile } from "../fx/rockets";
 
 // What a weapon is, as data. A new one is a new entry in config/weapons.ts and its GLB; only a different
 // way of firing needs new code. Units: metres, seconds, radians.
@@ -17,7 +17,7 @@ export type WeaponType = {
   damage: number; // per bullet on an enemy (a head hit multiplies it), or at the centre of a blast
   pellets: number; // bullets per shot
   spread: { hip: number; aim: number }; // rad, how far a bullet can stray from the crosshair
-  projectile?: Blast; // fires this instead of bullets
+  projectile?: Projectile; // fires this instead of bullets
 
   // asset + ".glb" holds the empties socket_R and socket_L (at least one), muzzle and sight, and may have a
   // node called slide. asset + ".svg" is the icon. See docs/viewmodel.md.

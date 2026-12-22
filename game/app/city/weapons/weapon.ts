@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { EXPLOSION_FX } from "../config/explosions";
 import { SHOT_FX, WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
 import type { HitResult, HitWorld } from "../core/hits";
 import { hitNormal, type WarmItem } from "../core/three-utils";
 import { weaponAt, type PlayerStats } from "../player/stats";
+import { createExplosions, type BlastPlayer, type Explosion } from "../fx/explosions";
 import { createImpacts } from "../fx/impacts";
 import { createRockets } from "../fx/rockets";
 import { createTracers } from "../fx/tracers";
@@ -27,7 +29,7 @@ export type Weapon = {
   update: (dt: number) => void;
   fire: () => boolean; // one shot now, if the weapon is ready
   trigger: (down: boolean) => void; // held: keeps firing at the weapon's rate, and again after a reload
-  explode: (at: THREE.Vector3, radius: number, damage: number) => void; // something else blew up: same light, sparks and sound as a missile
+  explode: (at: THREE.Vector3, kind: Explosion) => void; // something else blew up, same as a missile does
   reload: () => boolean;
   select: (id: WeaponId) => void; // cancels a reload; every weapon keeps its own magazine
   cycle: (step: 1 | -1) => void;
@@ -48,6 +50,7 @@ type Opts = {
   canFire: () => boolean; // false while the player is not engaged (pointer not locked)
   onAmmo: (a: AmmoState) => void;
   onDamage: (r: HitResult) => void; // a bullet landed on a creature (hit marker)
+  player: BlastPlayer; // explosions reach him too
   onShot?: () => void; // a round left the barrel
   view?: ViewmodelOptions;
 };
@@ -61,12 +64,17 @@ export function createWeapon(opts: Opts): Weapon {
   const report = (results: HitResult[]) => {
     if (results.length) onDamage({ head: results.some((r) => r.head), killed: results.some((r) => r.killed) }); // one hit marker per shot
   };
-  const rockets = createRockets(world, hits, SHOT_FX.explosion, (at, normal, results) => {
-    playBlast();
-    viewmodel.lightBlast(at);
-    for (let i = 0; i < 4; i++) impacts.addSparks(at, normal);
-    report(results);
+  // The explosions live here because they share the muzzle light and the pool of sparks.
+  const explosions = createExplosions({
+    world, hits, player: opts.player,
+    onBlast: (at, normal, results) => {
+      playBlast();
+      viewmodel.lightBlast(at);
+      for (let i = 0; i < EXPLOSION_FX.sparks; i++) impacts.addSparks(at, normal);
+      report(results);
+    },
   });
+  const rockets = createRockets(world, hits, explosions);
 
   // ---- state ----
   let active = false;
@@ -202,6 +210,7 @@ export function createWeapon(opts: Opts): Weapon {
     }
     tracers.update(dt);
     rockets.update(dt);
+    explosions.update(dt);
     impacts.update(dt);
   }
 
@@ -242,7 +251,7 @@ export function createWeapon(opts: Opts): Weapon {
       triggerDown = down && active;
       if (triggerDown) fire(); // no wait for the next frame
     },
-    explode: rockets.explode,
+    explode: (at, kind) => explosions.explode(at, kind),
     reload: startReload,
     select,
     cycle(step) {
@@ -262,11 +271,12 @@ export function createWeapon(opts: Opts): Weapon {
     refresh: emit,
     ammo,
     lastHit: () => lastHit,
-    prewarm: () => [tracers.prewarm(), impacts.prewarm(), ...rockets.prewarm()],
+    prewarm: () => [tracers.prewarm(), impacts.prewarm(), ...rockets.prewarm(), ...explosions.prewarm()],
     dispose() {
       viewmodel.dispose();
       tracers.dispose();
       rockets.dispose();
+      explosions.dispose();
       impacts.dispose();
     },
   };

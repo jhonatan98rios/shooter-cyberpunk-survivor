@@ -45,14 +45,7 @@ export const CARS = {
   enterDistance: 1.6, // m from the bodywork
   exitGap: 0.25, // m between the bodywork and the player who gets out
   shownTime: 3, // s the health bar of a car stays up after the player shoots it
-  // When its health runs out. A rocket does 320 within 7 m.
-  explosion: {
-    radius: 8, // m
-    height: 1, // m above the ground
-    damage: 250, // on enemies and other cars, at the centre
-    playerDamage: 120, // on the player on foot, at the centre. Inside the car he dies
-    deathDelay: 1.5, // s the world goes on after it kills him, before the death screen
-  },
+  explosionHeight: 1, // m above the ground, when its health runs out (EXPLOSIONS.car in config/explosions.ts)
   // Hitting an enemy. Slower than minSpeed only pushes him aside; from there on he falls and loses damage * speed².
   // Enough to kill: a ganger at 38 km/h, an officer at 50, a tactical at 68, a riot at 80, a soldier at 104.
   runOver: {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { blastDamage, createHitWorld } from "./hits";
+import { createHitWorld } from "./hits";
 
 const mesh = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
 
@@ -41,12 +41,6 @@ describe("HitWorld", () => {
 });
 
 describe("blast", () => {
-  test("damage falls to 30% at the edge and stops there", () => {
-    expect(blastDamage(0, 8, 100)).toBe(100);
-    expect(blastDamage(4, 8, 100)).toBeCloseTo(65);
-    expect(blastDamage(8, 8, 100)).toBeCloseTo(30);
-    expect(blastDamage(8.01, 8, 100)).toBe(0);
-  });
   const at = (x: number) => {
     const o = new THREE.Object3D();
     o.position.x = x;
@@ -70,7 +64,7 @@ describe("blast", () => {
       hits.addHitbox(body, tag("body"));
       hits.addHitbox(head, tag("head"));
     }
-    expect(hits.blast(new THREE.Vector3(), 5, 100)).toHaveLength(2);
+    expect(hits.blast(new THREE.Vector3(), { radius: 5, damage: 100 })).toHaveLength(2);
     expect(taken.near).toEqual([100]);
     expect(taken.far[0]).toBeCloseTo(30);
     expect(taken.out).toEqual([]);
