@@ -10,13 +10,14 @@ import { RENDER } from "../config/render";
 //
 // The 108 lots use 11 models of 3 to 63 parts each, so one mesh per part per lot would be ~2,000 draw
 // calls in every pass (shadow, scene, outline, puddle mirror). Instead each part of each model is ONE
-// InstancedMesh holding every lot that uses the model: 227 draw calls, whatever the lot count.
+// InstancedMesh holding every lot that uses the model: about 220 draw calls, whatever the lot count.
 //
 // An instanced mesh can only be culled as a whole, so culling is done here, per lot, against the
 // camera (`cull`): the instances in view are moved to the front of the buffer, nearest lot first (an
 // instanced draw has no depth sorting of its own, and far-to-near order overdraws the PBR shading many
 // times), and a draw call only draws those (onBeforeRender). Anything else (the sun shadow map, bullets)
-// sees all instances.
+// sees all instances. The puddle mirror (a second camera) draws only the lots within `mirrorRange`: they
+// are the first ones of the near-to-far order, so it is a shorter prefix of the same buffer.
 
 export type PlacedInfo = {
   id: string;
@@ -115,6 +116,7 @@ type Part = {
   asset: string;
   canonical: Float32Array; // matrices in lot order (never reordered)
   inView: number; // instances at the front of the buffer that are in view
+  mirror: number; // of those, the ones within the mirror range (they come first)
 };
 
 export type Lots = {
@@ -129,7 +131,7 @@ export type Lots = {
 
 // Every placed building is added to `hits` (bullets stop on it) and its footprint to `rects`
 // (people cannot walk through it).
-export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): Lots {
+export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mirrorRange = Infinity): Lots {
   const loaded: THREE.Group[] = [];
   const parts: Part[] = [];
   const boxes: THREE.Box3[] = []; // per lot, in LOTS order
@@ -142,6 +144,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
   const viewProj = new THREE.Matrix4();
   const lastViewProj = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
   const eye = new THREE.Vector3();
+  let viewCamera: THREE.Camera | null = null; // the player's camera: any other camera drawing the lots is the mirror
   const dist: number[] = [];
   const order: number[] = [];
 
@@ -154,6 +157,8 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
       let next = 0;
       for (const li of first) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
       part.inView = next;
+      part.mirror = 0;
+      while (part.mirror < next && dist[first[part.mirror]] <= mirrorRange) part.mirror++;
       for (const li of rest) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
       part.mesh.instanceMatrix.needsUpdate = true;
     }
@@ -217,9 +222,9 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
           mesh.frustumCulled = false; // the union of all lots is the whole city: `cull` does the work
           mesh.computeBoundingBox(); // bullets: needs every instance, so before any cull
           mesh.computeBoundingSphere();
-          const part: Part = { mesh, asset, canonical: perPart[i], inView: count };
-          mesh.onBeforeRender = () => {
-            mesh.count = part.inView;
+          const part: Part = { mesh, asset, canonical: perPart[i], inView: count, mirror: count };
+          mesh.onBeforeRender = (_renderer, _scene, camera) => {
+            mesh.count = camera === viewCamera ? part.inView : part.mirror;
           };
           mesh.onAfterRender = () => {
             mesh.count = count; // the shadow map and raycasts see every instance
@@ -238,6 +243,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[]): L
     },
     cull(camera) {
       if (!boxes.length) return;
+      viewCamera = camera;
       camera.updateMatrixWorld();
       viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       if (viewProj.equals(lastViewProj)) return; // standing still: the buffers are already right

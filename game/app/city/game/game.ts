@@ -159,7 +159,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const neon = buildNeon();
   scene.add(neon.group);
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
-  const lots = createLots(scene, hits, rects);
+  const lots = createLots(scene, hits, rects, RENDER.puddles.mirrorRange);
 
   const draco = new DRACOLoader();
   draco.setDecoderPath("/draco/gltf/");

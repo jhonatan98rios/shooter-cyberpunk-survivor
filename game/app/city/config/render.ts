@@ -52,8 +52,9 @@ export const RENDER = {
     distortion: 0.012, // ripple wobble in the reflection
     fadeStart: 90, // metres
     fadeEnd: 200,
-    textureWidth: 1280,
-    textureHeight: 720,
+    mirrorRange: 250, // m: the mirror draws the buildings within this distance of the player only
+    textureWidth: 640, // the reflection is rippled and faded: a quarter of the screen pixels is enough
+    textureHeight: 360,
     samples: 2,
   },
   // Ink outline (world/outline.ts): costs one extra scene render per frame (see config/quality.ts).
