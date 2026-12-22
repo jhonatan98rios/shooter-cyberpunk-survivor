@@ -9,6 +9,7 @@ import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H, MEDIANS, SIDEWALKS } from "../plan";
 import { Car, type Pedals } from "./car";
+import { createDamageFx } from "./damage-fx";
 import { parkingSpots } from "./parking";
 
 // Every car in the city: loads the model, parks them, moves the ones that roll and draws them.
@@ -28,6 +29,7 @@ export type Fleet = {
 
 type Opts = {
   world: THREE.Scene;
+  viewer: { x: number; z: number }; // live: only cars near it smoke
   hits: HitWorld; // bullets hit the cars: one hitbox each
   rects: Rect[]; // what cars crash into
   poles: Rect[]; // and lamp posts, which people walk past
@@ -44,13 +46,14 @@ const RAISED = [...SIDEWALKS, ...MEDIANS];
 const onKerb = (x: number, z: number) => RAISED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
-export function createFleet({ world, hits, rects, poles, simpleMaterials, liveShadows, onHit, onExplode }: Opts): Fleet {
+export function createFleet({ world, viewer, hits, rects, poles, simpleMaterials, liveShadows, onHit, onExplode }: Opts): Fleet {
   const type = PANAMERA;
   const cars: Car[] = [];
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
   const parts: Part[] = [];
   const hitboxes = new Map<Car, THREE.Mesh>();
   const solids = [rects, poles];
+  const damageFx = createDamageFx(world);
   const models: THREE.Object3D[] = [];
   let time = 0; // s, moves the flames
   let blob: THREE.InstancedMesh | null = null;
@@ -154,6 +157,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
       }
     },
     reset() {
+      damageFx.clear();
       for (const car of cars) {
         car.reset();
         heights.set(car, 0);
@@ -172,6 +176,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
       }
       // a car broken by one of these explosions blows up in the next frame
       for (const car of cars.filter((c) => c.explode())) onExplode(car, middle.set(car.x, heights.get(car)! + CARS.explosion.height, car.z));
+      damageFx.update(dt, cars, (c) => heights.get(c)!, viewer);
     },
     nearest(p) {
       let best: Car | null = null;
@@ -205,6 +210,7 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
       blob.instanceMatrix.needsUpdate = true;
     },
     dispose() {
+      damageFx.dispose();
       for (const box of hitboxes.values()) hits.removeHitbox(box);
       for (const { mesh } of parts) {
         mesh.removeFromParent();

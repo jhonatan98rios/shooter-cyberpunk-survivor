@@ -199,7 +199,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let shotT = 0;
   const chest = new THREE.Vector3();
   const fleet = createFleet({
-    world: scene, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+    world: scene, viewer: camera.position, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;

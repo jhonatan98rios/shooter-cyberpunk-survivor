@@ -5,6 +5,7 @@ export type CarType = {
   wreck: string; // GLB that replaces it once it has blown up, same origin. The node called Fire burns
   half: { x: number; z: number }; // half the width and length of the body
   hitbox: readonly { size: readonly [number, number, number]; y: number; z: number }[]; // boxes that stop bullets: hull and cabin
+  engine: { y: number; z: number }; // m: where the smoke comes out, on the bonnet
   health: number;
   wheelbase: number;
   wheelRadius: number;
@@ -26,6 +27,7 @@ export const PANAMERA: CarType = {
     { size: [1.95, 0.75, 4.95], y: 0.6, z: 0 },
     { size: [1.5, 0.45, 2.7], y: 1.18, z: -0.3 },
   ],
+  engine: { y: 0.85, z: 1.6 },
   health: 800, // 40 pistol bullets
   wheelbase: 2.91,
   wheelRadius: 0.373,
@@ -50,6 +52,24 @@ export const CARS = {
     damage: 250, // on enemies and other cars, at the centre
     playerDamage: 120, // on the player on foot, at the centre. Inside the car he dies
     deathDelay: 1.5, // s the world goes on after it kills him, before the death screen
+  },
+  // Smoke from the engine of a damaged car, and flames when it is about to blow up.
+  smoke: {
+    from: 0.7, // share of the health
+    fireFrom: 0.25,
+    distance: 90, // m from the viewer
+    count: 240, // puffs in the air at the same time, all cars together
+    opacity: 0.7,
+    light: 0x9a9aa2, // at `from`
+    dark: 0x3a3840, // with no health left
+    rate: [7, 15], // puffs per second, at `from` and with no health left
+    puff: { life: [1, 1.8], size: [0.08, 0.34], rise: [1, 1.7], drift: 0.35 },
+    wreckRate: 11,
+    wreckPuff: { life: [2.4, 3.6], size: [0.25, 0.95], rise: [1.2, 1.9], drift: 0.4 },
+    flameCount: 40,
+    flameRate: 26,
+    flame: { life: [0.25, 0.5], size: [0.2, 0.12], rise: [1.2, 2.2], drift: 0.3 },
+    flameColor: [3, 0.9, 0.12],
   },
   flames: { glow: 2.2, stretch: 0.16, sway: 0.07 }, // of a wreck: brightness, how much their height changes, m they lean per m of height
 } as const;
