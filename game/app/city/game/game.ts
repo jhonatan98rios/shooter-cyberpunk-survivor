@@ -19,6 +19,7 @@ import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
+import { enterLandscape, isPortrait, onPortrait } from "../core/landscape";
 import { disposeObject } from "../core/three-utils";
 import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
@@ -37,6 +38,7 @@ export type Feedback = { hurt: number; hit: number; hitKill: boolean; stick: Rea
 
 export type Game = {
   touch: TouchInput | null; // the on-screen controls call it; null with mouse and keyboard
+  landscape: () => void; // fullscreen + landscape lock, from a user gesture (the rotate screen)
   setView: (v: ViewName) => void; // orbit camera preset (leaves first person)
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
@@ -80,7 +82,10 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
   const touchMode = wantsTouch();
   const inputEvents = {
-    onEngageChange: (engaged: boolean) => hud.set({ engaged }),
+    onEngageChange: (engaged: boolean) => {
+      if (engaged && touchMode) enterLandscape(); // this runs inside the starting tap: fullscreen is allowed
+      hud.set({ engaged });
+    },
     onFire: () => {
       // a short buzz per shot on touch phones that can (Android; iOS has no vibration API)
       if (weapon.fire() && touchMode && TOUCH.fireVibrate > 0) navigator.vibrate?.(TOUCH.fireVibrate);
@@ -90,7 +95,14 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   };
   const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
-  hud.set({ touch: !!touch });
+  hud.set({ touch: !!touch, portrait: !!touch && isPortrait() });
+  // touch play is landscape only: turning the phone upright pauses and asks to turn it back
+  const stopPortrait = touch
+    ? onPortrait((portrait) => {
+        hud.set({ portrait });
+        if (portrait) touch.release();
+      })
+    : null;
   feedback.stick = touch?.stick ?? null;
   const movement = createMovement(camera, rects);
   const player = new Player(camera, {
@@ -245,6 +257,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
 
   return {
     touch,
+    landscape: enterLandscape,
     setView(v) {
       setMode("orbit");
       moveCamera(v);
@@ -259,6 +272,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       squad.dispose();
       closeAudio();
       input.dispose();
+      stopPortrait?.();
       pools.dispose();
       scene.remove(neon.group);
       disposeObject(neon.group);

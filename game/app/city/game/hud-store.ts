@@ -15,6 +15,7 @@ export type HudState = {
   engaged: boolean; // the player is in control (pointer lock on desktop)
   touch: boolean; // on-screen touch controls instead of mouse and keyboard
   toggles: Toggles; // touch aim and run buttons
+  portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
   hp: number;
   dead: boolean;
@@ -27,6 +28,7 @@ export const initialHud = (): HudState => ({
   engaged: false,
   touch: false,
   toggles: { aim: false, run: false },
+  portrait: false,
   ammo: { mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   hp: PLAYER.hp,
   dead: false,

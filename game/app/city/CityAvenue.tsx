@@ -6,7 +6,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, StartOverlay } from "./hud/Hud";
-import { drawStick, TouchControls } from "./hud/TouchControls";
+import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
 const VIEW_LABELS: [ViewName, string][] = [
   ["aerial", "Aerial"],
@@ -27,7 +27,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const touchPlay = touch && mode === "fps" && engaged && !dead;
 
@@ -93,6 +93,7 @@ export default function CityAvenue() {
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
+          {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen onRestart={() => gameRef.current?.restart()} />}
           {!engaged && !dead && <StartOverlay touch={touch} />}
         </>
