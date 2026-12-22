@@ -8,12 +8,12 @@ export const RENDER = {
   exposure: 1.0,
   environmentIntensity: 0.2,
 
-  // far: the orbit views look at the whole map from far away. First person ends where the fog has
-  // swallowed everything: exp2 fog at 0.0042 leaves 1.2% of a surface at 500 m (3% at the 440 m road ends),
-  // so nothing past it is drawn, shadowed, outlined or mirrored.
-  camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500, farFps: 500 },
+  // far: the orbit views look at the whole map from far away. First person ends where the fog has swallowed
+  // everything: how far that is depends on the quality tier (config/quality.ts, viewDistance and fogDensity).
+  camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500 },
 
-  hemisphere: { sky: 0x5a4fa8, ground: 0x14122a, intensity: 0.4 },
+  // simpleSky: for the low quality tier, where it is nearly the only light and the violet would tint everything
+  hemisphere: { sky: 0x5a4fa8, simpleSky: 0x7a70a0, ground: 0x14122a, intensity: 0.4 },
   sun: {
     color: 0x7f8cff,
     intensity: 0.7,

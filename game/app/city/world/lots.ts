@@ -4,13 +4,16 @@ import { ASSETS, LOT_Y, LOTS, type Side } from "../plan";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";
+import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
+import { optimizeModel, solidsOf } from "./model-optimize";
 
 // Loads the building GLBs and puts one on every lot of the plan.
 //
 // The 108 lots use 11 models of 3 to 63 parts each, so one mesh per part per lot would be ~2,000 draw
-// calls in every pass (shadow, scene, outline, puddle mirror). Instead each part of each model is ONE
-// InstancedMesh holding every lot that uses the model: about 220 draw calls, whatever the lot count.
+// calls in every pass (shadow, scene, outline, puddle mirror). Instead the parts are merged as far as the
+// quality tier allows (model-optimize.ts), and each merged part of each model is ONE InstancedMesh holding
+// every lot that uses the model. The number of draw calls does not depend on the lot count.
 //
 // An instanced mesh can only be culled as a whole, so culling is done here, per lot, against the
 // camera (`cull`): the instances in view are moved to the front of the buffer, nearest lot first (an
@@ -102,35 +105,14 @@ function trimBelow(root: THREE.Object3D, y: number) {
 
 // Removes the loose LED rods from the mesh called `name`: thin vertical tubes (under 0.3 m across, 4-40 m
 // tall) that hang on a facade at some height and start and end at nothing. A mesh is a soup of separate
-// solids, so the triangles are grouped by shared vertices first; full-height frame lines (taller than 40 m)
+// solids, which are told apart first; full-height frame lines (taller than 40 m)
 // and horizontal strips are kept. Geometry is replaced, never edited in place.
 function dropLooseRods(root: THREE.Object3D, name: string) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o.name !== name) return;
     const g = o.geometry as THREE.BufferGeometry;
-    const pos = g.getAttribute("position");
-    const idx = g.index ? Array.from(g.index.array) : Array.from({ length: pos.count }, (_, i) => i);
-    // weld: vertices at the same place belong to the same solid
-    const parent = Array.from({ length: pos.count }, (_, i) => i);
-    const find = (a: number): number => (parent[a] === a ? a : (parent[a] = find(parent[a])));
-    const first = new Map<string, number>();
-    for (let i = 0; i < pos.count; i++) {
-      const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
-      const j = first.get(k);
-      if (j === undefined) first.set(k, i);
-      else parent[find(i)] = find(j);
-    }
-    for (let t = 0; t < idx.length; t += 3) {
-      parent[find(idx[t])] = find(idx[t + 1]);
-      parent[find(idx[t + 1])] = find(idx[t + 2]);
-    }
-    const box = new Map<number, THREE.Box3>();
-    const v = new THREE.Vector3();
-    for (const i of idx) {
-      const r = find(i);
-      const b = box.get(r) ?? box.set(r, new THREE.Box3()).get(r)!;
-      b.expandByPoint(v.fromBufferAttribute(pos, i));
-    }
+    const idx = g.index ? Array.from(g.index.array) : Array.from({ length: g.getAttribute("position").count }, (_, i) => i);
+    const { find, box } = solidsOf(g);
     const rod = (r: number) => {
       const s = box.get(r)!.getSize(new THREE.Vector3());
       return s.x < 0.3 && s.z < 0.3 && s.y > 4 && s.y < 40;
@@ -188,6 +170,7 @@ type Part = {
   canonical: Float32Array; // matrices in lot order (never reordered)
   inView: number; // instances at the front of the buffer that are in view
   mirror: number; // of those, the ones within the mirror range (they come first)
+  far: THREE.InstancedMesh | null; // draws the lots in view past lodDistance without small details; `mesh` then stops there
 };
 
 export type Lots = {
@@ -202,7 +185,10 @@ export type Lots = {
 
 // Every placed building is added to `hits` (bullets stop on it) and its footprint to `rects`
 // (people cannot walk through it).
-export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mirrorRange = Infinity): Lots {
+export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], quality: Quality, mirrorRange = Infinity): Lots {
+  // A part with no lot in view still costs its full set-up on the CPU, so it is hidden. Not with live shadows:
+  // the shadow map skips hidden meshes, and it needs the whole city.
+  const hideUnseen = quality.shadows !== "live";
   const loaded: THREE.Group[] = [];
   const parts: Part[] = [];
   const boxes: THREE.Box3[] = []; // per lot, in LOTS order
@@ -228,10 +214,18 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mi
       let next = 0;
       for (const li of first) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
       part.inView = next;
+      if (part.far) {
+        while (part.inView > 0 && dist[first[part.inView - 1]] > quality.lodDistance) part.inView--;
+        part.far.count = next - part.inView;
+        part.far.visible = part.far.count > 0;
+        (part.far.instanceMatrix.array as Float32Array).set(out.subarray(part.inView * 16, next * 16));
+        part.far.instanceMatrix.needsUpdate = true;
+      }
       part.mirror = 0;
       while (part.mirror < next && dist[first[part.mirror]] <= mirrorRange) part.mirror++;
       for (const li of rest) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
       part.mesh.instanceMatrix.needsUpdate = true;
+      if (hideUnseen) part.mesh.visible = part.inView > 0; // bullets still hit it: a raycast ignores `visible`
     }
   }
 
@@ -251,8 +245,9 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mi
           matteStone(gltf.scene);
           capEmissive(gltf.scene);
           softenGlints(gltf.scene);
-          sources.set(key, gltf.scene);
-          loaded.push(gltf.scene);
+          const model = optimizeModel(gltf.scene, { simple: quality.simpleMaterials, far: Number.isFinite(quality.lodDistance) });
+          sources.set(key, model);
+          loaded.push(model);
         }),
       );
       if (cancelled()) return null;
@@ -292,18 +287,29 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mi
           mesh.name = src.name;
           mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           mesh.instanceMatrix.array.set(perPart[i]);
-          mesh.castShadow = true;
+          mesh.castShadow = quality.shadows !== "off";
           mesh.receiveShadow = true;
           mesh.frustumCulled = false; // the union of all lots is the whole city: `cull` does the work
           mesh.computeBoundingBox(); // bullets: needs every instance, so before any cull
           mesh.computeBoundingSphere();
-          const part: Part = { mesh, asset, canonical: perPart[i], inView: count, mirror: count };
+          const part: Part = { mesh, asset, canonical: perPart[i], inView: count, mirror: count, far: null };
           mesh.onBeforeRender = (_renderer, _scene, camera) => {
             mesh.count = camera === viewCamera ? part.inView : part.mirror;
           };
           mesh.onAfterRender = () => {
             mesh.count = count; // the shadow map and raycasts see every instance
           };
+          const farGeo = src.userData.far as THREE.BufferGeometry | null | undefined;
+          if (farGeo) {
+            // only for the eye: bullets and the shadow map use the full mesh
+            part.far = new THREE.InstancedMesh(farGeo, src.material, count);
+            part.far.name = `${src.name}_far`;
+            part.far.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            part.far.instanceMatrix.array.set(perPart[i]); // drawn by the warm-up frame, before the first cull
+            part.far.receiveShadow = true;
+            part.far.frustumCulled = false;
+            scene.add(part.far);
+          }
           parts.push(part);
           scene.add(mesh);
           hits.addSolid(mesh);
@@ -344,6 +350,9 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], mi
       for (const part of parts) {
         part.mesh.removeFromParent();
         part.mesh.dispose();
+        part.far?.removeFromParent();
+        part.far?.geometry.dispose();
+        part.far?.dispose();
       }
       parts.length = 0;
       loaded.forEach(disposeObject);

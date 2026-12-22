@@ -13,20 +13,22 @@ import { Player } from "../player/player";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import { POLICE } from "../config/enemies";
-import { detectQuality } from "../config/quality";
+import { QUALITY_TIERS, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
 import { enterLandscape, isPortrait, onPortrait } from "../core/landscape";
+import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
 import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
-import { createRenderer } from "../world/renderer";
+import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
+import { createPerf, type PerfSample } from "./perf";
 import type { HudStore, Mode } from "./hud-store";
 
 // The whole game for the /city route: scene, player, weapon, enemies, input and the frame loop.
@@ -43,10 +45,16 @@ export type Game = {
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
   restart: () => void;
+  setResolution: (r: ResolutionName) => void;
+  stats: () => PerfSample & RenderStats; // averages since the last call
   dispose: () => void;
 };
 
-export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f: Feedback) => void): Game {
+// The quality tier is fixed for the life of the game (lights and materials decide the shaders): to change it,
+// dispose the game and create a new one.
+export type GameOptions = { quality: QualityName; resolution: ResolutionName };
+
+export function createGame(container: HTMLElement, hud: HudStore, options: GameOptions, onFeedback: (f: Feedback) => void): Game {
   hud.reset();
   let disposed = false;
   let raf = 0;
@@ -56,8 +64,9 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
   scene.background = new THREE.Color(RENDER.sky);
   scene.fog = new THREE.FogExp2(RENDER.sky, RENDER.fogDensity);
   const camera = new THREE.PerspectiveCamera(RENDER.camera.fovOrbit, 1, RENDER.camera.near, RENDER.camera.far);
-  const quality = detectQuality();
-  const gfx = createRenderer(container, scene, camera, quality);
+  const quality = QUALITY_TIERS[options.quality];
+  const gfx = createRenderer(container, scene, camera, quality, options.resolution);
+  const perf = createPerf();
   const dom = gfx.renderer.domElement;
 
   const controls = new OrbitControls(camera, dom);
@@ -126,8 +135,9 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
       feedback.hit = 1;
       feedback.hitKill = r.killed;
     },
+    view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
-  const squad = createSquad({ type: POLICE, target: player, world: scene, hits, rects });
+  const squad = createSquad({ type: POLICE, target: player, world: scene, hits, rects, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
@@ -146,10 +156,10 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     if (m === "fps") {
       controls.enabled = false;
       camera.fov = RENDER.camera.fovFps;
-      camera.far = RENDER.camera.farFps;
+      camera.far = quality.viewDistance;
       camera.updateProjectionMatrix();
       gfx.setShadowsLive(true);
-      (scene.fog as THREE.FogExp2).density = VIEWS.street.fog;
+      (scene.fog as THREE.FogExp2).density = quality.fogDensity;
       input.setActive(true);
       startPose();
       weapon.setActive(true);
@@ -173,18 +183,19 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
 
   // ---- world ----
   const lighting = addLighting(scene, hits, quality);
-  const street = buildStreet();
+  const street = buildStreet({ shafts: !quality.simpleMaterials, lampGlow: quality.lampGlow });
   scene.add(street);
   hits.addSolid(street);
-  const puddles = quality.puddles ? createPuddles() : null;
+  const puddles = quality.puddles === "off" ? null : createPuddles(quality.puddles);
   if (puddles) scene.add(puddles.mesh);
   const walls = createWallOverlay(scene);
-  scene.environment = buildEnvironment(gfx.renderer);
+  if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
+  else scene.environment = buildEnvironment(gfx.renderer);
   scene.environmentIntensity = RENDER.environmentIntensity;
   const neon = buildNeon();
   scene.add(neon.group);
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
-  const lots = createLots(scene, hits, rects, RENDER.puddles.mirrorRange);
+  const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
 
   const draco = new DRACOLoader();
   draco.setDecoderPath("/draco/gltf/");
@@ -232,6 +243,7 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     if (disposed) return;
     const now = performance.now();
     const dt = (now - last) / 1000;
+    const lastFrame = last;
     last = now;
     // with touch controls, not engaged is a real pause (pause button, app in the background): the
     // world waits. The mouse keeps the old behaviour, where releasing the pointer does not stop it.
@@ -249,7 +261,8 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     puddles?.update(now / 1000);
     if (warmed) {
       lots.cull(camera);
-      gfx.render();
+      gfx.render(puddles ? () => puddles.drawMirror(gfx.renderer, scene, camera) : undefined);
+      perf.frame(now - lastFrame, performance.now() - now);
     }
     raf = requestAnimationFrame(tick);
   };
@@ -265,6 +278,8 @@ export function createGame(container: HTMLElement, hud: HudStore, onFeedback: (f
     setMode,
     setWalls: walls.setVisible,
     restart,
+    setResolution: gfx.setResolution,
+    stats: () => ({ ...perf.sample(), ...gfx.stats() }),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

@@ -149,6 +149,7 @@ export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: Ne
 
   return {
     update(dt: number, focus: THREE.Vector3) {
+      if (SPOTS + POINTS === 0) return;
       acc += dt;
       if (acc < LIGHT_POOLS.refresh) return;
       acc = 0;

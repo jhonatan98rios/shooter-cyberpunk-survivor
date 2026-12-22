@@ -8,6 +8,7 @@ import { RENDER } from "../config/render";
 // where a world-space noise mask says "puddle" (and only on the road), with a soft ripple
 // distortion and a fresnel term: stronger reflection at grazing angles. Elsewhere it is fully
 // transparent, so the asphalt below shows. The mirror costs one extra scene render per frame.
+// The medium quality tier uses the same shader without the mirror: puddles with a neon sheen (FAKE).
 // Numbers in config/render.ts (RENDER.puddles).
 
 const PuddleShader = {
@@ -99,11 +100,17 @@ const PuddleShader = {
       float a = puddle * road * fade * strength;
       if (a < 0.002) discard;
 
+      #ifdef FAKE
+      // No mirror: soft pink and cyan patches, as if neon signs were reflected.
+      vec3 refl = mix(vec3(0.55, 0.06, 0.3), vec3(0.05, 0.35, 0.5), smoothstep(0.35, 0.65, noise(p * 0.07)));
+      refl *= 0.25 + 0.75 * noise(p * vec2(0.6, 2.0) + time * 0.15);
+      #else
       // Slow ripples nudge the lookup into the mirror image.
       vec2 rip = vec2(noise(p * 5.0 + time * 0.5), noise(p * 5.0 + 17.0 - time * 0.4)) - 0.5;
       vec4 uv = vUv;
       uv.xy += rip * distortion * uv.w;
       vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+      #endif
 
       float cosT = clamp(toCam.y / dist, 0.0, 1.0);
       float fresnel = mix(0.4, 1.0, pow(1.0 - cosT, 3.0));
@@ -112,23 +119,48 @@ const PuddleShader = {
   `,
 };
 
-export type Puddles = { mesh: Reflector; update: (t: number) => void; dispose: () => void };
+export type Puddles = {
+  mesh: THREE.Mesh;
+  update: (t: number) => void;
+  // Draws the mirror image. Call it before the frame's main render, after the lots are culled.
+  drawMirror: (renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) => void;
+  dispose: () => void;
+};
+
+function fakeMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    name: "PuddleShaderFake",
+    defines: { FAKE: "" },
+    uniforms: { ...THREE.UniformsUtils.clone(PuddleShader.uniforms), color: { value: new THREE.Color(RENDER.puddles.tint) }, textureMatrix: { value: new THREE.Matrix4() } },
+    vertexShader: PuddleShader.vertexShader,
+    fragmentShader: PuddleShader.fragmentShader,
+  });
+}
 
 // Plane extent in z: the north stub end to A2's south kerb.
 const Z0 = -CROSS_LEN;
 const Z1 = AV2_Z + AV_HALF;
 
-export function createPuddles(): Puddles {
+export function createPuddles(kind: "mirror" | "fake"): Puddles {
   const P = RENDER.puddles;
   const geo = new THREE.PlaneGeometry(AVENUE_HALF_LEN * 2, Z1 - Z0);
-  const mesh = new Reflector(geo, {
-    color: P.tint,
-    textureWidth: P.textureWidth,
-    textureHeight: P.textureHeight,
-    clipBias: 0.003,
-    multisample: P.samples,
-    shader: PuddleShader,
-  });
+  const reflector =
+    kind === "mirror"
+      ? new Reflector(geo, {
+          color: P.tint,
+          textureWidth: P.textureWidth,
+          textureHeight: P.textureHeight,
+          clipBias: 0.003,
+          multisample: P.samples,
+          shader: PuddleShader,
+        })
+      : null;
+  const mesh = reflector ?? new THREE.Mesh(geo, fakeMaterial());
+  // The Reflector draws its image from onBeforeRender, in the middle of the main render. three.js then keeps a
+  // second set of light state for the nested render, and every lit material looks changed twice per frame: its
+  // shader parameters were rebuilt each time, a fifth of the frame's CPU time. So it is drawn up front.
+  const draw = mesh.onBeforeRender;
+  mesh.onBeforeRender = () => {};
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(0, 0.015, (Z0 + Z1) / 2); // after the rotation the plane lies in x/z, centred between the stub end and A2's far kerb
   mesh.renderOrder = -1; // before the additive lamp glows lying on the road
@@ -141,12 +173,19 @@ export function createPuddles(): Puddles {
   m.polygonOffsetUnits = -2;
   return {
     mesh,
+    drawMirror(renderer, scene, camera) {
+      if (!reflector) return;
+      mesh.updateWorldMatrix(true, false);
+      camera.updateMatrixWorld();
+      draw.call(mesh, renderer, scene, camera, geo, m, null as unknown as THREE.Group);
+    },
     update(t) {
       m.uniforms.time.value = t;
     },
     dispose() {
       mesh.removeFromParent();
-      mesh.dispose();
+      if (reflector) reflector.dispose();
+      else m.dispose();
       geo.dispose();
     },
   };

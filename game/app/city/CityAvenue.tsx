@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
+import { settings } from "./game/settings";
 import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, StartOverlay } from "./hud/Hud";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
@@ -34,7 +35,8 @@ export default function CityAvenue() {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const game = createGame(container, hud, (f) => {
+    const { quality, resolution } = settings.get();
+    const game = createGame(container, hud, { quality, resolution }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
       if (hitRef.current) {
         hitRef.current.style.opacity = String(f.hit);
