@@ -44,7 +44,13 @@ export const CARS = {
   exitGap: 0.25, // m between the bodywork and the player who gets out
   shownTime: 3, // s the health bar of a car stays up after the player shoots it
   // When its health runs out. A rocket does 320 within 7 m.
-  explosion: { radius: 8, damage: 250, height: 1 }, // m, on enemies and other cars at the centre, m above the ground
+  explosion: {
+    radius: 8, // m
+    height: 1, // m above the ground
+    damage: 250, // on enemies and other cars, at the centre
+    playerDamage: 120, // on the player on foot, at the centre. Inside the car he dies
+    deathDelay: 1.5, // s the world goes on after it kills him, before the death screen
+  },
   flames: { glow: 2.2, stretch: 0.16, sway: 0.07 }, // of a wreck: brightness, how much their height changes, m they lean per m of height
 } as const;
 

@@ -10,7 +10,7 @@ import type { Car } from "./car";
 import type { Fleet } from "./fleet";
 
 // The player and a car: getting in, driving it with the camera high behind it, and getting out.
-// While he drives, the car takes the hits meant for him; when it breaks he is thrown out.
+// While he drives, the car takes the hits meant for him; when it blows up he dies in it (game.ts).
 
 export type Driving = {
   car: () => Car | null;
@@ -101,8 +101,7 @@ export function createDriving({ camera, fleet, player, movement, rects, onChange
     update(dt, intent) {
       if (!car) return;
       fleet.update(dt, car, { throttle: intent.forward, steer: intent.strafe, handbrake: !!intent.brake });
-      if (car.broken) leave();
-      else place(Math.min(dt, 0.05));
+      place(Math.min(dt, 0.05));
     },
   };
 }

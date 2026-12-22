@@ -5,7 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FENCES, VIEWS, WALLS, type ViewName } from "../plan";
 import { buildStreet } from "../street";
 import { buildEnvironment, buildNeon, createLightPools } from "../neon";
-import { createInput, type Input } from "../player/input";
+import { createInput, type Input, type MoveIntent } from "../player/input";
 import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
@@ -26,7 +26,7 @@ import { RENDER } from "../config/render";
 import { WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
-import { createHitWorld } from "../core/hits";
+import { blastDamage, createHitWorld } from "../core/hits";
 import { enterLandscape, isPortrait, onPortrait } from "../core/landscape";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
@@ -111,6 +111,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
     onInteract: () => {
+      if (!player.alive) return;
       if (driving.car()) driving.leave();
       else driving.enter();
     },
@@ -139,11 +140,18 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (Math.ceil(hp) !== Math.ceil(hud.get().hp)) hud.set({ hp }); // the bar shows whole points
     },
     onDeath: () => {
-      hud.set({ dead: true, threat: director.threat() });
       weapon.aim(false);
-      input.release();
+      if (blownUp) deathT = CARS.explosion.deathDelay;
+      else showDeath();
     },
   });
+  let blownUp = false; // a car is exploding right now: what hurts him is that
+  let deathT = 0; // s left until the death screen
+  const showDeath = () => {
+    deathT = 0;
+    hud.set({ dead: true, threat: director.threat() });
+    input.release(); // the world stops
+  };
   const movement = createMovement(camera, rects, () => player.stats.moveScale, (p, r) => fleet.pushOut(p, r));
   const weapon = createWeapon({
     stats: () => player.stats,
@@ -189,13 +197,22 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const poles: Rect[] = []; // filled with the street
   let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
   let shotT = 0;
+  const chest = new THREE.Vector3();
   const fleet = createFleet({
     world: scene, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;
     },
-    onExplode: (_car, at) => weapon.explode(at, CARS.explosion.radius, CARS.explosion.damage),
+    onExplode: (car, at) => {
+      const { radius, damage, playerDamage } = CARS.explosion;
+      weapon.explode(at, radius, damage);
+      const hurt = driving.car() ? 0 : blastDamage(player.chest(chest).distanceTo(at), radius, playerDamage); // in another car, that one takes it
+      blownUp = true;
+      if (driving.car() === car) player.kill();
+      else if (hurt > 0) player.takeDamage(hurt);
+      blownUp = false;
+    },
   });
   const driving = createDriving({
     camera, fleet, player, movement, rects,
@@ -215,13 +232,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   };
 
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
+  const STILL: MoveIntent = { forward: 0, strafe: 0, run: false };
   // One step of the world in first person.
   const simulate = (dt: number) => {
     const car = driving.car();
     if (car) driving.update(dt, input.intent());
     else {
       fleet.update(dt, null, null); // the car he has just left still rolls
-      movement.update(dt, input.intent());
+      movement.update(dt, player.alive ? input.intent() : STILL);
     }
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
     weapon.update(dt);
@@ -234,6 +252,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     squad.update(dt, director.shooters());
     showCar(dt);
+    if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
     if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
   };
 
@@ -242,6 +261,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     driving.drop();
     fleet.reset();
     shotT = 0;
+    deathT = 0;
     player.reset();
     weapon.reset();
     progression.reset();
