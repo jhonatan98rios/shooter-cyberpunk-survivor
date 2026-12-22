@@ -34,6 +34,7 @@ type Opts = {
   simpleMaterials: boolean;
   liveShadows: boolean; // cars cast real shadows; without, each has a dark spot under it
   onHit: (car: Car) => void; // the player shot one
+  onExplode: (car: Car, at: THREE.Vector3) => void; // one ran out of health, whoever did it. at: its middle, valid during the call
 };
 
 // offset: null for the body, else where the wheel's centre is
@@ -43,7 +44,7 @@ const RAISED = [...SIDEWALKS, ...MEDIANS];
 const onKerb = (x: number, z: number) => RAISED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
-export function createFleet({ world, hits, rects, poles, simpleMaterials, liveShadows, onHit }: Opts): Fleet {
+export function createFleet({ world, hits, rects, poles, simpleMaterials, liveShadows, onHit, onExplode }: Opts): Fleet {
   const type = PANAMERA;
   const cars: Car[] = [];
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
@@ -60,6 +61,8 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
   const wheel = new THREE.Matrix4();
   const sphere = new THREE.Sphere(new THREE.Vector3(), VIEW_RADIUS);
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+  const middle = new THREE.Vector3();
 
   const place = (car: Car) => {
     const box = hitboxes.get(car)!;
@@ -162,6 +165,8 @@ export function createFleet({ world, hits, rects, poles, simpleMaterials, liveSh
         heights.set(car, y + ((onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
         place(car);
       }
+      // a car broken by one of these explosions blows up in the next frame
+      for (const car of cars.filter((c) => c.explode())) onExplode(car, middle.set(car.x, heights.get(car)! + CARS.explosion.height, car.z));
     },
     nearest(p) {
       let best: Car | null = null;

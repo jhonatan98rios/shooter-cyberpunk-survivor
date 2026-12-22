@@ -41,6 +41,8 @@ export const CARS = {
   enterDistance: 1.6, // m from the bodywork
   exitGap: 0.25, // m between the bodywork and the player who gets out
   shownTime: 3, // s the health bar of a car stays up after the player shoots it
+  // When its health runs out. A rocket does 320 within 7 m.
+  explosion: { radius: 8, damage: 250, height: 1 }, // m, on enemies and other cars at the centre, m above the ground
   wreck: { color: 0x2a2724 }, // tint of a broken car
 } as const;
 

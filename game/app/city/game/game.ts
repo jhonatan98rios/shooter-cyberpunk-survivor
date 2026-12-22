@@ -195,6 +195,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       shot = car;
       shotT = CARS.shownTime;
     },
+    onExplode: (_car, at) => weapon.explode(at, CARS.explosion.radius, CARS.explosion.damage),
   });
   const driving = createDriving({
     camera, fleet, player, movement, rects,
