@@ -35,7 +35,7 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
-  simpleMaterials?: boolean; // cheap materials (low quality tier)
+  simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
 

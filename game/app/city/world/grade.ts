@@ -85,6 +85,31 @@ const GradeShader = {
   `,
 };
 
+// The same colours without a pass of their own, for tiers that draw straight to the screen: tone mapping, split
+// toning, contrast and saturation run at the end of every material. A phone pays little for a few more lines in a
+// shader it runs anyway, and a lot for one more pass over the picture. three.js leaves CustomToneMapping for the
+// application to fill in; only a renderer with `toneMapping = THREE.CustomToneMapping` uses it.
+// Square and square root stand in for the exact sRGB curve. No vignette: a material does not know the screen.
+export function installInlineGrade() {
+  const G = RENDER.grade;
+  const vec3 = (hex: number) => {
+    const c = new THREE.Color(hex).convertLinearToSRGB();
+    return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
+  };
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    /vec3 CustomToneMapping\( vec3 color \) \{[^}]*\}/,
+    `vec3 CustomToneMapping( vec3 color ) {
+      vec3 c = sqrt(ACESFilmicToneMapping(color));
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec3 tint = mix(${vec3(G.shadowTint)}, ${vec3(G.highlightTint)}, smoothstep(0.15, 0.75, l));
+      c = mix(c, c * tint * 2.0, ${G.toneAmount.toFixed(3)});
+      c = (c - 0.5) * ${G.contrast.toFixed(3)} + 0.5;
+      c = max(mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, ${G.saturation.toFixed(3)}), 0.0);
+      return c * c;
+    }`,
+  );
+}
+
 // lite: no aberration (two texture reads less per pixel) and no grain.
 export function createGradePass(lite = false): ShaderPass {
   return new ShaderPass({ ...GradeShader, defines: lite ? { LITE: "" } : {} });

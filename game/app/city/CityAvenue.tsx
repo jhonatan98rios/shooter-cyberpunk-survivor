@@ -32,7 +32,7 @@ export default function CityAvenue() {
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
-  const { quality, resolution, stats } = useSettings();
+  const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
   const touchPlay = touch && mode === "fps" && engaged && !dead;
@@ -41,8 +41,8 @@ export default function CityAvenue() {
     const container = containerRef.current;
     if (!container) return;
     // read from the store, not from the render: on the first render React still has the server's values
-    const { quality, resolution } = settings.get();
-    const game = createGame(container, hud, { quality, resolution }, (f) => {
+    const { quality, resolution, off } = settings.get();
+    const game = createGame(container, hud, { quality, resolution, off }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
       if (hitRef.current) {
         hitRef.current.style.opacity = String(f.hit);
@@ -127,7 +127,7 @@ export default function CityAvenue() {
           />
         </div>
       )}
-      {stats && <PerfMonitor game={getGame} quality={quality} />}
+      {stats && <PerfMonitor game={getGame} quality={[quality, ...off].join(" -")} />}
       {status === "loading" && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-cyan-300 uppercase tracking-widest">
           Loading avenue…

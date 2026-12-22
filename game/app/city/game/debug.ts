@@ -14,7 +14,7 @@ import type { Mode } from "./hud-store";
 
 export type AvenueDebug = {
   renderer: THREE.WebGLRenderer; // renderer.info shows GPU memory and draw calls
-  quality: Quality; // the tier in use (?quality=low|medium|high forces one)
+  quality: Quality; // the tier in use (?quality=low|medium|high|max forces one)
   placed: PlacedInfo[];
   lots: Lots; // lots.stats() tells how many lots and parts are in view
   setView: (v: ViewName) => void;

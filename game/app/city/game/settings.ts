@@ -1,17 +1,18 @@
-import { isQualityName, isResolutionName, type QualityName, type ResolutionName } from "../config/quality";
+import { isEffectName, isQualityName, isResolutionName, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 
 // The player's graphics settings: read from localStorage once, saved on every change. Same store shape as
-// hud-store.ts, for useSyncExternalStore. The URL wins over what is saved: `?quality=` and `?stats`.
+// hud-store.ts, for useSyncExternalStore. The URL wins over what is saved: `?quality=`, `?off=` and `?stats`.
 
 export type Settings = {
   quality: QualityName;
   resolution: ResolutionName;
   stats: boolean; // the fps monitor
   qualityForced: boolean; // the URL chose the quality: the menu cannot change it
+  off: EffectName[]; // parts of the tier switched off by the URL, for testing
 };
 
 const KEY = "cyberpsycho-settings";
-export const SERVER_SETTINGS: Settings = { quality: "high", resolution: "native", stats: false, qualityForced: false };
+export const SERVER_SETTINGS: Settings = { quality: "max", resolution: "native", stats: false, qualityForced: false, off: [] };
 
 // `search` is location.search, `coarsePointer` is matchMedia("(pointer: coarse)").matches, `saved` is the stored JSON.
 export function resolveSettings(search: string, coarsePointer: boolean, saved: string | null): Settings {
@@ -24,12 +25,13 @@ export function resolveSettings(search: string, coarsePointer: boolean, saved: s
   }
   const url = new URLSearchParams(search);
   const forced = url.get("quality");
-  const own = isQualityName(s.quality) ? s.quality : coarsePointer ? "low" : "high";
+  const own = isQualityName(s.quality) ? s.quality : coarsePointer ? "low" : "max";
   return {
     quality: isQualityName(forced) ? forced : own,
-    resolution: isResolutionName(s.resolution) ? s.resolution : coarsePointer ? "360p" : "native",
+    resolution: isResolutionName(s.resolution) ? s.resolution : coarsePointer ? "720p" : "native",
     stats: url.has("stats") || s.stats === true,
     qualityForced: isQualityName(forced),
+    off: (url.get("off") ?? "").split(",").filter(isEffectName),
   };
 }
 

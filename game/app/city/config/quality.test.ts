@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { pixelRatioFor, QUALITY_NAMES, QUALITY_TIERS } from "./quality";
+import { EFFECTS, pixelRatioFor, QUALITY_NAMES, QUALITY_TIERS, qualityWithout, type EffectName } from "./quality";
 
 describe("quality tiers", () => {
   test("a lower tier is never more expensive than the next one", () => {
-    const tiers = QUALITY_NAMES.map((n) => QUALITY_TIERS[n]); // low, medium, high
+    const tiers = QUALITY_NAMES.map((n) => QUALITY_TIERS[n]); // cheapest first
     for (let i = 1; i < tiers.length; i++) {
       const [a, b] = [tiers[i - 1], tiers[i]];
       for (const k of ["msaaSamples", "shadowMap", "lightSpots", "lightPoints", "accents", "viewDistance", "lodDistance"] as const) {
@@ -18,6 +18,15 @@ describe("quality tiers", () => {
       const left = Math.exp(-((q.fogDensity * q.viewDistance) ** 2)); // share of a surface's own colour
       expect(left).toBeLessThan(0.02);
     }
+  });
+});
+
+describe("qualityWithout", () => {
+  test("switches off the named parts and leaves the tier itself alone", () => {
+    const q = qualityWithout("high", ["post", "lights"]);
+    expect(q).toMatchObject({ name: "high", post: "none", lightSpots: 0, lightPoints: 0, accents: 0, puddles: "fake" });
+    expect(QUALITY_TIERS.high.post).toBe("lite");
+    expect(qualityWithout("low", Object.keys(EFFECTS) as EffectName[])).toEqual(QUALITY_TIERS.low);
   });
 });
 

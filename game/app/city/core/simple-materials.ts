@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-// Cheap stand-ins for PBR materials, for the low quality tier: Lambert shading with the colour and glow
+// Cheap stand-ins for PBR materials, for the low and medium quality tiers: Lambert shading with the colour and glow
 // textures only (no normal, roughness, metalness or occlusion maps, no reflections).
 
 const METAL_DARKEN = 0.4; // metal has little colour of its own under PBR; Lambert would show it too bright

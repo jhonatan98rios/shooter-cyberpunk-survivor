@@ -6,12 +6,12 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { pixelRatioFor, type Quality, type ResolutionName } from "../config/quality";
 import { RENDER } from "../config/render";
 import type { WarmItem } from "../core/three-utils";
-import { createGradePass } from "./grade";
+import { createGradePass, installInlineGrade } from "./grade";
 import { OutlinePass } from "./outline";
 
 // WebGL renderer plus the post-processing chain: world pass, optional viewmodel pass (the weapon,
 // drawn over the world with the depth cleared), bloom, output. Resizes with the container.
-// The low quality tier has no chain: world and weapon are drawn straight to the screen. On a phone every
+// The low and medium quality tiers have no chain: world and weapon are drawn straight to the screen. On a phone every
 // pass over the whole picture has to go through slow memory, so having none matters more than their maths.
 
 export type RenderStats = { calls: number; triangles: number; width: number; height: number }; // of the last frame, all passes
@@ -84,11 +84,12 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
   renderer.shadowMap.enabled = quality.shadows !== "off";
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false; // see setShadowsLive
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  if (quality.post === "inline") installInlineGrade();
+  renderer.toneMapping = quality.post === "inline" ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = RENDER.exposure;
   container.appendChild(renderer.domElement);
 
-  const chain = quality.post === "none" ? null : createChain(renderer, scene, camera, quality);
+  const chain = quality.post === "none" || quality.post === "inline" ? null : createChain(renderer, scene, camera, quality);
   let view: THREE.Scene | null = null; // the weapon
   let viewOn = false;
   let shadowsLive = false;

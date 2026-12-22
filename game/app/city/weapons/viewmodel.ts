@@ -26,7 +26,7 @@ export type Viewmodel = {
 };
 
 export type ViewmodelOptions = {
-  simpleMaterials?: boolean; // cheap materials (low quality tier)
+  simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   muzzleLight?: boolean; // a shot lights the city; without it the city has one light less to shade
 };
 

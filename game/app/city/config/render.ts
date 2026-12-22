@@ -4,6 +4,7 @@ import { AV2_Z } from "../plan";
 
 export const RENDER = {
   sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow
+  skyInline: 0x03032b, // the same sky after tone mapping and grade, where materials grade themselves (fog comes after that)
   fogDensity: 0.0042,
   exposure: 1.0,
   environmentIntensity: 0.2,
@@ -12,7 +13,7 @@ export const RENDER = {
   // everything: how far that is depends on the quality tier (config/quality.ts, viewDistance and fogDensity).
   camera: { fovOrbit: 50, fovFps: 70, near: 0.1, far: 2500 },
 
-  // simpleSky: for the low quality tier, where it is nearly the only light and the violet would tint everything
+  // simpleSky: for the low and medium quality tiers, where it is nearly the only light and the violet would tint everything
   hemisphere: { sky: 0x5a4fa8, simpleSky: 0x7a70a0, ground: 0x14122a, intensity: 0.4 },
   sun: {
     color: 0x7f8cff,

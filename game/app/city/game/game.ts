@@ -13,7 +13,7 @@ import { Player } from "../player/player";
 import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import { POLICE } from "../config/enemies";
-import { QUALITY_TIERS, type QualityName, type ResolutionName } from "../config/quality";
+import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
@@ -52,7 +52,7 @@ export type Game = {
 
 // The quality tier is fixed for the life of the game (lights and materials decide the shaders): to change it,
 // dispose the game and create a new one.
-export type GameOptions = { quality: QualityName; resolution: ResolutionName };
+export type GameOptions = { quality: QualityName; resolution: ResolutionName; off?: EffectName[] };
 
 export function createGame(container: HTMLElement, hud: HudStore, options: GameOptions, onFeedback: (f: Feedback) => void): Game {
   hud.reset();
@@ -61,10 +61,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const state = { mode: "orbit" as Mode };
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(RENDER.sky);
-  scene.fog = new THREE.FogExp2(RENDER.sky, RENDER.fogDensity);
   const camera = new THREE.PerspectiveCamera(RENDER.camera.fovOrbit, 1, RENDER.camera.near, RENDER.camera.far);
-  const quality = QUALITY_TIERS[options.quality];
+  const quality = qualityWithout(options.quality, options.off ?? []);
+  const sky = quality.post === "inline" ? RENDER.skyInline : RENDER.sky;
+  scene.background = new THREE.Color(sky);
+  scene.fog = new THREE.FogExp2(sky, RENDER.fogDensity);
   const gfx = createRenderer(container, scene, camera, quality, options.resolution);
   const perf = createPerf();
   const dom = gfx.renderer.domElement;
@@ -183,7 +184,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   // ---- world ----
   const lighting = addLighting(scene, hits, quality);
-  const street = buildStreet({ shafts: !quality.simpleMaterials, lampGlow: quality.lampGlow });
+  const street = buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
   scene.add(street);
   hits.addSolid(street);
   const puddles = quality.puddles === "off" ? null : createPuddles(quality.puddles);
