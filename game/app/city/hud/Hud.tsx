@@ -4,7 +4,7 @@ import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
 import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
-import type { HudState } from "../game/hud-store";
+import type { CarHud, HudState } from "../game/hud-store";
 import type { Progress } from "../game/progression";
 import type { PlayerStats } from "../player/stats";
 import type { AmmoState } from "../weapons/weapon";
@@ -69,6 +69,29 @@ export function HealthBar({ hp, maxHp }: { hp: number; maxHp: number }) {
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">
         <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-cyan-400"}`} style={{ width: `${(hp / maxHp) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+// Over the player's bars: the car he drives, has just shot, or could get into.
+export function CarBar({ car, touch }: { car: CarHud; touch: boolean }) {
+  const low = car.hp <= car.maxHp * HUD.lowHp;
+  return (
+    <div className={`pointer-events-none absolute left-1/2 z-10 w-64 -translate-x-1/2 font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000] ${car.driving ? "bottom-[4.5rem]" : "bottom-36"}`}>
+      {car.driving && (
+        <div className="mb-1 text-center text-3xl font-bold leading-none text-amber-300">
+          {car.kmh}
+          <span className="text-xs text-white/70"> km/h</span>
+        </div>
+      )}
+      {!touch && (car.canEnter || car.driving) && <div className="mb-1 text-center text-xs text-amber-300">F · {car.driving ? "Get out" : "Steal car"}</div>}
+      <div className="mb-1 flex justify-between text-xs text-white/70">
+        <span>Car</span>
+        <span className={low ? "text-rose-400" : "text-amber-300"}>{car.hp > 0 ? car.hp : "Wrecked"}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded bg-black/60">
+        <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-amber-400"}`} style={{ width: `${(car.hp / car.maxHp) * 100}%` }} />
       </div>
     </div>
   );
@@ -173,8 +196,8 @@ export function StartOverlay({ touch = false }: { touch?: boolean }) {
       <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
-          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload buttons · tap a weapon to change · ❚❚ pause"
-          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · 1-0 or wheel weapon · Esc pause"}
+          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Steal car buttons · tap a weapon to change · ❚❚ pause"
+          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · F steal car · Space handbrake · 1-0 or wheel weapon · Esc pause"}
       </div>
     </div>
   );

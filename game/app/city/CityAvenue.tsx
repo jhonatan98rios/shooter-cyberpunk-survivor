@@ -6,7 +6,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
+import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { WeaponBar } from "./hud/WeaponBar";
@@ -31,12 +31,13 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, portrait, ammo, car, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
   const playing = mode === "fps" && engaged && !dead;
+  const driving = !!car?.driving;
   const touchPlay = touch && playing;
 
   useEffect(() => {
@@ -100,17 +101,22 @@ export default function CityAvenue() {
       {mode === "fps" && status === "ready" && (
         <>
           <HurtFlash flashRef={hurtRef} />
-          <HitMarker markerRef={hitRef} />
-          {ammo.scoped && <ScopeOverlay />}
-          <Crosshair ammo={ammo} />
-          <AmmoCounter ammo={ammo} top={touch} />
+          {!driving && (
+            <>
+              <HitMarker markerRef={hitRef} />
+              {ammo.scoped && <ScopeOverlay />}
+              <Crosshair ammo={ammo} />
+              <AmmoCounter ammo={ammo} top={touch} />
+            </>
+          )}
+          {car && !dead && <CarBar car={car} touch={touch} />}
           <HealthBar hp={hp} maxHp={maxHp} />
           {playing && <ThreatBar threat={threat} kills={kills} low={stats} />}
           <XpBar progress={progress} />
-          {!dead && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
+          {!dead && !driving && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
           {touchPlay && (
-            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} baseRef={stickBaseRef} knobRef={stickKnobRef} />
+            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}

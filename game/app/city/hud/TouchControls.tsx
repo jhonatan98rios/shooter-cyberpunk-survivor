@@ -1,5 +1,6 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from "react";
 import { TOUCH } from "../config/player";
+import type { CarHud } from "../game/hud-store";
 import type { Stick } from "../player/stick";
 import type { Toggles, TouchInput } from "../player/touch";
 
@@ -29,11 +30,12 @@ export function drawStick(stick: Readonly<Stick> | null, base: HTMLDivElement | 
 type Props = {
   input: () => TouchInput | null | undefined; // read when a button is pressed
   toggles: Toggles;
+  car: CarHud | null;
   baseRef: RefObject<HTMLDivElement | null>;
   knobRef: RefObject<HTMLDivElement | null>;
 };
 
-export function TouchControls({ input, toggles, baseRef, knobRef }: Props) {
+export function TouchControls({ input, toggles, car, baseRef, knobRef }: Props) {
   // Button corners from the bottom right, safe areas included (notch, home bar).
   const at = (right: number, bottom: number, size: number): CSSProperties => ({
     width: size,
@@ -54,6 +56,21 @@ export function TouchControls({ input, toggles, baseRef, knobRef }: Props) {
       >
         ❚❚
       </Pad>
+      {(car?.driving || car?.canEnter) && (
+        <Pad style={at(28 + F + B + 36, 30, B)} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
+          {car.driving ? "Exit" : "Steal"}
+        </Pad>
+      )}
+      {!car?.driving && <WeaponPads input={input} toggles={toggles} at={at} />}
+    </>
+  );
+}
+
+function WeaponPads({ input, toggles, at }: Pick<Props, "input" | "toggles"> & { at: (right: number, bottom: number, size: number) => CSSProperties }) {
+  const F = TOUCH.fireButton;
+  const B = TOUCH.button;
+  return (
+    <>
       <Pad style={at(28, 36, F)} onDown={(e) => input()?.firePress(e.pointerId, e.clientX, e.clientY)} className="border-rose-400/80 bg-rose-600/40 text-sm">
         Fire
       </Pad>
