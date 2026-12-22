@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
 import { AmmoCounter, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, StartOverlay } from "./hud/Hud";
+import { PerfMonitor } from "./hud/PerfMonitor";
+import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
 const VIEW_LABELS: [ViewName, string][] = [
@@ -30,11 +32,15 @@ export default function CityAvenue() {
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, portrait, ammo, hp, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
+  const { quality, resolution, stats } = useSettings();
+  const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
+  const getGame = useCallback(() => gameRef.current, []);
   const touchPlay = touch && mode === "fps" && engaged && !dead;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    // read from the store, not from the render: on the first render React still has the server's values
     const { quality, resolution } = settings.get();
     const game = createGame(container, hud, { quality, resolution }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
@@ -49,7 +55,11 @@ export default function CityAvenue() {
       game.dispose();
       gameRef.current = null;
     };
-  }, [hud]);
+  }, [hud, run]);
+
+  useEffect(() => {
+    gameRef.current?.setResolution(settings.get().resolution);
+  }, [resolution]);
 
   return (
     <div className="game-surface relative h-dvh w-screen bg-[#1b1636] text-white">
@@ -101,13 +111,23 @@ export default function CityAvenue() {
         </>
       )}
       {!touchPlay && (
-        <Link
-          href="/"
-          className="absolute bottom-4 left-4 z-20 rounded-md border border-cyan-400/60 bg-black/50 px-3 py-1.5 text-sm font-semibold tracking-wide text-cyan-300 uppercase hover:bg-cyan-400/20 sm:bottom-6 sm:left-6"
-        >
-          ← Menu
-        </Link>
+        <div className="absolute bottom-4 left-4 z-20 flex gap-2 sm:bottom-6 sm:left-6">
+          <Link
+            href="/"
+            className="rounded-md border border-cyan-400/60 bg-black/50 px-3 py-1.5 text-sm font-semibold tracking-wide text-cyan-300 uppercase hover:bg-cyan-400/20"
+          >
+            ← Menu
+          </Link>
+          <SettingsButton
+            className="rounded-md border border-cyan-400/60 bg-black/50 px-3 py-1.5 text-sm font-semibold tracking-wide text-cyan-300 uppercase hover:bg-cyan-400/20"
+            onRestart={() => {
+              setShowWalls(false);
+              setRun((n) => n + 1);
+            }}
+          />
+        </div>
       )}
+      {stats && <PerfMonitor game={getGame} quality={quality} />}
       {status === "loading" && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-cyan-300 uppercase tracking-widest">
           Loading avenue…
