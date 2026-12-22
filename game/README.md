@@ -88,6 +88,7 @@ CyberpunkPsychoSurvivor/
 ├── README.md                  This file: project overview
 ├── AGENTS.md                  Rules for AI agents working in this repo
 ├── docs/
+│   ├── bestiary.md            Enemy classes and horde plan (planned, not built)
 │   └── improvements.md        Code improvements backlog (analysis only, not scheduled)
 ├── game/                      Next.js + Three.js + Rapier app (the game)
 │   ├── app/
@@ -271,5 +272,6 @@ Destructible Blender buildings (the Voronoi pipeline in §2) are the path to bui
 
 - `README.md`: this file, the project overview.
 - `AGENTS.md`: rules for AI agents. Read it before changing code.
+- `docs/bestiary.md`: enemy classes, threat stars, player levels and long-term enemy powers. Planned, not built.
 - `docs/improvements.md`: code improvements backlog (config extraction, shared utilities, player and enemy separation, ECS evaluation). Analysis only, not scheduled.
 - `.claude/skills/*/SKILL.md`: Blender and art-direction skills for agents.
