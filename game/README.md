@@ -172,7 +172,8 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
 | `cars/porsche_panamera.glb` | 2.13 × 1.43 × 5.03 | Parked and driven car (see Cars below) |
 | `cars/porsche_panamera_wreck.glb` | 3.5 × 1.6 × 5.3 | Burnt-out wreck with flames, made from the car by `art/cars/build_wreck.py` |
-| `police_1.glb` | — | Police officer, skinned (see Police officer below) |
+| `police_1.glb` | — | Police officer, skinned (see Enemies below) |
+| `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py` (see Enemies below) |
 
 Notes:
 
@@ -240,7 +241,12 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 
 ### Enemies: the officer
 
-The five classes (`GANGER`, `OFFICER`, `RIOT`, `TACTICAL`, `SOLDIER`) share the model and behaviour below. The numbers are the officer's.
+The five classes (`GANGER`, `OFFICER`, `RIOT`, `TACTICAL`, `SOLDIER`) share the behaviour below. The numbers are the officer's.
+
+The officer has his own model. The other four are `public/3D/enemies/<class>.glb`, about 7,000 triangles, 20 bones, 3 materials and 3 clips each (`Walk`, `Fire Walk`, `Fire Idle`), with a gun of `viewmodel/` in their hands and a neon visor in the colour of the class. `art/soldiers/build_soldier.py` makes them; its sources are in `public/3D/soldiers/`, which is not in git. A material with `neon` in its name keeps its own colour and glow (`load-skinned.ts`).
+
+- Bodies and gear: "3 soldier low poly (outdated)" by buh-late, CC-BY-4.0, <https://sketchfab.com/3d-models/3-soldier-low-poly-outdated-9b5bd75966764a87ae09c8b77e21f4c2>; credit required.
+- Motion: Mixamo "Firing Rifle" and "Rifle Start Run". They may ship inside the game, but not as loose files.
 
 `game/app/city/enemies/` (type data in `config/enemies.ts`), created by `game/app/city/game/game.ts`. Model: `game/public/3D/police_1.glb` ("SCP:CB | Legacy Mobile Task Force" by ThatJamGuy, CC-BY-4.0, source <https://sketchfab.com/3d-models/scpcb-legacy-mobile-task-force-0202975df86f4c88a654516e464c245f>; credit required). Skinned, 58 bones, 7 clips at 24 fps (`Idle`, `Walk`, `Fire Idle`, `Fire Walk` are used; `Calm *` and `Fire` are not). The GLB is ~2.8 m tall and is scaled at load to 1.8 m. It uses `KHR_materials_pbrSpecularGlossiness`, which this three.js does not read, so `enemies/load-skinned.ts` takes the diffuse texture from the JSON and sets it as the base map.
 
@@ -250,7 +256,7 @@ The five classes (`GANGER`, `OFFICER`, `RIOT`, `TACTICAL`, `SOLDIER`) share the 
   - Strafing: in `engage` he alternates short side steps (`OFFICER.strafe`: 1 m/s, 0.6 to 1.6 s per step, 0.8 to 2.5 s standing between steps; the side is chosen with the officer's rng), always perpendicular to the direction to the player, with the walking-fire clip. A step that does not get anywhere (wall, comrade) ends at once. Shooting is unchanged: the timer fires whether he stands or strafes.
   - They push each other apart and slide along buildings with the same circle-vs-rectangle collision as the player. The stuck check does not apply while he is in range and in sight (waiting behind a comrade there is not being lost). With less than `stuckProgress` (0.5 m) covered over `stuckTime` (2 s) he recalculates the route at once; after a second such period (`stuck`) the squad moves him near the player (see above).
   - They walk at 2.6 m/s (`Walk`), may shoot inside 40 m (`Fire Walk`) and stand at 12 m (`Fire Idle`). One hitscan shot per ~0.8 s while they hold a turn, 6 damage, hit chance 0.8 at point blank falling to 0.15 at 40 m. A ray from the muzzle checks line of sight; a wall in the way blocks the shot. Misses draw a tracer past the player.
-- Damage: a hit does the player's damage (20 at level 1), a head hit x2. There is no death clip: the body falls backward, bullets pass through the corpse, and it is cleared after 3 s (its model goes back to a pool).
+- Damage: a hit does the player's damage (20 at level 1), a head hit x2. There is no death clip: the body falls backward with loose limbs (`goLimp` in `enemies/view.ts`, bones in `limp`), bullets pass through the corpse, and it is cleared after 3 s (its model goes back to a pool).
 - Hitboxes are invisible meshes (a box, and a sphere for the head) in `hits.all`, which the weapon ray tests, but not in `hits.solid`, which the enemies' own line-of-sight ray tests.
 - Player: 100 HP at level 1, bar at the bottom centre with the XP bar under it, red flash when hit, hit marker on the crosshair when a bullet lands. Health comes back after 4 s without a hit. At 0 HP the pointer is released and a death screen shows the run (stars, time, horde, kills, level) and "Restart". Test hooks (dev builds only) are in `window.__avenue` (`game/debug.ts`): `squad`, `enemies`, `director`, `player()`, `gainXp(n)`, `step(seconds)`, `hits`, `renderer`.
 

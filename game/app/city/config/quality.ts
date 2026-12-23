@@ -30,7 +30,7 @@ export type Quality = {
   ambient: number; // multiplies the sky light: makes up for the lights a tier does not have
   lampGlow: number; // multiplies the painted light under the lamps, which replaces the real one
   viewDistance: number; // m, first person: nothing is drawn past it
-  maxEnemies: number; // alive at the same time: one is about 12,500 triangles and 3 draw calls
+  maxEnemies: number; // alive at the same time: one is about 7,000 triangles (the officer 12,500) and 3 draw calls
   fogDensity: number; // first person: exp2 fog that hides everything by viewDistance
 };
 

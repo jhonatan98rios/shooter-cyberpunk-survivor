@@ -7,6 +7,7 @@ import type { EnemyType } from "./types";
 // (sourceFor), and every enemy of the type is a SkeletonUtils clone of the model.
 
 const CULL_MARGIN = 1.6; // an animated pose reaches farther than the bind pose the bounds are measured in
+const NEON = "neon"; // a material with this in its name keeps its own colour and glow (visors, lights on the guns)
 const SIMPLE_GLOW = 0.8; // share of the texture's colour shown without any light (simple materials)
 
 export type SkinnedModel = {
@@ -59,6 +60,7 @@ export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMater
     gltf.scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const m = o.material as THREE.MeshLambertMaterial;
+      if (m.name.includes(NEON)) return;
       m.emissive.set(0xffffff);
       m.emissiveMap = m.map;
       m.emissiveIntensity = m.map ? SIMPLE_GLOW : SIMPLE_GLOW * 0.1;
@@ -82,7 +84,7 @@ export function sourceFor(model: SkinnedModel, type: EnemyType): SkinnedSource {
   const tint = new THREE.Color(...type.look.tint);
   const materials = new Map<THREE.Material, THREE.Material>();
   model.scene.traverse((o) => {
-    if (!(o instanceof THREE.Mesh) || materials.has(o.material)) return;
+    if (!(o instanceof THREE.Mesh) || materials.has(o.material) || o.material.name.includes(NEON)) return;
     const m = o.material.clone() as THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
     m.color.multiply(tint);
     if (model.simple) m.emissive.multiply(tint);

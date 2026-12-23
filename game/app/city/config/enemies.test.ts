@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ENEMIES, OFFICER, SOLDIER } from "./enemies";
 import { PLAYER } from "./player";
 
@@ -18,6 +20,16 @@ describe("enemy classes", () => {
       const { body, head } = e.hitbox;
       expect(head.y + head.radius).toBeCloseTo((e.height / OFFICER.height) * (OFFICER.hitbox.head.y + OFFICER.hitbox.head.radius));
       expect(head.y - head.radius).toBeGreaterThan(body.y + body.size[1] / 2 - 0.05);
+    }
+  });
+  // the game skips a clip or a bone it does not find, without a word
+  test("every model has the clips and the limp bones its type names", () => {
+    for (const e of ENEMIES) {
+      const glb = readFileSync(join(import.meta.dir, "../../../public", e.model));
+      const json = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+      const names = (list: { name?: string }[]) => list.map((x) => x.name);
+      for (const clip of Object.values(e.clips)) expect(names(json.animations)).toContain(clip);
+      for (const bone of Object.keys(e.limp)) expect(names(json.nodes)).toContain(bone);
     }
   });
   test("a soldier outruns a walking player but not a running one", () => {

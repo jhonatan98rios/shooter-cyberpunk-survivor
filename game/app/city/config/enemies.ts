@@ -1,7 +1,7 @@
 // Enemy numbers. Units: metres, seconds, radians. The shape is `EnemyType` (enemies/types.ts).
 // OFFICER has every number spelled out; the other classes start from it and change what makes them different
-// (see docs/bestiary.md). They all use the same model for now, told apart by colour and size.
-import type { EnemyType } from "../enemies/types";
+// (see docs/bestiary.md). The officer has a model of his own; the others come from art/soldiers/build_soldier.py.
+import type { EnemyType, Vec3 } from "../enemies/types";
 
 export const OFFICER: EnemyType = {
   name: "officer",
@@ -25,6 +25,12 @@ export const OFFICER: EnemyType = {
     head: { radius: 0.17, y: 1.64 }, // sphere, m
   },
   deathFall: 0.6, // s to fall backwards (the GLB has no death clip)
+  limp: {
+    Bone_001_09: 0.2, Bone_010_010: 0.5, // chest, head
+    Bone_013_013: 0.7, Bone_014_014: 0.7, Bone_025_025: 0.7, Bone_026_026: 0.7, // upper arms, forearms
+    Bone_007_037: 0.35, Bone_008_038: 0.5, Bone_004_041: 0.35, Bone_005_042: 0.5, // thighs, calves
+  },
+  lying: 0.25, // m, from the middle of the body to the back (pouches included)
   corpseTime: 3, // s the body stays on the ground
   knockdown: { fall: 0.22, time: 3, rise: 0.7 }, // run over by a car or thrown by a blast: s to fall, dead or not; if alive, s until he starts to get up, s to get up
 
@@ -91,12 +97,29 @@ function sized(height: number): Pick<EnemyType, "height" | "radius" | "muzzle" |
   };
 }
 
+// What the GLBs of art/soldiers/build_soldier.py share. The script prints `muzzle`, for a height of 1 m.
+function soldier(name: string, height: number, muzzle: Vec3): Pick<EnemyType, "name" | "model" | "height" | "radius" | "muzzle" | "hitbox" | "clips" | "walkClipSpeed" | "material" | "limp"> {
+  return {
+    ...sized(height),
+    name,
+    model: `/3D/enemies/${name}.glb`,
+    muzzle: [muzzle[0] * height, muzzle[1] * height, muzzle[2] * height],
+    clips: { idle: "Fire Idle", walk: "Walk", fireIdle: "Fire Idle", fireWalk: "Fire Walk" },
+    walkClipSpeed: 2.6,
+    material: { ...OFFICER.material, gunName: "VM_gun" },
+    limp: {
+      Pelvis: 0, Spine: 0.2, Chest: 0.2, Neck: 0.2, Head: 0.5,
+      LeftShoulder: 0, LeftArm: 0.8, LeftForeArm: 0.8, LeftHand: 0.5, RightShoulder: 0, RightArm: 0.8, RightForeArm: 0.8, RightHand: 0.5,
+      LeftUpLeg: 0.4, LeftLeg: 0.5, LeftFoot: 0.3, RightUpLeg: 0.4, RightLeg: 0.5, RightFoot: 0.3,
+    },
+  };
+}
+
 // Weak, comes in numbers.
 export const GANGER: EnemyType = {
   ...OFFICER,
-  ...sized(1.72),
-  name: "ganger",
-  look: { tint: [2, 1.1, 0.5], glow: [0.05, 0.02, 0] },
+  ...soldier("ganger", 1.72, [-0.075, 0.784, 0.201]),
+  look: { tint: [1.5, 1.1, 0.8], glow: [0.05, 0.02, 0] },
   xp: 1,
   health: 40,
   walkSpeed: 3.2,
@@ -111,9 +134,8 @@ export const GANGER: EnemyType = {
 // A tank that walks into your face.
 export const RIOT: EnemyType = {
   ...OFFICER,
-  ...sized(1.98),
-  name: "riot",
-  look: { tint: [0.5, 1.5, 2.2], glow: [0, 0.025, 0.05] },
+  ...soldier("riot", 1.98, [-0.075, 0.795, 0.319]),
+  look: { tint: [0.8, 1.2, 1.8], glow: [0, 0.025, 0.05] },
   xp: 5,
   health: 180,
   walkSpeed: 2.2,
@@ -126,8 +148,8 @@ export const RIOT: EnemyType = {
 // Fast, long range, fires in bursts.
 export const TACTICAL: EnemyType = {
   ...OFFICER,
-  name: "tactical",
-  look: { tint: [1.7, 0.6, 2.2], glow: [0.03, 0, 0.05] },
+  ...soldier("tactical", 1.8, [-0.075, 0.784, 0.327]),
+  look: { tint: [1.3, 0.9, 1.7], glow: [0.03, 0, 0.05] },
   xp: 8,
   health: 130,
   walkSpeed: 3.4,
@@ -141,9 +163,8 @@ export const TACTICAL: EnemyType = {
 // Very fast and strong: only a running player gets away from him.
 export const SOLDIER: EnemyType = {
   ...OFFICER,
-  ...sized(1.92),
-  name: "soldier",
-  look: { tint: [2.6, 0.45, 0.4], glow: [0.08, 0, 0] },
+  ...soldier("soldier", 1.92, [-0.075, 0.793, 0.408]),
+  look: { tint: [2, 0.6, 0.5], glow: [0.08, 0, 0] },
   xp: 20,
   health: 300,
   walkSpeed: 7,

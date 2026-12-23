@@ -10,7 +10,7 @@ Units: metres, seconds.
 
 ## 1. Enemy classes
 
-All classes use `police_1.glb` for now, told apart by colour and size. Each class has its own `model` field, so a new GLB can replace it later (with its own clips, hitboxes and muzzle position).
+The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemies/`, told apart by the colour of the body and the neon visor, the gun and the size: ganger orange with an SMG, riot blue with a shotgun, tactical purple with a rifle, soldier red with a machine gun. The gun is only looks: damage and fire rate are in the table.
 
 | Tier | Class | HP | Speed | Stops at | Damage / interval | XP | First seen |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +24,7 @@ All classes use `police_1.glb` for now, told apart by colour and size. Each clas
 - **Officer:** the common police, fights at medium range.
 - **Riot:** a tank that walks into your face.
 - **Tactical:** fast, long range, fires in bursts.
-- **Soldier:** very fast and strong. Catches a walking player; only running gets away. The model has no run clip, so his feet will slide until one exists.
+- **Soldier:** very fast and strong. Catches a walking player; only running gets away. His legs run at most 2.4 times the clip's 2.6 m/s, so his feet still slide a little.
 
 ### Shared rules
 
@@ -51,7 +51,7 @@ All classes use `police_1.glb` for now, told apart by colour and size. Each clas
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 30. The goal becomes how long you last at five stars, and the death screen shows that time.
 
-Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32. One enemy is about 12,500 triangles.
+Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32. One enemy is about 7,000 triangles (the officer 12,500).
 
 ---
 

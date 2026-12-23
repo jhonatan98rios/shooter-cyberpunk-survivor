@@ -28,6 +28,8 @@ export type EnemyType = {
   headMul: number; // damage multiplier for a head hit
   hitbox: { body: { size: Vec3; y: number }; head: { radius: number; y: number } };
   deathFall: number; // s to fall backwards (no death clip)
+  limp: Readonly<Record<string, number>>; // the bones that go loose when he falls, like a rag doll: bone name -> how far each may swing, rad
+  lying: number; // m: how much he is raised when he lies, half his thickness, or he would sink into the ground
   corpseTime: number; // s the body stays on the ground
   knockdown: { fall: number; time: number; rise: number }; // s to fall when something throws him over (dead or not), s from then until he starts to get up (the fall included), s to get up
 

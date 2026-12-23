@@ -5,6 +5,8 @@ import type { Enemy } from "./enemy";
 import type { SkinnedSource } from "./load-skinned";
 import type { ClipKey, EnemyType } from "./types";
 
+const MIN_CLIP_RATE = 0.6; // slower than this looks like slow motion
+const FLAIL = 0.6; // rad: how far loose limbs swing about on the way down
 const MAX_CLIP_RATE = 2.4; // legs faster than this look like a cartoon: past it the feet slide
 
 // What one enemy looks like: the skinned model, its animations, invisible hitboxes and the muzzle
@@ -17,6 +19,11 @@ export type SharedAssets = {
   flashMat: THREE.SpriteMaterial;
   blob: THREE.Mesh | null; // spot shadow to clone, where the quality tier has no real shadows
 };
+
+// A bone that goes loose in a fall: from the pose he was hit in to a random one around his rest pose.
+type LimpBone = { bone: THREE.Object3D; swing: number; rest: THREE.Quaternion; from: THREE.Quaternion; to: THREE.Quaternion; axis: THREE.Vector3 };
+
+const turn = new THREE.Quaternion();
 
 export class EnemyView {
   readonly root = new THREE.Group(); // feet on the ground, front toward +Z
@@ -32,6 +39,8 @@ export class EnemyView {
   private flash: THREE.Sprite;
   private flashT = 0;
   private muzzleLocal: THREE.Vector3;
+  private limp: LimpBone[] = [];
+  private falling = false;
 
   constructor(source: SkinnedSource, type: EnemyType, shared: SharedAssets) {
     this.type = type;
@@ -49,6 +58,10 @@ export class EnemyView {
     this.root.rotation.order = "YXZ"; // yaw first, then the fall about the local X axis
     this.root.add(this.model);
     this.mixer = new THREE.AnimationMixer(this.model);
+    for (const [name, swing] of Object.entries(type.limp)) {
+      const bone = this.model.getObjectByName(name);
+      if (bone) this.limp.push({ bone, swing, rest: bone.quaternion.clone(), from: new THREE.Quaternion(), to: new THREE.Quaternion(), axis: new THREE.Vector3() });
+    }
 
     this.body = new THREE.Mesh(shared.bodyGeo, shared.hitMat);
     this.body.position.y = type.hitbox.body.y;
@@ -70,10 +83,28 @@ export class EnemyView {
 
   // Copies the enemy's place and facing onto the model; one who is dead or knocked over lies down.
   sync(e: Enemy) {
-    this.root.position.set(e.x, 0, e.z);
+    this.root.position.set(e.x, e.fall * this.type.lying, e.z);
     this.root.rotation.y = e.yaw;
     this.root.rotation.x = -e.fall * (Math.PI / 2);
     if (this.blob) this.blob.visible = e.fall === 0; // it would tilt with the falling body
+    this.goLimp(e.fall);
+  }
+
+  // No death clip: the animation stops where it was and the body flops like a rag doll. fall: 0 standing, 1 on the ground.
+  private goLimp(fall: number) {
+    if (fall === 0 && !this.falling) return;
+    if (!this.falling) {
+      for (const l of this.limp) {
+        l.from.copy(l.bone.quaternion);
+        l.axis.randomDirection();
+        l.to.copy(l.rest).multiply(turn.setFromAxisAngle(l.axis, randIn([-l.swing, l.swing])));
+      }
+    }
+    this.falling = fall > 0; // back on his feet: exactly the pose the animation left, which goes on from there
+    for (const l of this.limp) {
+      const flail = l.swing * FLAIL * Math.sin(fall * Math.PI * 3) * (1 - fall);
+      l.bone.quaternion.slerpQuaternions(l.from, l.to, fall).multiply(turn.setFromAxisAngle(l.axis, flail));
+    }
   }
 
   play(key: ClipKey, strafing = false) {
@@ -86,8 +117,9 @@ export class EnemyView {
       next = this.mixer.clipAction(clip);
       this.actions.set(name, next);
     }
-    // side steps are slow whoever he is; walking keeps up with his speed
-    next.timeScale = key === "walk" || (key === "fireWalk" && !strafing) ? Math.min(MAX_CLIP_RATE, this.type.walkSpeed / this.type.walkClipSpeed) : 1;
+    // the legs keep up with his speed; side steps are slow whoever he is
+    const speed = strafing ? this.type.strafe.speed : this.type.walkSpeed;
+    next.timeScale = key === "walk" || key === "fireWalk" ? Math.min(MAX_CLIP_RATE, Math.max(MIN_CLIP_RATE, speed / this.type.walkClipSpeed)) : 1;
     next.reset().fadeIn(this.type.fade).play();
     this.actions.get(this.anim)?.fadeOut(this.type.fade);
     this.anim = name;
@@ -121,6 +153,8 @@ export class EnemyView {
   park() {
     this.root.removeFromParent();
     this.mixer.stopAllAction();
+    for (const l of this.limp) l.bone.quaternion.copy(l.rest);
+    this.falling = false;
     this.anim = "";
     this.flashT = 0;
     this.flash.visible = false;
