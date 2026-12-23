@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { TOUCH } from "../config/player";
-import { createTouchInput, type Toggles, type TouchInput } from "./touch";
+import { createTouchInput, type PedalsHeld, type Toggles, type TouchInput } from "./touch";
 
 // No DOM in bun: window and document are plain EventTargets, pointer events are Events with the
 // fields touch.ts reads.
@@ -25,7 +25,7 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; toggles: Toggles[] };
+let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; toggles: Toggles[]; pedals: PedalsHeld[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
@@ -36,6 +36,7 @@ const make = () => {
     onSlot: () => {},
     onCycle: () => {},
     onToggles: (t) => log.toggles.push(t),
+    onPedals: (p) => log.pedals.push(p),
   });
   input.setActive(true);
   made.push(input);
@@ -49,7 +50,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: [], reload: 0, aim: [], engaged: [], toggles: [] };
+  log = { fire: [], reload: 0, aim: [], engaged: [], toggles: [], pedals: [] };
 });
 
 afterEach(() => {
@@ -154,5 +155,83 @@ describe("touch input", () => {
     input.setActive(false);
     down(1, 200, 500);
     expect(input.engaged()).toBe(false);
+  });
+});
+
+describe("touch driving", () => {
+  const drive = () => {
+    const input = make();
+    input.engage();
+    input.setDriving(true);
+    return input;
+  };
+  test("the stick only steers: dragging up or down neither drives nor weakens the turn", () => {
+    const input = drive();
+    down(1, 200, 500);
+    move(1, 200, 400);
+    expect(input.intent()).toMatchObject({ forward: 0, strafe: 0 });
+    move(1, 200 + TOUCH.stickRadius, 500 + TOUCH.stickRadius);
+    expect(input.intent().forward).toBe(0);
+    expect(input.intent().strafe).toBeCloseTo(1, 6);
+  });
+  test("gas and steering work at the same time, and the gas finger does not turn the view", () => {
+    const input = drive();
+    down(1, 200, 500);
+    input.pedalPress("gas", 2);
+    move(1, 200 - TOUCH.stickRadius, 500);
+    move(2, 700, 300);
+    expect(input.intent().forward).toBe(1);
+    expect(input.intent().strafe).toBeCloseTo(-1, 6);
+    expect(camera.rotation.y).toBe(0);
+    up(1);
+    expect(input.intent()).toMatchObject({ forward: 1, strafe: 0 });
+    up(2);
+    expect(input.intent().forward).toBe(0);
+    expect(log.pedals).toEqual([{ gas: true, reverse: false }, { gas: false, reverse: false }]);
+  });
+  test("reverse wins over gas, and lifting it goes back to gas", () => {
+    const input = drive();
+    input.pedalPress("gas", 2);
+    input.pedalPress("reverse", 3);
+    expect(input.intent().forward).toBe(-1);
+    up(3);
+    expect(input.intent().forward).toBe(1);
+  });
+  test("a pause, a lost focus and getting out let go of the pedals", () => {
+    const input = drive();
+    const stops = [
+      () => { input.release(); input.engage(); },
+      () => win.dispatchEvent(new Event("blur")),
+      () => { input.setDriving(false); input.setDriving(true); },
+    ];
+    for (const stop of stops) {
+      input.pedalPress("gas", 2);
+      expect(input.intent().forward).toBe(1);
+      stop();
+      expect(input.intent().forward).toBe(0);
+      expect(log.pedals.at(-1)).toEqual({ gas: false, reverse: false });
+    }
+  });
+  test("getting in or out starts the held stick from its centre, still under the finger", () => {
+    const input = make();
+    input.engage();
+    down(1, 200, 500);
+    move(1, 200, 500 - TOUCH.stickRadius);
+    input.toggleRun();
+    input.toggleAim();
+    input.setDriving(true);
+    expect(input.intent()).toEqual({ forward: 0, strafe: 0, run: false });
+    expect(input.toggles()).toEqual({ aim: false, run: false });
+    move(1, 200 + TOUCH.stickRadius, 500);
+    expect(input.intent().strafe).toBeCloseTo(1, 6);
+    input.setDriving(false);
+    expect(input.intent()).toMatchObject({ forward: 0, strafe: 0 });
+  });
+  test("pedals do nothing on foot", () => {
+    const input = make();
+    input.engage();
+    input.pedalPress("gas", 2);
+    expect(input.intent().forward).toBe(0);
+    expect(log.pedals).toEqual([]);
   });
 });

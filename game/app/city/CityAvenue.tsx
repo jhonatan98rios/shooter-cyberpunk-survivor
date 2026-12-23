@@ -31,7 +31,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, portrait, ammo, car, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
@@ -127,7 +127,7 @@ export default function CityAvenue() {
           {!dead && !driving && (!touch || playing) && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
           {touchPlay && (
-            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />
+            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} pedals={pedals} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}

@@ -2,11 +2,11 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefOb
 import { TOUCH } from "../config/player";
 import type { CarHud } from "../game/hud-store";
 import type { Stick } from "../player/stick";
-import type { Toggles, TouchInput } from "../player/touch";
+import type { PedalsHeld, Toggles, TouchInput } from "../player/touch";
 
 // On-screen controls for touch play: the floating move stick (drawn where the finger landed) and the
 // fire / reload / aim / run buttons at the bottom right, and a pause button at the top left (there is
-// no Esc on a phone). The stick is moved by drawStick every frame
+// no Esc on a phone). In a car, gas and reverse take the place of the weapon buttons. The stick is moved by drawStick every frame
 // through refs, without React renders.
 
 const R = TOUCH.stickRadius;
@@ -30,12 +30,13 @@ export function drawStick(stick: Readonly<Stick> | null, base: HTMLDivElement | 
 type Props = {
   input: () => TouchInput | null | undefined; // read when a button is pressed
   toggles: Toggles;
+  pedals: PedalsHeld;
   car: CarHud | null;
   baseRef: RefObject<HTMLDivElement | null>;
   knobRef: RefObject<HTMLDivElement | null>;
 };
 
-export function TouchControls({ input, toggles, car, baseRef, knobRef }: Props) {
+export function TouchControls({ input, toggles, pedals, car, baseRef, knobRef }: Props) {
   // Button corners from the bottom right, safe areas included (notch, home bar).
   const at = (right: number, bottom: number, size: number): CSSProperties => ({
     width: size,
@@ -62,12 +63,29 @@ export function TouchControls({ input, toggles, car, baseRef, knobRef }: Props) 
           {car.driving ? "Exit" : "Steal"}
         </Pad>
       )}
-      {!car?.driving && <WeaponPads input={input} toggles={toggles} at={at} />}
+      {car?.driving ? <DrivePads input={input} pedals={pedals} at={at} /> : <WeaponPads input={input} toggles={toggles} at={at} />}
     </>
   );
 }
 
-function WeaponPads({ input, toggles, at }: Pick<Props, "input" | "toggles"> & { at: (right: number, bottom: number, size: number) => CSSProperties }) {
+type At = { at: (right: number, bottom: number, size: number) => CSSProperties };
+
+// Held, not tapped. The stick only steers while these are shown.
+function DrivePads({ input, pedals, at }: Pick<Props, "input" | "pedals"> & At) {
+  const G = TOUCH.gasButton;
+  return (
+    <>
+      <Pad style={at(28, 36, G)} onDown={(e) => input()?.pedalPress("gas", e.pointerId)} on={pedals.gas} className="text-sm">
+        Gas
+      </Pad>
+      <Pad style={at(28 + G + 18, 30, TOUCH.reverseButton)} onDown={(e) => input()?.pedalPress("reverse", e.pointerId)} on={pedals.reverse}>
+        Reverse
+      </Pad>
+    </>
+  );
+}
+
+function WeaponPads({ input, toggles, at }: Pick<Props, "input" | "toggles"> & At) {
   const F = TOUCH.fireButton;
   const B = TOUCH.button;
   return (

@@ -124,7 +124,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     onCycle: (step: 1 | -1) => weapon.cycle(step),
   };
-  const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }) }) : null;
+  const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }), onPedals: (pedals) => hud.set({ pedals }) }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
   hud.set({ touch: !!touch, portrait: !!touch && isPortrait() });
   // touch play is landscape only: turning the phone upright pauses and asks to turn it back
@@ -244,6 +244,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     camera, fleet, player, movement, rects,
     onChange: (car) => {
       weapon.aim(false);
+      touch?.setDriving(!!car);
       gfx.setViewmodel(!car && state.mode === "fps");
     },
   });

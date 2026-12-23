@@ -1,6 +1,6 @@
 import { PLAYER } from "../config/player";
 import { PISTOL } from "../config/weapons";
-import type { Toggles } from "../player/touch";
+import type { PedalsHeld, Toggles } from "../player/touch";
 import type { PlayerStats } from "../player/stats";
 import type { AmmoState } from "../weapons/weapon";
 import type { Threat } from "./director";
@@ -21,6 +21,7 @@ export type HudState = {
   engaged: boolean; // the player is in control (pointer lock on desktop)
   touch: boolean; // on-screen touch controls instead of mouse and keyboard
   toggles: Toggles; // touch aim and run buttons
+  pedals: PedalsHeld; // touch gas and reverse buttons
   portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
   car: CarHud | null;
@@ -40,6 +41,7 @@ export const initialHud = (): HudState => ({
   engaged: false,
   touch: false,
   toggles: { aim: false, run: false },
+  pedals: { gas: false, reverse: false },
   portrait: false,
   ammo: { weapon: "pistol", scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   car: null,

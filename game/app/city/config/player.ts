@@ -43,6 +43,8 @@ export const TOUCH = {
   fireVibrate: 12, // ms of vibration per shot where the phone supports it, 0 for none
   button: 60, // px, reload / aim / run buttons
   fireButton: 88, // px
+  gasButton: 88, // px
+  reverseButton: 72, // px
 } as const;
 
 export const HUD = {
