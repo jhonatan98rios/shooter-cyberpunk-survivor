@@ -239,5 +239,7 @@ const ALL = {
 export type WeaponId = keyof typeof ALL;
 export const WEAPONS: Record<WeaponId, WeaponType> = ALL;
 
+// From the most to the least likely on a level-up card, before any was taken.
+export const WEAPON_ORDER = Object.keys(WEAPONS) as WeaponId[];
 export const START_WEAPON: WeaponId = "pistol"; // the only one at the start of a run
 export const WEAPON_LIMIT = 4; // slots: how many he can carry

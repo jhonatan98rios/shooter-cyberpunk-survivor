@@ -2,7 +2,7 @@
 
 A browser action-survival game built with **TypeScript**, **Three.js** and **Rapier** physics. The player is a cyberpsycho who causes chaos in a futuristic city, survives escalating waves of police, and levels up between fights, Vampire Survivors style.
 
-> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP, levels and upgrade cards, ten weapons in four slots, parked cars to steal, drive and blow up, and police who arrive by car. `/simulation` is a separate building-demolition demo. Drawing the weapon on offer at random, traffic and cyberpunk powers are planned, not built.
+> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP, levels and upgrade cards, ten weapons in four slots, parked cars to steal, drive and blow up, and police who arrive by car. `/simulation` is a separate building-demolition demo. Traffic and cyberpunk powers are planned, not built.
 
 ---
 
@@ -110,7 +110,7 @@ CyberpunkPsychoSurvivor/
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
-│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
+│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs), walls.ts (debug overlay)
 │   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), loadout.ts (the four slots: pure), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
@@ -253,7 +253,9 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 
 - `game/director.ts` decides who comes and when: hordes of 45 s with a peak at the end, a star every two hordes, five stars at 6:00. It answers with tiers to spawn; `squad.ts` puts them on the street. At five stars every horde adds 15% health and 10% damage to new enemies, without end.
 - Kills give XP (`game/progression.ts`). A level raises every attribute (`player/stats.ts`) and heals 30%. The weapon, the movement and the player read those attributes, never the base numbers.
-- Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon, always the dual pistols for now, and +10% maximum health, which adds up. Without a free slot, or with that weapon already carried, only health is offered. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
+- Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon and +10% maximum health, which adds up. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
+- The weapon on offer is drawn from a queue of those the player does not carry (`game/draw.ts`, which knows nothing about weapons). It starts in the order of `WEAPONS`, and each place has half the chance of the one before (`UPGRADES.drawRatio`), worked out again for every draw: 50.1% to 0.2% with nine weapons, 50.8% to 1.6% with six. A weapon taken leaves the queue; one dropped goes to its end, the pistol too. A new run starts the queue over. `window.__avenue.odds()` shows the current chances. A new weapon only needs its entry in `WEAPONS`.
+- With the four slots full, the weapon card asks which one to drop; the new one takes its slot. "Back" returns to the same cards, without a new draw.
 - `enemies/fire-turns.ts` limits how many shoot at once (3 at one star, 8 at five). A running player is hit half as often.
 - An enemy who is stuck, or farther than 60 m and not getting closer for 5 s, is moved near the player, out of sight, with the health he had. If he was never hit and the current star would bring a stronger class, that one takes his place.
 - With the player on the move, 60% of the spawns come from ahead of him; if there is no hidden spot there, from 110 m or more. Without this, walking along the avenue was a way to never get hurt.
@@ -323,7 +325,7 @@ The phased plan, in order. One phase at a time.
 | 3 | Basic combat: aim, one weapon with fixed stats, damage and death |
 | 4 | First enemy: chase, attack, XP reward (done) |
 | 5 | Spawn system and waves over time (done) |
-| 6 | XP and levels (done), upgrade selection (menu done, random weapon not started) |
+| 6 | XP and levels (done), upgrade selection (done: weapons and health) |
 | 7 | Police threat: stars, police and tactical units (done) |
 | 8 | Vehicles and destruction: cars to steal and drive, with health, explosions and area damage (done) |
 | 9 | Special units and military |

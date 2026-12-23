@@ -24,8 +24,9 @@ import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
+import { UPGRADES } from "../config/progression";
 import { RENDER } from "../config/render";
-import { WEAPONS, type WeaponId } from "../config/weapons";
+import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
@@ -38,6 +39,7 @@ import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
+import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
 import { createPatrols } from "./patrols";
 import { createProgression } from "./progression";
@@ -59,7 +61,7 @@ export type Game = {
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
   restart: () => void;
-  takeUpgrade: (u: Upgrade) => void; // a card of the level-up menu
+  takeUpgrade: (u: Upgrade, slot?: number) => void; // a card of the level-up menu. slot: the weapon to drop when he has no free one
   selectWeapon: (id: WeaponId) => void;
   setResolution: (r: ResolutionName) => void;
   stats: () => PerfSample & RenderStats; // averages since the last call
@@ -206,6 +208,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     hud.set({ progress });
   };
+  // The weapons he does not carry, the most likely to be offered first. One he drops goes to the end.
+  let queue: readonly WeaponId[] = WEAPON_ORDER;
+  const weaponDraw = () => {
+    queue = requeue({ queue, all: WEAPON_ORDER, taken: weapon.ammo().owned });
+    return { queue, ratio: UPGRADES.drawRatio };
+  };
   // The level-up menu: the world stops until he takes a card, then the next one if he gained several levels.
   const openUpgrade = () => {
     const { level } = progression.get();
@@ -215,15 +223,16 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         level, choices,
         from: withWeapon(statsAt(level - choices, cards)), to: withWeapon(player.stats),
         nextMaxHp: statsAt(level, cards + 1).maxHp,
-        offers: offer(weapon.ammo().owned),
+        offers: offer(draw(weaponDraw())),
       },
     });
     input.release();
   };
-  const takeUpgrade = (u: Upgrade) => {
+  const takeUpgrade = (u: Upgrade, slot?: number) => {
     if (!hud.get().upgrade) return;
-    if (u.kind === "weapon") weapon.give(u.id);
-    else {
+    if (u.kind === "weapon") {
+      if (!weapon.give(u.id, slot)) return; // no free slot and none to drop: the menu stays
+    } else {
       player.addHealthCard();
       hud.set({ maxHp: player.stats.maxHp });
     }
@@ -329,6 +338,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     director.reset();
     squad.clear();
     choices = 0;
+    queue = WEAPON_ORDER;
+    weaponDraw(); // the weapon he starts with leaves the queue
     hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, dead: false, car: null });
     startPose();
   };
@@ -420,7 +431,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

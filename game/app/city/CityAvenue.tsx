@@ -131,7 +131,7 @@ export default function CityAvenue() {
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}
-          {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} onPick={(u) => gameRef.current?.takeUpgrade(u)} />}
+          {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} owned={ammo.owned} onPick={(u, slot) => gameRef.current?.takeUpgrade(u, slot)} />}
           {!engaged && !dead && !upgrade && <StartOverlay touch={touch} />}
         </>
       )}

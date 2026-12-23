@@ -11,6 +11,8 @@ import type { PlayerStats } from "../player/stats";
 import type { FENCES, ViewName, WALLS } from "../plan";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
+import type { WeaponId } from "../config/weapons";
+import type { Chance } from "./draw";
 import type { Director } from "./director";
 import type { Mode } from "./hud-store";
 import type { Patrols } from "./patrols";
@@ -39,6 +41,7 @@ export type AvenueDebug = {
   patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three officers
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
+  odds: () => Chance<WeaponId>[]; // of each weapon to be on the next level-up card
   director: Director;
   step: (seconds: number) => void; // plays that much time at once, in steps of 1/30 s
 };
