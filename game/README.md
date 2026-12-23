@@ -172,6 +172,10 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
 | `cars/porsche_panamera.glb` | 2.13 × 1.43 × 5.03 | Parked and driven car (see Cars below) |
 | `cars/porsche_panamera_wreck.glb` | 3.5 × 1.6 × 5.3 | Burnt-out wreck with flames, made from the car by `art/cars/build_wreck.py` |
+| `cars/police_car.glb` | 2.37 × 1.80 × 5.69 | Police sedan, not in the game yet. Its front is at +X and it is one mesh, so the wheels are not separate |
+| `cars/ford_ranger_raptor_police.glb` | 2.17 × 1.97 × 5.36 at scale 0.0259 | Police pickup, not in the game yet. Not in metres; one mesh |
+| `cars/police_car_wreck.glb` | 3.9 × 2.0 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
+| `cars/ford_ranger_raptor_police_wreck.glb` | 3.7 × 2.1 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `police_1.glb` | — | Police officer, skinned (see Enemies below) |
 | `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py` (see Enemies below) |
 
@@ -209,7 +213,7 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 ### Cars
 
-`game/app/city/cars/`, numbers in `config/cars.ts`. Model: `game/public/3D/cars/porsche_panamera.glb` ("Porsche Panamera | Low Poly Stylized" by kulonee, CC-BY-4.0, source <https://sketchfab.com/3d-models/porsche-panamera-low-poly-stylized-f38a3a838e134e5981dea90f235be6c2>; credit required).
+`game/app/city/cars/`, numbers in `config/cars.ts`. Model: `game/public/3D/cars/porsche_panamera.glb` ("Porsche Panamera | Low Poly Stylized" by kulonee, CC-BY-4.0, source <https://sketchfab.com/3d-models/porsche-panamera-low-poly-stylized-f38a3a838e134e5981dea90f235be6c2>; credit required). The police cars are also CC-BY-4.0, credit required: "POLICE CAR - LOW POLY" by Jasmin Daniel (<https://sketchfab.com/3d-models/police-car-low-poly-0f5b12ea1f474887b9664fd7a171c17a>) and "2019 Ford Ranger Raptor POLICE (Cities Skylines)" by TSB3DMODELS (<https://sketchfab.com/3d-models/2019-ford-ranger-raptor-police-cities-skylines-47ce3eac47524efc85363cca7513751a>).
 
 - 76 cars are parked along the kerbs, always in the same places (`PARKING.seed`). There is no traffic. A new run puts them back, repaired.
 - `F` next to a car steals it, `F` again gets out (the car rolls to a stop). W/S accelerate, brake and reverse, A/D steer, Space is the handbrake. On touch: a Steal / Exit button and the move stick; there is no handbrake.
