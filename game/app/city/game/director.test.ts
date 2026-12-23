@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ENEMIES } from "../config/enemies";
+import { PATROL } from "../config/patrols";
 import { ENDLESS, HORDE, STARS } from "../config/threat";
 import { mulberry32 } from "../core/math";
 import { createDirector, type Director } from "./director";
@@ -92,5 +93,44 @@ describe("director", () => {
     run(d, 400);
     d.reset();
     expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0 });
+  });
+});
+
+describe("police cars", () => {
+  test("none with one star; from the second on, a crew without gangers", () => {
+    const d = createDirector(32, mulberry32(7));
+    run(d, STAR_TIME - 1);
+    expect(d.patrol(0)).toBeNull();
+    run(d, 2);
+    const crew = d.patrol(0)!;
+    expect(crew.length).toBe(PATROL.crew);
+    for (const t of crew) expect(t).toBe(1); // the mix of two stars has only officers besides
+  });
+  test("the next one takes its time, a failed one is tried again soon", () => {
+    const d = createDirector(32, mulberry32(8));
+    run(d, STAR_TIME + 1);
+    d.patrolSent(false);
+    expect(d.patrol(0)).toBeNull();
+    run(d, PATROL.retry + 0.1);
+    expect(d.patrol(0)).not.toBeNull();
+    d.patrolSent(true);
+    run(d, PATROL.every[0] - 1);
+    expect(d.patrol(0)).toBeNull();
+    run(d, PATROL.every[1] - PATROL.every[0] + 2);
+    expect(d.patrol(0)).not.toBeNull();
+  });
+  test("they come instead of others, not on top of them", () => {
+    const [a, b] = [createDirector(32, mulberry32(9)), createDirector(32, mulberry32(9))];
+    run(a, STAR_TIME + 1);
+    run(b, STAR_TIME + 1);
+    a.patrolSent(true);
+    expect(sum(run(b, 20)) - sum(run(a, 20))).toBe(PATROL.crew);
+  });
+  test("a full street keeps places for a crew that is due", () => {
+    const d = createDirector(12, mulberry32(10));
+    run(d, STAR_TIME + 1, 12);
+    expect(d.patrol(12)).toBeNull();
+    expect(d.update(DT, 12 - PATROL.crew).length).toBe(0);
+    expect(d.patrol(12 - PATROL.crew)).not.toBeNull();
   });
 });

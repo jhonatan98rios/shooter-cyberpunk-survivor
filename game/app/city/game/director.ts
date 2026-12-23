@@ -1,4 +1,6 @@
 import { ENDLESS, HORDE, STARS } from "../config/threat";
+import { PATROL } from "../config/patrols";
+import { randIn } from "../core/math";
 import type { Boost } from "../enemies/enemy";
 
 // Runs the hordes of one run: how many stars, and which enemy comes when. It never looks at the scene: the game
@@ -10,8 +12,12 @@ export type Threat = { stars: number; horde: number; time: number; lastStarTime:
 
 const LAST_STAR_HORDE = HORDE.perStar * (STARS.length - 1); // hordes to survive for the last star
 
+const FIRST_PATROL_STAR = Math.min(...PATROL.cars.map((c) => c.fromStar));
+
 export type Director = {
   update: (dt: number, alive: number) => readonly number[]; // tiers (index into ENEMIES) that enter now
+  patrol: (alive: number) => readonly number[] | null; // tiers of a crew that should come by car now, null if none. Answer with patrolSent
+  patrolSent: (ok: boolean) => void; // it is on its way, instead of as many others; or there was no good place, it is asked for again soon
   threat: () => Threat;
   pick: () => number; // a tier from the current star's mix
   boost: () => Boost; // what enemies entering now have on top of their class
@@ -23,14 +29,16 @@ export type Director = {
 export function createDirector(maxAlive: number, rng: () => number = Math.random): Director {
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter as soon as there is room
+  let patrolT = 0; // s until the next car; it only runs with enough stars
   const out: number[] = [];
 
   const horde = () => Math.floor(time / HORDE.time);
   const stars = () => Math.min(STARS.length, 1 + Math.floor(horde() / HORDE.perStar));
   const star = () => STARS[stars() - 1];
 
-  function pickTier(): number {
-    const { mix } = star();
+  // from: the weakest tier it may be
+  function pickTier(from = 0): number {
+    const mix = star().mix.map((share, i) => (i < from ? 0 : share));
     let r = rng() * mix.reduce((a, b) => a + b, 0);
     for (let i = 0; i < mix.length; i++) if ((r -= mix[i]) < 0) return i;
     return 0;
@@ -42,13 +50,23 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
       const rate = (star().perMinute / 60) * (time % HORDE.time >= HORDE.peak.at ? HORDE.peak.rate : HORDE.calmRate);
       due = Math.min(HORDE.backlog, due + rate * dt);
       out.length = 0;
-      while (due >= 1 && alive + out.length < maxAlive) {
+      if (stars() >= FIRST_PATROL_STAR) patrolT -= dt;
+      const room = maxAlive - (stars() >= FIRST_PATROL_STAR && patrolT <= 0 ? PATROL.crew : 0); // a full street would never have places for a crew
+      while (due >= 1 && alive + out.length < room) {
         due--;
         out.push(pickTier());
       }
       return out;
     },
-    pick: pickTier,
+    patrol(alive) {
+      if (stars() < FIRST_PATROL_STAR || patrolT > 0 || alive + PATROL.crew > maxAlive) return null;
+      return Array.from({ length: PATROL.crew }, () => pickTier(1)); // gangers have no police car
+    },
+    patrolSent(ok) {
+      patrolT = ok ? randIn(PATROL.every, rng) : PATROL.retry;
+      if (ok) due -= PATROL.crew;
+    },
+    pick: () => pickTier(),
     threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time) }),
     boost() {
       const n = Math.max(0, horde() - LAST_STAR_HORDE);
@@ -58,6 +76,7 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
     reset() {
       time = 0;
       due = HORDE.opening;
+      patrolT = 0;
     },
   };
 }
