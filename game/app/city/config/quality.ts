@@ -5,8 +5,8 @@
 //
 // `max` is the full look. `high` keeps the lit materials but draws the city once per frame (no mirror, no ink
 // outline, no live shadows). `medium` is built up from `low`, for phones: the same cheap materials and few draw
-// calls, plus what costs little per pixel (a few coloured lights, puddles, the colour grade inside the
-// materials). `low` is for the weakest phones: no real lights besides sky and moon, no post-processing.
+// calls, plus what costs little per pixel (a few coloured lights, the colour grade inside the materials).
+// `low` is for the weakest phones: no real lights besides sky and moon, no post-processing.
 
 export type QualityName = "max" | "high" | "medium" | "low";
 
@@ -19,7 +19,7 @@ export type Quality = {
   shadows: "live" | "static" | "off"; // live: redrawn for the enemies. static: the city only, drawn once
   shadowMap: number; // sun shadow map size, texels per side
   outline: boolean; // ink outline pass: one extra render of the scene
-  puddles: "mirror" | "fake" | "off"; // mirror: one extra render of the scene. fake: a neon sheen, no reflection
+  puddles: boolean; // reflecting puddles: one extra render of the scene
   lightSpots: number; // pooled spot lights that follow the viewer (neon.ts)
   lightPoints: number; // pooled point lights that follow the viewer
   accents: 4 | 2 | 0; // coloured lights at the two crossings
@@ -36,22 +36,22 @@ export type Quality = {
 
 export const QUALITY_TIERS: Record<QualityName, Quality> = {
   max: {
-    name: "max", msaaSamples: 4, post: "full", shadows: "live", shadowMap: 4096, outline: true, puddles: "mirror",
+    name: "max", msaaSamples: 4, post: "full", shadows: "live", shadowMap: 4096, outline: true, puddles: true,
     lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, lodDistance: Infinity, ambient: 1, lampGlow: 1,
     maxEnemies: 32, viewDistance: 500, fogDensity: 0.0042,
   },
   high: {
-    name: "high", msaaSamples: 0, post: "lite", shadows: "static", shadowMap: 2048, outline: false, puddles: "fake",
+    name: "high", msaaSamples: 0, post: "lite", shadows: "static", shadowMap: 2048, outline: false, puddles: false,
     lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
     maxEnemies: 24, viewDistance: 250, fogDensity: 0.008,
   },
   medium: {
-    name: "medium", msaaSamples: 0, post: "inline", shadows: "off", shadowMap: 0, outline: false, puddles: "fake",
+    name: "medium", msaaSamples: 0, post: "inline", shadows: "off", shadowMap: 0, outline: false, puddles: false,
     lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, lodDistance: 60, ambient: 5, lampGlow: 5,
     maxEnemies: 16, viewDistance: 200, fogDensity: 0.01,
   },
   low: {
-    name: "low", msaaSamples: 0, post: "none", shadows: "off", shadowMap: 0, outline: false, puddles: "off",
+    name: "low", msaaSamples: 0, post: "none", shadows: "off", shadowMap: 0, outline: false, puddles: false,
     lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, lodDistance: 40, ambient: 6, lampGlow: 3.5,
     maxEnemies: 12, viewDistance: 150, fogDensity: 0.0133,
   },
@@ -64,7 +64,7 @@ export const isQualityName = (v: unknown): v is QualityName => QUALITY_NAMES.inc
 export const EFFECTS = {
   post: { post: "none" },
   lights: { lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false },
-  puddles: { puddles: "off" },
+  puddles: { puddles: false },
   pbr: { simpleMaterials: true },
   shadows: { shadows: "off", shadowMap: 0 },
 } satisfies Record<string, Partial<Quality>>;

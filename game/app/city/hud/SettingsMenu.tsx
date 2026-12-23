@@ -12,9 +12,9 @@ export const useSettings = () => useSyncExternalStore(settings.subscribe, settin
 
 const QUALITY_HINT: Record<QualityName, string> = {
   low: "For the weakest phones. No shadows, lights or reflections, short view distance.",
-  medium: "For phones. Adds neon light, puddles and richer colours.",
+  medium: "For phones. Adds neon light and richer colours.",
   high: "For fast phones and laptops. Adds glow, shadows and detailed materials.",
-  max: "Everything on, real reflections. For a computer with a graphics card.",
+  max: "Everything on, puddles with real reflections. For a computer with a graphics card.",
 };
 
 export function SettingsButton({ className, onRestart }: { className: string; onRestart?: () => void }) {

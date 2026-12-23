@@ -13,6 +13,10 @@ describe("quality tiers", () => {
     }
   });
 
+  test("only max has puddles: they need the mirror, which costs an extra render", () => {
+    expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].puddles)).toEqual(["max"]);
+  });
+
   test("the fog hides everything by the view distance, so nothing pops in", () => {
     for (const q of Object.values(QUALITY_TIERS)) {
       const left = Math.exp(-((q.fogDensity * q.viewDistance) ** 2)); // share of a surface's own colour
@@ -24,7 +28,7 @@ describe("quality tiers", () => {
 describe("qualityWithout", () => {
   test("switches off the named parts and leaves the tier itself alone", () => {
     const q = qualityWithout("high", ["post", "lights"]);
-    expect(q).toMatchObject({ name: "high", post: "none", lightSpots: 0, lightPoints: 0, accents: 0, puddles: "fake" });
+    expect(q).toMatchObject({ name: "high", post: "none", lightSpots: 0, lightPoints: 0, accents: 0 });
     expect(QUALITY_TIERS.high.post).toBe("lite");
     expect(qualityWithout("low", Object.keys(EFFECTS) as EffectName[])).toEqual(QUALITY_TIERS.low);
   });

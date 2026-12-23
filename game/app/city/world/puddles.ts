@@ -8,8 +8,7 @@ import { RENDER } from "../config/render";
 // where a world-space noise mask says "puddle" (and only on the road), with a soft ripple
 // distortion and a fresnel term: stronger reflection at grazing angles. Elsewhere it is fully
 // transparent, so the asphalt below shows. The mirror costs one extra scene render per frame.
-// The medium and high quality tiers use the same shader without the mirror: puddles with a neon sheen (FAKE). There
-// the noise comes from a small repeating texture: computed per pixel it was a large part of a phone's frame.
+// Only the max quality tier has puddles: without the mirror they look fake and still cost a transparent layer.
 // Numbers in config/render.ts (RENDER.puddles).
 
 const PuddleShader = {
@@ -61,9 +60,6 @@ const PuddleShader = {
     varying vec4 vUv;
     varying vec3 vWorld;
 
-    #ifdef FAKE
-    uniform sampler2D noiseMap; // r: puddle mask, g: colour patches, b: shimmer (puddleNoise)
-    #else
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
     }
@@ -84,16 +80,10 @@ const PuddleShader = {
       }
       return v;
     }
-    #endif
 
     void main() {
       vec2 p = vWorld.xz;
-      #ifdef FAKE
-      vec3 pattern = texture2D(noiseMap, p / NOISE_TILE).rgb;
-      float puddle = pattern.r;
-      #else
       float puddle = smoothstep(threshold, threshold + 0.05, fbm(p * scale));
-      #endif
       // Road only: the avenue band and the cross-street band, a little inside the kerbs.
       float road = 0.0;
       for (int i = 0; i < 2; i++) {
@@ -109,17 +99,11 @@ const PuddleShader = {
       float a = puddle * road * fade * strength;
       if (a < 0.002) discard;
 
-      #ifdef FAKE
-      // No mirror: soft pink and cyan patches, as if neon signs were reflected.
-      vec3 refl = mix(vec3(0.55, 0.06, 0.3), vec3(0.05, 0.35, 0.5), smoothstep(0.35, 0.65, pattern.g));
-      refl *= 0.12 + 0.55 * texture2D(noiseMap, (p * vec2(0.6, 2.0) + time * 0.15) / SHIMMER_CELLS).b;
-      #else
       // Slow ripples nudge the lookup into the mirror image.
       vec2 rip = vec2(noise(p * 5.0 + time * 0.5), noise(p * 5.0 + 17.0 - time * 0.4)) - 0.5;
       vec4 uv = vUv;
       uv.xy += rip * distortion * uv.w;
       vec3 refl = texture2DProj(tDiffuse, uv).rgb;
-      #endif
 
       float cosT = clamp(toCam.y / dist, 0.0, 1.0);
       float fresnel = mix(0.4, 1.0, pow(1.0 - cosT, 3.0));
@@ -139,84 +123,21 @@ export type Puddles = {
   dispose: () => void;
 };
 
-const NOISE_CELLS = 8; // noise cells of the first octave across the texture
-const NOISE_TILE = NOISE_CELLS / RENDER.puddles.scale; // m of street the texture covers before it repeats
-const COLOUR_CELLS = 14;
-const SHIMMER_CELLS = 32;
-
-// The three patterns of the fake puddles, size x size RGBA texels, repeating without a seam.
-export function puddleNoise(size: number): Uint8Array<ArrayBuffer> {
-  const hash = (x: number, y: number, seed: number) => {
-    const v = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  // value noise with `cells` cells across the texture; the lattice wraps around
-  const noise = (u: number, v: number, cells: number, seed: number) => {
-    const x = u * cells;
-    const y = v * cells;
-    const [ix, iy] = [Math.floor(x), Math.floor(y)];
-    const [fx, fy] = [THREE.MathUtils.smoothstep(x - ix, 0, 1), THREE.MathUtils.smoothstep(y - iy, 0, 1)];
-    const at = (dx: number, dy: number) => hash((ix + dx) % cells, (iy + dy) % cells, seed);
-    return THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(0, 0), at(1, 0), fx), THREE.MathUtils.lerp(at(0, 1), at(1, 1), fx), fy);
-  };
-  const { threshold } = RENDER.puddles;
-  const data = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const [u, v] = [x / size, y / size];
-      let n = 0;
-      for (let o = 0; o < 4; o++) n += 0.5 ** (o + 1) * noise(u, v, NOISE_CELLS * 2 ** o, o);
-      const i = (y * size + x) * 4;
-      data[i] = 255 * THREE.MathUtils.smoothstep(n, threshold, threshold + 0.05);
-      data[i + 1] = 255 * noise(u, v, COLOUR_CELLS, 5);
-      data[i + 2] = 255 * noise(u, v, SHIMMER_CELLS, 6);
-      data[i + 3] = 255;
-    }
-  }
-  return data;
-}
-
-function noiseTexture(): THREE.DataTexture {
-  const size = 512;
-  const t = new THREE.DataTexture(puddleNoise(size), size, size);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.anisotropy = 4; // seen at a flat angle
-  t.needsUpdate = true;
-  return t;
-}
-
-function fakeMaterial(): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    name: "PuddleShaderFake",
-    defines: { FAKE: "", NOISE_TILE: NOISE_TILE.toFixed(1), SHIMMER_CELLS: SHIMMER_CELLS.toFixed(1) },
-    uniforms: { ...THREE.UniformsUtils.clone(PuddleShader.uniforms), color: { value: new THREE.Color(RENDER.puddles.tint) }, textureMatrix: { value: new THREE.Matrix4() }, noiseMap: { value: noiseTexture() } },
-    vertexShader: PuddleShader.vertexShader,
-    fragmentShader: PuddleShader.fragmentShader,
-  });
-}
-
 // Plane extent in z: the north stub end to A2's south kerb.
 const Z0 = -CROSS_LEN;
 const Z1 = AV2_Z + AV_HALF;
 
-export function createPuddles(kind: "mirror" | "fake"): Puddles {
+export function createPuddles(): Puddles {
   const P = RENDER.puddles;
   const geo = new THREE.PlaneGeometry(AVENUE_HALF_LEN * 2, Z1 - Z0);
-  const reflector =
-    kind === "mirror"
-      ? new Reflector(geo, {
-          color: P.tint,
-          textureWidth: P.textureWidth,
-          textureHeight: P.textureHeight,
-          clipBias: 0.003,
-          multisample: P.samples,
-          shader: PuddleShader,
-        })
-      : null;
-  const mesh = reflector ?? new THREE.Mesh(geo, fakeMaterial());
+  const mesh = new Reflector(geo, {
+    color: P.tint,
+    textureWidth: P.textureWidth,
+    textureHeight: P.textureHeight,
+    clipBias: 0.003,
+    multisample: P.samples,
+    shader: PuddleShader,
+  });
   // The Reflector draws its image from onBeforeRender, in the middle of the main render. three.js then keeps a
   // second set of light state for the nested render, and every lit material looks changed twice per frame: its
   // shader parameters were rebuilt each time, a fifth of the frame's CPU time. So it is drawn up front.
@@ -235,7 +156,6 @@ export function createPuddles(kind: "mirror" | "fake"): Puddles {
   return {
     mesh,
     drawMirror(renderer, scene, camera) {
-      if (!reflector) return;
       mesh.updateWorldMatrix(true, false);
       camera.updateMatrixWorld();
       draw.call(mesh, renderer, scene, camera, geo, m, null as unknown as THREE.Group);
@@ -245,11 +165,7 @@ export function createPuddles(kind: "mirror" | "fake"): Puddles {
     },
     dispose() {
       mesh.removeFromParent();
-      if (reflector) reflector.dispose();
-      else {
-        m.uniforms.noiseMap.value.dispose();
-        m.dispose();
-      }
+      mesh.dispose();
       geo.dispose();
     },
   };
