@@ -40,6 +40,7 @@ import { createPuddles } from "../world/puddles";
 import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
 import { createDirector } from "./director";
+import { createPatrols } from "./patrols";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
 import type { HudStore, Mode } from "./hud-store";
@@ -206,7 +207,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     gainXp(type.xp);
   };
   const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => fleet.runOver(p, r, dt), simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+    const crash = fleet.runOver(p, r, dt);
+    return crash && { ...crash, credit: !patrols.drives(crash.car) };
+  }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -223,9 +227,18 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (driving.car() === car && !car.broken) player.hurt(driverDamage(speed)); // a broken one blows up with him inside
     },
     onExplode: (car, at) => {
+      patrols.exploded(car);
       weapon.explode(at, EXPLOSIONS.car);
       if (driving.car() === car) blowUp(() => player.kill());
     },
+  });
+  const look = new THREE.Vector3();
+  const patrols = createPatrols({
+    fleet, rects,
+    target: () => player.position,
+    facing: () => player.facing(look),
+    getOut: (tier, boost, from) => squad.spawn(ENEMIES[tier], boost, from),
+    onLost: (tier) => onKill(ENEMIES[tier]),
   });
   const driving = createDriving({
     camera, fleet, player, movement, rects,
@@ -249,9 +262,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // One step of the world in first person.
   const simulate = (dt: number) => {
     const car = driving.car();
-    if (car) driving.update(dt, input.intent());
+    const police = patrols.update(Math.min(dt, 0.05), car);
+    if (car) driving.update(dt, input.intent(), police);
     else {
-      fleet.update(dt); // the car he has just left still rolls
+      fleet.update(dt, police); // the car he has just left still rolls
       movement.update(dt, player.alive ? input.intent() : STILL);
     }
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
@@ -259,7 +273,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
     if (player.alive) {
-      for (const tier of director.update(Math.min(dt, 0.05), squad.alive())) squad.spawn(ENEMIES[tier], director.boost());
+      const alive = squad.alive() + patrols.aboard();
+      const crew = director.patrol(alive);
+      if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
+      for (const tier of director.update(Math.min(dt, 0.05), squad.alive() + patrols.aboard())) squad.spawn(ENEMIES[tier], director.boost());
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }
@@ -272,6 +289,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // A new run: everything back to level 1. Also when first person starts.
   const startRun = () => {
     driving.drop();
+    patrols.clear();
     fleet.reset();
     shotT = 0;
     deathT = 0;
@@ -369,7 +387,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away
       if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

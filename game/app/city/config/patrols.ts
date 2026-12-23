@@ -36,7 +36,7 @@ export const PATROL = {
   swerveMax: 3, // s: out they get, whatever the angle
 
   // Getting out
-  door: { side: 0.5, along: 0.3 }, // m from the bodywork, and from its middle to the front: next to the cabin
+  doorAlong: 0.4, // m from the middle of the car to the front and rear doors: they appear next to the cabin
   doorTime: 0.35, // s between two of them
   postGap: 0.65, // m between the bodywork and the one behind it
   flankAngle: 0.35, // rad the player may get around the car, past its nose or tail, before they leave it

@@ -13,6 +13,7 @@ import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
 import type { Director } from "./director";
 import type { Mode } from "./hud-store";
+import type { Patrols } from "./patrols";
 import type { Progress } from "./progression";
 
 // Test hook for browser checks: teleport, aim, read enemy and hit state from the console or from
@@ -35,6 +36,7 @@ export type AvenueDebug = {
   hits: HitWorld;
   fleet: Fleet;
   driving: Driving;
+  patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three officers
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
   director: Director;
