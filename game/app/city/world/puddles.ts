@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { AV2_Z, AV_HALF, AVENUES, AVENUE_HALF_LEN, CONNECTOR_X, CROSS_HALF, CROSS_LEN, NORTH_STUB_X } from "../plan";
+import { AV2_Z, AV_HALF, BEND_X, BUILD_LINE, CONNECTOR_X, CROSS_HALF, CROSS_LEN, NORTH_STUB_X, SIDE_X } from "../plan";
 import { RENDER } from "../config/render";
 
 // Wet-street puddles with real reflections. One planar mirror (three's Reflector) lies just above
@@ -19,7 +19,10 @@ const PuddleShader = {
     textureMatrix: { value: null as THREE.Matrix4 | null }, // set by Reflector
     time: { value: 0 },
     avHalf: { value: AV_HALF },
-    avZ: { value: AVENUES.map((a) => a.z) }, // avenue centres (z)
+    // the ring of avenues, as in plan.ts ringDistance: centre (z), half size of the rectangle its bends turn around, bend radius
+    ringZ: { value: AV2_Z / 2 },
+    ringHalf: { value: new THREE.Vector2(BEND_X, AV2_Z / 2 - BUILD_LINE) },
+    ringBend: { value: BUILD_LINE },
     crossX: { value: [...CONNECTOR_X, NORTH_STUB_X] }, // connector centres (x); the stub shares x with a connector
     crossZ0: { value: -CROSS_LEN }, // connector band applies between these z
     crossZ1: { value: AV2_Z },
@@ -46,7 +49,9 @@ const PuddleShader = {
     uniform sampler2D tDiffuse;
     uniform float time;
     uniform float avHalf;
-    uniform float avZ[2];
+    uniform float ringZ;
+    uniform vec2 ringHalf;
+    uniform float ringBend;
     uniform float crossX[4];
     uniform float crossZ0;
     uniform float crossZ1;
@@ -84,11 +89,10 @@ const PuddleShader = {
     void main() {
       vec2 p = vWorld.xz;
       float puddle = smoothstep(threshold, threshold + 0.05, fbm(p * scale));
-      // Road only: the avenue band and the cross-street band, a little inside the kerbs.
-      float road = 0.0;
-      for (int i = 0; i < 2; i++) {
-        road = max(road, 1.0 - smoothstep(avHalf - 1.0, avHalf - 0.4, abs(p.y - avZ[i])));
-      }
+      // Road only: the ring of avenues and the cross-street bands, a little inside the kerbs.
+      vec2 q = abs(p - vec2(0.0, ringZ)) - ringHalf;
+      float ring = abs(min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - ringBend);
+      float road = 1.0 - smoothstep(avHalf - 1.0, avHalf - 0.4, ring);
       float inCross = step(crossZ0, p.y) * step(p.y, crossZ1);
       for (int i = 0; i < 4; i++) {
         road = max(road, inCross * (1.0 - smoothstep(crossHalf - 1.0, crossHalf - 0.4, abs(p.x - crossX[i]))));
@@ -129,7 +133,7 @@ const Z1 = AV2_Z + AV_HALF;
 
 export function createPuddles(): Puddles {
   const P = RENDER.puddles;
-  const geo = new THREE.PlaneGeometry(AVENUE_HALF_LEN * 2, Z1 - Z0);
+  const geo = new THREE.PlaneGeometry(2 * (SIDE_X + AV_HALF), Z1 - Z0);
   const mesh = new Reflector(geo, {
     color: P.tint,
     textureWidth: P.textureWidth,

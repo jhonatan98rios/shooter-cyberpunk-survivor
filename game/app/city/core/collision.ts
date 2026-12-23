@@ -1,5 +1,5 @@
 // 2D collision on the ground plane: circles (people) against axis-aligned rectangles (buildings,
-// fences, walls). Shared by the player and the enemies. No physics engine needed.
+// fences). Shared by the player and the enemies. No physics engine needed.
 
 export type Rect = { x0: number; x1: number; z0: number; z1: number };
 

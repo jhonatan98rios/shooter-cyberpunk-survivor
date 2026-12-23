@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
-import { AV2_Z, CONNECTOR_Z0, CONNECTOR_Z1, FENCES, footprint, LOTS, nearestRoad, PLAY_HALF_X, ROADS, WALLS } from "../plan";
+import { AV2_Z, CONNECTOR_Z0, CONNECTOR_Z1, FENCES, footprint, LOTS, nearestRoad, ROADS, SIDE_X } from "../plan";
 import { hasLineOfSight, pathLength } from "./nav";
 import { isSpawnAcceptable, spawnPoint } from "./spawn";
 
@@ -12,11 +12,10 @@ const east = { x: 1, z: 0 };
 const west = { x: -1, z: 0 };
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// What the game collides with and what blocks sight: building footprints, fences and walls (as in nav.test.ts).
+// What the game collides with and what blocks sight: building footprints and fences (as in nav.test.ts).
 const RECTS: Rect[] = [
   ...LOTS.map(footprint),
   ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
-  ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz)),
 ];
 const inside = (p: { x: number; z: number }, q: Rect) => p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1;
 
@@ -37,9 +36,9 @@ describe("spawnPoint: position", () => {
     expect(p.z).toBeGreaterThanOrEqual(CONNECTOR_Z0 + S.endMargin);
     expect(p.z).toBeLessThanOrEqual(CONNECTOR_Z1 - S.endMargin);
   });
-  test("clamps at the avenue end walls", () => {
-    const p = spawnPoint({ x: PLAY_HALF_X - 5, z: 0 }, east, 3, S, rng());
-    expect(p.x).toBeLessThanOrEqual(PLAY_HALF_X - S.endMargin);
+  test("clamps at the avenue ends", () => {
+    const p = spawnPoint({ x: SIDE_X - 20, z: 0 }, east, 3, S, rng());
+    expect(p.x).toBeLessThanOrEqual(SIDE_X - S.endMargin);
     expect(p.x).toBeGreaterThan(0);
   });
   test("slots are spread along the road", () => {
@@ -138,7 +137,7 @@ describe("spawnPoint: getting ahead of a moving target", () => {
     }
   });
   test("near the end of the road there is no ahead, and the usual rules apply", () => {
-    const T = { x: PLAY_HALF_X - 20, z: 0 };
+    const T = { x: SIDE_X - 35, z: 0 };
     expect(spawnPoint(T, east, 0, S, mulberry32(1), RECTS, true).x).toBeLessThan(T.x);
   });
 });
@@ -168,12 +167,12 @@ describe("spawnPoint: widening the search", () => {
       }
     });
   }
-  test("a candidate on another road is on its asphalt, within the walls", () => {
+  test("a candidate on another road is on its asphalt", () => {
     for (const c of cases) {
       const p = spawnPoint(c.T, c.f, 1, S, mulberry32(2), RECTS);
       const r = ROADS.find((q) => q.axis === nearestRoad(p.x, p.z).axis && q.centre === nearestRoad(p.x, p.z).centre && q.min === nearestRoad(p.x, p.z).min)!;
       expect(Math.abs((r.axis === "x" ? p.z : p.x) - r.centre)).toBeLessThanOrEqual(S.zSpread);
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(PLAY_HALF_X);
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(SIDE_X + S.zSpread);
     }
   });
   test("a point beyond the walking cap is never taken while a nearer one is acceptable", () => {
@@ -184,10 +183,11 @@ describe("spawnPoint: widening the search", () => {
     const visible = cases.filter((c) => seen(spawnPoint(c.T, c.f, 0, own, mulberry32(1), RECTS), c.T, c.f));
     expect(visible.length).toBeGreaterThanOrEqual(4);
   });
-  test("sweep: almost never in plain view near road ends, on the connectors and on the stub", () => {
+  test("sweep: almost never in plain view near the bends, on the side avenues, the connectors and the stub", () => {
     const spots: { x: number; z: number }[] = [];
     for (const x of [-415, -380, -350, 350, 380, 415]) spots.push({ x, z: 0 }, { x, z: AV2_Z });
     for (const x of [-220, 0, 220]) for (let z = 20; z <= 140; z += 12) spots.push({ x, z });
+    for (const x of [-SIDE_X, SIDE_X]) for (let z = 0; z <= AV2_Z; z += 16) spots.push({ x, z });
     for (let z = -135; z <= -20; z += 12) spots.push({ x: 0, z });
     const dirs8 = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), z: Math.sin((i * Math.PI) / 4) }));
     let n = 0;
@@ -207,7 +207,7 @@ describe("spawnPoint: real map", () => {
   ];
   const dirs = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), z: Math.sin((i * Math.PI) / 4) }));
 
-  test("never inside a building, fence or wall; hidden and far on the long roads", () => {
+  test("never inside a building or fence; hidden and far on the long roads", () => {
     for (const T of spots) {
       for (const f of dirs) {
         for (let slot = 0; slot < 3; slot++) {

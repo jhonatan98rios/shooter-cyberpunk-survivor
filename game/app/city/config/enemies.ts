@@ -68,7 +68,7 @@ export const OFFICER: EnemyType = {
     lanes: 4, // squad members share this many distances, or a big group would stretch across the map
     jitter: 10, // m, random extra
     zSpread: 8, // m either side of the road axis
-    endMargin: 10, // m kept from the end walls
+    endMargin: 10, // m kept from the ends of a road
     hideAngle: Math.PI / 3, // rad (60 deg): a point farther than this from where he looks is out of view. Half the horizontal FOV is ~51 deg (70 deg vertical, 16:9), plus a margin
     farView: 110, // m: past this he may appear in plain view, too small to notice. Only used to get ahead of a moving player
     lead: { evasion: 0.4, chance: 0.6 }, // a player moving at this share of running speed or more finds this share of them ahead: walking away is not a way out

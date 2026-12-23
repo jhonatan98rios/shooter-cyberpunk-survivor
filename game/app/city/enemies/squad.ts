@@ -38,7 +38,7 @@ type Opts = {
   target: Target; // who they walk toward and shoot (the player)
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
-  rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
+  rects: Rect[]; // building footprints and fences: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
   runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number }; credit: boolean } | null; // a car has just hit him: health he loses, m/s he is shoved at, does the player get the kill

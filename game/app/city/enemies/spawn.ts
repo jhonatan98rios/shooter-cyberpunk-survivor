@@ -1,6 +1,6 @@
 import type { Rect } from "../core/collision";
 import { rand } from "../core/math";
-import { nearestRoad, PLAY_HALF_X, ROADS, type Road } from "../plan";
+import { nearestRoad, ROADS, type Road } from "../plan";
 import { hasLineOfSight, pathLength, type Point } from "./nav";
 import type { EnemyType } from "./types";
 
@@ -31,16 +31,8 @@ export function isInView(p: Point, target: Point, facing: Point, hideAngle: numb
   return cos >= Math.cos(hideAngle);
 }
 
-// Where along `r` a spawn may be: inside the road, off its end margins and the end walls.
-function bounds(r: Pick<Road, "axis" | "min" | "max">, S: Spawn): [number, number] {
-  let lo = r.min + S.endMargin;
-  let hi = r.max - S.endMargin;
-  if (r.axis === "x") {
-    lo = Math.max(lo, -PLAY_HALF_X + S.endMargin);
-    hi = Math.min(hi, PLAY_HALF_X - S.endMargin);
-  }
-  return [lo, hi];
-}
+// Where along `r` a spawn may be: inside the road, off its end margins.
+const bounds = (r: Pick<Road, "min" | "max">, S: Spawn): [number, number] => [r.min + S.endMargin, r.max - S.endMargin];
 
 // Where a squad member appears. Candidates are tried in this order, the first acceptable one
 // (isSpawnAcceptable) wins, and at most `S.tries + (roads - 1) * S.roadSamples` of them are looked at:

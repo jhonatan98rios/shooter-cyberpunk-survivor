@@ -5,7 +5,7 @@ import { Pushback } from "../core/pushback";
 import type { MoveIntent } from "./input";
 
 // Walking on the ground plane: move intent in, camera position out. Collision is a circle against
-// the rectangles of buildings, fences and walls (core/collision.ts). Speeds are in config/player.ts.
+// the rectangles of buildings and fences (core/collision.ts). Speeds are in config/player.ts.
 // The intent is analog (a touch stick pushed halfway walks at half speed); it is capped at length 1
 // so diagonal keys are not faster than straight ones.
 

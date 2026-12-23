@@ -1,8 +1,8 @@
 import type { Rect } from "../core/collision";
-import { AVENUE_HALF_LEN, AVENUES, CONNECTOR_X, CONNECTOR_Z0, CROSS_LEN, NORTH_STUB_X, nearestRoad } from "../plan";
+import { AVENUES, CONNECTOR_X, CONNECTOR_Z0, CROSS_LEN, NORTH_STUB_X, nearestRoad, SIDE_X } from "../plan";
 
 // Navigation for enemies. The map is a few long straight roads, so the "navmesh" is a road graph:
-// nodes are the junction centres (plus the end of the north stub), edges are the road pieces between
+// nodes are the junction centres and the four bends (plus the end of the north stub), edges are the road pieces between
 // neighbouring nodes. `findPath` tells an enemy which junctions to walk through to reach a target on
 // another road; `hasLineOfSight` tells it when it can stop following them and walk straight.
 // Pure (no Three.js), so it is unit tested. Units: metres.
@@ -49,13 +49,13 @@ export function hasLineOfSight(a: Point, b: Point, rects: readonly Rect[], radiu
 // A Line is one road (the same ones `nearestRoad` reports) with the nodes that sit on it, sorted along it.
 type Line = { axis: "x" | "z"; centre: number; min: number; nodes: number[] };
 
-const xs = [...CONNECTOR_X].sort((a, b) => a - b);
+const xs = [-SIDE_X, ...CONNECTOR_X, SIDE_X].sort((a, b) => a - b); // every street that joins A1 and A2, side avenues included
 export const NAV_NODES: Point[] = [];
 const addNode = (x: number, z: number) => NAV_NODES.push({ x, z }) - 1;
 
 const avenueNodes = AVENUES.map((a) => xs.map((x) => addNode(x, a.z)));
 const LINES: Line[] = [
-  ...AVENUES.map((a, i): Line => ({ axis: "x", centre: a.z, min: -AVENUE_HALF_LEN, nodes: avenueNodes[i] })),
+  ...AVENUES.map((a, i): Line => ({ axis: "x", centre: a.z, min: -SIDE_X, nodes: avenueNodes[i] })),
   ...xs.map((x, i): Line => ({ axis: "z", centre: x, min: CONNECTOR_Z0, nodes: avenueNodes.map((row) => row[i]) })), // A1 then A2: ascending z
   { axis: "z", centre: NORTH_STUB_X, min: -CROSS_LEN, nodes: [addNode(NORTH_STUB_X, -CROSS_LEN), avenueNodes[0][xs.indexOf(NORTH_STUB_X)]] },
 ];

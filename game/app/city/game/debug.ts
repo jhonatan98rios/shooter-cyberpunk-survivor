@@ -8,7 +8,7 @@ import type { EnemyType } from "../enemies/types";
 import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
 import type { PlayerStats } from "../player/stats";
-import type { FENCES, ViewName, WALLS } from "../plan";
+import type { FENCES, ViewName } from "../plan";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
 import type { WeaponId } from "../config/weapons";
@@ -27,7 +27,6 @@ export type AvenueDebug = {
   placed: PlacedInfo[];
   lots: Lots; // lots.stats() tells how many lots and parts are in view
   setView: (v: ViewName) => void;
-  walls: typeof WALLS;
   fences: typeof FENCES;
   input: Input;
   movement: Movement;

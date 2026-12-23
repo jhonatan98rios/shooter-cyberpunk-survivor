@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { FENCES, VIEWS, WALLS, type ViewName } from "../plan";
+import { FENCES, VIEWS, type ViewName } from "../plan";
 import { buildStreet } from "../street";
 import { buildEnvironment, buildNeon, createLightPools } from "../neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
@@ -37,7 +37,6 @@ import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
-import { createWallOverlay } from "../world/walls";
 import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
@@ -59,7 +58,6 @@ export type Game = {
   landscape: () => void; // fullscreen + landscape lock, from a user gesture (the rotate screen)
   setView: (v: ViewName) => void; // orbit camera preset (leaves first person)
   setMode: (m: Mode) => void;
-  setWalls: (on: boolean) => void;
   restart: () => void;
   takeUpgrade: (u: Upgrade, slot?: number) => void; // a card of the level-up menu. slot: the weapon to drop when he has no free one
   selectWeapon: (id: WeaponId) => void;
@@ -101,10 +99,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   moveCamera("aerial");
 
   // First person: collision rectangles are filled once the buildings are placed.
-  const rects: Rect[] = [
-    ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
-    ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz)),
-  ];
+  const rects: Rect[] = FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz));
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
@@ -391,7 +386,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   poles.push(...(street.userData.poles as Rect[]));
   const puddles = quality.puddles ? createPuddles() : null;
   if (puddles) scene.add(puddles.mesh);
-  const walls = createWallOverlay(scene);
   if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
   else scene.environment = buildEnvironment(gfx.renderer);
   scene.environmentIntensity = RENDER.environmentIntensity;
@@ -431,7 +425,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -480,7 +474,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       moveCamera(v);
     },
     setMode,
-    setWalls: walls.setVisible,
     restart,
     takeUpgrade,
     selectWeapon: weapon.select,
@@ -506,7 +499,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       puddles?.dispose();
       disposeObject(street);
       scene.remove(street);
-      walls.dispose();
       lighting.dispose();
       gfx.dispose();
       removeDebug();

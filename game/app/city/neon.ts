@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AVENUES, AV_HALF, CROSS_HALF, KERB_H, LOTS, MEDIAN_HALF, avenueSpans } from "./plan";
+import { AVENUES, AV2_Z, AV_HALF, BENDS, BUILD_LINE, CROSS_HALF, KERB_H, LOTS, MEDIAN_HALF, SIDE_X, avenueSpans, bendPieces } from "./plan";
 import type { Quality } from "./config/quality";
 import { LIGHT_POOLS, NEON_GLOW } from "./config/world";
 import { mulberry32 } from "./core/math";
@@ -9,7 +9,7 @@ import { mulberry32 } from "./core/math";
 
 export const NEON = [0xff2a8a, 0x2ad4ff, 0x8a4dff, 0xff7a2a, 0x2aff9a, 0xff3355];
 
-export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; color: number; gain?: number };
+export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; color: number; gain?: number };
 export type NeonPoint = { x: number; y: number; z: number; color: number };
 
 // One InstancedMesh of glowing boxes. gain > 1 pushes the colour into bloom range.
@@ -21,9 +21,10 @@ export function glowBoxes(items: Glow[], geo: THREE.BufferGeometry): THREE.Insta
   );
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
   const col = new THREE.Color();
   items.forEach((b, i) => {
-    m.compose(new THREE.Vector3(b.x, b.y, b.z), q, new THREE.Vector3(b.sx, b.sy, b.sz));
+    m.compose(new THREE.Vector3(b.x, b.y, b.z), q.setFromAxisAngle(up, b.ry ?? 0), new THREE.Vector3(b.sx, b.sy, b.sz));
     mesh.setMatrixAt(i, m);
     col.set(b.color).multiplyScalar((b.gain ?? 3) * NEON_GLOW); // NEON_GLOW: one knob for all neon
     mesh.setColorAt(i, col);
@@ -82,6 +83,25 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
         const color = n % 3 === 0 ? NEON[2] : NEON[1];
         for (const s of [-1, 1]) {
           items.push({ x: x + len / 2, y: KERB_H + 0.03, z: a.z + s * (AV_HALF + 0.06), sx: len - 1, sy: 0.06, sz: 0.1, color, gain: 2.2 });
+        }
+      }
+    }
+  }
+
+  // both lines carry on around the ring: the bends in one colour each, the side avenues in runs as above
+  const side = AV2_Z - 2 * BUILD_LINE;
+  const lines = [
+    { off: MEDIAN_HALF + 0.08, y: KERB_H + 0.04, sy: 0.08, run: side / 5, gain: 2.6, colors: [NEON[0], NEON[1]] },
+    { off: AV_HALF + 0.06, y: KERB_H + 0.03, sy: 0.06, run: side / 3, gain: 2.2, colors: [NEON[2], NEON[1], NEON[1]] },
+  ];
+  for (const l of lines) {
+    for (const s of [-1, 1]) {
+      BENDS.forEach((b, i) => {
+        for (const p of bendPieces(b, BUILD_LINE + s * l.off, 1.5)) items.push({ ...p, y: l.y, sx: p.len, sy: l.sy, sz: 0.1, color: l.colors[i % 2], gain: l.gain });
+      });
+      for (const xc of [-SIDE_X, SIDE_X]) {
+        for (let k = 0; k * l.run < side - 1; k++) {
+          items.push({ x: xc + s * l.off, y: l.y, z: BUILD_LINE + (k + 0.5) * l.run, sx: 0.1, sy: l.sy, sz: l.run - 1, color: l.colors[k % l.colors.length], gain: l.gain });
         }
       }
     }

@@ -3,13 +3,13 @@ import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
 import { OFFICER } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { rectFromCentre } from "../core/collision";
-import { AV2_Z, ASPHALT, FENCES, footprint, LOTS, WALLS } from "../plan";
+import { AV2_Z, ASPHALT, FENCES, footprint, LOTS } from "../plan";
 import { Car } from "./car";
 import { moveCars } from "./motion";
 import { parkingSpots } from "./parking";
 import { arrival, Pilot } from "./pilot";
 
-const RECTS = [...LOTS.map(footprint), ...[...FENCES, ...WALLS].map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
+const RECTS = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
 const HIDE = OFFICER.spawn.hideAngle;
 const parked = () => parkingSpots(PANAMERA).map((s) => new Car(PANAMERA, s));
 

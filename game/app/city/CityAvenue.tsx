@@ -19,6 +19,7 @@ const VIEW_LABELS: [ViewName, string][] = [
   ["avenue2", "Avenue 2 (1.70 m)"],
   ["intersection", "Crossing"],
   ["cross", "Alley"],
+  ["bend", "Bend"],
   ["top", "Plan"],
 ];
 
@@ -34,7 +35,6 @@ export default function CityAvenue() {
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, hp, maxHp, progress, upgrade, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
-  const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
@@ -90,15 +90,6 @@ export default function CityAvenue() {
           >
             Walk (FPS)
           </button>
-          <button
-            onClick={() => {
-              gameRef.current?.setWalls(!showWalls);
-              setShowWalls(!showWalls);
-            }}
-            className={`rounded-md px-3 py-1.5 text-xs tracking-wide text-white hover:bg-black/70 ${showWalls ? "bg-rose-700/70" : "bg-black/50"}`}
-          >
-            Walls
-          </button>
         </div>
       </div>
       {mode === "fps" && status === "ready" && (
@@ -147,10 +138,7 @@ export default function CityAvenue() {
           </Link>
           <SettingsButton
             className="rounded-md border border-cyan-400/60 bg-black/50 px-3 py-1.5 text-sm font-semibold tracking-wide text-cyan-300 uppercase hover:bg-cyan-400/20"
-            onRestart={() => {
-              setShowWalls(false);
-              setRun((n) => n + 1);
-            }}
+            onRestart={() => setRun((n) => n + 1)}
           />
         </div>
       )}

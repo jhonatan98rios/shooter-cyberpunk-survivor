@@ -11,7 +11,14 @@ import {
   FENCES,
   LOTS,
   SIDEWALKS,
-  WALLS,
+  MEDIANS,
+  BENDS,
+  BUILD_LINE,
+  JUNCTIONS,
+  SIDE_X,
+  bendPoint,
+  onKerb,
+  ringDistance,
   footprint,
   nearestRoad,
   type Rect,
@@ -96,12 +103,47 @@ describe("roads", () => {
   });
 });
 
+describe("the ring", () => {
+  test("ringDistance is 0 on the centre line, straight or bent", () => {
+    for (const [x, z] of [[0, 0], [300, AV2_Z], [SIDE_X, 80], [-SIDE_X, 30]]) expect(ringDistance(x, z)).toBeCloseTo(0);
+    for (const b of BENDS) for (const t of [0, 0.4, 0.8, 1.2, Math.PI / 2]) {
+      const p = bendPoint(b, BUILD_LINE, t);
+      expect(ringDistance(p.x, p.z)).toBeCloseTo(0);
+    }
+    expect(ringDistance(100, 9)).toBeCloseTo(9);
+    expect(ringDistance(-SIDE_X - 7, 80)).toBeCloseTo(7);
+  });
+  test("a bend starts and ends on the straight centre lines", () => {
+    for (const b of BENDS) {
+      expect(bendPoint(b, BUILD_LINE, 0).z).toBeCloseTo(b.sz < 0 ? 0 : AV2_Z);
+      expect(bendPoint(b, BUILD_LINE, Math.PI / 2).x).toBeCloseTo(b.sx * SIDE_X);
+    }
+  });
+  test("onKerb follows the round kerbs of a bend", () => {
+    for (const b of BENDS) for (const t of [0.05, 0.4, 0.8, 1.2, 1.5]) {
+      const at = (r: number) => { const p = bendPoint(b, r, t); return onKerb(p.x, p.z); };
+      expect([3, 9, 13, BUILD_LINE, 23, 28, 31].map(at)).toEqual([true, false, false, true, false, false, true]);
+    }
+    expect(onKerb(100, 0)).toBe(true); // median
+    expect(onKerb(100, 6)).toBe(false);
+    expect(onKerb(100, 15)).toBe(true); // sidewalk
+    expect(onKerb(SIDE_X + 15, 80)).toBe(true);
+    expect(onKerb(SIDE_X + 6, 80)).toBe(false);
+  });
+  test("medians stay clear of the junctions", () => {
+    for (const j of JUNCTIONS) expect(MEDIANS.some((m) => j.x > m.x0 && j.x < m.x1 && j.z > m.z0 && j.z < m.z1)).toBe(false);
+  });
+});
+
 describe("nearestRoad", () => {
   test("picks the avenue or connector under the point", () => {
     expect(nearestRoad(100, 3)).toEqual({ axis: "x", centre: 0, min: -440, max: 440 });
     expect(nearestRoad(-100, AV2_Z - 5)).toEqual({ axis: "x", centre: AV2_Z, min: -440, max: 440 });
     expect(nearestRoad(221, 80)).toEqual({ axis: "z", centre: 220, min: AV_HALF, max: AV2_Z - AV_HALF });
     expect(nearestRoad(-3, 60)).toEqual({ axis: "z", centre: 0, min: AV_HALF, max: AV2_Z - AV_HALF });
+  });
+  test("the side avenues are roads too", () => {
+    expect(nearestRoad(SIDE_X + 3, 80)).toEqual({ axis: "z", centre: SIDE_X, min: AV_HALF, max: AV2_Z - AV_HALF });
   });
   test("the north stub reaches down to -CROSS_LEN", () => {
     expect(nearestRoad(2, -100)).toEqual({ axis: "z", centre: 0, min: -CROSS_LEN, max: -AV_HALF });
@@ -111,17 +153,17 @@ describe("nearestRoad", () => {
   });
 });
 
-// Walkability: flood fill on a 0.5 m grid from the player's start. Obstacles (buildings, fences, walls) are
+// Walkability: flood fill on a 0.5 m grid from the player's start. Obstacles (buildings, fences) are
 // inflated by the player radius. The streets must be connected and nothing behind the building lines reachable.
 describe("walkability", () => {
   const CELL = 0.5;
   const R = 0.4;
-  const X0 = -450;
+  const X0 = -520;
   const Z0 = -240;
-  const NX = 1800;
+  const NX = 2080;
   const NZ = 1000;
   const blocked = new Uint8Array(NX * NZ);
-  const obstacles: Rect[] = [...LOTS.map(footprint), ...FENCES.map(fenceBox), ...WALLS.map(fenceBox)];
+  const obstacles: Rect[] = [...LOTS.map(footprint), ...FENCES.map(fenceBox)];
   for (const o of obstacles) {
     const i0 = Math.max(0, Math.floor((o.x0 - R - X0) / CELL));
     const i1 = Math.min(NX - 1, Math.ceil((o.x1 + R - X0) / CELL));
@@ -165,6 +207,18 @@ describe("walkability", () => {
     expect(reach(-300, AV2_Z + 15)).toBe(true);
     expect(reach(300, AV2_Z - 15)).toBe(true);
   });
+  test("the side avenues join A1 and A2, on their own", () => {
+    for (const x of [-SIDE_X, SIDE_X]) for (const z of [0, AV2_Z / 2, AV2_Z]) expect(reach(x, z)).toBe(true);
+    // every step along the centre line of the ring is free, all the way around
+    for (const x of [-SIDE_X, SIDE_X]) for (let z = 0; z <= AV2_Z; z += CELL) expect(reach(x, z)).toBe(true);
+    for (const z of [0, AV2_Z]) for (let x = -SIDE_X; x <= SIDE_X; x += CELL) expect(reach(x, z)).toBe(true);
+  });
+  test("buildings and fences alone keep the player in: he never gets to the edge of the grid", () => {
+    let atEdge = 0;
+    for (let i = 0; i < NX; i++) atEdge += seen[i] + seen[(NZ - 1) * NX + i];
+    for (let k = 0; k < NZ; k++) atEdge += seen[k * NX] + seen[k * NX + NX - 1];
+    expect(atEdge).toBe(0);
+  });
   test("the middle of every connector and the north stub is reachable", () => {
     for (const x of CONNECTOR_X) expect(reach(x, AV2_Z / 2)).toBe(true);
     expect(reach(0, -100)).toBe(true);
@@ -180,6 +234,9 @@ describe("walkability", () => {
       [0, 215], // behind A2 south row
       [-300, 235],
       [300, 235],
+      [-500, 215], // outside the ring's corners and side avenues
+      [500, -60],
+      [500, 215],
     ];
     for (const [x, z] of behind) {
       expect(free(x, z)).toBe(true); // the point itself is open ground, not inside a building

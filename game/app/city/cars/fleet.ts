@@ -7,7 +7,7 @@ import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
-import { KERB_H, MEDIANS, SIDEWALKS } from "../plan";
+import { KERB_H, onKerb } from "../plan";
 import { Car, runOverDamage, type Pose } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
@@ -55,8 +55,6 @@ type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 
 // A type of car: its meshes, with room for `count` cars, and the shape of its hitbox.
 type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.InstancedMesh | null; hitGeo: THREE.BufferGeometry };
 
-const RAISED = [...SIDEWALKS, ...MEDIANS];
-const onKerb = (x: number, z: number) => RAISED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
 export function createFleet({ world, visitors, viewer, hits, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {

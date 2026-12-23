@@ -9,7 +9,11 @@ import {
   AVENUES,
   AV2_Z,
   AV_HALF,
-  AVENUE_HALF_LEN,
+  BENDS,
+  BEND_KERB_IN,
+  BEND_KERB_OUT,
+  BEND_X,
+  BUILD_LINE,
   CONNECTOR_ASPHALT,
   CONNECTOR_X,
   CROSS_HALF,
@@ -25,8 +29,12 @@ import {
   MEDIAN_HALF,
   NORTH_STUB_X,
   SIDEWALKS,
+  SIDE_X,
   avenueSpans,
+  bendPieces,
+  bendPoint,
   nearJunction,
+  type Bend,
 } from "./plan";
 
 // Geometry of the streets: asphalt, kerbs, sidewalks, median, markings, crosswalks, lamps, signals.
@@ -65,6 +73,20 @@ function slab(group: THREE.Group, material: THREE.Material, x0: number, x1: numb
   group.add(mesh);
 }
 
+// Slab with a free outline, given as world [x, z] points in order.
+function plate(group: THREE.Group, material: THREE.Material, outline: [number, number][], h: number) {
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  geo.setIndex(Array.from({ length: geo.getAttribute("position").count }, (_, i) => i)); // mergeSlabs: like the boxes, which have one
+  group.add(new THREE.Mesh(geo, material));
+}
+
+const ARC_STEPS = 16; // straight pieces of a round kerb
+const arc = (b: Bend, r: number): [number, number][] =>
+  Array.from({ length: ARC_STEPS + 1 }, (_, i) => {
+    const p = bendPoint(b, r, (i / ARC_STEPS) * (Math.PI / 2));
+    return [p.x, p.z];
+  });
+
 function flat(group: THREE.Group, material: THREE.Material, x0: number, x1: number, z0: number, z1: number, y: number) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material);
   mesh.rotation.x = -Math.PI / 2;
@@ -101,6 +123,11 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   CONNECTOR_ASPHALT.forEach((r) => flat(g, asphaltM, r.x0, r.x1, r.z0, r.z1, 0.002));
   SIDEWALKS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
   MEDIANS.forEach((r) => slab(g, sidewalkM, r.x0, r.x1, r.z0, r.z1, KERB_H));
+  for (const b of BENDS) {
+    plate(g, sidewalkM, [[b.x, b.z], ...arc(b, BEND_KERB_IN)], KERB_H);
+    plate(g, sidewalkM, [[b.x + b.sx * BEND_KERB_OUT, b.z + b.sz * BEND_KERB_OUT], ...arc(b, BEND_KERB_OUT)], KERB_H);
+    plate(g, sidewalkM, [...arc(b, BUILD_LINE - MEDIAN_HALF), ...arc(b, BUILD_LINE + MEDIAN_HALF).reverse()], KERB_H);
+  }
   LOT_GROUNDS.forEach((r) => slab(g, lotM, r.x0, r.x1, r.z0, r.z1, LOT_Y));
 
   mergeSlabs(g);
@@ -113,16 +140,31 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   // lane dividers (dashed), parking edge (solid), median edge (yellow): none inside a junction zone
   const laneZ = MEDIAN_HALF + LANE_W; // 5.5
   const parkZ = MEDIAN_HALF + 2 * LANE_W; // 9
+  const medianZ = MEDIAN_HALF + 0.25;
+  const bendZ0 = BUILD_LINE; // the side avenues are straight between these
+  const bendZ1 = AV2_Z - BUILD_LINE;
   for (const a of AVENUES) {
-    for (let x = -AVENUE_HALF_LEN + 3; x < AVENUE_HALF_LEN; x += MARKINGS.dashSpacing) {
+    for (let x = -BEND_X + MARKINGS.dashSpacing / 2; x < BEND_X; x += MARKINGS.dashSpacing) {
       if (nearJunction(a.z, x, JUNCTION)) continue;
       for (const s of [-1, 1]) white.push({ x, y: 0.02, z: a.z + s * laneZ, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
     }
     for (const [x0, x1] of avenueSpans(a.z, "any", JUNCTION)) {
       for (const s of [-1, 1]) {
         white.push({ x: (x0 + x1) / 2, y: 0.02, z: a.z + s * parkZ, sx: x1 - x0, sy: 0.02, sz: MARKINGS.lineWidth });
-        yellow.push({ x: (x0 + x1) / 2, y: 0.02, z: a.z + s * (MEDIAN_HALF + 0.25), sx: x1 - x0, sy: 0.02, sz: 0.12 });
+        yellow.push({ x: (x0 + x1) / 2, y: 0.02, z: a.z + s * medianZ, sx: x1 - x0, sy: 0.02, sz: 0.12 });
       }
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (const xc of [-SIDE_X, SIDE_X]) {
+      for (let z = bendZ0 + MARKINGS.dashSpacing / 2; z < bendZ1; z += MARKINGS.dashSpacing) white.push({ x: xc + s * laneZ, y: 0.02, z, sx: MARKINGS.lineWidth, sy: 0.02, sz: MARKINGS.dashLength });
+      white.push({ x: xc + s * parkZ, y: 0.02, z: AV2_Z / 2, sx: MARKINGS.lineWidth, sy: 0.02, sz: bendZ1 - bendZ0 });
+      yellow.push({ x: xc + s * medianZ, y: 0.02, z: AV2_Z / 2, sx: 0.12, sy: 0.02, sz: bendZ1 - bendZ0 });
+    }
+    for (const b of BENDS) {
+      for (const p of bendPieces(b, BUILD_LINE + s * laneZ, MARKINGS.dashSpacing)) white.push({ ...p, y: 0.02, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
+      for (const p of bendPieces(b, BUILD_LINE + s * parkZ, 1.5)) white.push({ ...p, y: 0.02, sx: p.len, sy: 0.02, sz: MARKINGS.lineWidth });
+      for (const p of bendPieces(b, BUILD_LINE + s * medianZ, 1.5)) yellow.push({ ...p, y: 0.02, sx: p.len, sy: 0.02, sz: 0.12 });
     }
   }
   // connector centre lines (double dashes, yellow): from 24 m after one avenue axis to 24 m before the other
@@ -164,7 +206,7 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
       const off = s > 0 ? LAMP.stagger : 0;
       for (let x = -LAMP.range; x <= LAMP.range; x += LAMP.spacing) {
         const lx = x + off;
-        if (nearJunction(a.z, lx, LAMP.junctionClear) || Math.abs(lx) > LAMP.maxX) continue;
+        if (nearJunction(a.z, lx, LAMP.junctionClear) || Math.abs(lx) > BEND_X) continue;
         const pz = a.z + s * (AV_HALF + 0.9);
         poles.push({ x: lx, y: POLE_H / 2, z: pz, sx: 0.28, sy: POLE_H, sz: 0.28 });
         arms.push({ x: lx, y: POLE_H, z: pz - s * 1.3, sx: 0.12, sy: 0.12, sz: 2.6 });
@@ -175,9 +217,9 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
       }
     }
   }
-  // connectors: both kerbs, staggered, arm reaching over the roadway
-  const crossLamp = (xc: number, s: number, lz: number) => {
-    const px = xc + s * (CROSS_HALF + 0.9);
+  // streets along z: both kerbs, staggered, arm reaching over the roadway
+  const crossLamp = (xc: number, s: number, lz: number, half: number = CROSS_HALF) => {
+    const px = xc + s * (half + 0.9);
     poles.push({ x: px, y: POLE_H / 2, z: lz, sx: 0.28, sy: POLE_H, sz: 0.28 });
     arms.push({ x: px - s * 1.3, y: POLE_H, z: lz, sx: 2.6, sy: 0.12, sz: 0.12 });
     heads.push({ x: px - s * 2.4, y: POLE_H - 0.08, z: lz, sx: 1.0, sy: 0.14, sz: 0.5 });
@@ -191,6 +233,19 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
       for (let z = LAMP.crossStart + off; z <= AV2_Z - LAMP.crossStart; z += LAMP.spacing) crossLamp(xc, s, z);
     }
     for (let z = LAMP.crossStart + off; z <= CROSS_LEN - LAMP.crossEndMargin; z += LAMP.spacing) crossLamp(NORTH_STUB_X, s, -z);
+    for (const xc of [-SIDE_X, SIDE_X]) {
+      for (let z = bendZ0 + LAMP.sideStart + off; z <= bendZ1; z += LAMP.spacing) crossLamp(xc, s, z, AV_HALF);
+    }
+  }
+  // one in the middle of every bend, on the outer kerb
+  for (const b of BENDS) {
+    const at = (inward: number) => bendPoint(b, BEND_KERB_OUT + 0.9 - inward, Math.PI / 4);
+    poles.push({ ...at(0), y: POLE_H / 2, sx: 0.28, sy: POLE_H, sz: 0.28 });
+    arms.push({ ...at(1.3), y: POLE_H, sx: 0.12, sy: 0.12, sz: 2.6 });
+    heads.push({ ...at(2.4), y: POLE_H - 0.08, sx: 0.5, sy: 0.14, sz: 1.0 });
+    pools.push({ ...at(3), y: 0.045, sx: 1, sy: 1, sz: 1 });
+    lampPositions.push({ x: at(0).x, z: at(0).z });
+    lampHeads.push({ x: at(2.4).x, y: POLE_H - 0.3, z: at(2.4).z });
   }
   g.add(instanced(new THREE.CylinderGeometry(0.5, 0.5, 1, 8), mat(C.pole, 0.5, 0.6), poles));
   g.add(instanced(box, mat(C.pole, 0.5, 0.6), arms));

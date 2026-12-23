@@ -10,7 +10,7 @@ import { optimizeModel, solidsOf } from "./model-optimize";
 
 // Loads the building GLBs and puts one on every lot of the plan.
 //
-// The 108 lots use 11 models of 3 to 63 parts each, so one mesh per part per lot would be ~2,000 draw
+// The 132 lots use 11 models of 3 to 63 parts each, so one mesh per part per lot would be ~2,400 draw
 // calls in every pass (shadow, scene, outline, puddle mirror). Instead the parts are merged as far as the
 // quality tier allows (model-optimize.ts), and each merged part of each model is ONE InstancedMesh holding
 // every lot that uses the model. The number of draw calls does not depend on the lot count.

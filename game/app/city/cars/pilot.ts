@@ -4,7 +4,7 @@ import type { Rect } from "../core/collision";
 import { angleDiff } from "../core/math";
 import type { Point } from "../enemies/nav";
 import { isInView } from "../enemies/spawn";
-import { nearestRoad, PLAY_HALF_X, ROADS } from "../plan";
+import { BEND_X, nearestRoad, ROADS } from "../plan";
 import type { Car, Pedals, Pose } from "./car";
 
 // The police at the wheel: down the right-hand lane of one road towards the target, then the handbrake and a sharp
@@ -74,7 +74,7 @@ export class Pilot {
 export function arrival(type: CarType, target: Point, facing: Point, hideAngle: number, rects: readonly Rect[], cars: readonly Car[]): { pose: Pose; lane: Lane } | null {
   const near = nearestRoad(target.x, target.z);
   const road = ROADS.find((r) => r.axis === near.axis && r.centre === near.centre && r.min === near.min)!;
-  const limit = road.axis === "x" ? PLAY_HALF_X : Infinity; // the avenues are walled off before they end
+  const limit = road.axis === "x" ? BEND_X : Infinity; // it keeps to the straight part of an avenue
   const lo = Math.max(road.min, -limit) + P.endMargin;
   const hi = Math.min(road.max, limit) - P.endMargin;
   const pos = road.axis === "x" ? target.x : target.z;

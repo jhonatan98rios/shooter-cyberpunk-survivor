@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PANAMERA, PARKING } from "../config/cars";
-import { ASPHALT, footprint, LOTS, nearJunction, AVENUES } from "../plan";
+import { ASPHALT, footprint, LOTS, nearJunction, AVENUES, onKerb, SIDE_X } from "../plan";
 import { Car } from "./car";
 import { parkingSpots } from "./parking";
 
@@ -24,6 +24,10 @@ describe("Parking", () => {
         expect(LOTS.some((l) => { const r = footprint(l); return p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1; })).toBe(false);
       }
     }
+  });
+  test("both side avenues have some, and none stands on a kerb (the bends are round)", () => {
+    for (const x of [-SIDE_X, SIDE_X]) expect(spots.some((s) => Math.abs(s.x - x) < 12 && s.z > 18 && s.z < 142)).toBe(true);
+    for (const s of spots) for (const p of corners(s)) expect(onKerb(p.x, p.z)).toBe(false);
   });
   test("none in a crossing, none touching another", () => {
     for (const a of AVENUES) for (const s of spots) if (Math.abs(s.z - a.z) < 12) expect(nearJunction(a.z, s.x, PARKING.junctionClear)).toBe(false);

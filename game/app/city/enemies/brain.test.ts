@@ -3,7 +3,7 @@ import { OFFICER } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { mulberry32 } from "../core/math";
 import { rectFromCentre, type Rect } from "../core/collision";
-import { AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
+import { AV2_Z, FENCES, footprint, LOTS } from "../plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
 import { findPath, hasLineOfSight } from "./nav";
@@ -306,7 +306,7 @@ describe("stuck detector config", () => {
 });
 
 describe("same road, target not in sight", () => {
-  const rects: Rect[] = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz))];
+  const rects: Rect[] = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
   // The target stands in the service passage that fence (-44.2, -18.3) closes, behind it: nearest road is A1, but the
   // fence and the buildings around it block every straight line from the avenue.
   const target = { x: -44.2, z: -23 };

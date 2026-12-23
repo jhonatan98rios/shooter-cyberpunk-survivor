@@ -18,15 +18,16 @@ export const RENDER = {
   sun: {
     color: 0x7f8cff,
     intensity: 0.7,
-    // Light and target are both centred on z = zCentre (the middle of the map, z -220..250) so the
-    // direction stays (-260, 150, 110) towards the origin; the shadow box covers the whole z range.
+    // Light and target are both centred on z = zCentre (the middle of the map) so the direction stays
+    // (-260, 150, 110) towards the origin, from 1.7 times as far: the whole city is in front of the light. The
+    // shadow box is fitted around every building and the ring of avenues, as the light sees them, plus about 10 m.
     zCentre: 15,
-    position: [-260, 150, 110],
+    position: [-442, 255, 187],
     // The sun never moves, so the shadow map is drawn once. In first person the enemies cast shadows, and
     // those are redrawn this often (s): at walking speed that is a few centimetres between updates.
     shadowInterval: 0.05,
-    shadowBox: { left: -450, right: 450, top: 280, bottom: -280, near: 10, far: 800 },
-    bias: -0.0006,
+    shadowBox: { left: -242, right: 352, top: 355, bottom: -250, near: 30, far: 960 },
+    bias: -0.0005, // share of near..far
     normalBias: 0.06,
   },
   // Two coloured lights at the crossing of A1 and the x = 0 street; a mirrored pair at A2 (z offset by AV2_Z).
@@ -49,7 +50,6 @@ export const RENDER = {
   minRoughness: 0.35,
 
   ground: { size: 3000, color: 0x14151c, y: -0.05 },
-  wallDebug: { color: 0xff3355, opacity: 0.22 }, // the "Walls" overlay
   bloom: { strength: 0.6, radius: 0.6, threshold: 1.2 },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {

@@ -19,7 +19,7 @@ export const LAMP = {
   spacing: 32, // m along the avenue
   stagger: 16, // m: the two sides are offset by this
   range: 416, // m from the crossing, each way
-  maxX: 430, // m: no lamp beyond this
+  sideStart: 14, // m: first lamp along a side avenue, from the end of the bend
   junctionClear: 22, // m kept free of lamps at the crossing
   crossStart: 48, // m: first lamp along the cross street
   crossEndMargin: 8, // m kept from the dead end

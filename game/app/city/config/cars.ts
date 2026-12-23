@@ -133,7 +133,7 @@ export const PARKING = {
   seed: 3, // this one leaves a car right next to where the run starts
   gap: [18, 70], // m between two cars, bumper to bumper, random between
   junctionClear: 24, // m kept free on both sides of a junction
-  endMargin: 12, // m kept from the end of a road
+  endMargin: 12, // m kept from a bend or the end of a road
   kerbGap: 0.35, // m between the wheels and the kerb
   jitter: 0.15, // m, random sideways offset
 } as const;

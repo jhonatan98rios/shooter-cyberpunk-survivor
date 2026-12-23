@@ -2,16 +2,15 @@ import { describe, expect, test } from "bun:test";
 import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
-import { ASPHALT, AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
+import { ASPHALT, AV2_Z, FENCES, footprint, LOTS, SIDE_X } from "../plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
 import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES, pathLength, roadPoint } from "./nav";
 
-// What the game collides with: building footprints, fences and walls (game.ts adds the same three).
+// What the game collides with: building footprints and fences (game.ts adds the same two).
 const worldRects = (): Rect[] => [
   ...LOTS.map(footprint),
   ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
-  ...WALLS.map((w) => rectFromCentre(w.x, w.z, w.sx, w.sz)),
 ];
 const RECTS = worldRects();
 const R = OFFICER.radius;
@@ -19,10 +18,11 @@ const inside = (p: { x: number; z: number }, q: Rect, m = 0) => p.x > q.x0 - m &
 const nodeIndex = (x: number, z: number) => NAV_NODES.findIndex((n) => n.x === x && n.z === z);
 
 describe("road graph", () => {
-  test("has a node at every junction and at the stub end", () => {
-    expect(NAV_NODES.length).toBe(7); // 3 connectors x 2 avenues + the north stub end
+  test("has a node at every junction, every bend and the stub end", () => {
+    expect(NAV_NODES.length).toBe(11); // (3 connectors + 2 side avenues) x 2 avenues + the north stub end
     expect(nodeIndex(0, 0)).toBeGreaterThanOrEqual(0);
     expect(nodeIndex(220, AV2_Z)).toBeGreaterThanOrEqual(0);
+    for (const x of [-SIDE_X, SIDE_X]) for (const z of [0, AV2_Z]) expect(nodeIndex(x, z)).toBeGreaterThanOrEqual(0);
     expect(NAV_NODES.some((n) => n.x === 0 && n.z < -100)).toBe(true);
   });
   test("is connected: every node reaches every node", () => {
@@ -115,6 +115,11 @@ describe("findPath", () => {
     expect(p[p.length - 1].z).toBe(AV2_Z);
     expect(p.length).toBeGreaterThanOrEqual(2);
   });
+  test("from one avenue's end to the other's: around the side avenue", () => {
+    const p = findPath({ x: 400, z: 5 }, { x: 400, z: AV2_Z - 5 });
+    expect(p.map((q) => [q.x, q.z])).toEqual([[SIDE_X, 0], [SIDE_X, AV2_Z]]);
+    expect(findPath({ x: -SIDE_X, z: 40 }, { x: -SIDE_X, z: 120 })).toEqual([]); // both on one side avenue
+  });
   test("a point inside a junction still gets a route", () => {
     const p = findPath({ x: 2, z: 2 }, { x: 0, z: 100 }); // centre of the A1 / x = 0 crossing, to the connector
     expect(p.length).toBeLessThanOrEqual(1);
@@ -146,6 +151,9 @@ function startPoints() {
   for (const cx of [-220, 0, 220]) {
     for (let z = 30; z <= 140; z += 22) pts.push({ x: cx + (z % 2 ? 4 : -4), z, where: `connector ${cx}` });
   }
+  for (const sx of [-SIDE_X, SIDE_X]) {
+    for (let z = 0; z <= AV2_Z; z += 20) pts.push({ x: sx + (z % 40 ? 7 : -7), z, where: `side ${sx}` });
+  }
   for (let z = -130; z <= -30; z += 20) pts.push({ x: z % 40 ? 3 : -3, z, where: "stub" });
   // keep only points that are on asphalt and clear of every building, fence and wall
   return pts.filter((p) => ASPHALT.some((a) => inside(p, a)) && !RECTS.some((q) => inside(p, q, R)));
@@ -155,6 +163,7 @@ const TARGETS = [
   { name: "A2 (-30,175)", x: -30, z: 175 },
   { name: "connector (220,80)", x: 220, z: 80 },
   { name: "stub (0,-60)", x: 0, z: -60 },
+  { name: "side avenue (445,90)", x: 445, z: 90 },
   { name: "A1 (-30,15)", x: -30, z: 15 },
 ];
 const DT = 1 / 30;
@@ -166,7 +175,7 @@ describe("everybody reaches the target", () => {
   test("the start set is big and on every kind of street", () => {
     expect(starts.length).toBeGreaterThanOrEqual(40);
     const kinds = new Set(starts.map((s) => s.where));
-    for (const k of ["A1", "A2", "connector -220", "connector 0", "connector 220", "stub"]) expect(kinds.has(k)).toBe(true);
+    for (const k of ["A1", "A2", "connector -220", "connector 0", "connector 220", "side -440", "side 440", "stub"]) expect(kinds.has(k)).toBe(true);
   });
 
   // One target for 100 enemies is not a real fight: they would not all fit inside stopDist and the last ones would
