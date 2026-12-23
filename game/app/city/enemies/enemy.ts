@@ -13,6 +13,8 @@ export type EnemyState = "chase" | "engage" | "idle";
 
 // Multipliers on what the class gives.
 export type Boost = { health: number; damage: number };
+// A place he keeps while it is any good, behind something: where it is now, null once it no longer hides him from `target`.
+export type Post = (target: Point) => Point | null;
 const NO_BOOST: Boost = { health: 1, damage: 1 };
 
 export class Enemy {
@@ -53,6 +55,8 @@ export class Enemy {
   stuckZ = 0;
   stuckWarn = false; // the last check found no progress
   stuck = false; // two checks in a row found no progress: the squad moves him
+  post: Post | null = null; // brain.ts: he goes there and shoots from there; dropped for good once it is no use
+  postT = 0; // s there without seeing the target
   lostT = 0; // s spent beyond the leash without closing in
   private lastDist = Infinity;
 
@@ -78,6 +82,7 @@ export class Enemy {
     this.pathIdx = 0;
     this.stuckT = this.lostT = 0;
     this.stuckWarn = this.stuck = false;
+    this.post = null;
     this.push.stop();
     this.lastDist = Infinity;
   }

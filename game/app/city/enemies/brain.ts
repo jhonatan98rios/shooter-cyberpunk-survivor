@@ -1,12 +1,15 @@
 import { resolveCircle, type Rect } from "../core/collision";
 import { randIn, turnToward } from "../core/math";
 import type { Enemy } from "./enemy";
+import { PATROL } from "../config/patrols";
 import { findPath, hasLineOfSight, roadPoint } from "./nav";
 
 // What a living enemy does each frame. Three states (`e.state`), a plain switch:
 //   chase   no line of sight to the target, or still farther than stopDist: walk toward it.
 //   engage  line of sight and inside stopDist: stand and shoot, with short side steps (strafing).
 //   idle    the target is dead: stand.
+// One with a post (enemy.ts Post) goes there and shoots from it, without side steps, until it is no use any more:
+// it no longer hides him, the target is out of his range, or has been out of sight for a while. Then he is like the rest.
 // It never shoots by itself: it says whether it wants to (the squad does the raycast and reports back
 // with `enemy.shotDone`). He only wants to while he holds a turn (fire-turns.ts); `ready` says he could use one.
 // Chasing: with a clear line to the target he walks at it, at his own flank offset to one side so a squad does
@@ -24,16 +27,19 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
 
   e.state = !targetAlive ? "idle" : los && dist <= t.stopDist ? "engage" : "chase";
   e.repathT -= dt;
+  const post = targetAlive ? keepPost(e, target, dist, los, dt) : null;
+  if (post) e.state = Math.hypot(post.x - e.x, post.z - e.z) > POST_REACHED ? "chase" : "engage";
 
   let goal: TargetPoint = target; // where he faces
   switch (e.state) {
     case "chase":
       e.strafeDir = 0;
-      goal = chaseGoal(e, target, dist, los, rects);
+      goal = post ?? chaseGoal(e, target, dist, los, rects);
       walk(e, goal, t.walkSpeed, others, rects, dt);
       break;
     case "engage":
-      strafe(e, target, dist, others, rects, dt);
+      if (post) e.strafeDir = 0;
+      else strafe(e, target, dist, others, rects, dt);
       break;
     case "idle":
       e.strafeDir = 0;
@@ -69,6 +75,16 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
   e.aimT -= dt;
   const inRange = targetAlive && dist <= t.fireRange;
   return { dist, ready: inRange && los, wantsShot: inRange && e.turnT > 0 && e.shootT <= 0 };
+}
+
+const POST_REACHED = 0.35; // m
+
+// Where his post is, null if he has none (any more).
+function keepPost(e: Enemy, target: TargetPoint, dist: number, los: boolean, dt: number): TargetPoint | null {
+  e.postT = los ? 0 : e.postT + dt;
+  const p = e.post && dist <= e.type.fireRange && e.postT < PATROL.hiddenTime ? e.post(target) : null;
+  if (!p) e.post = null;
+  return p;
 }
 
 // The point a chasing enemy walks to.

@@ -9,7 +9,7 @@ import { glowTexture, radialTexture } from "../core/textures";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
-import { Enemy, hitChance, type Boost } from "./enemy";
+import { Enemy, hitChance, type Boost, type Post } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
 import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
@@ -22,7 +22,7 @@ import { EnemyView, type SharedAssets } from "./view";
 
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
-  spawn: (type: EnemyType, boost?: Boost) => void; // one more, out of the target's sight (nothing until loaded)
+  spawn: (type: EnemyType, boost?: Boost, from?: Exit) => void; // one more, out of the target's sight or getting out of a car (nothing until loaded)
   alive: () => number;
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
@@ -30,6 +30,8 @@ export type Squad = {
   prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
 };
+
+export type Exit = { at: { x: number; z: number }; post: Post }; // where he gets out, and where he shoots from
 
 type Opts = {
   types: readonly EnemyType[]; // every type that can appear: their models load up front
@@ -39,7 +41,7 @@ type Opts = {
   rects: Rect[]; // building footprints, fences and walls: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
-  runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number } } | null; // a car has just hit him: health he loses, m/s he is shoved at
+  runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number }; credit: boolean } | null; // a car has just hit him: health he loses, m/s he is shoved at, does the player get the kill
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
   // the weak enemies of the first stars forever.
@@ -106,15 +108,18 @@ export function createSquad(opts: Opts): Squad {
 
   // ---- spawning ----
   // The one way an enemy enters the game. A slot is a place in the group: it decides his flank and lane.
-  function spawnAt(slot: number, type: EnemyType, boost?: Boost) {
+  function spawnAt(slot: number, type: EnemyType, boost?: Boost, from?: Exit) {
     const kit = kits.get(type);
     if (!kit) throw new Error(`enemy type not loaded: ${type.name}`);
     const enemy = new Enemy(type, slot, Math.random, boost);
     const view = kit.idle.pop() ?? new EnemyView(kit.source, type, kit.shared);
     const member: Member = { enemy, view, kit };
 
-    // on the target's road, out of his sight (see spawn.ts)
-    place(enemy);
+    // next to the car he came in, or on the target's road, out of his sight (see spawn.ts)
+    if (from) {
+      enemy.place(from.at, target.position);
+      enemy.post = from.post;
+    } else place(enemy);
 
     for (const [mesh, part] of [[view.body, "body"], [view.head, "head"]] as const) {
       hits.addHitbox(mesh, {
@@ -129,21 +134,21 @@ export function createSquad(opts: Opts): Squad {
     enemies[slot] = enemy;
   }
 
-  // The player hurt him, with a weapon or a car.
-  function hurt(m: Member, amount: number, part: "body" | "head"): HitResult | null {
+  // Something hurt him. credit: it was the player, with a weapon or a car.
+  function hurt(m: Member, amount: number, part: "body" | "head", credit = true): HitResult | null {
     const r = m.enemy.takeDamage(amount, part);
     if (r?.killed) {
       m.view.hideFlash();
       removeHitboxes(m); // bullets pass through a body on the ground
-      opts.onKill?.(m.enemy.type);
+      if (credit) opts.onKill?.(m.enemy.type);
     }
     return r;
   }
 
   // Something threw him over, a car or a blast: he loses health, falls and slides away, dead or not.
-  function strike(m: Member, amount: number, push: { x: number; z: number }): HitResult | null {
+  function strike(m: Member, amount: number, push: { x: number; z: number }, credit = true): HitResult | null {
     m.view.hideFlash();
-    const r = hurt(m, amount, "body");
+    const r = hurt(m, amount, "body", credit);
     m.enemy.knockDown(push.x, push.z);
     return r;
   }
@@ -237,7 +242,7 @@ export function createSquad(opts: Opts): Squad {
       const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
       const crash = opts.runOver?.(e, e.type.radius, dt);
       if (crash) {
-        strike(m, crash.damage, crash.push);
+        strike(m, crash.damage, crash.push, crash.credit);
         opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;
@@ -270,8 +275,8 @@ export function createSquad(opts: Opts): Squad {
       await Promise.all([...files].map(async ([file, t]) => models.set(file, await loadModel(loader, t, opts.simpleMaterials))));
       for (const t of opts.types) kits.set(t, createKit(t, models.get(t.model)!));
     },
-    spawn(type, boost) {
-      if (kits.size > 0) spawnAt(freeSlot(), type, boost);
+    spawn(type, boost, from) {
+      if (kits.size > 0) spawnAt(freeSlot(), type, boost, from);
     },
     alive: () => enemies.reduce((n, e) => n + (e && !e.dead ? 1 : 0), 0),
     clear() {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { OFFICER } from "../config/enemies";
+import { PATROL } from "../config/patrols";
 import { mulberry32 } from "../core/math";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { AV2_Z, FENCES, footprint, LOTS, WALLS } from "../plan";
@@ -334,5 +335,47 @@ describe("same road, target not in sight", () => {
     expect(e.stuck).toBe(false);
     run(OFFICER.stuckTime * 2.2);
     expect(e.stuck).toBe(true);
+  });
+});
+
+describe("a post", () => {
+  const target = { x: 0, z: 20 }; // farther than stopDist: without a post he would walk on
+  const run = (e: Enemy, s: number, rects: Rect[] = [], at = target) => {
+    for (let t = 0; t < s; t += 1 / 30) think(e, at, true, [], rects, 1 / 30);
+  };
+  test("he goes there, stays and shoots from it", () => {
+    const e = enemyAt(0, 0);
+    e.post = () => ({ x: 3, z: 0 });
+    run(e, 5);
+    expect(Math.hypot(e.x - 3, e.z)).toBeLessThan(0.4);
+    expect([e.state, e.strafeDir]).toEqual(["engage", 0]);
+    e.shootT = 0;
+    expect(think(e, target, true, [], [], 0.01).wantsShot).toBe(true);
+  });
+  test("he leaves it for good when it no longer hides him", () => {
+    const e = enemyAt(0, 0);
+    let good = true;
+    e.post = () => (good ? { x: 0, z: 0 } : null);
+    run(e, 1);
+    expect(e.z).toBeCloseTo(0);
+    good = false;
+    run(e, 1);
+    good = true;
+    run(e, 1);
+    expect(e.post).toBeNull();
+    expect(e.z).toBeGreaterThan(3);
+  });
+  test("he leaves it when the target is out of range, or out of sight for a while", () => {
+    const e = enemyAt(0, 0);
+    e.post = () => ({ x: 0, z: 0 });
+    run(e, 1, [], { x: 0, z: OFFICER.fireRange + 5 });
+    expect(e.post).toBeNull();
+    const f = enemyAt(0, 0);
+    f.post = () => ({ x: 0, z: 0 });
+    const wall = [rectFromCentre(0, 10, 8, 1)];
+    run(f, PATROL.hiddenTime - 0.5, wall);
+    expect(f.post).not.toBeNull();
+    run(f, 1, wall);
+    expect(f.post).toBeNull();
   });
 });
