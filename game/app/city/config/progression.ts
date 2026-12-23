@@ -1,5 +1,7 @@
 // How the player grows. Every level adds the same step to each attribute (player/stats.ts turns a level into numbers);
-// level 1 is exactly PLAYER and the weapon's own numbers.
+// level 1 is exactly PLAYER and the weapon's own numbers. On top of that he picks one card per level (UPGRADES).
+
+import type { WeaponId } from "./weapons";
 
 export const LEVELING = {
   maxLevel: 30,
@@ -24,5 +26,11 @@ export const XP = {
   first: 6,
   step: 4,
   levelUpHeal: 0.3, // share of the new maximum health given back on a level-up
-  bannerTime: 3, // s the level-up message stays on screen
+} as const;
+
+// The cards of a level-up (game/upgrades.ts).
+export const UPGRADES = {
+  health: 0.1, // share of the level's maximum health added by each health card
+  weapon: "dual" as WeaponId, // the weapon on offer, until it is drawn at random
+  guard: 400, // ms the cards ignore clicks after the menu opens
 } as const;

@@ -22,7 +22,7 @@ export const KEYS = {
   reload: "KeyR",
   interact: "KeyF", // get into a car, get out
   handbrake: ["Space"],
-  slots: ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0"],
+  slots: ["Digit1", "Digit2", "Digit3", "Digit4"],
 } as const;
 
 // MouseEvent.button values.

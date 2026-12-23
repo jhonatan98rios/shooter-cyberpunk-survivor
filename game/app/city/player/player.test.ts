@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { PLAYER } from "../config/player";
 import { XP } from "../config/progression";
 import { Player } from "./player";
+import { statsAt } from "./stats";
 
 const make = () => {
   const events = { damage: [] as [number, number][], heals: [] as number[], deaths: 0 };
@@ -84,6 +85,19 @@ describe("Player", () => {
     expect(events.heals.length).toBeGreaterThan(0);
     p.reset();
     expect(p.stats.maxHp).toBe(PLAYER.hp);
+  });
+  test("a health card raises the maximum and gives the difference; the next levels keep it, a new run does not", () => {
+    const { p } = make();
+    p.takeDamage(60);
+    p.addHealthCard();
+    expect([p.stats.maxHp, p.hp]).toEqual([110, 50]);
+    p.addHealthCard();
+    expect([p.stats.maxHp, p.hp]).toEqual([120, 60]);
+    p.levelUp(2);
+    expect(p.stats).toEqual(statsAt(2, 2));
+    p.reset();
+    p.levelUp(2);
+    expect(p.stats).toEqual(statsAt(2));
   });
   test("health comes back only after a while without a hit", () => {
     const { p } = make();

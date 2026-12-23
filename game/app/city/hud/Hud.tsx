@@ -4,9 +4,8 @@ import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
 import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
-import type { CarHud, HudState } from "../game/hud-store";
+import type { CarHud } from "../game/hud-store";
 import type { Progress } from "../game/progression";
-import type { PlayerStats } from "../player/stats";
 import type { AmmoState } from "../weapons/weapon";
 
 // In-game HUD pieces (first person). They only draw what the game put in the HUD store.
@@ -179,36 +178,6 @@ function StatusRow({ label, value, share, text, bar }: { label: string; value: s
   );
 }
 
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-const STAT_LINES: [string, (s: PlayerStats) => string][] = [
-  ["Damage", (s) => s.damage.toFixed(0)],
-  ["Shots / s", (s) => (1 / s.shotInterval).toFixed(1)],
-  ["Reload", (s) => `${s.reloadTime.toFixed(2)} s`],
-  ["Magazine", (s) => String(s.magSize)],
-  ["Health", (s) => String(s.maxHp)],
-  ["Resistance", (s) => pct(s.armor)],
-  ["Speed", (s) => pct(s.moveScale)],
-];
-
-export function LevelUpBanner({ levelUp }: { levelUp: NonNullable<HudState["levelUp"]> }) {
-  const lines = STAT_LINES.map(([label, show]) => [label, show(levelUp.from), show(levelUp.to)]).filter(([, a, b]) => a !== b);
-  return (
-    <div className="pointer-events-none absolute left-1/2 top-[22%] z-10 -translate-x-1/2 rounded-md bg-black/50 px-3 py-2 text-center font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000]">
-      <div className="text-2xl font-bold text-amber-300">Level up · {levelUp.level}</div>
-      <div className="mt-1 grid grid-cols-2 gap-x-6 text-left text-[11px] text-white/90">
-        {lines.map(([label, a, b]) => (
-          <div key={label} className="flex justify-between gap-3 whitespace-nowrap">
-            <span className="text-white/60">{label}</span>
-            <span>
-              {a} → <span className="text-cyan-300">{b}</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function DeathScreen({ threat, level, kills, onRestart }: { threat: Threat; level: number; kills: number; onRestart: () => void }) {
   const lines: [string, string][] = [
     ["Survived", clock(threat.time)],
@@ -246,7 +215,7 @@ export function StartOverlay({ touch = false }: { touch?: boolean }) {
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
           ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Steal car buttons · tap a weapon to change · ❚❚ pause"
-          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · F steal car · Space handbrake · 1-0 or wheel weapon · Esc pause"}
+          : "WASD move · Shift run · mouse look · hold click to shoot · right click aim · R reload · F steal car · Space handbrake · 1-4 or wheel weapon · Esc pause"}
       </div>
     </div>
   );

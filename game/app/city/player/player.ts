@@ -18,10 +18,12 @@ export type Ride = { position: THREE.Vector3; takeDamage: (amount: number) => vo
 
 export class Player implements Target {
   stats: PlayerStats = statsAt(1);
+  healthCards = 0; // health upgrades taken in this run
   hp = this.stats.maxHp;
   alive = true;
   evasion = 0;
   ride: Ride | null = null;
+  private level = 1;
   private sinceHit = Infinity; // s
   private camera: THREE.PerspectiveCamera;
   private events: PlayerEvents;
@@ -77,11 +79,21 @@ export class Player implements Target {
 
   // New attributes for a new level, and some health back.
   levelUp(level: number) {
-    this.stats = statsAt(level);
+    this.level = level;
+    this.stats = statsAt(level, this.healthCards);
     this.heal(this.stats.maxHp * XP.levelUpHeal);
   }
 
+  // The health card: a higher maximum, and the difference as health.
+  addHealthCard() {
+    const before = this.stats.maxHp;
+    this.stats = statsAt(this.level, ++this.healthCards);
+    this.heal(this.stats.maxHp - before);
+  }
+
   reset() {
+    this.level = 1;
+    this.healthCards = 0;
     this.stats = statsAt(1);
     this.hp = this.stats.maxHp;
     this.alive = true;

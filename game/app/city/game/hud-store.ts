@@ -1,7 +1,8 @@
 import { PLAYER } from "../config/player";
-import { PISTOL } from "../config/weapons";
+import { PISTOL, START_WEAPON } from "../config/weapons";
 import type { PedalsHeld, Toggles } from "../player/touch";
 import type { PlayerStats } from "../player/stats";
+import type { Upgrade } from "./upgrades";
 import type { AmmoState } from "../weapons/weapon";
 import type { Threat } from "./director";
 import { createProgression, type Progress } from "./progression";
@@ -30,7 +31,9 @@ export type HudState = {
   progress: Progress;
   threat: Threat; // updated once per second
   kills: number;
-  levelUp: { level: number; from: PlayerStats; to: PlayerStats } | null; // the message on screen after a level-up. Weapon numbers are those of the weapon in the hands
+  // The level-up menu, open while not null. from, to: what the level gave (weapon numbers are those of the weapon in
+  // the hands). choices: cards left to take, this one included. nextMaxHp: with the health card.
+  upgrade: { level: number; choices: number; from: PlayerStats; to: PlayerStats; nextMaxHp: number; offers: Upgrade[] } | null;
   dead: boolean;
 };
 
@@ -43,14 +46,14 @@ export const initialHud = (): HudState => ({
   toggles: { aim: false, run: false },
   pedals: { gas: false, reverse: false },
   portrait: false,
-  ammo: { weapon: "pistol", scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
+  ammo: { weapon: START_WEAPON, owned: [START_WEAPON], scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   car: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),
   threat: { stars: 1, horde: 1, time: 0, lastStarTime: 0 },
   kills: 0,
-  levelUp: null,
+  upgrade: null,
   dead: false,
 });
 

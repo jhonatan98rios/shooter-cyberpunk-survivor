@@ -57,7 +57,7 @@ Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32.
 
 ## 3. Player progression
 
-XP is awarded on the kill, with no pickup. Going from level N to the next costs `6 + 4 * (N - 1)` XP. Attributes grow automatically; upgrade cards come later.
+XP is awarded on the kill, with no pickup. Going from level N to the next costs `6 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon (four slots, he starts with the pistol) or +10% maximum health. The table is without cards.
 
 | Attribute | Per level | Level 1 | Level 16 |
 |---|---|---|---|

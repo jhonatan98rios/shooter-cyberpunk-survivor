@@ -24,9 +24,8 @@ import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
-import { XP } from "../config/progression";
 import { RENDER } from "../config/render";
-import { WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
+import { WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
@@ -43,6 +42,7 @@ import { createDirector } from "./director";
 import { createPatrols } from "./patrols";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
+import { offer, type Upgrade } from "./upgrades";
 import type { HudStore, Mode } from "./hud-store";
 
 // The whole game for the /city route: scene, player, weapon, enemies, input and the frame loop.
@@ -59,6 +59,7 @@ export type Game = {
   setMode: (m: Mode) => void;
   setWalls: (on: boolean) => void;
   restart: () => void;
+  takeUpgrade: (u: Upgrade) => void; // a card of the level-up menu
   selectWeapon: (id: WeaponId) => void;
   setResolution: (r: ResolutionName) => void;
   stats: () => PerfSample & RenderStats; // averages since the last call
@@ -117,7 +118,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       else driving.enter();
     },
     onSlot: (i: number) => {
-      if (WEAPON_SLOTS[i]) weapon.select(WEAPON_SLOTS[i]);
+      const id = weapon.ammo().owned[i];
+      if (id && !hud.get().upgrade) weapon.select(id);
     },
     onCycle: (step: 1 | -1) => weapon.cycle(step),
   };
@@ -191,19 +193,44 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
   const progression = createProgression();
-  const withWeapon = (s: PlayerStats): PlayerStats => ({ ...s, ...weaponAt(WEAPONS[weapon.ammo().weapon], s) }); // for the level-up message
-  let bannerT = 0; // s left of the level-up message
+  const withWeapon = (s: PlayerStats): PlayerStats => ({ ...s, ...weaponAt(WEAPONS[weapon.ammo().weapon], s) }); // for the level-up menu
+  let choices = 0; // cards he has yet to take, one per level
   const gainXp = (xp: number) => {
-    const from = progression.get().level;
     const levels = progression.add(xp);
     const progress = progression.get();
     if (levels > 0) {
       player.levelUp(progress.level);
       weapon.refresh();
-      bannerT = XP.bannerTime;
-      hud.set({ maxHp: player.stats.maxHp, levelUp: { level: progress.level, from: withWeapon(statsAt(from)), to: withWeapon(player.stats) } });
+      choices += levels;
+      hud.set({ maxHp: player.stats.maxHp });
     }
     hud.set({ progress });
+  };
+  // The level-up menu: the world stops until he takes a card, then the next one if he gained several levels.
+  const openUpgrade = () => {
+    const { level } = progression.get();
+    const cards = player.healthCards;
+    hud.set({
+      upgrade: {
+        level, choices,
+        from: withWeapon(statsAt(level - choices, cards)), to: withWeapon(player.stats),
+        nextMaxHp: statsAt(level, cards + 1).maxHp,
+        offers: offer(weapon.ammo().owned),
+      },
+    });
+    input.release();
+  };
+  const takeUpgrade = (u: Upgrade) => {
+    if (!hud.get().upgrade) return;
+    if (u.kind === "weapon") weapon.give(u.id);
+    else {
+      player.addHealthCard();
+      hud.set({ maxHp: player.stats.maxHp });
+    }
+    choices--;
+    if (choices > 0) return openUpgrade();
+    hud.set({ upgrade: null });
+    input.engage(); // this runs inside the click on the card
   };
   const onKill = (type: EnemyType) => {
     hud.set({ kills: hud.get().kills + 1 });
@@ -287,7 +314,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     squad.update(dt, director.shooters());
     showCar(dt);
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
-    if (bannerT > 0 && (bannerT -= dt) <= 0) hud.set({ levelUp: null });
   };
 
   // A new run: everything back to level 1. Also when first person starts.
@@ -302,8 +328,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     progression.reset();
     director.reset();
     squad.clear();
-    bannerT = 0;
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), levelUp: null, threat: director.threat(), kills: 0, dead: false, car: null });
+    choices = 0;
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, dead: false, car: null });
     startPose();
   };
   const restart = () => {
@@ -328,6 +354,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       startRun();
       gfx.setViewmodel(true);
     } else {
+      choices = 0;
+      hud.set({ upgrade: null });
       driving.drop();
       weapon.setActive(false);
       squad.clear();
@@ -410,9 +438,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const dt = (now - last) / 1000;
     const lastFrame = last;
     last = now;
+    if (state.mode === "fps" && choices > 0 && player.alive && !hud.get().upgrade) openUpgrade();
     // not engaged is a real pause (Esc or a lost pointer lock, the touch pause button, the app in the
     // background): the world waits
-    const paused = !input.engaged();
+    const paused = !input.engaged() || !!hud.get().upgrade; // the menu: the pointer lock ends a little later
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
       simulate(dt);
@@ -442,6 +471,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     setMode,
     setWalls: walls.setVisible,
     restart,
+    takeUpgrade,
     selectWeapon: weapon.select,
     setResolution: gfx.setResolution,
     stats: () => ({ ...perf.sample(), ...gfx.stats() }),

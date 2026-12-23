@@ -2,7 +2,7 @@
 
 A browser action-survival game built with **TypeScript**, **Three.js** and **Rapier** physics. The player is a cyberpsycho who causes chaos in a futuristic city, survives escalating waves of police, and levels up between fights, Vampire Survivors style.
 
-> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, ten weapons, parked cars to steal, drive and blow up, and police who arrive by car. `/simulation` is a separate building-demolition demo. Upgrade cards, traffic and cyberpunk powers are planned, not built.
+> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP, levels and upgrade cards, ten weapons in four slots, parked cars to steal, drive and blow up, and police who arrive by car. `/simulation` is a separate building-demolition demo. Drawing the weapon on offer at random, traffic and cyberpunk powers are planned, not built.
 
 ---
 
@@ -106,14 +106,14 @@ CyberpunkPsychoSurvivor/
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
-│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels), render.ts, world.ts
+│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
-│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
+│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs), walls.ts (debug overlay)
-│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, level-up message, death screen, scope. WeaponBar.tsx: weapon selector
-│   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
+│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards
+│   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), loadout.ts (the four slots: pure), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
 │   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
@@ -202,15 +202,15 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 `game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` animation, `hands.ts`, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Models: `game/public/3D/viewmodel/`, one rigged hand (mirrored for the left), and one GLB plus one SVG icon per weapon. Rules for a new one: [docs/viewmodel.md](docs/viewmodel.md).
 
-- Ten weapons, fixed stats in `WEAPONS` (`config/weapons.ts`): pistol, dual pistols, revolver, SMG, rifle, machine gun, shotgun, sniper, grenade launcher, missile launcher. All are available from the start, for testing. **Their numbers are a first guess**: only the pistol is balanced against the hordes.
-- Selector at the bottom centre (`hud/WeaponBar.tsx`): keys `1` to `9` and `0`, mouse wheel, or a tap (on touch it is small and at the very bottom, beside Run, away from the move thumb; hidden while paused). Changing weapon cancels a reload; every weapon keeps its own magazine, with infinite reserve.
+- Ten weapons, fixed stats in `WEAPONS` (`config/weapons.ts`): pistol, dual pistols, revolver, SMG, rifle, machine gun, shotgun, sniper, grenade launcher, missile launcher. A run starts with the pistol alone; the others come from upgrade cards, up to four carried (`WEAPON_LIMIT`). **Their numbers are a first guess**: only the pistol is balanced against the hordes.
+- Selector at the bottom centre (`hud/WeaponBar.tsx`): four slots, the free ones empty; keys `1` to `4`, mouse wheel, or a tap (on touch it is small and at the very bottom, beside Run, away from the move thumb; hidden while paused). Changing weapon cancels a reload; every weapon keeps its own magazine, with infinite reserve.
 - Hold left click to fire, hold right click to aim (dual pistols cannot; the sniper shows a scope), `R` reloads, an empty click reloads by itself.
 - Bullets are hitscan. Each can stray by `spread`, less when aiming; the shotgun fires nine. The two launchers fire a projectile (`fx/rockets.ts`) that explodes on whatever it touches.
 - Explosions: cars, grenades and missiles share one (`fx/explosions.ts`), each with its numbers in `EXPLOSIONS` (`config/explosions.ts`): radius, damage, push, and the damage and push for the player. A new kind is a new entry there and a call to `weapon.explode(at, kind)`. Damage and push fall to 30% at the edge, and walls do not stop them. Every enemy in the radius falls away from the centre, dead or not, and slides (at the centre 5 m for a car or missile, 3.7 m for a grenade); a survivor gets up like one who was run over. The launchers do not hurt the player but shove him a little. Bodies already dead and cars are not shoved.
 - Player levels multiply the numbers of whatever weapon is held (`weaponAt` in `player/stats.ts`).
 - The viewmodel has its own scene, drawn as a second pass with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
 - Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, explosions, synthesised sounds (WebAudio, no sound files).
-- The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op. `weapon.lastHit()` returns the latest hit. Test hook: `window.__avenue.weapon` (`select("rifle")`, `cycle(1)`).
+- The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op. `weapon.lastHit()` returns the latest hit. Test hook: `window.__avenue.weapon` (`give("rifle")` adds it, `give("sniper", 3)` puts it in the last slot in place of what is there, `select("pistol")`, `cycle(1)`).
 
 ### Cars
 
@@ -253,6 +253,7 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 
 - `game/director.ts` decides who comes and when: hordes of 45 s with a peak at the end, a star every two hordes, five stars at 6:00. It answers with tiers to spawn; `squad.ts` puts them on the street. At five stars every horde adds 15% health and 10% damage to new enemies, without end.
 - Kills give XP (`game/progression.ts`). A level raises every attribute (`player/stats.ts`) and heals 30%. The weapon, the movement and the player read those attributes, never the base numbers.
+- Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon, always the dual pistols for now, and +10% maximum health, which adds up. Without a free slot, or with that weapon already carried, only health is offered. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
 - `enemies/fire-turns.ts` limits how many shoot at once (3 at one star, 8 at five). A running player is hit half as often.
 - An enemy who is stuck, or farther than 60 m and not getting closer for 5 s, is moved near the player, out of sight, with the health he had. If he was never hit and the current star would bring a stronger class, that one takes his place.
 - With the player on the move, 60% of the spawns come from ahead of him; if there is no hidden spot there, from 110 m or more. Without this, walking along the avenue was a way to never get hurt.
@@ -322,7 +323,7 @@ The phased plan, in order. One phase at a time.
 | 3 | Basic combat: aim, one weapon with fixed stats, damage and death |
 | 4 | First enemy: chase, attack, XP reward (done) |
 | 5 | Spawn system and waves over time (done) |
-| 6 | XP and levels (done), upgrade selection (not started) |
+| 6 | XP and levels (done), upgrade selection (menu done, random weapon not started) |
 | 7 | Police threat: stars, police and tactical units (done) |
 | 8 | Vehicles and destruction: cars to steal and drive, with health, explosions and area damage (done) |
 | 9 | Special units and military |

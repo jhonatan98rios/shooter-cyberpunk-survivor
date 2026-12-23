@@ -239,5 +239,5 @@ const ALL = {
 export type WeaponId = keyof typeof ALL;
 export const WEAPONS: Record<WeaponId, WeaponType> = ALL;
 
-// The order in the selector and on the number keys (1 to 9, then 0).
-export const WEAPON_SLOTS = Object.keys(WEAPONS) as WeaponId[];
+export const START_WEAPON: WeaponId = "pistol"; // the only one at the start of a run
+export const WEAPON_LIMIT = 4; // slots: how many he can carry

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EXPLOSION_FX } from "../config/explosions";
-import { SHOT_FX, WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
+import { SHOT_FX, START_WEAPON, WEAPONS, type WeaponId } from "../config/weapons";
 import type { HitResult, HitWorld } from "../core/hits";
 import { hitNormal, type WarmItem } from "../core/three-utils";
 import { weaponAt, type PlayerStats } from "../player/stats";
@@ -9,17 +9,18 @@ import { createExplosions, type BlastPlayer, type Explosion } from "../fx/explos
 import { createImpacts } from "../fx/impacts";
 import { createRockets } from "../fx/rockets";
 import { createTracers } from "../fx/tracers";
+import { neighbour, put, type Loadout } from "./loadout";
 import { playBlast, playClick, playShot } from "./sounds";
 import type { WeaponType } from "./types";
 import { createViewmodel, type ViewmodelOptions } from "./viewmodel";
 
-// The player's weapons: he carries all of them and holds one. Every weapon fires for as long as the trigger is held.
+// The player's weapons: he carries up to four (loadout.ts) and holds one. Every weapon fires for as long as the trigger is held.
 // The base numbers are in config/weapons.ts, the player's attributes (player/stats.ts) raise them. This file holds the
 // rules: which one is held, ammo, reload, cooldown, aim and the shot itself (bullets, or a projectile: fx/rockets.ts).
 // The weapon in the hands is viewmodel.ts, bullet holes and sparks are fx/impacts.ts.
 
-// scoped: looking through a scope right now. weapon: the one in the hands.
-export type AmmoState = { weapon: WeaponId; scoped: boolean; mag: number; magSize: number; reloading: boolean; aiming: boolean };
+// scoped: looking through a scope right now. weapon: the one in the hands. owned: all he carries.
+export type AmmoState = { weapon: WeaponId; owned: Loadout; scoped: boolean; mag: number; magSize: number; reloading: boolean; aiming: boolean };
 
 export type Weapon = {
   scene: THREE.Scene; // viewmodel scene: render after the world with the depth cleared
@@ -31,10 +32,11 @@ export type Weapon = {
   trigger: (down: boolean) => void; // held: keeps firing at the weapon's rate, and again after a reload
   explode: (at: THREE.Vector3, kind: Explosion) => void; // something else blew up, same as a missile does
   reload: () => boolean;
-  select: (id: WeaponId) => void; // cancels a reload; every weapon keeps its own magazine
+  give: (id: WeaponId, slot?: number) => boolean; // a new weapon, full and in his hands: in the first free slot, or in place of the one in `slot`
+  select: (id: WeaponId) => void; // one he carries. Cancels a reload; every weapon keeps its own magazine
   cycle: (step: 1 | -1) => void;
   aim: (on: boolean) => void; // hold to aim down the sights
-  reset: () => void; // full magazines, nothing in progress (a new run)
+  reset: () => void; // back to the first weapon alone, full, nothing in progress (a new run)
   refresh: () => void; // the attributes changed: tell the HUD
   ammo: () => AmmoState;
   lastHit: () => { point: THREE.Vector3; distance: number; object: THREE.Object3D } | null; // result of the latest shot (tests)
@@ -78,14 +80,15 @@ export function createWeapon(opts: Opts): Weapon {
 
   // ---- state ----
   let active = false;
-  let id: WeaponId = "pistol";
+  let owned: Loadout = [START_WEAPON];
+  let id: WeaponId = START_WEAPON;
   let type: WeaponType = WEAPONS[id];
   const stats = () => weaponAt(type, opts.stats());
-  const mags = {} as Record<WeaponId, number>;
-  const fill = () => {
-    for (const k of WEAPON_SLOTS) mags[k] = weaponAt(WEAPONS[k], opts.stats()).magSize;
+  const mags = {} as Record<WeaponId, number>; // of the weapons he carries
+  const fill = (k: WeaponId) => {
+    mags[k] = weaponAt(WEAPONS[k], opts.stats()).magSize;
   };
-  fill();
+  fill(id);
   let cooldown = 0;
   let triggerDown = false;
   let reloadT = -1; // < 0: not reloading
@@ -103,7 +106,7 @@ export function createWeapon(opts: Opts): Weapon {
   const up = new THREE.Vector3();
 
   const canAim = () => !type.dual;
-  const ammo = (): AmmoState => ({ weapon: id, scoped: scopeShown, mag: mags[id], magSize: stats().magSize, reloading: reloadT >= 0, aiming: aimWanted && canAim() && reloadT < 0 });
+  const ammo = (): AmmoState => ({ weapon: id, owned, scoped: scopeShown, mag: mags[id], magSize: stats().magSize, reloading: reloadT >= 0, aiming: aimWanted && canAim() && reloadT < 0 });
   const emit = () => onAmmo(ammo());
 
   function startReload(): boolean {
@@ -214,16 +217,29 @@ export function createWeapon(opts: Opts): Weapon {
     impacts.update(dt);
   }
 
-  function select(next: WeaponId) {
-    if (next === id) return;
+  function hold(next: WeaponId) {
     id = next;
     type = WEAPONS[id];
     reloadT = -1;
     cooldown = type.view.drawTime; // no shot before it is up
     scopeShown = false;
     viewmodel.show(id);
+  }
+
+  function select(next: WeaponId) {
+    if (next === id || !owned.includes(next)) return;
+    hold(next);
     playClick();
     emit();
+  }
+
+  function give(next: WeaponId, slot?: number): boolean {
+    const now = put(owned, next, slot);
+    if (!now) return false;
+    owned = now;
+    fill(next);
+    select(next);
+    return true;
   }
 
   const w: Weapon = {
@@ -253,16 +269,16 @@ export function createWeapon(opts: Opts): Weapon {
     },
     explode: (at, kind) => explosions.explode(at, kind),
     reload: startReload,
+    give,
     select,
-    cycle(step) {
-      const n = WEAPON_SLOTS.length;
-      select(WEAPON_SLOTS[(WEAPON_SLOTS.indexOf(id) + step + n) % n]);
-    },
+    cycle: (step) => select(neighbour(owned, id, step)),
     aim(on) {
       aimWanted = on && active;
     },
     reset() {
-      fill();
+      owned = [START_WEAPON];
+      if (id !== START_WEAPON) hold(START_WEAPON);
+      fill(id);
       rockets.clear();
       cooldown = 0;
       reloadT = -1;

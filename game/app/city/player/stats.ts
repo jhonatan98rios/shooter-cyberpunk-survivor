@@ -1,9 +1,9 @@
 import { PLAYER } from "../config/player";
-import { LEVELING } from "../config/progression";
+import { LEVELING, UPGRADES } from "../config/progression";
 import type { WeaponType } from "../weapons/types";
 
 // The player's attributes at a level. The player, the movement and the weapon read these, never the base
-// numbers in config/. Upgrades that are not levels (cards, powers) belong here too. Pure.
+// numbers in config/. Upgrades that are not levels (health cards, later powers) belong here too. Pure.
 
 export type PlayerStats = {
   // These four multiply the numbers of whatever weapon is in the hands (weaponAt).
@@ -16,7 +16,8 @@ export type PlayerStats = {
   moveScale: number; // multiplies walk and run speed
 };
 
-export function statsAt(level: number): PlayerStats {
+// healthCards: how many health upgrades he took.
+export function statsAt(level: number, healthCards = 0): PlayerStats {
   const n = Math.max(0, level - 1);
   const { perLevel: P, limits: L } = LEVELING;
   return {
@@ -24,7 +25,7 @@ export function statsAt(level: number): PlayerStats {
     shotInterval: Math.max(L.shotInterval, P.shotInterval ** n),
     reloadTime: P.reloadTime ** n,
     magSize: 1 + P.magSize * n,
-    maxHp: PLAYER.hp + P.maxHp * n,
+    maxHp: Math.round((PLAYER.hp + P.maxHp * n) * (1 + UPGRADES.health * healthCards)),
     armor: Math.min(L.armor, P.armor * n),
     moveScale: 1 + Math.min(L.move, P.move * n),
   };

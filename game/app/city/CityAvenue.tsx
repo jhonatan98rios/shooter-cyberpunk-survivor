@@ -6,9 +6,10 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
+import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
+import { UpgradeMenu } from "./hud/UpgradeMenu";
 import { WeaponBar } from "./hud/WeaponBar";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
@@ -31,7 +32,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, hp, maxHp, progress, levelUp, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, hp, maxHp, progress, upgrade, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const [showWalls, setShowWalls] = useState(false);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
@@ -67,7 +68,7 @@ export default function CityAvenue() {
   return (
     <div className="game-surface relative h-dvh w-screen bg-[#1b1636] text-white">
       <div ref={containerRef} className="absolute inset-0" />
-      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${playing ? "hidden" : ""}`}>
+      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${playing || upgrade ? "hidden" : ""}`}>
         <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
           Avenue (test)
         </div>
@@ -124,17 +125,17 @@ export default function CityAvenue() {
               {!driving && <AmmoCounter ammo={ammo} touch />}
             </TouchCorner>
           )}
-          {!dead && !driving && (!touch || playing) && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
-          {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
+          {!dead && !driving && !upgrade && (!touch || playing) && <WeaponBar current={ammo.weapon} owned={ammo.owned} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} pedals={pedals} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}
-          {!engaged && !dead && <StartOverlay touch={touch} />}
+          {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} onPick={(u) => gameRef.current?.takeUpgrade(u)} />}
+          {!engaged && !dead && !upgrade && <StartOverlay touch={touch} />}
         </>
       )}
-      {!touchPlay && (
+      {!touchPlay && !upgrade && (
         <div className="absolute bottom-4 left-4 z-20 flex gap-2 sm:bottom-6 sm:left-6">
           <Link
             href="/"
