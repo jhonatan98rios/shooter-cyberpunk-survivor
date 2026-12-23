@@ -21,7 +21,7 @@ export const LEVELING = {
 
 // XP to go from level N to the next: first + step * (N - 1).
 export const XP = {
-  first: 6,
+  first: 4,
   step: 4,
   levelUpHeal: 0.3, // share of the new maximum health given back on a level-up
 } as const;

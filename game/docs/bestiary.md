@@ -16,9 +16,9 @@ The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemie
 |---|---|---|---|---|---|---|---|
 | 1 | Ganger | 40 | 3.2 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
 | 2 | Officer | 70 | 2.6 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
-| 3 | Riot | 180 | 2.2 m/s | 5 m | 9 / 1.1 s | 5 | 3 stars |
-| 4 | Tactical | 130 | 3.4 m/s | 16 m | 7 / 0.35 s | 8 | 4 stars |
-| 5 | Soldier | 300 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
+| 3 | Riot | 270 | 2.2 m/s | 5 m | 9 / 1.1 s | 5 | 3 stars |
+| 4 | Tactical | 195 | 3.4 m/s | 16 m | 7 / 0.35 s | 8 | 4 stars |
+| 5 | Soldier | 450 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
 
 - **Ganger:** weak, comes in numbers.
 - **Officer:** the common police, fights at medium range.
@@ -43,9 +43,9 @@ The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemie
 
 | Stars | Mix T1/T2/T3/T4/T5 (%) | Spawns per minute | Shooting at once |
 |---|---|---|---|
-| 1 | 100/0/0/0/0 | 30 | 3 |
-| 2 | 65/35/0/0/0 | 40 | 4 |
-| 3 | 45/35/20/0/0 | 46 | 5 |
+| 1 | 100/0/0/0/0 | 20 | 2 |
+| 2 | 75/25/0/0/0 | 30 | 3 |
+| 3 | 45/35/20/0/0 | 36 | 4 |
 | 4 | 35/30/20/15/0 | 52 | 6 |
 | 5 | 10/15/20/25/30 | 70 | 8 |
 
@@ -57,12 +57,12 @@ Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32.
 
 ## 3. Player progression
 
-XP is awarded on the kill, with no pickup. Going from level N to the next costs `6 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +10% maximum health. The table is without cards.
+XP is awarded on the kill, with no pickup. Going from level N to the next costs `4 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +10% maximum health. The table is without cards.
 
 | Attribute | Per level | Level 1 | Level 16 |
 |---|---|---|---|
 | Damage | +8% of the base | 20 | 44 |
-| Time between shots | -3%, minimum 0.08 s | 0.17 s | 0.11 s |
+| Time between shots | -3%, minimum 0.16 s | 0.34 s | 0.22 s |
 | Reload | -3% | 1.35 s | 0.85 s |
 | Magazine | +1 | 12 | 27 |
 | Max HP | +8 | 100 | 220 |
@@ -70,25 +70,27 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 | Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s |
 
 - Holding the trigger keeps firing.
-- Health regenerates after 4 s without damage, and a level-up heals 30%.
+- Health regenerates after 3 s without damage, and a level-up heals 30%.
 - Releasing the mouse pauses the game.
 
 ### Balance estimate
 
-Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns.
+Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns. Player damage is for the **pistol alone**: from 3 stars on it falls behind, and the player depends on the weapons from the upgrade cards.
 
 | Moment | Player damage/s | Needed damage/s |
 |---|---|---|
-| 1 star starts | 28 | 20 |
-| 2 stars | 42 | 34 |
-| 3 stars | 64 | 60 |
-| 4 stars | 84 | 78 |
-| 5 stars | 126 | 202 |
-| 5 stars, +1:30 | 206 | 267 |
-| 5 stars, +3:00 | 284 | 353 |
-| 5 stars, +4:30 | 284 | 467 |
+| 1 star starts | 18 | 13 |
+| 2 stars | 25 | 24 |
+| 3 stars | 34 | 58 |
+| 4 stars | 41 | 102 |
+| 5 stars | 49 | 294 |
+| 5 stars, +1:30 | 62 | 389 |
+| 5 stars, +3:00 | 76 | 515 |
+| 5 stars, +4:30 | 88 | 681 |
 
 ### Simulated runs
+
+> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars). Not repeated since.
 
 Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
 
