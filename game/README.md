@@ -2,7 +2,7 @@
 
 A browser action-survival game built with **TypeScript**, **Three.js** and **Rapier** physics. The player is a cyberpsycho who causes chaos in a futuristic city, survives escalating waves of police, and levels up between fights, Vampire Survivors style.
 
-> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, ten weapons, and parked cars to steal, drive and blow up. `/simulation` is a separate building-demolition demo. Upgrade cards, traffic and cyberpunk powers are planned, not built.
+> **Status: playable prototype.** `/city` is a first-person survival run: hordes of five enemy classes, threat stars, XP and levels, ten weapons, parked cars to steal, drive and blow up, and police who arrive by car. `/simulation` is a separate building-demolition demo. Upgrade cards, traffic and cyberpunk powers are planned, not built.
 
 ---
 
@@ -105,8 +105,8 @@ CyberpunkPsychoSurvivor/
 │   │       ├── plan.ts        Street dimensions, asset footprints, lot sequences, camera presets
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
-│   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
-│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, threat.ts (hordes, stars), progression.ts (levels), render.ts, world.ts
+│   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
+│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
@@ -172,8 +172,9 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
 | `cars/porsche_panamera.glb` | 2.13 × 1.43 × 5.03 | Parked and driven car (see Cars below) |
 | `cars/porsche_panamera_wreck.glb` | 3.5 × 1.6 × 5.3 | Burnt-out wreck with flames, made from the car by `art/cars/build_wreck.py` |
-| `cars/police_car.glb` | 2.37 × 1.80 × 5.69 | Police sedan, not in the game yet. Its front is at +X and it is one mesh, so the wheels are not separate |
-| `cars/ford_ranger_raptor_police.glb` | 2.17 × 1.97 × 5.36 at scale 0.0259 | Police pickup, not in the game yet. Not in metres; one mesh |
+| `cars/police_car.glb` | 2.37 × 1.80 × 5.69 | Police sedan as downloaded: front at +X, one mesh. Source, not loaded by the game |
+| `cars/ford_ranger_raptor_police.glb` | 2.17 × 1.97 × 5.36 at scale 0.0259 | Police pickup as downloaded: not in metres, one mesh. Source, not loaded by the game |
+| `cars/police_car_rigged.glb`, `cars/ford_ranger_raptor_police_rigged.glb` | 2.37 × 1.80 × 5.69, 2.18 × 1.97 × 5.36 | What the game drives: metres, front +Z, origin on the ground, wheels as separate nodes. Made by `art/cars/rig_police.py` |
 | `cars/police_car_wreck.glb` | 3.9 × 2.0 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `cars/ford_ranger_raptor_police_wreck.glb` | 3.7 × 2.1 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `police_1.glb` | — | Police officer, skinned (see Enemies below) |
@@ -215,7 +216,7 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 `game/app/city/cars/`, numbers in `config/cars.ts`. Model: `game/public/3D/cars/porsche_panamera.glb` ("Porsche Panamera | Low Poly Stylized" by kulonee, CC-BY-4.0, source <https://sketchfab.com/3d-models/porsche-panamera-low-poly-stylized-f38a3a838e134e5981dea90f235be6c2>; credit required). The police cars are also CC-BY-4.0, credit required: "POLICE CAR - LOW POLY" by Jasmin Daniel (<https://sketchfab.com/3d-models/police-car-low-poly-0f5b12ea1f474887b9664fd7a171c17a>) and "2019 Ford Ranger Raptor POLICE (Cities Skylines)" by TSB3DMODELS (<https://sketchfab.com/3d-models/2019-ford-ranger-raptor-police-cities-skylines-47ce3eac47524efc85363cca7513751a>).
 
-- 76 cars are parked along the kerbs, always in the same places (`PARKING.seed`). There is no traffic. A new run puts them back, repaired.
+- 76 cars are parked along the kerbs, always in the same places (`PARKING.seed`). The only moving traffic is the police (below). A new run puts them back, repaired.
 - `F` next to a car steals it, `F` again gets out (the car rolls to a stop). W/S accelerate, brake and reverse, A/D steer, Space is the handbrake. On touch: a Steal / Exit button and the move stick; there is no handbrake.
 - Driving is seen from high behind the car (`CHASE_CAMERA`); the mouse looks to the sides. The player cannot shoot from a car.
 - The physics is an arcade model in `car.ts`, without Rapier: buildings, fences and lamp and signal posts stop it. `motion.ts` moves all the cars together in steps of 1/60 s: they drive, then hit each other, then come out of the walls.
@@ -229,7 +230,19 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - Explosion (`EXPLOSIONS.car`): 8 m, through walls like a rocket. At the centre 250 on enemies (kills give XP) and other cars, which can blow up in turn, and 120 on the player on foot, who is shoved up to 3 m; 30% of that at the edge. Inside the car he dies, whatever his armor. After such a death the world goes on for 1.5 s before the death screen.
 - The car is then replaced by its wreck, which burns and smokes until the next run. The wreck's loose door and wheel lie outside the collision box.
 - Enemy bullets pass through parked cars: they are no cover, and they do not block the enemies' line of sight.
-- Drawing: one InstancedMesh per part for all cars, filled every frame with the cars in view.
+- Drawing: one InstancedMesh per part for all cars of a type, filled every frame with the cars in view.
+
+### Police cars
+
+`game/patrols.ts` (brings them, lets the crew out, takes them away), `cars/pilot.ts` (drives) and `game/director.ts` (when). Numbers in `config/patrols.ts`.
+
+- From two stars on, a car with a crew of 3 comes every 30-40 s: the sedan with 2-3 stars, the pickup (1200 health) with 4-5. The crew is drawn from the star's mix without gangers and comes instead of three normal spawns. A due crew keeps three places free on a full street.
+- It starts on the player's road, 115-190 m ahead of him or 70-140 m behind and out of his sight, and drives down the right-hand lane at 68 km/h. 30 m before him it pulls the handbrake and turns sharply left, so it stops across the road about 17 m away with its right side towards him. Something in its lane, or getting stuck, makes it do that sooner.
+- The crew gets out on the left, one every 0.35 s. Each has a post behind the car (`Enemy.post`), clear of the cabin, and shoots from there without side steps. He leaves it for good when the car blows up, the player gets around it, or is out of his range or out of sight for 4 s.
+- The car takes damage, smokes, explodes and leaves a wreck like any other. If it blows up on the way, the crew dies in it and gives XP. Enemies the police run over give none. Once the crew is out the player can steal it.
+- No more than 2 whole ones around the player. Cars and wrecks more than 70 m away and out of sight are taken away.
+- Limits: it does not take corners, so on a connector or the dead end there is often no room for one and it is tried again every 3 s. No siren or flashing lights yet.
+- To try one from the console: `__avenue.patrols.send(2, [1, 1, 1], { health: 1, damage: 1 })`.
 - Test hooks: `window.__avenue.fleet` and `.driving`.
 
 ### Hordes, stars and levels
