@@ -10,7 +10,7 @@ const GAS: Pedals = { throttle: 1, steer: 0, handbrake: false };
 const LONG = 2 * PANAMERA.half.z;
 const make = (x = 0, z = 0, yaw = 0, vx = 0, vz = 0) => Object.assign(new Car(PANAMERA, { x, z, yaw }), { vx, vz });
 const run = (cars: Car[], s: number, rects: Rect[] = [], driven: Car | null = null) => {
-  for (let t = 0; t < s; t += 1 / 60) moveCars(1 / 60, cars, rects, driven, driven && GAS);
+  for (let t = 0; t < s; t += 1 / 60) moveCars(1 / 60, cars, rects, driven ? new Map([[driven, GAS]]) : undefined);
 };
 
 describe("two cars", () => {
@@ -159,7 +159,7 @@ describe("damage", () => {
     const a = make(0, 0, 0, 0, 20);
     const b = make(0, LONG + 0.1);
     const crashes: [Car, number][] = [];
-    for (let i = 0; i < 120; i++) moveCars(1 / 60, [a, b], [], null, null, (car, speed) => crashes.push([car, speed]));
+    for (let i = 0; i < 120; i++) moveCars(1 / 60, [a, b], [], undefined, (car, speed) => crashes.push([car, speed]));
     expect(crashes.map(([car]) => car)).toEqual([a, b]);
     expect(crashes[0][1]).toBe(crashes[1][1]);
   });

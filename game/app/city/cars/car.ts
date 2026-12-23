@@ -32,6 +32,7 @@ export class Car {
   yawRate = 0; // rad/s a crash spins it at, on top of the steering
   loose = 0; // s left with little grip after a crash
   hp = 0;
+  occupied = false; // somebody else is in it: the player cannot steal it
   private exploded = false;
 
   constructor(type: CarType, home: Pose) {

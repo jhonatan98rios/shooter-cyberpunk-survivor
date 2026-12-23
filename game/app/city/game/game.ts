@@ -20,6 +20,7 @@ import { createSquad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
 import { CARS } from "../config/cars";
 import { ENEMIES } from "../config/enemies";
+import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { HUD, PLAYER, TOUCH } from "../config/player";
@@ -213,7 +214,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
   let shotT = 0;
   const fleet = createFleet({
-    world: scene, viewer: camera.position, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;
@@ -250,7 +251,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const car = driving.car();
     if (car) driving.update(dt, input.intent());
     else {
-      fleet.update(dt, null, null); // the car he has just left still rolls
+      fleet.update(dt); // the car he has just left still rolls
       movement.update(dt, player.alive ? input.intent() : STILL);
     }
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());

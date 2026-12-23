@@ -8,9 +8,11 @@ import { crash, crashDamage } from "./crash";
 
 const STEP = 1 / 60; // s: at full speed about half a metre, so a car never jumps through a fence
 
-// driven: the car somebody is at the wheel of, with his pedals. Returns the cars that moved.
+export type Drivers = ReadonlyMap<Car, Pedals>; // the cars with somebody at the wheel, and what he does
+
+// Returns the cars that moved.
 // onCrash: a car hit another one or a wall at `speed` (m/s), fast enough to be damaged; it has already lost the health.
-export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driven: Car | null = null, pedals: Pedals | null = null, onCrash?: (car: Car, speed: number) => void): Set<Car> {
+export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], drivers: Drivers = new Map(), onCrash?: (car: Car, speed: number) => void): Set<Car> {
   const damage = (car: Car, speed: number) => {
     const lost = crashDamage(speed);
     if (lost === 0) return;
@@ -20,8 +22,8 @@ export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driven
   const moved = new Set<Car>();
   const n = Math.max(1, Math.ceil(dt / STEP - 1e-6));
   for (let i = 0; i < n; i++) {
-    const active = new Set(cars.filter((c) => c === driven || c.moving));
-    for (const car of active) car.drive(dt / n, car === driven ? pedals : null);
+    const active = new Set(cars.filter((c) => drivers.has(c) || c.moving));
+    for (const car of active) car.drive(dt / n, drivers.get(car) ?? null);
     const touched = new Set(active); // with the ones they hit, which move from now on
     const done = new Set<Car>(); // each pair once
     for (const car of active) {

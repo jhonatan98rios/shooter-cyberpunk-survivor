@@ -20,7 +20,7 @@ export function createDamageFx(world: THREE.Object3D): DamageFx {
   const S = CARS.smoke;
   const smoke = createPuffs(world, { count: S.count, opacity: S.opacity });
   const flames = createPuffs(world, { count: S.flameCount, opacity: 0.9, glow: true });
-  const due = new Map<Car, { smoke: number; flame: number }>(); // puffs owed, with the fraction
+  let due = new WeakMap<Car, { smoke: number; flame: number }>(); // puffs owed, with the fraction
   const at = new THREE.Vector3();
   const color = new THREE.Color();
   const [light, dark] = [new THREE.Color(S.light), new THREE.Color(S.dark)];
@@ -49,7 +49,7 @@ export function createDamageFx(world: THREE.Object3D): DamageFx {
       flames.update(dt);
     },
     clear() {
-      due.clear();
+      due = new WeakMap();
       smoke.clear();
       flames.clear();
     },

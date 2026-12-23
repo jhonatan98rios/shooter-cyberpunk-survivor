@@ -8,6 +8,7 @@ import type { Movement } from "../player/movement";
 import type { Player } from "../player/player";
 import type { Car } from "./car";
 import type { Fleet } from "./fleet";
+import type { Drivers } from "./motion";
 
 // The player and a car: getting in, driving it with the camera high behind it, and getting out.
 // While he drives, the car takes the hits meant for him; when it blows up he dies in it (game.ts).
@@ -17,7 +18,7 @@ export type Driving = {
   enter: () => boolean; // into the nearest car in reach
   leave: () => void; // out, next to the car. It rolls to a stop by itself
   drop: () => void; // forgets the car without moving the player (a new run)
-  update: (dt: number, intent: MoveIntent) => void;
+  update: (dt: number, intent: MoveIntent, others?: Drivers) => void; // moves every car. others: who else is driving
 };
 
 type Opts = {
@@ -98,9 +99,9 @@ export function createDriving({ camera, fleet, player, movement, rects, onChange
     },
     leave,
     drop,
-    update(dt, intent) {
+    update(dt, intent, others = new Map()) {
       if (!car) return;
-      fleet.update(dt, car, { throttle: intent.forward, steer: intent.strafe, handbrake: !!intent.brake });
+      fleet.update(dt, new Map([...others, [car, { throttle: intent.forward, steer: intent.strafe, handbrake: !!intent.brake }]]));
       place(Math.min(dt, 0.05));
     },
   };
