@@ -56,8 +56,9 @@ export function TouchControls({ input, toggles, car, baseRef, knobRef }: Props) 
       >
         ❚❚
       </Pad>
+      {/* left of Reload, over the weapon bar */}
       {(car?.driving || car?.canEnter) && (
-        <Pad style={at(28 + F + B + 36, 30, B)} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
+        <Pad style={at(28 + F + 4 + B + 18, 36 + F - 4, B)} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
           {car.driving ? "Exit" : "Steal"}
         </Pad>
       )}

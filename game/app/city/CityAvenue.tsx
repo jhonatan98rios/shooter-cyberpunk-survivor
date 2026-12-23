@@ -6,7 +6,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, XpBar } from "./hud/Hud";
+import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, LevelUpBanner, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { WeaponBar } from "./hud/WeaponBar";
@@ -106,14 +106,25 @@ export default function CityAvenue() {
               <HitMarker markerRef={hitRef} />
               {ammo.scoped && <ScopeOverlay />}
               <Crosshair ammo={ammo} />
-              <AmmoCounter ammo={ammo} top={touch} />
+              {!touch && <AmmoCounter ammo={ammo} />}
             </>
           )}
-          {car && !dead && <CarBar car={car} touch={touch} />}
-          <HealthBar hp={hp} maxHp={maxHp} />
-          {playing && <ThreatBar threat={threat} kills={kills} low={stats} />}
-          <XpBar progress={progress} />
-          {!dead && !driving && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
+          {!touch && (
+            <>
+              {car && !dead && <CarBar car={car} />}
+              <HealthBar hp={hp} maxHp={maxHp} />
+              <XpBar progress={progress} />
+            </>
+          )}
+          {touchPlay && <TouchStatus hp={hp} maxHp={maxHp} progress={progress} car={car} />}
+          {playing && !touch && <ThreatBar threat={threat} kills={kills} low={stats} />}
+          {touchPlay && (
+            <TouchCorner low={stats}>
+              <ThreatBar threat={threat} kills={kills} touch />
+              {!driving && <AmmoCounter ammo={ammo} touch />}
+            </TouchCorner>
+          )}
+          {!dead && !driving && (!touch || playing) && <WeaponBar current={ammo.weapon} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {levelUp && !dead && <LevelUpBanner levelUp={levelUp} />}
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />

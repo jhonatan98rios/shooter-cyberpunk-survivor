@@ -1,11 +1,18 @@
+import { TOUCH } from "../config/player";
 import { WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
 
 // The weapon selector, at the bottom centre over the health bar. Number keys and the mouse wheel do the same.
-// On touch the slots shrink to fit between the move stick and the buttons.
+// On touch it is small, at the very bottom and beside the Run button: a thumb that lands to move must not
+// change the weapon.
+const TOUCH_PLACE = {
+  right: `calc(env(safe-area-inset-right) + ${28 + TOUCH.fireButton + 18 + TOUCH.button + 12}px)`, // left of Run (TouchControls.tsx)
+  bottom: "calc(env(safe-area-inset-bottom) + 6px)",
+};
+
 export function WeaponBar({ current, touch, onSelect }: { current: WeaponId; touch: boolean; onSelect: (id: WeaponId) => void }) {
   return (
-    <div className="absolute bottom-[4.5rem] left-1/2 z-20 -translate-x-1/2 text-center font-mono uppercase tracking-widest">
-      <div className="pointer-events-none mb-1 text-xs text-cyan-300 [text-shadow:0_0_6px_#000]">{WEAPONS[current].name}</div>
+    <div className={`absolute z-20 text-center font-mono uppercase tracking-widest ${touch ? "" : "bottom-[4.5rem] left-1/2 -translate-x-1/2"}`} style={touch ? TOUCH_PLACE : undefined}>
+      <div className={`pointer-events-none text-cyan-300 [text-shadow:0_0_6px_#000] ${touch ? "mb-0.5 text-[10px] leading-none" : "mb-1 text-xs"}`}>{WEAPONS[current].name}</div>
       <div className="flex gap-1">
         {WEAPON_SLOTS.map((id, i) => {
           const { name, asset, dual } = WEAPONS[id];
@@ -23,8 +30,8 @@ export function WeaponBar({ current, touch, onSelect }: { current: WeaponId; tou
                 e.stopPropagation(); // not a look or stick touch
                 onSelect(id);
               }}
-              style={{ width: touch ? "clamp(26px, calc((100vw - 460px) / 10), 56px)" : "clamp(28px, 6vw, 60px)" }}
-              className={`relative flex h-9 touch-none select-none flex-col items-center justify-center gap-0.5 rounded border px-1 py-1.5 ${
+              style={{ width: touch ? 26 : "clamp(28px, 6vw, 60px)" }}
+              className={`relative flex touch-none select-none flex-col items-center justify-center gap-0.5 rounded border ${touch ? "h-7 p-0.5" : "h-9 px-1 py-1.5"} ${
                 id === current ? "border-cyan-300 bg-cyan-500/35 shadow-[0_0_12px_rgba(103,232,249,0.6)]" : "border-white/20 bg-black/50 opacity-70"
               }`}
             >

@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { HUD } from "../config/player";
 import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
@@ -46,15 +46,28 @@ export function HurtFlash({ flashRef }: { flashRef: RefObject<HTMLDivElement | n
   return <div ref={flashRef} className="pointer-events-none absolute inset-0 z-10 opacity-0 shadow-[inset_0_0_160px_40px_rgba(255,0,40,0.75)]" />;
 }
 
-// top: at the top right, out of the way of the touch buttons.
-export function AmmoCounter({ ammo, top = false }: { ammo: AmmoState; top?: boolean }) {
+// Touch play: the stars and under them the ammo, at the top right, clear of the middle of the screen and of the
+// buttons. low: leaves the top line free for the fps monitor.
+export function TouchCorner({ low, children }: { low: boolean; children: ReactNode }) {
   return (
-    <div className={`pointer-events-none absolute right-6 z-10 text-right font-mono uppercase tracking-widest ${top ? "top-4" : "bottom-6"}`}>
-      <div className={`text-4xl font-bold ${ammo.mag === 0 ? "text-rose-400" : "text-cyan-300"}`}>
+    <div
+      className="pointer-events-none absolute z-10 flex flex-col items-end gap-1.5"
+      style={{ right: "calc(env(safe-area-inset-right) + 12px)", top: `calc(env(safe-area-inset-top) + ${low ? 40 : 12}px)` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// touch: small, placed by TouchCorner.
+export function AmmoCounter({ ammo, touch = false }: { ammo: AmmoState; touch?: boolean }) {
+  return (
+    <div className={`pointer-events-none text-right font-mono uppercase tracking-widest ${touch ? "leading-none [text-shadow:0_0_6px_#000]" : "absolute bottom-6 right-6 z-10"}`}>
+      <div className={`${touch ? "text-lg leading-none" : "text-4xl"} font-bold ${ammo.mag === 0 ? "text-rose-400" : "text-cyan-300"}`}>
         {ammo.mag}
-        <span className="text-xl text-white/60"> / ∞</span>
+        <span className={`${touch ? "text-xs" : "text-xl"} text-white/60`}> / ∞</span>
       </div>
-      <div className="h-5 text-xs text-amber-300">{ammo.reloading ? "Reloading…" : ammo.mag === 0 ? "Out of ammo · R" : ""}</div>
+      <div className={`text-amber-300 ${touch ? "mt-0.5 text-[10px]" : "h-5 text-xs"}`}>{ammo.reloading ? "Reloading…" : ammo.mag === 0 ? "Out of ammo · R" : ""}</div>
     </div>
   );
 }
@@ -75,7 +88,7 @@ export function HealthBar({ hp, maxHp }: { hp: number; maxHp: number }) {
 }
 
 // Over the player's bars: the car he drives, has just shot, or could get into.
-export function CarBar({ car, touch }: { car: CarHud; touch: boolean }) {
+export function CarBar({ car }: { car: CarHud }) {
   const low = car.hp <= car.maxHp * HUD.lowHp;
   return (
     <div className={`pointer-events-none absolute left-1/2 z-10 w-64 -translate-x-1/2 font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000] ${car.driving ? "bottom-[4.5rem]" : "bottom-36"}`}>
@@ -85,7 +98,7 @@ export function CarBar({ car, touch }: { car: CarHud; touch: boolean }) {
           <span className="text-xs text-white/70"> km/h</span>
         </div>
       )}
-      {!touch && (car.canEnter || car.driving) && <div className="mb-1 text-center text-xs text-amber-300">F · {car.driving ? "Get out" : "Steal car"}</div>}
+      {(car.canEnter || car.driving) && <div className="mb-1 text-center text-xs text-amber-300">F · {car.driving ? "Get out" : "Steal car"}</div>}
       <div className="mb-1 flex justify-between text-xs text-white/70">
         <span>Car</span>
         <span className={low ? "text-rose-400" : "text-amber-300"}>{car.hp > 0 ? car.hp : "Wrecked"}</span>
@@ -100,17 +113,18 @@ export function CarBar({ car, touch }: { car: CarHud; touch: boolean }) {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // Threat stars, horde, time and kills, at the top centre. low: leaves the top line free for the fps monitor.
-export function ThreatBar({ threat, kills, low }: { threat: Threat; kills: number; low: boolean }) {
+// touch: small, placed by TouchCorner.
+export function ThreatBar({ threat, kills, low = false, touch = false }: { threat: Threat; kills: number; low?: boolean; touch?: boolean }) {
   return (
-    <div className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-center font-mono uppercase tracking-widest [text-shadow:0_0_6px_#000] ${low ? "top-10" : "top-3"}`}>
-      <div className="whitespace-nowrap text-2xl leading-none" aria-label={`${threat.stars} of ${STARS.length} stars`}>
+    <div className={`pointer-events-none font-mono uppercase [text-shadow:0_0_6px_#000] ${touch ? "text-right" : `absolute left-1/2 z-10 -translate-x-1/2 text-center tracking-widest ${low ? "top-10" : "top-3"}`}`}>
+      <div className={`whitespace-nowrap leading-none ${touch ? "text-xl" : "text-2xl"}`} aria-label={`${threat.stars} of ${STARS.length} stars`}>
         {STARS.map((_, i) => (
           <span key={i} className={i < threat.stars ? "text-amber-300" : "text-white/25"}>
             ★
           </span>
         ))}
       </div>
-      <div className="mt-1 whitespace-nowrap text-[11px] text-white/80">
+      <div className={`mt-1 whitespace-nowrap text-white/80 ${touch ? "text-[10px] leading-none" : "text-[11px]"}`}>
         Horde {threat.horde} · {clock(threat.time)} · {kills} kills
       </div>
     </div>
@@ -127,6 +141,41 @@ export function XpBar({ progress: { level, xp, xpNext } }: { progress: Progress 
       </div>
       {!xpNext && <span>Max</span>}
     </div>
+  );
+}
+
+// Touch play: health, XP and car in small rows beside the pause button (TouchControls.tsx), clear of the
+// middle of the screen and of the thumbs. Replaces HealthBar, XpBar and CarBar there.
+export function TouchStatus({ hp, maxHp, progress: { level, xp, xpNext }, car }: { hp: number; maxHp: number; progress: Progress; car: CarHud | null }) {
+  const low = hp <= maxHp * HUD.lowHp;
+  const carLow = !!car && car.hp <= car.maxHp * HUD.lowHp;
+  return (
+    <div
+      className="pointer-events-none absolute z-10 grid w-[7.5rem] grid-cols-[auto_1fr_auto] items-center rounded bg-black/50 p-1.5 gap-x-1.5 gap-y-1 font-mono text-[10px] uppercase leading-none text-white/80 [text-shadow:0_0_4px_#000]"
+      style={{ left: "calc(env(safe-area-inset-left) + 62px)", top: "calc(env(safe-area-inset-top) + 12px)" }}
+    >
+      <StatusRow label="HP" value={Math.ceil(hp)} share={hp / maxHp} text={low ? "text-rose-400" : "text-cyan-300"} bar={low ? "bg-rose-500" : "bg-cyan-400"} />
+      <StatusRow label="XP" value={`Lv ${level}`} share={xpNext ? xp / xpNext : 1} text="text-amber-300" bar="bg-amber-300" />
+      {car && <StatusRow label="Car" value={Math.max(0, car.hp)} share={car.hp / car.maxHp} text={carLow ? "text-rose-400" : "text-amber-300"} bar={carLow ? "bg-rose-500" : "bg-amber-400"} />}
+      {car?.driving && (
+        <div className="col-span-3 text-base font-bold leading-none text-amber-300">
+          {car.kmh}
+          <span className="text-[10px] text-white/70"> km/h</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function StatusRow({ label, value, share, text, bar }: { label: string; value: string | number; share: number; text: string; bar: string }) {
+  return (
+    <>
+      <span>{label}</span>
+      <div className="h-1.5 overflow-hidden rounded bg-black/60">
+        <div className={`h-full transition-[width] duration-200 ${bar}`} style={{ width: `${share * 100}%` }} />
+      </div>
+      <span className={`text-right ${text}`}>{value}</span>
+    </>
   );
 }
 
