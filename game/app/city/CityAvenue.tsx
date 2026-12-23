@@ -23,7 +23,8 @@ const VIEW_LABELS: [ViewName, string][] = [
 ];
 
 // The /city page: mounts the game (game/game.ts) and draws the toolbar and the HUD. The toolbar is
-// hidden while playing, and with touch controls the menu link too (thumbs land there); pause shows them.
+// for development, on desktop only, and hidden while playing. With touch controls the menu link hides too while
+// playing (thumbs land there); pause shows it.
 export default function CityAvenue() {
   const containerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
@@ -68,7 +69,8 @@ export default function CityAvenue() {
   return (
     <div className="game-surface relative h-dvh w-screen bg-[#1b1636] text-white">
       <div ref={containerRef} className="absolute inset-0" />
-      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 ${playing || upgrade ? "hidden" : ""}`}>
+      {/* pointer-coarse: a phone must not show it while the page loads, before the game says it is touch */}
+      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 pointer-coarse:hidden ${touch || playing || upgrade ? "hidden" : ""}`}>
         <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
           Avenue (test)
         </div>

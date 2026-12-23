@@ -433,8 +433,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       warmed = true;
       installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, walls: WALLS, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
-      // the menu's "Play" button opens /city?mode=fps: start walking right away
-      if (new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
+      // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
+      if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
     } catch (err) {
       warmed = true; // show what there is under the error message
       if (!disposed) hud.set({ status: "error", message: err instanceof Error ? err.message : String(err) });

@@ -101,7 +101,7 @@ CyberpunkPsychoSurvivor/
 │   │   │   └── BuildingCollapseDemo.tsx   Demolition simulator (see §5)
 │   │   └── city/              Route `/city`: two parallel avenues joined by three connector streets, 108 building lots
 │   │       ├── page.tsx
-│   │       ├── CityAvenue.tsx The /city page: toolbar and HUD around the game
+│   │       ├── CityAvenue.tsx The /city page: HUD around the game, and the development toolbar (desktop only)
 │   │       ├── plan.ts        Street dimensions, asset footprints, lot sequences, camera presets
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
