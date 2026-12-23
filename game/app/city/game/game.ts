@@ -30,7 +30,7 @@ import { WEAPON_SLOTS, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
-import { enterLandscape, isPortrait, onPortrait } from "../core/landscape";
+import { enterFullscreen, enterLandscape, followRotation, isPortrait, onPortrait } from "../core/landscape";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
 import { addLighting } from "../world/lighting";
@@ -107,10 +107,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
   const touchMode = wantsTouch();
   const inputEvents = {
-    onEngageChange: (engaged: boolean) => {
-      if (engaged && touchMode) enterLandscape(); // this runs inside the starting tap: fullscreen is allowed
-      hud.set({ engaged });
-    },
+    onEngageChange: (engaged: boolean) => hud.set({ engaged }),
     onTrigger: (down: boolean) => weapon.trigger(down),
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
@@ -124,7 +121,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     onCycle: (step: 1 | -1) => weapon.cycle(step),
   };
-  const touch = touchMode ? createTouchInput(camera, dom, { ...inputEvents, onToggles: (toggles) => hud.set({ toggles }), onPedals: (pedals) => hud.set({ pedals }) }) : null;
+  const touch = touchMode ? createTouchInput(camera, dom, {
+        ...inputEvents,
+        onStartTap: () => void enterFullscreen(), // when turning the phone did not do it
+        onToggles: (toggles) => hud.set({ toggles }),
+        onPedals: (pedals) => hud.set({ pedals }),
+      }) : null;
   const input: Input = touch ?? createInput(camera, dom, inputEvents);
   hud.set({ touch: !!touch, portrait: !!touch && isPortrait() });
   // touch play is landscape only: turning the phone upright pauses and asks to turn it back
@@ -134,6 +136,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         if (portrait) touch.release();
       })
     : null;
+  const stopRotation = touch ? followRotation() : null;
   feedback.stick = touch?.stick ?? null;
   const player = new Player(camera, {
     onDamage: (hp) => {
@@ -306,6 +309,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const restart = () => {
     startRun();
     input.engage();
+    if (touchMode) void enterFullscreen(); // this runs inside the click on Restart
   };
 
   function setMode(m: Mode) {
@@ -430,7 +434,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   return {
     touch,
-    landscape: enterLandscape,
+    landscape: () => void enterLandscape(),
     setView(v) {
       setMode("orbit");
       moveCamera(v);
@@ -450,6 +454,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       closeAudio();
       input.dispose();
       stopPortrait?.();
+      stopRotation?.();
       pools.dispose();
       scene.remove(neon.group);
       disposeObject(neon.group);

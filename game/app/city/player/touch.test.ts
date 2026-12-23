@@ -25,7 +25,7 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; toggles: Toggles[]; pedals: PedalsHeld[] };
+let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
@@ -35,6 +35,7 @@ const make = () => {
     onInteract: () => {},
     onSlot: () => {},
     onCycle: () => {},
+    onStartTap: () => log.startTaps++,
     onToggles: (t) => log.toggles.push(t),
     onPedals: (p) => log.pedals.push(p),
   });
@@ -50,7 +51,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: [], reload: 0, aim: [], engaged: [], toggles: [], pedals: [] };
+  log = { fire: [], reload: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
 });
 
 afterEach(() => {
@@ -65,6 +66,22 @@ describe("touch input", () => {
     expect(input.engaged()).toBe(true);
     expect(input.stick.id).toBe(-1);
     expect(log.engaged).toEqual([true]);
+  });
+  test("the start tap is reported when that finger lifts, and only then", () => {
+    make();
+    down(1, 100, 500);
+    expect(log.startTaps).toBe(0);
+    up(1);
+    down(2, 100, 500);
+    up(2);
+    expect(log.startTaps).toBe(1);
+  });
+  test("a cancelled start tap is not reported", () => {
+    make();
+    down(1, 100, 500);
+    win.dispatchEvent(ptr("pointercancel", 1, 0, 0));
+    up(1);
+    expect(log.startTaps).toBe(0);
   });
   test("left side starts the stick where the finger lands, up walks forward", () => {
     const input = make();

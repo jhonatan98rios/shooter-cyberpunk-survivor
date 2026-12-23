@@ -18,6 +18,7 @@ export type Pedal = "gas" | "reverse"; // reverse brakes first, like S on the ke
 export type PedalsHeld = Record<Pedal, boolean>;
 
 export type TouchEvents = InputEvents & {
+  onStartTap: () => void; // the finger that started playing lifted: browsers allow fullscreen here, not on its way down
   onToggles: (t: Toggles) => void;
   onPedals: (p: PedalsHeld) => void;
 };
@@ -42,6 +43,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
   let lookScale = 1;
   const stick = createStick();
   const view = { id: -1, x: 0, y: 0 }; // the finger turning the view
+  let startId = -1; // the finger whose tap started playing, until it lifts
   let fireId = -1; // the finger holding the fire button
   let driving = false;
   const pedals: Record<Pedal, number> = { gas: -1, reverse: -1 }; // the finger holding each one
@@ -104,6 +106,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     if (!active) return;
     e.preventDefault();
     if (!engaged) {
+      startId = e.pointerId;
       setEngaged(true); // the first tap only starts playing
       return;
     }
@@ -123,6 +126,10 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     }
   };
   const onUp = (e: PointerEvent) => {
+    if (e.pointerId === startId) {
+      startId = -1;
+      if (engaged && e.type === "pointerup") events.onStartTap();
+    }
     if (e.pointerId === stick.id) {
       stickEnd(stick);
       if (TOUCH.runStopsOnRelease) setRun(false);

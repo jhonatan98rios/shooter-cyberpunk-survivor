@@ -133,10 +133,7 @@ function Pad(props: { style: CSSProperties; onDown: (e: ReactPointerEvent) => vo
 export function RotateOverlay({ onTap }: { onTap: () => void }) {
   return (
     <div
-      onPointerDown={(e) => {
-        e.preventDefault();
-        onTap();
-      }}
+      onClick={onTap} // not pointerdown: browsers refuse fullscreen while the finger goes down
       className="absolute inset-0 z-40 flex touch-none select-none flex-col items-center justify-center gap-3 bg-black/90 px-8 text-center uppercase tracking-widest text-cyan-200"
     >
       <div className="text-5xl">⟳</div>
