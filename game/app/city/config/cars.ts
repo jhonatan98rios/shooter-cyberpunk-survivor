@@ -43,6 +43,41 @@ export const PANAMERA: CarType = {
   grip: { road: 9, handbrake: 1.6 },
 };
 
+// The police cars start from the Panamera and change what makes them different. The GLBs come from art/cars/rig_police.py.
+export const POLICE_CAR: CarType = {
+  ...PANAMERA,
+  model: "/3D/cars/police_car_rigged.glb",
+  wreck: "/3D/cars/police_car_wreck.glb",
+  half: { x: 1.02, z: 2.8 },
+  hitbox: [
+    { size: [2, 0.8, 5.6], y: 0.63, z: 0 },
+    { size: [1.6, 0.55, 2.6], y: 1.3, z: -0.4 },
+  ],
+  engine: { y: 1, z: 1.8 },
+  mass: 1900,
+  wheelbase: 3.2,
+  wheelRadius: 0.371,
+};
+
+// Heavy: hard to shove, takes more to blow up.
+export const POLICE_RANGER: CarType = {
+  ...PANAMERA,
+  model: "/3D/cars/ford_ranger_raptor_police_rigged.glb",
+  wreck: "/3D/cars/ford_ranger_raptor_police_wreck.glb",
+  half: { x: 1.05, z: 2.65 },
+  hitbox: [
+    { size: [2.05, 0.95, 5.3], y: 0.82, z: 0 },
+    { size: [1.6, 0.6, 2.1], y: 1.58, z: 0.15 },
+  ],
+  engine: { y: 1.25, z: 1.7 },
+  health: 1200,
+  mass: 2600,
+  wheelbase: 3.28,
+  wheelRadius: 0.427,
+  accel: 11,
+  maxSpeed: 31,
+};
+
 export const CARS = {
   enterDistance: 1.6, // m from the bodywork
   exitGap: 0.25, // m between the bodywork and the player who gets out
