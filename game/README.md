@@ -106,8 +106,9 @@ CyberpunkPsychoSurvivor/
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
-│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
+│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
+│   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
 │   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
@@ -178,6 +179,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cars/police_car_wreck.glb` | 3.9 × 2.0 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `cars/ford_ranger_raptor_police_wreck.glb` | 3.7 × 2.1 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `police_1.glb` | — | Police officer, skinned (see Enemies below) |
+| `helicopter.glb` | 10.6 × 4.1 × 11.6 | Attack helicopter, front +Z, rotors as separate nodes. Built from scratch by `art/helicopter/build_helicopter.py` |
 | `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py` (see Enemies below) |
 
 Notes:
@@ -247,6 +249,17 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - To try one from the console: `__avenue.patrols.send(2, [1, 1, 1], { health: 1, damage: 1 })`.
 - Test hooks: `window.__avenue.fleet` and `.driving`.
 
+### Attack helicopter
+
+`air/pilot.ts` (flight, attacks, health, fall; pure), `air/helicopter.ts` (everything seen and heard) and `game/director.ts` (when). Numbers in `config/helicopter.ts`; what it does to the player is in `docs/bestiary.md`.
+
+- It keeps to the air over the roads, because most buildings are higher than its 22 m. It takes the same road graph as the enemies to reach the player and to follow him around corners (`pilot.test.ts` checks that it never enters a building).
+- It attacks only with a clear line to him, looked for every 0.2 s against the building meshes. The hitboxes are in `hits.all`, the tail with the tag `head` (double damage).
+- Its rockets use the `onlyPlayer` flag of an explosion: enemies and parked cars feel nothing, so they cannot give the player XP. The crash is a normal explosion and does.
+- The bar at the top is `boss` in the HUD store (`BossBar`).
+- To bring one from the console: `__avenue.helicopter.send({ health: 1, damage: 1 })`. While the game is paused, `__avenue.step(seconds)` plays time and `__avenue.camera.lookAt(x, y, z)` turns the view.
+- Cost: about 0.55 ms per frame on an RTX 3060, on `low` and on `max`. Not measured on a phone.
+
 ### Hordes, stars and levels
 
 Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; the numbers in use are in `config/enemies.ts`, `threat.ts` and `progression.ts`.
@@ -256,7 +269,7 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 - Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon and +10% maximum health, which adds up. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
 - The weapon on offer is drawn from a queue of those the player does not carry (`game/draw.ts`, which knows nothing about weapons). It starts in the order of `WEAPONS`, and each place has half the chance of the one before (`UPGRADES.drawRatio`), worked out again for every draw: 50.1% to 0.2% with nine weapons, 50.8% to 1.6% with six. A weapon taken leaves the queue; one dropped goes to its end, the pistol too. A new run starts the queue over. `window.__avenue.odds()` shows the current chances. A new weapon only needs its entry in `WEAPONS`.
 - With the four slots full, the weapon card asks which one to drop; the new one takes its slot. "Back" returns to the same cards, without a new draw.
-- `enemies/fire-turns.ts` limits how many shoot at once (3 at one star, 8 at five). A running player is hit half as often.
+- `enemies/fire-turns.ts` limits how many shoot at once (2 at one star, 8 at five). A running player is hit half as often.
 - An enemy who is stuck, or farther than 60 m and not getting closer for 5 s, is moved near the player, out of sight, with the health he had. If he was never hit and the current star would bring a stronger class, that one takes his place.
 - With the player on the move, 60% of the spawns come from ahead of him; if there is no hidden spot there, from 110 m or more. Without this, walking along the avenue was a way to never get hurt.
 - Releasing the mouse (Esc) pauses the game.
@@ -308,7 +321,7 @@ The demolition demo fetches its assets from `/buildings/commercial_01/` (`ASSET_
 - The visual direction is undecided: cel-shaded (original brief) versus PS2 GTA look. See §1.
 - Three.js version: the game uses `^0.187` from npm.
 - Not measured: frame rate with a full street of enemies on a real phone. The limit per quality tier is `maxEnemies` in `config/quality.ts`.
-- All enemy classes share one model, which has no run clip: soldiers slide.
+- The enemy models have no run clip: soldiers slide a little.
 - Unused files that were removed from the repo during cleanup are kept outside it in `/home/desktop/cyberpunk-psycho-removed/`. Delete that folder when you no longer need it.
 
 ---
@@ -328,7 +341,7 @@ The phased plan, in order. One phase at a time.
 | 6 | XP and levels (done), upgrade selection (done: weapons and health) |
 | 7 | Police threat: stars, police and tactical units (done) |
 | 8 | Vehicles and destruction: cars to steal and drive, with health, explosions and area damage (done) |
-| 9 | Special units and military |
+| 9 | Special units and military: attack helicopter (done), war tank |
 | 10 | Visual identity: cel shading, outlines, particles |
 | 11 | HUD and game flow: start, defeat, restart, upgrade screen |
 | 12 | Balance and performance |

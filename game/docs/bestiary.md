@@ -51,6 +51,20 @@ The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemie
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 30. The goal becomes how long you last at five stars, and the death screen shows that time.
 
+### Attack helicopter (five stars)
+
+The first one comes 20 s after the fifth star, then another 60 to 90 s after each crash. One at a time, instead of 5 normal spawns. Numbers in `config/helicopter.ts`.
+
+| What | Value |
+|---|---|
+| HP | 2500, plus the five-star bonus |
+| Weak spot | tail fin and rotor: damage x2 |
+| Gun | aims for 1 s (red searchlight), then 10 rounds of 5 damage; 55% hit, less while the player runs |
+| Rockets | a pair every 12 s, 35 damage at the centre, 5 m radius; a ring on the ground shows each one 1.5 s before it lands |
+| XP | 60, on the crash |
+
+It flies 22 m over the roads, 35 to 50 m from the player, and passes over him now and then. Turning a corner breaks its line of sight until it follows. A car is no cover, but takes the damage for the player inside.
+
 Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32. One enemy is about 7,000 triangles (the officer 12,500).
 
 ---
@@ -114,7 +128,7 @@ Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at mo
 | Electric weapon | Riot | Shock that slows the player |
 | Thermal weapon | Tactical | Hits cause **burn**, damage over time, like the thermal weapons in Cyberpunk 2077 |
 | Hacks | Netrunner (new class) | HUD glitches, blocked reload, running disabled |
-| War tank, helicopter | 5 stars | Bosses or military support |
+| War tank | 5 stars | Boss (the attack helicopter is built, see §2) |
 
 Open questions:
 
