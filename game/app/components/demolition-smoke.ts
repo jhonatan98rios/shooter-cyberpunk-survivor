@@ -40,7 +40,7 @@ function cloudTexture() {
   };
   const billow = (x: number, y: number) => {
     let sum = 0;
-    for (let o = 0, amp = 0.5, f = 1; o < 4; o++, amp *= 0.5, f *= 2) sum += amp * (1 - Math.abs(noise(x * f, y * f) * 2 - 1));
+    for (let o = 0, amp = 0.5, f = 1; o < 3; o++, amp *= 0.5, f *= 2) sum += amp * (1 - Math.abs(noise(x * f, y * f) * 2 - 1));
     return sum;
   };
   const data = new Uint8Array(side * side * 4);
@@ -49,10 +49,10 @@ function cloudTexture() {
       const u = ((px % TILE) + 0.5) / TILE * 2 - 1;
       const v = ((py % TILE) + 0.5) / TILE * 2 - 1;
       const ox = Math.floor(px / TILE) * 17 + 5, oy = Math.floor(py / TILE) * 23 + 5;
-      const height = (a: number, b: number) => billow(a * 2.2 + ox, b * 2.2 + oy) * 0.75 + Math.sqrt(Math.max(0, 1 - a * a - b * b)) * 0.7;
+      const height = (a: number, b: number) => billow(a * 1.8 + ox, b * 1.8 + oy) * 0.7 + Math.sqrt(Math.max(0, 1 - a * a - b * b)) * 0.7;
       const h = height(u, v);
       // light from above and a little from the left
-      const light = (h - height(u - 0.05, v + 0.08)) * 1.7 + 0.62 + v * 0.16;
+      const light = (h - height(u - 0.05, v + 0.08)) * 1.1 + 0.6 + v * 0.24;
       const edge = 1 - Math.hypot(u, v) + (billow(u * 2.2 + ox, v * 2.2 + oy) - 0.55) * 0.55;
       const rim = THREE.MathUtils.smoothstep(1 - Math.hypot(u, v), 0, 0.12); // nothing touches the border of the tile
       const i = (py * side + px) * 4;
@@ -128,7 +128,7 @@ export function createSmoke(world: THREE.Object3D, count: number): Smoke {
   const mat = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { map: { value: map }, tint: { value: new THREE.Color(0.36, 0.335, 0.33) }, fire: { value: new THREE.Color(7, 2.4, 0.6) } },
+    uniforms: { map: { value: map }, tint: { value: new THREE.Color(0.36, 0.335, 0.33) }, fire: { value: new THREE.Color(3.6, 0.85, 0.12) } },
     transparent: true,
     depthWrite: false,
   });

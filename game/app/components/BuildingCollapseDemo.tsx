@@ -60,7 +60,10 @@ type DebugApi = {
 const ASSET_BASE = "/buildings/commercial_01";
 const SMOKE_CARDS = 150; // most at once
 const FUSE = 0.55; // s from the click to the swap of the models, while the charges go off
-const CHARGES = 64;
+const CHARGES = 72;
+const CHARGE_SPOTS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // x, z: 1 is the outer wall
+const BASE_CLOUD = { time: 4, rate: 11 }; // s, cards per second
+const TRAIL = { time: 6, rate: 20 };
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);
@@ -189,26 +192,63 @@ export default function BuildingCollapseDemo() {
     let settleTimer = 0;
     let shakeTime = 0;
     let fuse = 0; // s until the blocks are let go
+    let baseDue = 0; // cards owed, a fraction is carried to the next frame
+    let trailDue = 0;
     let releaseBlocks = () => {};
 
     let rng = mulberry32(5501); // restarts on reset: every run looks the same
     const pick = (a: number, b: number) => a + (b - a) * rng();
 
-    // Demolition charges run up the four faces. Their smoke hides the swap to the fractured model.
+    // Demolition charges run up the faces and corners. Their smoke hides the swap to the fractured model.
     const fireCharges = (from: number, to: number) => {
       for (let i = Math.ceil(from * CHARGES); i < to * CHARGES; i++) {
-        const side = i % 4;
-        const across = pick(-1, 1);
-        const out = new THREE.Vector3([0, 1, 0, -1][side], 0, [1, 0, -1, 0][side]);
+        const [x, z] = CHARGE_SPOTS[(i * 3) % CHARGE_SPOTS.length];
+        const out = new THREE.Vector3(x, 0, z).normalize();
         smoke?.add({
-          at: new THREE.Vector3(out.x ? out.x * 9.5 : across * 8, 1 + (i / CHARGES) * 45, out.z ? out.z * 7.5 : across * 6),
-          vel: out.multiplyScalar(pick(3, 7)).setY(pick(-1, 1)),
+          at: new THREE.Vector3(x * 8.7 + pick(-1.2, 1.2), 1 + (i / CHARGES) * 46, z * 6.5 + pick(-1.2, 1.2)).addScaledVector(out, 1),
+          vel: out.multiplyScalar(pick(2, 5)).setY(pick(-1, 1)),
           drag: 1.6,
-          size: [3.5, pick(7, 10)],
+          size: [4.5, pick(8, 10)],
           life: pick(3, 4.5),
           shade: pick(0.7, 1.1),
           heat: i % 3 === 0 ? 1 : 0,
         });
+      }
+    };
+
+    // Smoke while the tower comes down, t in s since the swap: a cloud rolling out along the ground, and dust
+    // around the blocks still in the air.
+    const smokeOfFall = (t: number, dt: number) => {
+      if (t < BASE_CLOUD.time) {
+        for (baseDue += dt * BASE_CLOUD.rate; baseDue >= 1; baseDue--) {
+          const angle = pick(0, Math.PI * 2);
+          const out = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+          smoke?.add({
+            at: out.clone().multiplyScalar(9).setY(pick(1.5, 3.5)),
+            vel: out.multiplyScalar(pick(10, 20)).setY(pick(0.2, 1.2)),
+            drag: 0.8,
+            size: [4, pick(8, 12)],
+            life: pick(4, 6.5),
+            shade: pick(0.65, 1),
+          });
+        }
+      }
+      if (t < TRAIL.time) {
+        for (trailDue += dt * TRAIL.rate; trailDue >= 1; trailDue--) {
+          const b = blockBodies[Math.floor(rng() * blockBodies.length)];
+          const v = b.body.linvel();
+          if (Math.hypot(v.x, v.y, v.z) < 2) continue;
+          const p = b.body.translation();
+          const out = new THREE.Vector3(p.x, 0, p.z).normalize();
+          smoke?.add({
+            at: out.clone().multiplyScalar(4).add(p),
+            vel: out.multiplyScalar(2).add(new THREE.Vector3(v.x, v.y, v.z).multiplyScalar(0.4)),
+            drag: 0.9,
+            size: [4, pick(7, 10)],
+            life: pick(2.5, 4),
+            shade: pick(0.7, 1.1),
+          });
+        }
       }
     };
 
@@ -244,6 +284,7 @@ export default function BuildingCollapseDemo() {
       accumulator = 0;
       shakeTime = 0;
       fuse = 0;
+      baseDue = trailDue = 0;
       updatePhase("intact");
     };
 
@@ -684,6 +725,7 @@ export default function BuildingCollapseDemo() {
         if (steps === 3) accumulator = 0;
 
         collapseElapsed += dt;
+        smokeOfFall(collapseElapsed, dt);
 
         let maxSpeed = 0;
         for (const b of blockBodies) {
