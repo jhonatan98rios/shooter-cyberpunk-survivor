@@ -47,9 +47,9 @@ type Opts = {
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
   runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number }; credit: boolean } | null; // a car has just hit him: health he loses, m/s he is shoved at, does the player get the kill
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
-  // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
-  // the weak enemies of the first stars forever.
-  relief?: () => { type: EnemyType; boost: Boost } | null;
+  // A stronger one to come instead of this one, who was left behind unhurt, if there is a place for him. Without it a
+  // full street would keep the weak enemies of the first stars forever.
+  relief?: (type: EnemyType) => { type: EnemyType; boost: Boost } | null;
   onKill?: (type: EnemyType) => void; // the player killed one
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
@@ -264,8 +264,8 @@ export function createSquad(opts: Opts): Squad {
       opts.pushOut?.(e, e.type.radius, e.type.walkSpeed * 0.5 * dt);
       // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
       if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
-        const next = e.hurt ? undefined : opts.relief?.();
-        if (next && next.type.xp > e.type.xp) {
+        const next = e.hurt ? undefined : opts.relief?.(e.type);
+        if (next) {
           remove(m);
           spawnAt(e.slot, next.type, next.boost);
           continue;

@@ -263,8 +263,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const aboard = patrols.aboard();
     return squad.alive().map((n, tier) => n + aboard[tier]);
   };
-  const relief = () => {
-    const tier = director.pick(alive());
+  const relief = (type: EnemyType) => {
+    const tier = director.relief(ENEMIES.findIndex((e) => e === type), alive());
     return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
   };
   const squad = createSquad({ types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {

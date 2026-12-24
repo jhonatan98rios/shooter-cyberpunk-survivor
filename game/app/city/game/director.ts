@@ -30,7 +30,7 @@ export type Director = {
   helicopterSent: () => void; // it is on its way, instead of some others
   helicopterDown: () => void; // it crashed: the next one is on the clock
   threat: () => Threat;
-  pick: (alive: Alive) => number | null; // a tier with a free place, null if there is none
+  relief: (tier: number, alive: Alive) => number | null; // a stronger tier with a free place for one of this tier who leaves, null if there is none
   boost: () => Boost; // what enemies entering now have on top of their class
   shooters: () => number; // how many enemies may shoot at once
   reset: () => void;
@@ -103,7 +103,10 @@ export function createDirector(rng: () => number = Math.random): Director {
       inAir = false;
       helicopterT = randIn(HELICOPTER.every, rng);
     },
-    pick: (alive) => pickTier(alive),
+    relief(tier, alive) {
+      if (crewDue()) return null; // the free places are the crew's
+      return pickTier(alive.map((n, i) => (i === tier ? n - 1 : n)), tier + 1);
+    },
     threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time) }),
     boost() {
       const n = Math.max(0, horde() - LAST_STAR_HORDE);

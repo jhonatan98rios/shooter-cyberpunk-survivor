@@ -115,6 +115,17 @@ describe("director", () => {
     }
     expect(most).toEqual(STARS.map((s) => s.maxAlive));
   });
+  test("a stronger one may come instead of one left behind, on a free place of his tier", () => {
+    const d = createDirector(mulberry32(19));
+    run(d, STAR_TIME * 2 + 1);
+    d.patrolSent(true);
+    expect(d.relief(0, placesAt(3))).toBeNull(); // they are all taken
+    expect(d.relief(0, [7, 5, 2, 0, 0])).toBe(2);
+    expect(d.relief(1, [7, 4, 3, 0, 0])).toBeNull(); // only his own tier has one
+    expect(d.relief(0, [10, 5, 0, 0, 0])).toBe(2); // a full street: he makes room himself
+    run(d, PATROL.every[1]);
+    expect(d.relief(0, [7, 5, 2, 0, 0])).toBeNull(); // a car is due
+  });
   test("enemies grow only at the last star, by the same step every horde, without end", () => {
     const d = createDirector(mulberry32(6));
     run(d, STAR_TIME * (STARS.length - 1) + 1);
