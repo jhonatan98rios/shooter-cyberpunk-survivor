@@ -95,6 +95,7 @@ export const PISTOL = {
   view: VIEW,
 } as const satisfies WeaponType;
 
+// Among the pistols and among the automatics, more damage per bullet means a slower gun. A test holds them to it.
 const ALL = {
   pistol: PISTOL,
   dual: {
@@ -143,9 +144,9 @@ const ALL = {
     name: "Rifle",
     asset: "/3D/viewmodel/rifle",
     magSize: 30,
-    cooldown: 0.11,
+    cooldown: 0.22,
     reloadTime: 1.9,
-    damage: 24,
+    damage: 32,
     spread: { hip: 0.016, aim: 0.002 },
     restPos: [0.12, -0.18, -0.33],
     adsDistance: 0.3,
