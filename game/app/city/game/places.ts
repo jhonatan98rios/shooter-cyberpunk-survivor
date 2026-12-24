@@ -1,0 +1,17 @@
+import { ENEMIES } from "../config/enemies";
+import { PLACES, STARS } from "../config/threat";
+
+// How many enemies of each tier (index into ENEMIES) may be alive at the same time with this many stars. The star's
+// newest tier gets a few places, the one before it a few more, and the weaker ones share the rest evenly.
+// Pure, so it is unit tested. Numbers are in config/threat.ts.
+export function placesAt(stars: number): number[] {
+  const out = ENEMIES.map(() => 0);
+  const newest = stars - 1;
+  let left = STARS[newest].maxAlive;
+  for (let tier = newest; tier >= 0; tier--) {
+    const share = tier === newest ? PLACES.newest : tier === newest - 1 ? PLACES.second : Math.ceil(left / (tier + 1));
+    out[tier] = tier === 0 ? left : share; // the weakest take what is left
+    left -= out[tier];
+  }
+  return out;
+}
