@@ -12,10 +12,11 @@ import type { Target } from "../core/target";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import type { Boost } from "../enemies/enemy";
 import { hasLineOfSight } from "../enemies/nav";
+import type { Explosion } from "../fx/explosions";
 import { createTracers } from "../fx/tracers";
 import { Pilot, type PilotEvents, type Prey } from "./pilot";
 
-// The attack helicopter in the scene: its model, hitboxes, searchlight and gun. air/pilot.ts decides
+// The attack helicopter in the scene: its model, hitboxes, searchlight, gun and rockets. air/pilot.ts decides
 // what it does. There is one at most. Numbers: config/helicopter.ts.
 
 export type Helicopter = {
@@ -33,6 +34,7 @@ type Opts = {
   hits: HitWorld;
   rects: Rect[]; // buildings and fences: a cheap first look for a clear line
   target: Target;
+  explode: (at: THREE.Vector3, kind: Explosion) => void;
   simpleMaterials: boolean;
   liveShadows: boolean;
 };
@@ -40,7 +42,7 @@ type Opts = {
 const box = ({ size, at }: { size: readonly [number, number, number]; at: readonly [number, number, number] }) =>
   new THREE.BoxGeometry(...size).translate(...at);
 
-export function createHelicopter({ world, hits, rects, target, simpleMaterials, liveShadows }: Opts): Helicopter {
+export function createHelicopter({ world, hits, rects, target, explode, simpleMaterials, liveShadows }: Opts): Helicopter {
   const root = new THREE.Group();
   root.rotation.order = "YXZ";
   let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
@@ -67,6 +69,24 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
 
   const tracers = createTracers(world, { ...H.tracer, color: new THREE.Color(...H.tracer.color) });
 
+  // Rockets in the air, each with its mark on the ground. A pair at a time, and they land long before the next one.
+  const M = H.rockets.mark;
+  const slugMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 1.6, 0.6), fog: false });
+  const slugGeo = new THREE.BoxGeometry(1, 1, 5).scale(H.rockets.size, H.rockets.size, H.rockets.size);
+  const markMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...M.color), transparent: true, opacity: M.opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const ringGeo = new THREE.RingGeometry(0.93, 1, 40).rotateX(-Math.PI / 2);
+  const discGeo = new THREE.CircleGeometry(0.93, 40).rotateX(-Math.PI / 2);
+  const rockets = H.rockets.pods.map(() => {
+    const slug = new THREE.Mesh(slugGeo, slugMat);
+    const mark = new THREE.Group();
+    const disc = new THREE.Mesh(discGeo, markMat);
+    mark.add(new THREE.Mesh(ringGeo, markMat), disc);
+    mark.scale.setScalar(H.rockets.explosion.radius);
+    slug.visible = mark.visible = false;
+    world.add(slug, mark);
+    return { slug, mark, disc, from: new THREE.Vector3(), to: new THREE.Vector3(), t: -1, damage: 1 }; // t: s in the air, < 0 none
+  });
+
   const ray = new THREE.Raycaster();
   const chest = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -92,7 +112,17 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
       gunSound(from.distanceTo(chest));
       if (landed) target.takeDamage(G.damage * pilot!.damage);
     },
-    rocket: () => {},
+    rocket(pod, at) {
+      const r = rockets[pod];
+      spot(H.rockets.pods[pod], r.from);
+      r.to.set(at.x, 0, at.z);
+      r.t = 0;
+      r.damage = pilot!.damage;
+      r.mark.position.set(at.x, M.height, at.z);
+      r.slug.lookAt(dir.copy(r.to).sub(r.from).add(r.slug.position.copy(r.from)));
+      r.slug.visible = r.mark.visible = true;
+      gunSound(r.from.distanceTo(r.to) / 2);
+    },
     crash: () => {},
   };
 
@@ -107,6 +137,24 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
       src.start(t);
     });
   }
+
+  function flyRockets(dt: number) {
+    const { flight, explosion } = H.rockets;
+    for (const r of rockets) {
+      if (r.t < 0) continue;
+      r.t += dt;
+      const k = Math.min(1, r.t / flight);
+      r.slug.position.lerpVectors(r.from, r.to, k * k); // it speeds up
+      r.disc.scale.setScalar(Math.max(0.01, k));
+      if (k < 1) continue;
+      drop(r);
+      explode(r.to, { ...explosion, player: { ...explosion.player, damage: explosion.player.damage * r.damage } });
+    }
+  }
+  const drop = (r: (typeof rockets)[number]) => {
+    r.t = -1;
+    r.slug.visible = r.mark.visible = false;
+  };
 
   // A point of the helicopter in the world.
   const spot = (at: readonly [number, number, number], out: THREE.Vector3) => root.localToWorld(out.set(...at));
@@ -168,6 +216,7 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
   function clear() {
     if (pilot) disarm();
     pilot = null;
+    rockets.forEach(drop);
     root.removeFromParent();
     beam.visible = false;
   }
@@ -200,6 +249,7 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
       dt = Math.min(dt, 0.05);
       if (dt <= 0) return;
       tracers.update(dt);
+      flyRockets(dt);
       if (!pilot) return;
       track(dt);
       if ((sightT -= dt) <= 0) {
@@ -212,13 +262,18 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
     },
     pilot: () => pilot,
     clear,
-    prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }, tracers.prewarm()] : []),
+    prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }, tracers.prewarm(), { object: new THREE.Mesh(slugGeo, slugMat) }, { object: new THREE.Mesh(ringGeo, markMat) }] : []),
     dispose() {
       clear();
       disposeObject(root);
       beam.removeFromParent();
       disposeObject(beam);
       tracers.dispose();
+      for (const { slug, mark } of rockets) {
+        slug.removeFromParent();
+        mark.removeFromParent();
+      }
+      [slugGeo, ringGeo, discGeo, slugMat, markMat].forEach((o) => o.dispose());
     },
   };
 }

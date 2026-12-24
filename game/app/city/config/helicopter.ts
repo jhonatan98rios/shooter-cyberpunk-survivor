@@ -57,7 +57,8 @@ export const HELICOPTER = {
     gap: 0.25, // s between the two
     flight: 1.5, // s from the mark on the ground to the blast
     lead: 0.75, // s of the player's movement the second one is aimed ahead
-    size: 0.13,
+    size: 0.14, // m, thickness
+    mark: { color: [2.4, 0.25, 0.2], opacity: 0.55, height: 0.2 }, // the ring on the ground, as wide as the blast; it fills up until the rocket lands. height: m, clear of the sidewalk
     explosion: { radius: 5, damage: 0, push: 0, player: { damage: 35, push: 8 }, onlyPlayer: true } satisfies Explosion,
   },
 
