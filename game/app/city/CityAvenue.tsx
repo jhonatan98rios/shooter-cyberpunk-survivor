@@ -6,7 +6,7 @@ import type { ViewName } from "./plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
+import { BossBar, AmmoCounter, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { UpgradeMenu } from "./hud/UpgradeMenu";
@@ -34,7 +34,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, hp, maxHp, progress, upgrade, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, pedals, portrait, ammo, car, boss, hp, maxHp, progress, upgrade, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off } = useSettings();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
@@ -112,6 +112,7 @@ export default function CityAvenue() {
           )}
           {touchPlay && <TouchStatus hp={hp} maxHp={maxHp} progress={progress} car={car} />}
           {playing && !touch && <ThreatBar threat={threat} kills={kills} low={stats} />}
+          {playing && boss && <BossBar boss={boss} low={stats} touch={touch} />}
           {touchPlay && (
             <TouchCorner low={stats}>
               <ThreatBar threat={threat} kills={kills} touch />

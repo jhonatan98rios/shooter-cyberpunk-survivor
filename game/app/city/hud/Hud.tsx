@@ -4,7 +4,7 @@ import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
 import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
-import type { CarHud } from "../game/hud-store";
+import type { BossHud, CarHud } from "../game/hud-store";
 import type { Progress } from "../game/progression";
 import type { AmmoState } from "../weapons/weapon";
 
@@ -125,6 +125,25 @@ export function ThreatBar({ threat, kills, low = false, touch = false }: { threa
       </div>
       <div className={`mt-1 whitespace-nowrap text-white/80 ${touch ? "text-[10px] leading-none" : "text-[11px]"}`}>
         Horde {threat.horde} · {clock(threat.time)} · {kills} kills
+      </div>
+    </div>
+  );
+}
+
+// A big enemy, at the top centre: under the stars, or at the very top on touch. low: leaves the top line free for the
+// fps monitor.
+export function BossBar({ boss, low = false, touch = false }: { boss: BossHud; low?: boolean; touch?: boolean }) {
+  return (
+    <div
+      className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-center font-mono uppercase tracking-widest text-rose-400 [text-shadow:0_0_6px_#000] ${touch ? "w-44 text-[10px]" : "w-96 max-w-[60vw] text-xs"}`}
+      style={{ top: `calc(env(safe-area-inset-top) + ${(touch ? 12 : 68) + (low ? 28 : 0)}px)` }}
+    >
+      <div className={`mb-1 whitespace-nowrap ${boss.incoming ? "animate-pulse" : ""}`}>
+        {boss.name}
+        {boss.incoming && " incoming"}
+      </div>
+      <div className={`overflow-hidden rounded bg-black/60 ${touch ? "h-1.5" : "h-2"}`}>
+        <div className="h-full bg-rose-500 transition-[width] duration-200" style={{ width: `${(boss.hp / boss.maxHp) * 100}%` }} />
       </div>
     </div>
   );

@@ -156,6 +156,30 @@ export function createHelicopter({ world, hits, rects, target, explode, onCrash,
     });
   }
 
+  // The beat of the blades. Made one by one as time passes, so a pause silences it.
+  let beatT = 0;
+  function beat(dt: number) {
+    const S = H.sound;
+    if ((beatT -= dt) > 0) return;
+    beatT = S.every;
+    const dist = root.position.distanceTo(target.position);
+    if (dist > S.far) return;
+    playSound(S.gain * Math.min(1, S.near / dist), 0.11, (a, out, t) => {
+      const src = noiseSource(a, 0.11, 0.03);
+      const lp = a.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 420;
+      src.connect(lp).connect(out);
+      src.start(t);
+      const o = a.createOscillator();
+      o.frequency.setValueAtTime(70, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.09);
+      o.connect(out);
+      o.start(t);
+      o.stop(t + 0.11);
+    });
+  }
+
   function flyRockets(dt: number) {
     const { flight, explosion } = H.rockets;
     for (const r of rockets) {
@@ -309,6 +333,7 @@ export function createHelicopter({ world, hits, rects, target, explode, onCrash,
       }
       pose(dt);
       shine();
+      beat(dt);
     },
     pilot: () => pilot,
     clear,

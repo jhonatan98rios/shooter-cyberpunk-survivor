@@ -64,6 +64,7 @@ export const HELICOPTER = {
 
   light: { at: [0, -0.9, 3], radius: 2.4, calm: [0.5, 0.65, 0.9], angry: [1.6, 0.25, 0.2], opacity: 0.22 }, // the searchlight; radius: m on the ground
   rotor: { main: 26, tail: 40 }, // rad/s
+  sound: { every: 0.085, gain: 0.3, near: 18, far: 160 }, // one beat of the blades: s apart, loudest within `near` m, silent past `far`
   tracer: { width: 0.03, color: [3, 0.9, 0.4], speed: 240, length: 7 },
 
   // Shot down

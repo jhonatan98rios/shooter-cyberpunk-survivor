@@ -302,6 +302,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (next?.hp !== now?.hp || next?.driving !== now?.driving || next?.canEnter !== now?.canEnter || next?.kmh !== now?.kmh) hud.set({ car: next });
   };
 
+  const showBoss = () => {
+    const p = helicopter.pilot();
+    const next = p && p.state === "flying" ? { name: HELICOPTER.name, hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), incoming: p.arriving } : null;
+    const now = hud.get().boss;
+    if (next?.hp !== now?.hp || next?.incoming !== now?.incoming) hud.set({ boss: next });
+  };
+
   const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
   const STILL: MoveIntent = { forward: 0, strafe: 0, run: false };
   // One step of the world in first person.
@@ -328,6 +335,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     squad.update(dt, director.shooters());
     helicopter.update(dt);
+    showBoss();
     showCar(dt);
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
   };
@@ -348,7 +356,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, dead: false, car: null });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, dead: false, car: null, boss: null });
     startPose();
   };
   const restart = () => {

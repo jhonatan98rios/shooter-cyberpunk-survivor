@@ -15,6 +15,9 @@ export type Status = "loading" | "ready" | "error";
 // The car that matters now: the one he drives, else the one he has just shot, else the one he could get into.
 export type CarHud = { hp: number; maxHp: number; driving: boolean; canEnter: boolean; kmh: number };
 
+// A big enemy with a bar of its own at the top. incoming: on its way.
+export type BossHud = { name: string; hp: number; maxHp: number; incoming: boolean };
+
 export type HudState = {
   status: Status;
   message: string; // error text when status is "error"
@@ -26,6 +29,7 @@ export type HudState = {
   portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
   car: CarHud | null;
+  boss: BossHud | null;
   hp: number;
   maxHp: number;
   progress: Progress;
@@ -48,6 +52,7 @@ export const initialHud = (): HudState => ({
   portrait: false,
   ammo: { weapon: START_WEAPON, owned: [START_WEAPON], scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   car: null,
+  boss: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),
