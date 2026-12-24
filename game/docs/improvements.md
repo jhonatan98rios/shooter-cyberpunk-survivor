@@ -585,7 +585,7 @@ Steps 2-4 are mechanical and can be done in one sitting. Steps 5-8 are the struc
 
 ### Enemies flank a player who stays in cover (suggested 2026-12-24, wanted, not scheduled)
 
-**Depends on:** the cover feature (enemy bullets stop at cars, the player can crouch). Not built yet when this was written.
+**Builds on:** the cover feature (README, "Cover"): enemy bullets stop at cars and the player can crouch.
 
 **Problem.** Health comes back at 4% per second after 3 s without a hit (`PLAYER.regen`). A player crouched behind a car who never comes out can therefore wait out almost any fight.
 
@@ -594,5 +594,5 @@ Steps 2-4 are mechanical and can be done in one sitting. Steps 5-8 are the struc
 **Notes.**
 
 - Only some of them, or cover stops being worth anything. The limit belongs in `config/enemies.ts`.
-- Reuse the search for a free place that enemies use when a car next to *them* blocks the shot. Here the car to get around is the one next to the player.
+- Reuse the search for a free place in `enemies/reposition.ts`, used when a car next to *them* blocks the shot. Here the car to get around is the one next to the player.
 - Keep it in its own module, composed by the squad, not in `Enemy` or `Car`.

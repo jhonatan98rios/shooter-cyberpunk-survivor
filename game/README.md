@@ -106,16 +106,17 @@ CyberpunkPsychoSurvivor/
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
-│   │       ├── config/        Tuning numbers: player.ts, cars.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
+│   │       ├── cover/         probe.ts (the car between two points: pure)
+│   │       ├── config/        Tuning numbers: player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
-│   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision)
+│   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision), stance.ts (crouching: pure)
 │   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs)
 │   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), loadout.ts (the four slots: pure), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
-│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
+│   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), reposition.ts (moves him when his own car blocks the shot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
 │       ├── buildings/commercial_01/   Fractured demo building (intact, collapse, metadata)
@@ -233,8 +234,19 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - Damage shows on the engine (`CARS.smoke`): smoke from 70% of the health, thicker and darker as it drops, and flames from 25%: the sign to get out.
 - Explosion (`EXPLOSIONS.car`): 8 m, through walls like a rocket. At the centre 250 on enemies (kills give XP) and other cars, which can blow up in turn, and 120 on the player on foot, who is shoved up to 3 m; 30% of that at the edge. Inside the car he dies, whatever his armor. After such a death the world goes on for 1.5 s before the death screen.
 - The car is then replaced by its wreck, which burns and smokes until the next run. The wreck's loose door and wheel lie outside the collision box.
-- Enemy bullets pass through parked cars: they are no cover, and they do not block the enemies' line of sight.
+- Cars and wrecks stop enemy bullets without taking damage from them (see Cover). They do not block the enemies' view: these still know where the player is.
 - Drawing: one InstancedMesh per part for all cars of a type, filled every frame with the cars in view.
+
+### Cover
+
+Numbers in `config/cover.ts` and `PLAYER.crouch`.
+
+- `cover/probe.ts` (pure) finds the first car between two points, against the boxes of its hitbox, so a line can pass over the bonnet. Enemies, the helicopter and the player share it. The car the player drives is left out: bullets for him are meant for it.
+- Crouching (`player/stance.ts`, pure): `C` or the Crouch button, on and off. The eye goes from 1.70 to 0.95 m, and the point enemies aim at goes down with it, below a bonnet. He walks at half speed; starting to run gets him up.
+- Aiming while crouched keeps him down, unless a car is within 1.5 m along his view: then he gets up to shoot over it and goes back down when he lets go of the aim. The roof of the pickup is too high to shoot over even standing.
+- An enemy with a car within 1.5 m of him in his line of fire holds his fire and moves to the nearest place around that car with a clear line (`enemies/reposition.ts`, one per enemy, owned by the squad). With no such place he walks at the player. A car farther away is the player's cover: he keeps shooting at it.
+- The player's own bullets still damage the car he hides behind. Explosions go through cars.
+- Enemies do not flank a player who stays in cover yet (`docs/improvements.md`, section 14).
 
 ### Police cars
 
