@@ -257,8 +257,17 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     gainXp(type.xp);
   };
   const onCover = weapon.sparks;
-  const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const director = createDirector();
+  // Everybody on the street or on his way in a police car, of each tier.
+  const alive = () => {
+    const aboard = patrols.aboard();
+    return squad.alive().map((n, tier) => n + aboard[tier]);
+  };
+  const relief = () => {
+    const tier = director.pick(alive());
+    return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
+  };
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
@@ -341,10 +350,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
     if (player.alive) {
-      const alive = squad.alive() + patrols.aboard();
-      const crew = director.patrol(alive);
+      const crew = director.patrol(alive());
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
-      for (const tier of director.update(Math.min(dt, 0.05), squad.alive() + patrols.aboard())) squad.spawn(ENEMIES[tier], director.boost());
+      for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });

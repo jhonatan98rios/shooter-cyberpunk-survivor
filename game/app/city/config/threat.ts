@@ -6,7 +6,6 @@ export const HORDE = {
   calmRate: 0.75, // ...and before it, it is slower, so a whole horde averages the star's rate
   perStar: 2, // hordes survived per star gained
   opening: 2, // enemies on their way as soon as the run starts
-  backlog: 6, // spawns that may wait for a free place when the street is full; the rest are dropped
 } as const;
 
 // At the last star every horde survived multiplies what the new enemies have, without end: the player stops growing
@@ -21,16 +20,15 @@ export const PLACES = {
 
 export type Star = {
   maxAlive: number; // enemies alive at the same time: nobody comes while there are this many
-  mix: readonly [number, number, number, number, number]; // share of each tier (config/enemies.ts ENEMIES), adds up to 100
-  perMinute: number; // spawns
+  perMinute: number; // spawns, while there is a free place
   shooters: number; // enemies shooting at the same time
 };
 
 // One entry per star, 1 to 5.
 export const STARS: readonly Star[] = [
-  { maxAlive: 5, mix: [100, 0, 0, 0, 0], perMinute: 20, shooters: 2 },
-  { maxAlive: 10, mix: [75, 25, 0, 0, 0], perMinute: 30, shooters: 3 },
-  { maxAlive: 15, mix: [45, 35, 20, 0, 0], perMinute: 36, shooters: 4 },
-  { maxAlive: 20, mix: [35, 30, 20, 15, 0], perMinute: 52, shooters: 6 },
-  { maxAlive: 25, mix: [10, 15, 20, 25, 30], perMinute: 70, shooters: 8 },
+  { maxAlive: 5, perMinute: 20, shooters: 2 },
+  { maxAlive: 10, perMinute: 30, shooters: 3 },
+  { maxAlive: 15, perMinute: 36, shooters: 4 },
+  { maxAlive: 20, perMinute: 52, shooters: 6 },
+  { maxAlive: 25, perMinute: 70, shooters: 8 },
 ];

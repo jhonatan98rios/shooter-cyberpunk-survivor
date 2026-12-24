@@ -41,12 +41,12 @@ describe("patrols", () => {
     expect(g.patrols.send(2, [1, 2, 1], ONE)).toBe(true);
     const [car] = g.cars;
     expect(car.type).toBe(POLICE_CAR);
-    expect([g.patrols.aboard(), g.patrols.drives(car), car.occupied]).toEqual([3, true, true]);
+    expect([g.patrols.aboard(), g.patrols.drives(car), car.occupied]).toEqual([[0, 2, 1, 0, 0], true, true]);
     g.run(3);
     expect(g.out.length).toBe(0);
     g.run(12);
     expect(g.out.map((o) => o.tier)).toEqual([1, 2, 1]);
-    expect([g.patrols.aboard(), g.patrols.drives(car), car.occupied]).toEqual([0, false, false]);
+    expect([g.patrols.aboard(), g.patrols.drives(car), car.occupied]).toEqual([[0, 0, 0, 0, 0], false, false]);
     for (const { from } of g.out) {
       const post = from.post(g.target)!;
       expect(car.toLocal(from.at).x).toBeGreaterThan(car.type.half.x);
@@ -68,7 +68,7 @@ describe("patrols", () => {
     g.patrols.exploded(g.cars[0]);
     expect(g.lost).toEqual([1, 2, 3]);
     g.run(10);
-    expect([g.out.length, g.patrols.aboard()]).toEqual([0, 0]);
+    expect([g.out.length, g.patrols.aboard()]).toEqual([0, [0, 0, 0, 0, 0]]);
   });
   test("no more than maxNear whole cars around the player; a wreck makes room", () => {
     const g = setup();

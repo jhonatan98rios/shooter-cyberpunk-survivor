@@ -25,7 +25,7 @@ import { EnemyView, type SharedAssets } from "./view";
 export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
   spawn: (type: EnemyType, boost?: Boost, from?: Exit) => void; // one more, out of the target's sight or getting out of a car (nothing until loaded)
-  alive: () => number;
+  alive: () => number[]; // how many of each of the types
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
   snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; down: boolean; anim: string }[];
@@ -49,7 +49,7 @@ type Opts = {
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   // Who would come now. Someone left behind unhurt gives his place to a stronger one, or a full street would keep
   // the weak enemies of the first stars forever.
-  relief?: () => { type: EnemyType; boost: Boost };
+  relief?: () => { type: EnemyType; boost: Boost } | null;
   onKill?: (type: EnemyType) => void; // the player killed one
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
@@ -293,7 +293,11 @@ export function createSquad(opts: Opts): Squad {
     spawn(type, boost, from) {
       if (kits.size > 0) spawnAt(freeSlot(), type, boost, from);
     },
-    alive: () => enemies.reduce((n, e) => n + (e && !e.dead ? 1 : 0), 0),
+    alive() {
+      const n = opts.types.map(() => 0);
+      for (const e of enemies) if (e && !e.dead) n[opts.types.indexOf(e.type)]++;
+      return n;
+    },
     clear() {
       for (const m of members) if (m) remove(m);
       members.length = 0;

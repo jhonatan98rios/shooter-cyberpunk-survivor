@@ -3,6 +3,7 @@ import { PLACES, STARS } from "../config/threat";
 
 // How many enemies of each tier (index into ENEMIES) may be alive at the same time with this many stars. The star's
 // newest tier gets a few places, the one before it a few more, and the weaker ones share the rest evenly.
+// One is about 7,000 triangles (the officer 12,500) and 3 draw calls.
 // Pure, so it is unit tested. Numbers are in config/threat.ts.
 export function placesAt(stars: number): number[] {
   const out = ENEMIES.map(() => 0);

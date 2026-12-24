@@ -17,7 +17,7 @@ export type Patrols = {
   // A car with these tiers on board. False when there is no good place for it, or enough of them are around.
   send: (stars: number, crew: readonly number[], boost: Boost) => boolean;
   update: (dt: number, driven: Car | null) => Drivers; // driven: the player's. Returns who drives what; call it before the fleet moves
-  aboard: () => number; // people still in the cars
+  aboard: () => number[]; // people still in the cars, of each tier
   drives: (car: Car) => boolean; // the police are at the wheel of this one
   exploded: (car: Car) => void; // the ones still inside die with it
   clear: () => void; // forgets them all (the fleet takes its cars back itself)
@@ -98,7 +98,11 @@ export function createPatrols({ fleet, rects, target, facing, getOut, onLost }: 
       });
       return drivers;
     },
-    aboard: () => patrols.reduce((n, p) => n + (p.car.broken ? 0 : p.crew.length), 0),
+    aboard() {
+      const n = ENEMIES.map(() => 0);
+      for (const p of patrols) if (!p.car.broken) for (const tier of p.crew) n[tier]++;
+      return n;
+    },
     drives: (car) => car.occupied && !car.broken,
     exploded(car) {
       const p = patrols.find((q) => q.car === car);
