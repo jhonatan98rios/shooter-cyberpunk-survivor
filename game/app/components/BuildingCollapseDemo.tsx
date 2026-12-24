@@ -59,6 +59,8 @@ type DebugApi = {
 
 const ASSET_BASE = "/buildings/commercial_01";
 const SMOKE_CARDS = 150; // most at once
+const FUSE = 0.55; // s from the click to the swap of the models, while the charges go off
+const CHARGES = 64;
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);
@@ -186,22 +188,26 @@ export default function BuildingCollapseDemo() {
     let collapseElapsed = 0;
     let settleTimer = 0;
     let shakeTime = 0;
+    let fuse = 0; // s until the blocks are let go
+    let releaseBlocks = () => {};
 
     let rng = mulberry32(5501); // restarts on reset: every run looks the same
     const pick = (a: number, b: number) => a + (b - a) * rng();
 
-    // Dust all over the building.
-    const spawnDust = () => {
-      for (let i = 0; i < 60; i++) {
-        const angle = pick(0, Math.PI * 2);
-        const out = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+    // Demolition charges run up the four faces. Their smoke hides the swap to the fractured model.
+    const fireCharges = (from: number, to: number) => {
+      for (let i = Math.ceil(from * CHARGES); i < to * CHARGES; i++) {
+        const side = i % 4;
+        const across = pick(-1, 1);
+        const out = new THREE.Vector3([0, 1, 0, -1][side], 0, [1, 0, -1, 0][side]);
         smoke?.add({
-          at: out.clone().multiplyScalar(9).setY(pick(1, 42)),
-          vel: out.multiplyScalar(pick(1, 4)).setY(pick(0, 1.5)),
-          drag: 0.6,
-          size: [2, pick(5, 8)],
-          life: pick(3, 6),
-          shade: pick(0.75, 1.1),
+          at: new THREE.Vector3(out.x ? out.x * 9.5 : across * 8, 1 + (i / CHARGES) * 45, out.z ? out.z * 7.5 : across * 6),
+          vel: out.multiplyScalar(pick(3, 7)).setY(pick(-1, 1)),
+          drag: 1.6,
+          size: [3.5, pick(7, 10)],
+          life: pick(3, 4.5),
+          shade: pick(0.7, 1.1),
+          heat: i % 3 === 0 ? 1 : 0,
         });
       }
     };
@@ -237,6 +243,7 @@ export default function BuildingCollapseDemo() {
       settleTimer = 0;
       accumulator = 0;
       shakeTime = 0;
+      fuse = 0;
       updatePhase("intact");
     };
 
@@ -425,10 +432,15 @@ export default function BuildingCollapseDemo() {
         }
 
         const triggerCollapse = () => {
-          if (!meta || !intactRoot || !collapseRoot || world) return;
           if (phaseRef.current !== "intact") return;
-
           updatePhase("collapsing");
+          fuse = FUSE;
+          shakeTime = 2.4;
+        };
+
+        releaseBlocks = () => {
+          if (!meta || !intactRoot || !collapseRoot || world) return;
+
           intactRoot.visible = false;
           collapseRoot.visible = true;
           collapseRoot.updateMatrixWorld(true);
@@ -555,8 +567,6 @@ export default function BuildingCollapseDemo() {
             idx++;
           }
 
-          spawnDust();
-          shakeTime = 2.4;
         };
 
         actionsRef.current = {
@@ -652,6 +662,15 @@ export default function BuildingCollapseDemo() {
         );
       } else if (scene) {
         scene.position.set(0, 0, 0);
+      }
+
+      if (fuse > 0) {
+        const before = fuse;
+        fuse = Math.max(0, fuse - dt);
+        // The last charge goes off a little before the swap, so its smoke is up by then.
+        const done = (left: number) => Math.min(1, (FUSE - left) / (FUSE - 0.12));
+        fireCharges(done(before), done(fuse));
+        if (fuse === 0) releaseBlocks();
       }
 
       if (world && phaseRef.current === "collapsing") {
