@@ -580,3 +580,19 @@ Steps 2-4 are mechanical and can be done in one sitting. Steps 5-8 are the struc
 - `BuildingCollapseDemo.tsx` and the simulation page were only skimmed.
 - Statements about bitECS are from general knowledge of the library. Its current API was not checked.
 - Effort sizes are guesses.
+
+## 14. Gameplay ideas for later
+
+### Enemies flank a player who stays in cover (suggested 2026-12-24, wanted, not scheduled)
+
+**Depends on:** the cover feature (enemy bullets stop at cars, the player can crouch). Not built yet when this was written.
+
+**Problem.** Health comes back at 4% per second after 3 s without a hit (`PLAYER.regen`). A player crouched behind a car who never comes out can therefore wait out almost any fight.
+
+**Idea.** After about 4 s in which an enemy's shots only hit the player's car, a few enemies walk around it to a place with a clear line, while the others keep firing.
+
+**Notes.**
+
+- Only some of them, or cover stops being worth anything. The limit belongs in `config/enemies.ts`.
+- Reuse the search for a free place that enemies use when a car next to *them* blocks the shot. Here the car to get around is the one next to the player.
+- Keep it in its own module, composed by the squad, not in `Enemy` or `Car`.
