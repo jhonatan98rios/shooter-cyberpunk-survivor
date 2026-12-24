@@ -84,7 +84,7 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 | Time between shots | -3%, minimum 0.16 s | 0.34 s | 0.22 s |
 | Reload | -3% | 1.35 s | 0.85 s |
 | Magazine | +1 | 12 | 27 |
-| Max HP | +8 | 100 | 220 |
+| Max HP | +8 | 150 | 270 |
 | Resistance | +2%, maximum 40% | 0% | 30% |
 | Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s |
 

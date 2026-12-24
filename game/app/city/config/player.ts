@@ -1,7 +1,7 @@
 // Player numbers, input bindings and HUD thresholds. Units: metres, seconds, radians.
 
 export const PLAYER = {
-  hp: 100,
+  hp: 150, // at level 1
   regen: { delay: 3, rate: 0.04 }, // after `delay` s without a hit, this share of the maximum health per second
   eyeHeight: 1.7, // m
   crouch: { eyeHeight: 0.95, speed: 0.5, rate: 12 }, // eye height in m, share of the walking speed, and how fast he goes down and up (1/s)
