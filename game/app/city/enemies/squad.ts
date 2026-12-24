@@ -12,6 +12,7 @@ import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance, type Boost, type Post } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
+import { Reposition } from "./reposition";
 import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
@@ -63,7 +64,7 @@ function blobShadow(): THREE.Mesh {
 
 // What all enemies of one type share.
 type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers; idle: EnemyView[] }; // idle: views of the dead, waiting for the next spawn
-type Member = { enemy: Enemy; view: EnemyView; kit: Kit };
+type Member = { enemy: Enemy; view: EnemyView; kit: Kit; line: Reposition | null }; // line: keeps him from shooting into the car he is behind
 
 export function createSquad(opts: Opts): Squad {
   const { target, world, hits, rects } = opts;
@@ -91,6 +92,8 @@ export function createSquad(opts: Opts): Squad {
     idle: [],
   });
 
+  const occupied = (p: { x: number; z: number }, radius: number) => opts.pushOut?.({ ...p }, radius, 0) ?? false;
+
   const ray = new THREE.Raycaster();
   const tmpA = new THREE.Vector3();
   const tmpB = new THREE.Vector3();
@@ -117,7 +120,7 @@ export function createSquad(opts: Opts): Squad {
     if (!kit) throw new Error(`enemy type not loaded: ${type.name}`);
     const enemy = new Enemy(type, slot, Math.random, boost);
     const view = kit.idle.pop() ?? new EnemyView(kit.source, type, kit.shared);
-    const member: Member = { enemy, view, kit };
+    const member: Member = { enemy, view, kit, line: opts.cover ? new Reposition(enemy, { cover: opts.cover, rects, occupied }) : null };
 
     // next to the car he came in, or on the target's road, out of his sight (see spawn.ts)
     if (from) {
@@ -270,8 +273,9 @@ export function createSquad(opts: Opts): Squad {
         place(e);
       }
       m.view.sync(e);
-      shooters.push({ enemy: e, dist, ready });
-      if (wantsShot) e.shotDone(tryShoot(m, dist));
+      const free = !target.alive || !m.line || m.line.update(target.position, target.chest(tmpB), enemies, dt);
+      shooters.push({ enemy: e, dist, ready: ready && free });
+      if (wantsShot && free) e.shotDone(tryShoot(m, dist));
       m.view.play(e.clip(), e.strafing);
       m.view.animate(dt);
       m.view.tickFlash(dt);
