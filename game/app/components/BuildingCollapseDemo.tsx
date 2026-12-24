@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { mulberry32 } from "../city/core/math";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { createSmoke, type Smoke } from "./demolition-smoke";
 import type { RigidBody, World } from "@dimforge/rapier3d-compat";
 
 type Phase = "loading" | "intact" | "collapsing" | "ruins" | "error";
@@ -57,24 +58,7 @@ type DebugApi = {
 };
 
 const ASSET_BASE = "/buildings/commercial_01";
-
-function makeDustTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
-    g.addColorStop(0, "rgba(255,255,255,0.9)");
-    g.addColorStop(0.35, "rgba(220,220,235,0.45)");
-    g.addColorStop(1, "rgba(180,180,210,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 64, 64);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  return tex;
-}
+const SMOKE_CARDS = 150; // most at once
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);
@@ -190,14 +174,7 @@ export default function BuildingCollapseDemo() {
     let camera: THREE.PerspectiveCamera | null = null;
     let controls: OrbitControls | null = null;
     let world: World | null = null;
-    let dustPoints: THREE.Points | null = null;
-    let dustGeometry: THREE.BufferGeometry | null = null;
-    let dustMaterial: THREE.PointsMaterial | null = null;
-    let dustTexture: THREE.Texture | null = null;
-    let dustPositions: Float32Array | null = null;
-    let dustVelocities: Float32Array | null = null;
-    let dustLives: Float32Array | null = null;
-    let dustMaxLives: Float32Array | null = null;
+    let smoke: Smoke | null = null;
     let intactRoot: THREE.Object3D | null = null;
     let collapseRoot: THREE.Object3D | null = null;
     let meta: BuildingMeta | null = null;
@@ -209,92 +186,23 @@ export default function BuildingCollapseDemo() {
     let collapseElapsed = 0;
     let settleTimer = 0;
     let shakeTime = 0;
-    let dustActive = false;
-    let dustOpacity = 0;
 
-    const setDustActive = (active: boolean) => {
-      dustActive = active;
-      if (dustPoints) dustPoints.visible = active;
-      if (active) {
-        dustOpacity = 0;
-        if (dustMaterial) dustMaterial.opacity = 0;
-      }
-    };
+    let rng = mulberry32(5501); // restarts on reset: every run looks the same
+    const pick = (a: number, b: number) => a + (b - a) * rng();
 
+    // Dust all over the building.
     const spawnDust = () => {
-      if (!dustPositions || !dustVelocities || !dustLives || !dustMaxLives)
-        return;
-      const rng = mulberry32(99173);
-      const count = dustLives.length;
-      for (let i = 0; i < count; i++) {
-        const angle = rng() * Math.PI * 2;
-        const radius = Math.pow(rng(), 0.6) * 13;
-        const heightBias = Math.pow(rng(), 1.7);
-        const x = Math.cos(angle) * radius * 0.82;
-        const z = Math.sin(angle) * radius * 0.65;
-        const y = 0.4 + heightBias * 32;
-        dustPositions[i * 3] = x;
-        dustPositions[i * 3 + 1] = y;
-        dustPositions[i * 3 + 2] = z;
-
-        const out = 1.5 + rng() * 5.5;
-        const up = 0.5 + rng() * 3.8;
-        dustVelocities[i * 3] = Math.cos(angle) * out + (rng() - 0.5) * 2;
-        dustVelocities[i * 3 + 1] = up + heightBias * 2.2;
-        dustVelocities[i * 3 + 2] = Math.sin(angle) * out * 0.8 + (rng() - 0.5) * 2;
-
-        const life = 2.2 + rng() * 4.2;
-        dustLives[i] = life;
-        dustMaxLives[i] = life;
-      }
-      if (dustGeometry) {
-        const attr = dustGeometry.attributes.position as THREE.BufferAttribute;
-        attr.needsUpdate = true;
-      }
-      setDustActive(true);
-    };
-
-    const updateDust = (dt: number) => {
-      if (
-        !dustActive ||
-        !dustPositions ||
-        !dustVelocities ||
-        !dustLives ||
-        !dustMaxLives ||
-        !dustGeometry ||
-        !dustMaterial
-      )
-        return;
-      let alive = 0;
-      for (let i = 0; i < dustLives.length; i++) {
-        if (dustLives[i] <= 0) continue;
-        dustLives[i] -= dt;
-        if (dustLives[i] <= 0) continue;
-        alive++;
-        const i3 = i * 3;
-        dustVelocities[i3] *= 1 - dt * 0.55;
-        dustVelocities[i3 + 2] *= 1 - dt * 0.55;
-        dustVelocities[i3 + 1] += dt * 0.35;
-        dustPositions[i3] += dustVelocities[i3] * dt;
-        dustPositions[i3 + 1] += dustVelocities[i3 + 1] * dt;
-        dustPositions[i3 + 2] += dustVelocities[i3 + 2] * dt;
-      }
-      const attr = dustGeometry.attributes.position as THREE.BufferAttribute;
-      attr.needsUpdate = true;
-      dustOpacity = Math.min(0.36, dustOpacity + dt * 1.4);
-      dustMaterial.opacity = dustOpacity;
-      if (alive === 0) {
-        setDustActive(false);
-      }
-    };
-
-    const resetDust = () => {
-      setDustActive(false);
-      if (dustLives) dustLives.fill(0);
-      if (dustMaterial) dustMaterial.opacity = 0;
-      if (dustGeometry) {
-        const attr = dustGeometry.attributes.position as THREE.BufferAttribute;
-        attr.needsUpdate = true;
+      for (let i = 0; i < 60; i++) {
+        const angle = pick(0, Math.PI * 2);
+        const out = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+        smoke?.add({
+          at: out.clone().multiplyScalar(9).setY(pick(1, 42)),
+          vel: out.multiplyScalar(pick(1, 4)).setY(pick(0, 1.5)),
+          drag: 0.6,
+          size: [2, pick(5, 8)],
+          life: pick(3, 6),
+          shade: pick(0.75, 1.1),
+        });
       }
     };
 
@@ -313,7 +221,8 @@ export default function BuildingCollapseDemo() {
     const resetScene = () => {
       if (!intactRoot || !collapseRoot) return;
       teardownPhysics();
-      resetDust();
+      smoke?.clear();
+      rng = mulberry32(5501);
       for (const [id, rest] of restTransforms) {
         const obj = collapseRoot.getObjectByName(id);
         if (!obj) continue;
@@ -438,31 +347,7 @@ export default function BuildingCollapseDemo() {
 
         addCityBackdrop(scene);
 
-        // --- Dust particles ---
-        const dustCount = 900;
-        dustPositions = new Float32Array(dustCount * 3);
-        dustVelocities = new Float32Array(dustCount * 3);
-        dustLives = new Float32Array(dustCount);
-        dustMaxLives = new Float32Array(dustCount);
-        dustGeometry = new THREE.BufferGeometry();
-        dustGeometry.setAttribute(
-          "position",
-          new THREE.BufferAttribute(dustPositions, 3),
-        );
-        dustTexture = makeDustTexture();
-        dustMaterial = new THREE.PointsMaterial({
-          map: dustTexture,
-          size: 1.45,
-          sizeAttenuation: true,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          color: 0xc6c0d2,
-        });
-        dustPoints = new THREE.Points(dustGeometry, dustMaterial);
-        dustPoints.visible = false;
-        dustPoints.frustumCulled = false;
-        scene.add(dustPoints);
+        smoke = createSmoke(scene, SMOKE_CARDS);
 
         // --- Load assets + physics module in parallel ---
         const loader = new GLTFLoader();
@@ -810,7 +695,7 @@ export default function BuildingCollapseDemo() {
         }
       }
 
-      updateDust(dt);
+      if (camera) smoke?.update(dt, camera);
 
       if (renderer && scene && camera) {
         renderer.render(scene, camera);
@@ -828,12 +713,9 @@ export default function BuildingCollapseDemo() {
         .__collapseDemo;
       if (dbg) delete (window as unknown as { __collapseDemo?: DebugApi }).__collapseDemo;
       actionsRef.current = null;
-      setDustActive(false);
       teardownPhysics();
       if (controls) controls.dispose();
-      if (dustGeometry) dustGeometry.dispose();
-      if (dustMaterial) dustMaterial.dispose();
-      if (dustTexture) dustTexture.dispose();
+      smoke?.dispose();
       if (renderer) {
         renderer.dispose();
         if (renderer.domElement.parentElement === container) {
