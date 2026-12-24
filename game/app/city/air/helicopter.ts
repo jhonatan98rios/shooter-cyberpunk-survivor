@@ -2,16 +2,20 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HELICOPTER as H } from "../config/helicopter";
+import { EVASION_MAX } from "../config/enemies";
+import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
 import type { HitResult, HitWorld } from "../core/hits";
+import { rand } from "../core/math";
 import { simplifyMaterials } from "../core/simple-materials";
 import type { Target } from "../core/target";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import type { Boost } from "../enemies/enemy";
 import { hasLineOfSight } from "../enemies/nav";
+import { createTracers } from "../fx/tracers";
 import { Pilot, type PilotEvents, type Prey } from "./pilot";
 
-// The attack helicopter in the scene: its model, hitboxes and searchlight. air/pilot.ts decides
+// The attack helicopter in the scene: its model, hitboxes, searchlight and gun. air/pilot.ts decides
 // what it does. There is one at most. Numbers: config/helicopter.ts.
 
 export type Helicopter = {
@@ -61,6 +65,8 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
   const calm = new THREE.Color(...H.light.calm);
   const angry = new THREE.Color(...H.light.angry);
 
+  const tracers = createTracers(world, { ...H.tracer, color: new THREE.Color(...H.tracer.color) });
+
   const ray = new THREE.Raycaster();
   const chest = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -71,10 +77,36 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
   let sightT = 0;
 
   const events: PilotEvents = {
-    shoot: () => {},
+    shoot() {
+      const G = H.gun;
+      spot(G.muzzle, from);
+      target.chest(chest);
+      const landed = Math.random() < G.hitChance * (1 - EVASION_MAX * target.evasion);
+      if (!landed) {
+        // past him, into the ground
+        chest.x += rand(-G.miss, G.miss);
+        chest.z += rand(-G.miss, G.miss);
+        chest.y = 0;
+      }
+      tracers.add(from, chest);
+      gunSound(from.distanceTo(chest));
+      if (landed) target.takeDamage(G.damage * pilot!.damage);
+    },
     rocket: () => {},
     crash: () => {},
   };
+
+  // Heavier than the enemies' guns, duller with distance.
+  function gunSound(dist: number) {
+    playSound(Math.min(0.4, 10 / (dist + 10)), 0.16, (a, out, t) => {
+      const src = noiseSource(a, 0.16, 0.04);
+      const lp = a.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = Math.max(700, 2600 - dist * 20);
+      src.connect(lp).connect(out);
+      src.start(t);
+    });
+  }
 
   // A point of the helicopter in the world.
   const spot = (at: readonly [number, number, number], out: THREE.Vector3) => root.localToWorld(out.set(...at));
@@ -166,7 +198,9 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
     },
     update(dt) {
       dt = Math.min(dt, 0.05);
-      if (!pilot || dt <= 0) return;
+      if (dt <= 0) return;
+      tracers.update(dt);
+      if (!pilot) return;
       track(dt);
       if ((sightT -= dt) <= 0) {
         sightT = H.sightEvery;
@@ -178,12 +212,13 @@ export function createHelicopter({ world, hits, rects, target, simpleMaterials, 
     },
     pilot: () => pilot,
     clear,
-    prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }] : []),
+    prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }, tracers.prewarm()] : []),
     dispose() {
       clear();
       disposeObject(root);
       beam.removeFromParent();
       disposeObject(beam);
+      tracers.dispose();
     },
   };
 }
