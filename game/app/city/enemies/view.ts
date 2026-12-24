@@ -52,7 +52,7 @@ export class EnemyView {
     this.model.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.material = source.materials.get(o.material) ?? o.material;
-        o.castShadow = true;
+        o.castShadow = !shared.blob;
       }
     });
     this.root.rotation.order = "YXZ"; // yaw first, then the fall about the local X axis

@@ -3,6 +3,7 @@ import { PISTOL, START_WEAPON } from "../config/weapons";
 import type { PedalsHeld, Toggles } from "../player/touch";
 import type { PlayerStats } from "../player/stats";
 import type { Upgrade } from "./upgrades";
+import type { BuildingHud } from "../buildings/buildings";
 import type { AmmoState } from "../weapons/weapon";
 import type { Threat } from "./director";
 import { createProgression, type Progress } from "./progression";
@@ -31,6 +32,7 @@ export type HudState = {
   ammo: AmmoState;
   car: CarHud | null;
   boss: BossHud | null;
+  building: BuildingHud | null; // the one he has just hit
   hp: number;
   maxHp: number;
   progress: Progress;
@@ -55,6 +57,7 @@ export const initialHud = (): HudState => ({
   ammo: { weapon: START_WEAPON, owned: [START_WEAPON], scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },
   car: null,
   boss: null,
+  building: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),

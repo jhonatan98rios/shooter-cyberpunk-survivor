@@ -4,6 +4,7 @@ import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
 import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
+import type { BuildingHud } from "../buildings/buildings";
 import type { BossHud, CarHud } from "../game/hud-store";
 import type { Progress } from "../game/progression";
 import type { AmmoState } from "../weapons/weapon";
@@ -104,6 +105,22 @@ export function CarBar({ car }: { car: CarHud }) {
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">
         <div className={`h-full transition-[width] duration-200 ${low ? "bg-rose-500" : "bg-amber-400"}`} style={{ width: `${(car.hp / car.maxHp) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+// The building he has just hit. raised: above the bar of a car.
+export function BuildingBar({ building, raised, touch }: { building: BuildingHud; raised: boolean; touch: boolean }) {
+  const share = building.hp / building.maxHp;
+  return (
+    <div className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 font-mono uppercase tracking-widest text-white/70 [text-shadow:0_0_6px_#000] ${touch ? "bottom-24 w-44 text-[10px]" : `w-64 text-xs ${raised ? "bottom-52" : "bottom-36"}`}`}>
+      <div className="mb-1 flex justify-between">
+        <span>{building.name}</span>
+        <span className="text-orange-300">{building.hp > 0 ? building.hp : "Collapsing"}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded bg-black/60">
+        <div className="h-full bg-orange-400 transition-[width] duration-200" style={{ width: `${share * 100}%` }} />
       </div>
     </div>
   );

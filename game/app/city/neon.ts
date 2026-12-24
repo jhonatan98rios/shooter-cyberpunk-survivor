@@ -10,7 +10,7 @@ import { mulberry32 } from "./core/math";
 export const NEON = [0xff2a8a, 0x2ad4ff, 0x8a4dff, 0xff7a2a, 0x2aff9a, 0xff3355];
 
 export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; color: number; gain?: number };
-export type NeonPoint = { x: number; y: number; z: number; color: number };
+export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in LOTS. off: that building is gone
 
 // One InstancedMesh of glowing boxes. gain > 1 pushes the colour into bloom range.
 export function glowBoxes(items: Glow[], geo: THREE.BufferGeometry): THREE.InstancedMesh {
@@ -46,11 +46,11 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
 
   // No geometry on the buildings: generic floating strips looked wrong. Only coloured bounce lights
   // remain, at the shopfront and sign height of each lot. Real LEDs go into the 3D models later.
-  LOTS.forEach((lot) => {
+  LOTS.forEach((lot, li) => {
     const alongX = lot.side === "N" || lot.side === "S";
     const out = lot.side === "N" ? 1 : lot.side === "S" ? -1 : lot.side === "E" ? -1 : 1;
     const pnt = (a: number, y: number, o: number, color: number) =>
-      points.push({ x: alongX ? a : lot.line + out * o, y, z: alongX ? lot.line + out * o : a, color });
+      points.push({ x: alongX ? a : lot.line + out * o, y, z: alongX ? lot.line + out * o : a, color, lot: li });
     const a1 = pick();
     let b1 = pick();
     if (b1 === a1) b1 = NEON[(NEON.indexOf(a1) + 2) % NEON.length];
@@ -185,7 +185,7 @@ export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: Ne
         s.target.position.set(l.x, 0, l.z);
         s.intensity = SPOT_I;
       });
-      const nearNeon = [...neon].sort((a, b) => d2(a) - d2(b)).slice(0, POINTS);
+      const nearNeon = neon.filter((n) => !n.off).sort((a, b) => d2(a) - d2(b)).slice(0, POINTS);
       points.forEach((p, i) => {
         const n = nearNeon[i];
         if (!n) {

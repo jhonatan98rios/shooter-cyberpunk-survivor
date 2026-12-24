@@ -26,6 +26,7 @@ export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
   spawn: (type: EnemyType, boost?: Boost, from?: Exit) => void; // one more, out of the target's sight or getting out of a car (nothing until loaded)
   alive: () => number[]; // how many of each of the types
+  crush: (under: (x: number, z: number, radius: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
   snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; down: boolean; anim: string }[];
@@ -297,6 +298,13 @@ export function createSquad(opts: Opts): Squad {
       const n = opts.types.map(() => 0);
       for (const e of enemies) if (e && !e.dead) n[opts.types.indexOf(e.type)]++;
       return n;
+    },
+    crush(under) {
+      for (const m of members) {
+        if (!m || m.enemy.dead) continue;
+        const push = under(m.enemy.x, m.enemy.z, m.enemy.type.radius);
+        if (push) strike(m, m.enemy.hp, push);
+      }
     },
     clear() {
       for (const m of members) if (m) remove(m);

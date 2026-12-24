@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Driving } from "../cars/driving";
 import type { Helicopter } from "../air/helicopter";
+import type { Buildings } from "../buildings/buildings";
 import type { Fleet } from "../cars/fleet";
 import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
@@ -42,6 +43,7 @@ export type AvenueDebug = {
   fleet: Fleet;
   driving: Driving;
   patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three officers
+  buildings: Buildings; // buildings.demolish(buildings.list()[0].lot) brings one down
   helicopter: Helicopter; // helicopter.send({ health: 1, damage: 1 }) brings it now
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;

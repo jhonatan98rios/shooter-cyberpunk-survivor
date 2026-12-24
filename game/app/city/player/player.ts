@@ -52,6 +52,11 @@ export class Player implements Target {
     if (this.alive) this.lose(this.hp);
   }
 
+  // Under a falling block: a share of his full health, whatever he wears.
+  crush(share: number) {
+    if (this.alive) this.lose(this.stats.maxHp * share);
+  }
+
   private lose(taken: number) {
     this.sinceHit = 0;
     this.hp = Math.max(0, this.hp - taken);
