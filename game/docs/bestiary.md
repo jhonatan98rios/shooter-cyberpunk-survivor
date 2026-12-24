@@ -14,23 +14,25 @@ The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemie
 
 | Tier | Class | HP | Speed | Stops at | Damage / interval | XP | First seen |
 |---|---|---|---|---|---|---|---|
-| 1 | Ganger | 40 | 3.2 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
-| 2 | Officer | 70 | 2.6 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
-| 3 | Riot | 270 | 2.2 m/s | 5 m | 9 / 1.1 s | 5 | 3 stars |
-| 4 | Tactical | 195 | 3.4 m/s | 16 m | 7 / 0.35 s | 8 | 4 stars |
+| 1 | Ganger | 40 | 2.6 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
+| 2 | Officer | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
+| 3 | Riot | 135 | 4.2 m/s | 5 m | 8 / 0.65 s | 5 | 3 stars |
+| 4 | Tactical | 245 | 5.4 m/s | 16 m | 10 / 0.5 s | 10 | 4 stars |
 | 5 | Soldier | 450 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
+
+Health, damage, fire rate, speed and XP grow by about the same factor from tier to tier: health x1.8, damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test in `config/enemies.test.ts` checks it.
 
 - **Ganger:** weak, comes in numbers.
 - **Officer:** the common police, fights at medium range.
-- **Riot:** a tank that walks into your face.
-- **Tactical:** fast, long range, fires in bursts.
+- **Riot:** fights at close range, almost as fast as a walking player.
+- **Tactical:** long range, faster than a player who walks at level 1.
 - **Soldier:** very fast and strong. Catches a walking player; only running gets away. His legs run at most 2.4 times the clip's 2.6 m/s, so his feet still slide a little.
 
 ### Shared rules
 
 - Only a limited number of enemies shoot at the same time, taking turns. The rest keep closing in.
 - Hit chance falls with distance, and by up to 50% more while the player runs.
-- An enemy left behind (farther than 60 m and not closing in for 5 s) reappears near the player, out of sight, with the HP he had. If he was never hit, a stronger class from the current star may take his place.
+- An enemy left behind (farther than 60 m and not closing in for 5 s) reappears near the player, out of sight, with the HP he had. If he was never hit, a stronger class takes his place, when that class has a free place (§2).
 - When the player is on the move, 60% of the enemies come from ahead of him.
 
 ---
@@ -40,20 +42,23 @@ The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemie
 - A horde lasts 45 s: continuous spawning with a peak at the end. The street does not need to be cleared.
 - Every 2 hordes survived add a star. The fifth arrives at 6:00.
 - Lower tiers keep coming, mixed with the new ones.
+- Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality.
+- At the limit nobody comes and the spawn clock stands still. Then each new enemy takes one of the free places, at the star's pace.
+- The crew of a police car (3, from two stars on, no gangers) comes even on a full street, on top of the limit. They count like everybody else, from inside the car on: nobody else comes until the street is below the limit again.
 
-| Stars | Mix T1/T2/T3/T4/T5 (%) | Spawns per minute | Shooting at once |
-|---|---|---|---|
-| 1 | 100/0/0/0/0 | 20 | 2 |
-| 2 | 75/25/0/0/0 | 30 | 3 |
-| 3 | 45/35/20/0/0 | 36 | 4 |
-| 4 | 35/30/20/15/0 | 52 | 6 |
-| 5 | 10/15/20/25/30 | 70 | 8 |
+| Stars | Limit | Places T1/T2/T3/T4/T5 | Spawns per minute | Shooting at once |
+|---|---|---|---|---|
+| 1 | 5 | 5/0/0/0/0 | 20 | 2 |
+| 2 | 10 | 7/3/0/0/0 | 30 | 3 |
+| 3 | 15 | 7/5/3/0/0 | 36 | 4 |
+| 4 | 20 | 6/6/5/3/0 | 52 | 6 |
+| 5 | 25 | 5/6/6/5/3 | 70 | 8 |
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 30. The goal becomes how long you last at five stars, and the death screen shows that time.
 
 ### Attack helicopter (five stars)
 
-The first one comes 20 s after the fifth star, then another 60 to 90 s after each crash. One at a time, instead of 5 normal spawns. Numbers in `config/helicopter.ts`.
+The first one comes 20 s after the fifth star, then another 60 to 90 s after each crash. One at a time, instead of 5 normal spawns. It does not count for the limit. Numbers in `config/helicopter.ts`.
 
 | What | Value |
 |---|---|
@@ -65,7 +70,7 @@ The first one comes 20 s after the fifth star, then another 60 to 90 s after eac
 
 It flies 22 m over the roads, 35 to 50 m from the player, and passes over him now and then. Turning a corner breaks its line of sight until it follows. A car is no cover, but takes the damage for the player inside.
 
-Most enemies alive at once, by quality tier: low 12, medium 16, high 24, max 32. One enemy is about 7,000 triangles (the officer 12,500).
+One enemy is about 7,000 triangles (the officer 12,500).
 
 ---
 
@@ -89,22 +94,22 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 
 ### Balance estimate
 
-Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns. Player damage is for the **pistol alone**: from 3 stars on it falls behind, and the player depends on the weapons from the upgrade cards.
+Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns, without police cars and the helicopter; a player who does less only meets a full street. Player damage is for the **pistol alone**: from 3 stars on it falls behind, and the player depends on the weapons from the upgrade cards.
 
 | Moment | Player damage/s | Needed damage/s |
 |---|---|---|
 | 1 star starts | 18 | 13 |
-| 2 stars | 25 | 24 |
-| 3 stars | 34 | 58 |
-| 4 stars | 41 | 102 |
-| 5 stars | 49 | 294 |
-| 5 stars, +1:30 | 62 | 389 |
-| 5 stars, +3:00 | 76 | 515 |
-| 5 stars, +4:30 | 88 | 681 |
+| 2 stars | 25 | 25 |
+| 3 stars | 34 | 42 |
+| 4 stars | 41 | 91 |
+| 5 stars | 49 | 188 |
+| 5 stars, +1:30 | 62 | 249 |
+| 5 stars, +3:00 | 76 | 329 |
+| 5 stars, +4:30 | 88 | 436 |
 
 ### Simulated runs
 
-> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars). Not repeated since.
+> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star of 2026-12-24. Not repeated since.
 
 Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
 
