@@ -5,8 +5,9 @@ import * as THREE from "three";
 import { mulberry32 } from "../city/core/math";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { createSmoke, type Smoke } from "./demolition-smoke";
-import type { RigidBody, World } from "@dimforge/rapier3d-compat";
+import { createDust, type Dust } from "../city/buildings/dust";
+import { blocksOf, createFall, type Block, type Fall } from "../city/buildings/fall";
+import { createSmoke, type Smoke } from "../city/fx/smoke";
 
 type Phase = "loading" | "intact" | "collapsing" | "ruins" | "error";
 
@@ -18,31 +19,12 @@ type BlockMeta = {
   has_solid_core?: boolean;
 };
 
-type ColliderMeta = {
-  block: string;
-  shape: string;
-  fallback_box_half_extents_gltf_yup?: number[];
-};
-
 type BuildingMeta = {
   id: string;
   name: string;
-  approx_dimensions?: number[];
+  approx_dimensions: [number, number, number]; // width, depth, height
   files: { intact: string; collapse: string };
   blocks: BlockMeta[];
-  colliders: { items: ColliderMeta[] };
-};
-
-type BlockBody = {
-  id: string;
-  object: THREE.Object3D;
-  body: RigidBody;
-  speed: number; // m/s, at the last frame
-};
-
-type RestTransform = {
-  position: THREE.Vector3;
-  quaternion: THREE.Quaternion;
 };
 
 type DebugApi = {
@@ -61,11 +43,7 @@ type DebugApi = {
 const ASSET_BASE = "/buildings/commercial_01";
 const SMOKE_CARDS = 190; // most at once
 const FUSE = 0.55; // s from the click to the swap of the models, while the charges go off
-const CHARGES = 72;
-const CHARGE_SPOTS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // x, z: 1 is the outer wall
-const BASE_CLOUD = { time: 6, rate: 11 }; // s, cards per second
-const IMPACT = { drop: 5, perFrame: 2 }; // m/s a block has to lose in one frame to raise dust; cards per frame
-const TRAIL = { time: 7, rate: 26 };
+const FALL = { out: 1, spin: 1, timeLimit: 12 };
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);
@@ -180,89 +158,28 @@ export default function BuildingCollapseDemo() {
     let scene: THREE.Scene | null = null;
     let camera: THREE.PerspectiveCamera | null = null;
     let controls: OrbitControls | null = null;
-    let world: World | null = null;
+    let fall: Fall | null = null;
+    let dust: Dust | null = null;
     let smoke: Smoke | null = null;
     let intactRoot: THREE.Object3D | null = null;
     let collapseRoot: THREE.Object3D | null = null;
-    let meta: BuildingMeta | null = null;
-    let blockBodies: BlockBody[] = [];
-    let restTransforms = new Map<string, RestTransform>();
-    const fixedStep = 1 / 60;
-    let accumulator = 0;
+    let blocks: Block[] = [];
     let lastFrame = performance.now();
-    let collapseElapsed = 0;
-    let settleTimer = 0;
     let shakeTime = 0;
     let fuse = 0; // s until the blocks are let go
-    let baseDue = 0; // cards owed, a fraction is carried to the next frame
-    let trailDue = 0;
     let releaseBlocks = () => {};
 
-    let rng = mulberry32(5501); // restarts on reset: every run looks the same
-    const pick = (a: number, b: number) => a + (b - a) * rng();
-
-    // Demolition charges run up the faces and corners. Their smoke hides the swap to the fractured model.
-    const fireCharges = (from: number, to: number) => {
-      for (let i = Math.ceil(from * CHARGES); i < to * CHARGES; i++) {
-        const [x, z] = CHARGE_SPOTS[(i * 3) % CHARGE_SPOTS.length];
-        const out = new THREE.Vector3(x, 0, z).normalize();
-        smoke?.add({
-          at: new THREE.Vector3(x * 8.7 + pick(-2.5, 2.5), 1 + (i / CHARGES) * 46, z * 6.5 + pick(-2.5, 2.5)).addScaledVector(out, 1),
-          vel: out.multiplyScalar(pick(2, 5)).setY(pick(-1, 1)),
-          drag: 1.6,
-          size: [5, pick(8, 10.5)],
-          life: pick(3, 4.5),
-          shade: pick(0.7, 1.1),
-          heat: rng() < 0.35 ? 1 : 0,
-        });
-      }
-    };
-
-    // Smoke while the tower comes down, t in s since the swap: a cloud rolling out along the ground, and dust
-    // around the blocks still in the air.
-    const smokeOfFall = (t: number, dt: number) => {
-      if (t < BASE_CLOUD.time) {
-        for (baseDue += dt * BASE_CLOUD.rate; baseDue >= 1; baseDue--) {
-          const angle = pick(0, Math.PI * 2);
-          const out = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
-          smoke?.add({
-            at: out.clone().multiplyScalar(9).setY(pick(1.5, 3.5)),
-            vel: out.multiplyScalar(pick(10, 20)).setY(pick(0.2, 1.2)),
-            drag: 0.8,
-            size: [4, pick(8, 12)],
-            life: pick(5, 8),
-            shade: pick(0.65, 1),
-          });
-        }
-      }
-      if (t < TRAIL.time) {
-        for (trailDue += dt * TRAIL.rate; trailDue >= 1; trailDue--) {
-          const b = blockBodies[Math.floor(rng() * blockBodies.length)];
-          const v = b.body.linvel();
-          if (Math.hypot(v.x, v.y, v.z) < 2) continue;
-          const p = b.body.translation();
-          const out = new THREE.Vector3(p.x, 0, p.z).normalize();
-          smoke?.add({
-            at: out.clone().multiplyScalar(4).add(p),
-            vel: out.multiplyScalar(2).add(new THREE.Vector3(v.x, v.y, v.z).multiplyScalar(0.4)),
-            drag: 0.9,
-            size: [4, pick(7, 10)],
-            life: pick(3, 4.5),
-            shade: pick(0.7, 1.1),
-          });
-        }
-      }
-    };
-
     const teardownPhysics = () => {
-      blockBodies = [];
-      if (world) {
-        try {
-          world.free();
-        } catch {
-          // ignore free errors after context loss
-        }
-        world = null;
+      fall?.dispose();
+      fall = null;
+    };
+
+    // Puts the meshes where the blocks are.
+    const showBlocks = () => {
+      for (const b of fall?.blocks ?? []) {
+        const obj = collapseRoot?.getObjectByName(b.block.id);
+        obj?.position.copy(b.position);
+        obj?.quaternion.copy(b.rotation);
       }
     };
 
@@ -270,23 +187,12 @@ export default function BuildingCollapseDemo() {
       if (!intactRoot || !collapseRoot) return;
       teardownPhysics();
       smoke?.clear();
-      rng = mulberry32(5501);
-      for (const [id, rest] of restTransforms) {
-        const obj = collapseRoot.getObjectByName(id);
-        if (!obj) continue;
-        obj.position.copy(rest.position);
-        obj.quaternion.copy(rest.quaternion);
-        obj.updateMatrixWorld(true);
-      }
+      dust = null;
       collapseRoot.visible = false;
       intactRoot.visible = true;
       if (controls) controls.target.set(-2.5, 18, 2);
-      collapseElapsed = 0;
-      settleTimer = 0;
-      accumulator = 0;
       shakeTime = 0;
       fuse = 0;
-      baseDue = trailDue = 0;
       updatePhase("intact");
     };
 
@@ -397,7 +303,7 @@ export default function BuildingCollapseDemo() {
 
         addCityBackdrop(scene);
 
-        smoke = createSmoke(scene, SMOKE_CARDS);
+        smoke = createSmoke(scene, { count: SMOKE_CARDS });
 
         // --- Load assets + physics module in parallel ---
         const loader = new GLTFLoader();
@@ -425,7 +331,6 @@ export default function BuildingCollapseDemo() {
           return;
         }
 
-        meta = metaData;
         setMetaInfo({
           name: metaData.name,
           blocks: metaData.blocks.length,
@@ -456,160 +361,24 @@ export default function BuildingCollapseDemo() {
         });
         collapseGltf.scene.updateMatrixWorld(true);
 
-        restTransforms = new Map();
-        for (const block of meta.blocks) {
-          const obj = collapseRoot.getObjectByName(block.id);
-          if (!obj) {
-            console.warn(`[collapse] missing block node: ${block.id}`);
-            continue;
-          }
-          restTransforms.set(block.id, {
-            position: obj.position.clone(),
-            quaternion: obj.quaternion.clone(),
-          });
-        }
-
-        const colliderByBlock = new Map<string, ColliderMeta>();
-        for (const item of meta.colliders.items) {
-          colliderByBlock.set(item.block, item);
-        }
+        blocks = blocksOf(collapseRoot, metaData.blocks.map((b) => b.id));
+        const [width, depth, height] = metaData.approx_dimensions;
+        const size = { x: width, y: height, z: depth };
 
         const triggerCollapse = () => {
           if (phaseRef.current !== "intact") return;
           updatePhase("collapsing");
           fuse = FUSE;
+          dust = smoke && createDust(smoke, size);
           shakeTime = 2.4;
         };
 
         releaseBlocks = () => {
-          if (!meta || !intactRoot || !collapseRoot || world) return;
-
+          if (!intactRoot || !collapseRoot || fall) return;
           intactRoot.visible = false;
           collapseRoot.visible = true;
-          collapseRoot.updateMatrixWorld(true);
-
-          // Restore blocks to their authored intact transforms before spawning bodies.
-          for (const [id, rest] of restTransforms) {
-            const obj = collapseRoot.getObjectByName(id);
-            if (!obj) continue;
-            obj.position.copy(rest.position);
-            obj.quaternion.copy(rest.quaternion);
-            obj.updateMatrixWorld(true);
-          }
-
-          world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-          world.timestep = fixedStep;
-          collapseElapsed = 0;
-          settleTimer = 0;
-          accumulator = 0;
-
-          // Static ground collider shared by all blocks.
-          const groundBody = world.createRigidBody(
-            RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.5, 0),
-          );
-          world.createCollider(
-            RAPIER.ColliderDesc.cuboid(170, 0.5, 170)
-              .setFriction(0.95)
-              .setRestitution(0.02),
-            groundBody,
-          );
-
-          blockBodies = [];
-          let idx = 0;
-          const tmpV = new THREE.Vector3();
-          const tmpMat = new THREE.Matrix4();
-          const invRoot = new THREE.Matrix4();
-
-          for (const block of meta.blocks) {
-            const obj = collapseRoot.getObjectByName(block.id);
-            if (!obj) continue;
-
-            obj.updateWorldMatrix(true, true);
-            const worldPos = new THREE.Vector3();
-            const worldQuat = new THREE.Quaternion();
-            obj.getWorldPosition(worldPos);
-            obj.getWorldQuaternion(worldQuat);
-
-            // Collect vertices in block-local space for an exact convex hull.
-            const pts: number[] = [];
-            invRoot.copy(obj.matrixWorld).invert();
-            obj.traverse((child) => {
-              const mesh = child as THREE.Mesh;
-              if (!mesh.isMesh || !mesh.geometry) return;
-              const posAttr = mesh.geometry.getAttribute("position");
-              if (!posAttr) return;
-              tmpMat.multiplyMatrices(invRoot, mesh.matrixWorld);
-              const stride = Math.max(1, Math.floor(posAttr.count / 3500));
-              for (let i = 0; i < posAttr.count; i += stride) {
-                tmpV.fromBufferAttribute(posAttr, i).applyMatrix4(tmpMat);
-                // Slightly shrink the hull so adjacent Voronoi cells don't start overlapped.
-                pts.push(tmpV.x * 0.995, tmpV.y * 0.995, tmpV.z * 0.995);
-              }
-            });
-
-            const rbDesc = RAPIER.RigidBodyDesc.dynamic()
-              .setTranslation(worldPos.x, worldPos.y, worldPos.z)
-              .setRotation({
-                x: worldQuat.x,
-                y: worldQuat.y,
-                z: worldQuat.z,
-                w: worldQuat.w,
-              })
-              .setLinearDamping(0.06)
-              .setAngularDamping(0.22)
-              .setCanSleep(true);
-            const body = world.createRigidBody(rbDesc);
-
-            let colDesc =
-              pts.length >= 12
-                ? RAPIER.ColliderDesc.convexHull(new Float32Array(pts))
-                : null;
-            if (!colDesc) {
-              const half =
-                colliderByBlock.get(block.id)
-                  ?.fallback_box_half_extents_gltf_yup ?? [1.5, 1.5, 1.5];
-              colDesc = RAPIER.ColliderDesc.cuboid(
-                Math.max(0.1, half[0]),
-                Math.max(0.1, half[1]),
-                Math.max(0.1, half[2]),
-              );
-            }
-            colDesc
-              .setDensity(420)
-              .setFriction(0.88)
-              .setRestitution(0.03);
-            world.createCollider(colDesc, body);
-
-            // Initial demolition impulses: outward blast + downward pull + tumble.
-            // Using deterministic rng so every run collapses the same way.
-            const rng = mulberry32(7000 + idx * 131);
-            const radial = new THREE.Vector3(worldPos.x, 0, worldPos.z);
-            if (radial.lengthSq() < 1e-4) {
-              radial.set(Math.sin(idx * 1.7), 0, Math.cos(idx * 1.7));
-            }
-            radial.normalize();
-            const side = new THREE.Vector3(rng() - 0.5, 0, rng() - 0.5);
-            if (side.lengthSq() > 1e-4) side.normalize();
-            const blastSpeed = 0.9 + rng() * 2.6 + worldPos.y * 0.025;
-            const downSpeed = 0.4 + rng() * 1.8;
-            const vx =
-              radial.x * blastSpeed * 0.75 + side.x * blastSpeed * 0.85 + 0.35;
-            const vz = radial.z * blastSpeed * 0.75 + side.z * blastSpeed * 0.85;
-            const vy = -downSpeed;
-            body.setLinvel({ x: vx, y: vy, z: vz }, true);
-            body.setAngvel(
-              {
-                x: (rng() - 0.5) * (1.4 + rng()),
-                y: (rng() - 0.5) * 0.9,
-                z: (rng() - 0.5) * (1.4 + rng()),
-              },
-              true,
-            );
-
-            blockBodies.push({ id: block.id, object: obj, body, speed: 0 });
-            idx++;
-          }
-
+          fall = createFall(RAPIER, blocks, FALL);
+          showBlocks();
         };
 
         actionsRef.current = {
@@ -625,19 +394,19 @@ export default function BuildingCollapseDemo() {
             let minY = Infinity;
             let maxY = -Infinity;
             let awake = 0;
-            for (const b of blockBodies) {
-              const t = b.body.translation();
-              minY = Math.min(minY, t.y);
-              maxY = Math.max(maxY, t.y);
-              if (!b.body.isSleeping()) awake++;
+            const falling = fall?.blocks ?? [];
+            for (const b of falling) {
+              minY = Math.min(minY, b.position.y);
+              maxY = Math.max(maxY, b.position.y);
+              if (b.speed > 0.05) awake++;
             }
-            if (!blockBodies.length) {
+            if (!falling.length) {
               minY = 0;
               maxY = 0;
             }
             return {
               phase: phaseRef.current,
-              bodies: blockBodies.length,
+              bodies: falling.length,
               minY,
               maxY,
               awake,
@@ -712,62 +481,16 @@ export default function BuildingCollapseDemo() {
         fuse = Math.max(0, fuse - dt);
         // The last charge goes off a little before the swap, so its smoke is up by then.
         const done = (left: number) => Math.min(1, (FUSE - left) / (FUSE - 0.12));
-        fireCharges(done(before), done(fuse));
+        dust?.charges(done(before), done(fuse));
         if (fuse === 0) releaseBlocks();
       }
 
-      if (world && phaseRef.current === "collapsing") {
-        accumulator += dt;
-        let steps = 0;
-        while (accumulator >= fixedStep && steps < 3) {
-          world.step();
-          accumulator -= fixedStep;
-          steps++;
-        }
-        if (steps === 3) accumulator = 0;
-
-        collapseElapsed += dt;
-        smokeOfFall(collapseElapsed, dt);
-
-        let maxSpeed = 0;
-        let impacts = 0;
-        for (const b of blockBodies) {
-          const t = b.body.translation();
-          const r = b.body.rotation();
-          b.object.position.set(t.x, t.y, t.z);
-          b.object.quaternion.set(r.x, r.y, r.z, r.w);
-          const lv = b.body.linvel();
-          const av = b.body.angvel();
-          const moving = Math.hypot(lv.x, lv.y, lv.z);
-          const lost = b.speed - moving;
-          b.speed = moving;
-          if (lost > IMPACT.drop && impacts < IMPACT.perFrame) {
-            impacts++;
-            smoke?.add({
-              at: new THREE.Vector3(t.x, Math.max(1.5, t.y - 2), t.z),
-              vel: new THREE.Vector3(pick(-3, 3), pick(1, 3), pick(-3, 3)),
-              drag: 1,
-              size: [3, Math.min(10, 4 + lost * 0.5)],
-              life: pick(2.5, 4),
-              shade: pick(0.8, 1.15),
-            });
-          }
-          const speed =
-            moving + Math.hypot(av.x, av.y, av.z) * 0.35;
-          if (speed > maxSpeed) maxSpeed = speed;
-        }
-
-        if (collapseElapsed > 1.4 && maxSpeed < 0.45) {
-          settleTimer += dt;
-        } else {
-          settleTimer = 0;
-        }
-
-        if (
-          (settleTimer > 0.65 && collapseElapsed > 2.2) ||
-          collapseElapsed > 12
-        ) {
-          // Let final transforms stay where they are; stop stepping physics.
+      if (fall && phaseRef.current === "collapsing") {
+        fall.update(dt);
+        dust?.fall(fall.time(), dt, fall.blocks);
+        showBlocks();
+        if (fall.done()) {
+          // The blocks stay where they are; the physics stops.
           teardownPhysics();
           updatePhase("ruins");
         }

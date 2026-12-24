@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mulberry32 } from "../city/core/math";
+import { mulberry32 } from "../core/math";
 
 // Fake smoke, made to be cheap: a few big flat cards that always face the camera, with a cloud baked once into a
 // small texture. One draw call, no lights, one texture read per pixel. When every card is in use, new ones are skipped.
@@ -75,6 +75,7 @@ const vertexShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vLook;
   varying float vY;
+  #include <fog_pars_vertex>
   void main() {
     vec2 corner = position.xy;
     float c = cos(look.z), s = sin(look.z);
@@ -91,6 +92,9 @@ const vertexShader = /* glsl */ `
     if (near <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     vUv = (corner * 0.5 + 0.5 + vec2(mod(tile, 2.0), floor(tile * 0.5))) * 0.5;
     vLook = vec3(look.x, look.y * near, look.w);
+    #ifdef USE_FOG
+      vFogDepth = -view.z;
+    #endif
   }
 `;
 
@@ -101,6 +105,7 @@ const fragmentShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vLook;
   varying float vY;
+  #include <fog_pars_fragment>
   void main() {
     vec4 cloud = texture2D(map, vUv);
     // Soft where it meets the ground, in place of a hard line.
@@ -109,10 +114,14 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(mix(tint * cloud.r * vLook.x, fire * cloud.r * cloud.r, vLook.z), alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    #include <fog_fragment>
   }
 `;
 
-export function createSmoke(world: THREE.Object3D, count: number): Smoke {
+// fog: the fog of the scene covers it too. tint: its colour, linear
+export type SmokeOptions = { count: number; fog?: boolean; tint?: readonly [number, number, number] };
+
+export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = [0.36, 0.335, 0.33] }: SmokeOptions): Smoke {
   const quad = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;
@@ -128,9 +137,10 @@ export function createSmoke(world: THREE.Object3D, count: number): Smoke {
   const mat = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: { map: { value: map }, tint: { value: new THREE.Color(0.36, 0.335, 0.33) }, fire: { value: new THREE.Color(3.6, 0.85, 0.12) } },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: map }, tint: { value: new THREE.Color(...tint) }, fire: { value: new THREE.Color(3.6, 0.85, 0.12) } },
     transparent: true,
     depthWrite: false,
+    fog,
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
