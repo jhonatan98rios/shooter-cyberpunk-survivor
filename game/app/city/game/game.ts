@@ -177,8 +177,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     player: {
       chest: (out) => player.chest(out),
-      blast: ({ damage, push }) => {
-        if (driving.car()) return; // that one takes it
+      blast: ({ damage, push }, onlyPlayer) => {
+        if (driving.car()) {
+          if (onlyPlayer) player.takeDamage(damage); // goes to the car; any other explosion has already hurt it
+          return;
+        }
         movement.shove(push.x, push.z);
         if (damage > 0) blowUp(() => player.takeDamage(damage));
       },

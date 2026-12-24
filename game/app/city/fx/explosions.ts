@@ -10,12 +10,13 @@ import type { WarmItem } from "../core/three-utils";
 
 export type Explosion = Blast & {
   player: Omit<Blast, "radius">; // what it does to the player instead
+  onlyPlayer?: boolean; // creatures and cars around feel nothing (the car he drives does)
 };
 
 // The player is not in the hit world (his own bullets would find him).
 export type BlastPlayer = {
   chest: (out: THREE.Vector3) => THREE.Vector3;
-  blast: (hit: BlastHit) => void; // one went off near him
+  blast: (hit: BlastHit, onlyPlayer: boolean) => void; // one went off near him
 };
 
 export type Explosions = {
@@ -53,9 +54,9 @@ export function createExplosions({ world, hits, player, onBlast }: Opts): Explos
       g.t = FX.time;
       g.radius = kind.radius;
       g.sprite.position.copy(glow);
-      onBlast(g.sprite.position, normal, hits.blast(at, kind));
+      onBlast(g.sprite.position, normal, kind.onlyPlayer ? [] : hits.blast(at, kind));
       const hit = blastAt(at, player.chest(chest), { ...kind, ...kind.player });
-      if (hit) player.blast(hit);
+      if (hit) player.blast(hit, !!kind.onlyPlayer);
     },
     update(dt) {
       for (const g of glows) {
