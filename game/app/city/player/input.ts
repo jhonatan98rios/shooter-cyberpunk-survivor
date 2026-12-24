@@ -11,6 +11,7 @@ export type InputEvents = {
   onTrigger: (down: boolean) => void; // left button. Pressed only while engaged; released at any time
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
+  onCrouch: () => void; // down, or up again
   onInteract: () => void; // get into a car, get out
   onSlot: (index: number) => void; // a number key: weapon slot, from 0
   onCycle: (step: 1 | -1) => void; // mouse wheel: next or previous weapon
@@ -39,6 +40,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (!active) return;
     keys.add(e.code);
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
+    if (e.code === KEYS.crouch && !e.repeat && controls.isLocked) events.onCrouch();
     if (e.code === KEYS.interact && !e.repeat && controls.isLocked) events.onInteract();
     const slot = (KEYS.slots as readonly string[]).indexOf(e.code);
     if (slot >= 0 && !e.repeat) events.onSlot(slot);

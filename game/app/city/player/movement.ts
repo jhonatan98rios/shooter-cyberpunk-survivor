@@ -20,8 +20,8 @@ export type Movement = {
 };
 
 // speedScale multiplies both speeds (the player's attributes). pushOut: moves the point out of things that are not
-// rectangles on the map (cars)
-export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1, pushOut: (p: { x: number; z: number }, radius: number) => boolean = () => false): Movement {
+// rectangles on the map (cars). eyeHeight: m, lower when he crouches
+export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1, pushOut: (p: { x: number; z: number }, radius: number) => boolean = () => false, eyeHeight: () => number = () => PLAYER.eyeHeight): Movement {
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
   let speed = 0;
@@ -38,7 +38,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
   return {
     enter(x, z, yaw) {
       camera.rotation.set(0, yaw, 0, "YXZ");
-      camera.position.set(x, PLAYER.eyeHeight, z);
+      camera.position.set(x, eyeHeight(), z);
       speed = 0;
       push.stop();
     },
@@ -55,12 +55,12 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
         camera.position.addScaledVector(forward, f * k).addScaledVector(right, s * k);
       }
       push.step(camera.position, PLAYER.radius, rects, dt);
-      camera.position.y = PLAYER.eyeHeight;
+      camera.position.y = eyeHeight();
       clampSolid();
       if (dt > 0) speed += (Math.hypot(camera.position.x - x, camera.position.z - z) / dt - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
     },
     teleport(x, z) {
-      camera.position.set(x, PLAYER.eyeHeight, z);
+      camera.position.set(x, eyeHeight(), z);
       clampSolid();
     },
     nudge(dx, dz) {

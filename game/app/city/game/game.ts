@@ -10,6 +10,7 @@ import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
+import { createStance } from "../player/stance";
 import { statsAt, weaponAt, type PlayerStats } from "../player/stats";
 import type { Car } from "../cars/car";
 import { driverDamage } from "../cars/crash";
@@ -112,6 +113,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     onTrigger: (down: boolean) => weapon.trigger(down),
     onAim: (on: boolean) => weapon.aim(on),
     onReload: () => weapon.reload(),
+    onCrouch: () => {
+      if (player.alive && !driving.car()) stance.toggle();
+    },
     onInteract: () => {
       if (!player.alive) return;
       if (driving.car()) driving.leave();
@@ -166,7 +170,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({ dead: true, threat: director.threat() });
     input.release(); // the world stops
   };
-  const movement = createMovement(camera, rects, () => player.stats.moveScale, (p, r) => fleet.pushOut(p, r));
+  const stance = createStance((crouched) => hud.set({ crouched }));
+  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r) => fleet.pushOut(p, r), stance.eyeHeight);
   const weapon = createWeapon({
     stats: () => player.stats,
     camera,
@@ -292,6 +297,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     camera, fleet, player, movement, rects,
     onChange: (car) => {
       weapon.aim(false);
+      stance.reset();
       touch?.setDriving(!!car);
       gfx.setViewmodel(!car && state.mode === "fps");
     },
@@ -323,7 +329,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (car) driving.update(dt, input.intent(), police);
     else {
       fleet.update(dt, police); // the car he has just left still rolls
-      movement.update(dt, player.alive ? input.intent() : STILL);
+      const intent = player.alive ? input.intent() : STILL;
+      stance.update(Math.min(dt, 0.05), intent.run);
+      movement.update(dt, { ...intent, run: intent.run && !stance.crouched() });
     }
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
     weapon.update(dt);
@@ -353,6 +361,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     shotT = 0;
     deathT = 0;
     player.reset();
+    stance.reset();
     weapon.reset();
     progression.reset();
     director.reset();
@@ -453,7 +462,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, helicopter, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, helicopter, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

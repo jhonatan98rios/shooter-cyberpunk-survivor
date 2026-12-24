@@ -25,13 +25,14 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: boolean[]; reload: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
+let log: { fire: boolean[]; reload: number; crouch: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
     onTrigger: (down) => log.fire.push(down),
     onAim: (on) => log.aim.push(on),
     onReload: () => log.reload++,
+    onCrouch: () => log.crouch++,
     onInteract: () => {},
     onSlot: () => {},
     onCycle: () => {},
@@ -51,7 +52,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: [], reload: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
+  log = { fire: [], reload: 0, crouch: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
 });
 
 afterEach(() => {
@@ -113,6 +114,16 @@ describe("touch input", () => {
     down(2, 800, 400);
     move(2, 900, 400);
     expect(camera.rotation.y).toBeCloseTo(-100 * TOUCH.lookSpeed * TOUCH.aimLookScale, 6);
+  });
+  test("crouch turns run off, and does nothing while paused", () => {
+    const input = make();
+    input.crouch();
+    expect(log.crouch).toBe(0);
+    input.engage();
+    input.toggleRun();
+    input.crouch();
+    expect(log.crouch).toBe(1);
+    expect(input.toggles().run).toBe(false);
   });
   test("lifting the stick turns run off", () => {
     const input = make();

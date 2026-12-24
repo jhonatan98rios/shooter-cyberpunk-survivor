@@ -25,6 +25,7 @@ export type HudState = {
   engaged: boolean; // the player is in control (pointer lock on desktop)
   touch: boolean; // on-screen touch controls instead of mouse and keyboard
   toggles: Toggles; // touch aim and run buttons
+  crouched: boolean;
   pedals: PedalsHeld; // touch gas and reverse buttons
   portrait: boolean; // touch play with the screen upright: the rotate screen shows
   ammo: AmmoState;
@@ -48,6 +49,7 @@ export const initialHud = (): HudState => ({
   engaged: false,
   touch: false,
   toggles: { aim: false, run: false },
+  crouched: false,
   pedals: { gas: false, reverse: false },
   portrait: false,
   ammo: { weapon: START_WEAPON, owned: [START_WEAPON], scoped: false, mag: PISTOL.magSize, magSize: PISTOL.magSize, reloading: false, aiming: false },

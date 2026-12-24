@@ -8,6 +8,7 @@ import type { Squad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
 import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
+import type { Stance } from "../player/stance";
 import type { PlayerStats } from "../player/stats";
 import type { FENCES, ViewName } from "../plan";
 import type { Weapon } from "../weapons/weapon";
@@ -32,6 +33,7 @@ export type AvenueDebug = {
   fences: typeof FENCES;
   input: Input;
   movement: Movement;
+  stance: Stance;
   setMode: (m: Mode) => void;
   weapon: Weapon;
   squad: Squad;

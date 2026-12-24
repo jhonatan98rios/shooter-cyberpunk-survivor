@@ -4,6 +4,7 @@ export const PLAYER = {
   hp: 100,
   regen: { delay: 3, rate: 0.04 }, // after `delay` s without a hit, this share of the maximum health per second
   eyeHeight: 1.7, // m
+  crouch: { eyeHeight: 0.95, speed: 0.5, rate: 12 }, // eye height in m, share of the walking speed, and how fast he goes down and up (1/s)
   radius: 0.4, // m, collision circle
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
@@ -21,6 +22,7 @@ export const KEYS = {
   run: ["ShiftLeft", "ShiftRight"],
   reload: "KeyR",
   interact: "KeyF", // get into a car, get out
+  crouch: "KeyC", // on and off. Not Ctrl: Ctrl+W closes the tab
   handbrake: ["Space"],
   slots: ["Digit1", "Digit2", "Digit3", "Digit4"],
 } as const;
@@ -41,7 +43,7 @@ export const TOUCH = {
   runStopsOnAim: true, // turning aim on turns run off
   runStopsOnRelease: true, // lifting the stick finger turns run off
   fireVibrate: 12, // ms of vibration per shot where the phone supports it, 0 for none
-  button: 60, // px, reload / aim / run buttons
+  button: 60, // px, reload / aim / run / crouch buttons
   fireButton: 88, // px
   gasButton: 88, // px
   reverseButton: 72, // px
