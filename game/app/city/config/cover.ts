@@ -15,6 +15,7 @@ export const COVER = {
     sway: 0.35, // m he may end up to either side of a place: the line has to be clear from there too
     around: 4, // m added to the way to a place on another side of the car
     settle: 5, // s he stays there before he moves as usual again. One of a car's crew stays as long as it hides him
+    carSpeed: 2, // m/s: he does not follow a car faster than this. A crew gets out while theirs still rolls
     timeout: 4, // s to get there; after that he looks for another
     advance: 1.5, // s he walks at the target when there is no good place
   },

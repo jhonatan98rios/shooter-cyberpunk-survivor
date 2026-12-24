@@ -76,7 +76,7 @@ export class Reposition {
     if (!place) return this.advance();
     const { crew } = this;
     this.go((t) => {
-      if (car.moving || (crew ? !crew(t) : this.arrived && this.clock >= this.until)) return null;
+      if (Math.hypot(car.vx, car.vz) > R.carSpeed || (crew ? !crew(t) : this.arrived && this.clock >= this.until)) return null;
       return car.toWorld(place);
     }, R.timeout);
   }

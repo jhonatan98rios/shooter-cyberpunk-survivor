@@ -90,6 +90,15 @@ describe("Reposition", () => {
     g.run(DT);
     expect(e.post).toBeNull();
   });
+  test("a car that still rolls to a stop does not make its crew leave", () => {
+    const g = setup();
+    const [e] = g.enemies;
+    e.post = () => ({ x: 2.05, z: 0 });
+    g.cars[0].vx = 0.5;
+    g.run(1);
+    expect(e.post).not.toBeNull();
+    expect(e.post?.(g.player)).not.toEqual(g.player);
+  });
   test("with no place to shoot from he walks at the target instead of standing there", () => {
     const wall = { x0: -4, x1: -3, z0: -30, z1: 30 }; // hides the target from everywhere around the car
     const g = setup({ rects: [wall], player: { x: -9, z: 0 } });
