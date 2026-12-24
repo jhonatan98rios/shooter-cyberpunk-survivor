@@ -37,6 +37,7 @@ type BlockBody = {
   id: string;
   object: THREE.Object3D;
   body: RigidBody;
+  speed: number; // m/s, at the last frame
 };
 
 type RestTransform = {
@@ -63,6 +64,7 @@ const FUSE = 0.55; // s from the click to the swap of the models, while the char
 const CHARGES = 72;
 const CHARGE_SPOTS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // x, z: 1 is the outer wall
 const BASE_CLOUD = { time: 4, rate: 11 }; // s, cards per second
+const IMPACT = { drop: 5, perFrame: 2 }; // m/s a block has to lose in one frame to raise dust; cards per frame
 const TRAIL = { time: 6, rate: 20 };
 
 function addCityBackdrop(scene: THREE.Scene) {
@@ -604,7 +606,7 @@ export default function BuildingCollapseDemo() {
               true,
             );
 
-            blockBodies.push({ id: block.id, object: obj, body });
+            blockBodies.push({ id: block.id, object: obj, body, speed: 0 });
             idx++;
           }
 
@@ -728,6 +730,7 @@ export default function BuildingCollapseDemo() {
         smokeOfFall(collapseElapsed, dt);
 
         let maxSpeed = 0;
+        let impacts = 0;
         for (const b of blockBodies) {
           const t = b.body.translation();
           const r = b.body.rotation();
@@ -735,8 +738,22 @@ export default function BuildingCollapseDemo() {
           b.object.quaternion.set(r.x, r.y, r.z, r.w);
           const lv = b.body.linvel();
           const av = b.body.angvel();
+          const moving = Math.hypot(lv.x, lv.y, lv.z);
+          const lost = b.speed - moving;
+          b.speed = moving;
+          if (lost > IMPACT.drop && impacts < IMPACT.perFrame) {
+            impacts++;
+            smoke?.add({
+              at: new THREE.Vector3(t.x, Math.max(1.5, t.y - 2), t.z),
+              vel: new THREE.Vector3(pick(-3, 3), pick(1, 3), pick(-3, 3)),
+              drag: 1,
+              size: [3, Math.min(10, 4 + lost * 0.5)],
+              life: pick(2.5, 4),
+              shade: pick(0.8, 1.15),
+            });
+          }
           const speed =
-            Math.hypot(lv.x, lv.y, lv.z) + Math.hypot(av.x, av.y, av.z) * 0.35;
+            moving + Math.hypot(av.x, av.y, av.z) * 0.35;
           if (speed > maxSpeed) maxSpeed = speed;
         }
 
