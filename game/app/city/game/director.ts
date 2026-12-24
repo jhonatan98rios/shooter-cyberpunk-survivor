@@ -1,4 +1,5 @@
 import { ENDLESS, HORDE, STARS } from "../config/threat";
+import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
 import { randIn } from "../core/math";
 import type { Boost } from "../enemies/enemy";
@@ -18,6 +19,9 @@ export type Director = {
   update: (dt: number, alive: number) => readonly number[]; // tiers (index into ENEMIES) that enter now
   patrol: (alive: number) => readonly number[] | null; // tiers of a crew that should come by car now, null if none. Answer with patrolSent
   patrolSent: (ok: boolean) => void; // it is on its way, instead of as many others; or there was no good place, it is asked for again soon
+  helicopter: () => boolean; // one should come now. Answer with helicopterSent
+  helicopterSent: () => void; // it is on its way, instead of some others
+  helicopterDown: () => void; // it crashed: the next one is on the clock
   threat: () => Threat;
   pick: () => number; // a tier from the current star's mix
   boost: () => Boost; // what enemies entering now have on top of their class
@@ -30,6 +34,8 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter as soon as there is room
   let patrolT = 0; // s until the next car; it only runs with enough stars
+  let helicopterT: number = HELICOPTER.first; // s until the next one; it runs at the last star while there is none
+  let inAir = false;
   const out: number[] = [];
 
   const horde = () => Math.floor(time / HORDE.time);
@@ -51,6 +57,7 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
       due = Math.min(HORDE.backlog, due + rate * dt);
       out.length = 0;
       if (stars() >= FIRST_PATROL_STAR) patrolT -= dt;
+      if (stars() === STARS.length && !inAir) helicopterT -= dt;
       const room = maxAlive - (stars() >= FIRST_PATROL_STAR && patrolT <= 0 ? PATROL.crew : 0); // a full street would never have places for a crew
       while (due >= 1 && alive + out.length < room) {
         due--;
@@ -66,6 +73,15 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
       patrolT = ok ? randIn(PATROL.every, rng) : PATROL.retry;
       if (ok) due -= PATROL.crew;
     },
+    helicopter: () => !inAir && helicopterT <= 0,
+    helicopterSent() {
+      inAir = true;
+      due -= HELICOPTER.instead;
+    },
+    helicopterDown() {
+      inAir = false;
+      helicopterT = randIn(HELICOPTER.every, rng);
+    },
     pick: () => pickTier(),
     threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time) }),
     boost() {
@@ -77,6 +93,8 @@ export function createDirector(maxAlive: number, rng: () => number = Math.random
       time = 0;
       due = HORDE.opening;
       patrolT = 0;
+      helicopterT = HELICOPTER.first;
+      inAir = false;
     },
   };
 }

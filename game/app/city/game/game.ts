@@ -251,6 +251,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     return crash && { ...crash, credit: !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   const helicopter = createHelicopter({ world: scene, hits, rects, target: player, explode: weapon.explode, onCrash: () => {
+    director.helicopterDown();
     hud.set({ kills: hud.get().kills + 1 });
     gainXp(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
@@ -321,6 +322,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const crew = director.patrol(alive);
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), squad.alive() + patrols.aboard())) squad.spawn(ENEMIES[tier], director.boost());
+      if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }

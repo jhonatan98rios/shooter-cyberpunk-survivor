@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ENEMIES } from "../config/enemies";
+import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
 import { ENDLESS, HORDE, STARS } from "../config/threat";
 import { mulberry32 } from "../core/math";
@@ -132,5 +133,39 @@ describe("police cars", () => {
     expect(d.patrol(12)).toBeNull();
     expect(d.update(DT, 12 - PATROL.crew).length).toBe(0);
     expect(d.patrol(12 - PATROL.crew)).not.toBeNull();
+  });
+});
+
+describe("the helicopter", () => {
+  const LAST = STAR_TIME * (STARS.length - 1);
+  test("comes a while after the last star, one at a time, and again some time after it crashed", () => {
+    const d = createDirector(32, mulberry32(11));
+    run(d, LAST + HELICOPTER.first - 1);
+    expect(d.helicopter()).toBe(false);
+    run(d, 2);
+    expect(d.helicopter()).toBe(true);
+    d.helicopterSent();
+    run(d, 200);
+    expect(d.helicopter()).toBe(false);
+    d.helicopterDown();
+    run(d, HELICOPTER.every[0] - 1);
+    expect(d.helicopter()).toBe(false);
+    run(d, HELICOPTER.every[1] - HELICOPTER.every[0] + 2);
+    expect(d.helicopter()).toBe(true);
+  });
+  test("it comes instead of some others", () => {
+    const [a, b] = [createDirector(32, mulberry32(12)), createDirector(32, mulberry32(12))];
+    run(a, LAST + 30);
+    run(b, LAST + 30);
+    a.helicopterSent();
+    expect(sum(run(b, 20)) - sum(run(a, 20))).toBe(HELICOPTER.instead);
+  });
+  test("a new run starts without one", () => {
+    const d = createDirector(32, mulberry32(13));
+    run(d, LAST + HELICOPTER.first + 1);
+    d.helicopterSent();
+    d.reset();
+    run(d, LAST + HELICOPTER.first + 1);
+    expect(d.helicopter()).toBe(true);
   });
 });
