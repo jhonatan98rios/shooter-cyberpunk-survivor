@@ -37,6 +37,7 @@ import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
+import { createHelicopter } from "../air/helicopter";
 import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
@@ -248,6 +249,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
+  const helicopter = createHelicopter({ world: scene, hits, rects, target: player, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -319,6 +321,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }
     squad.update(dt, director.shooters());
+    helicopter.update(dt);
     showCar(dt);
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
   };
@@ -335,6 +338,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     progression.reset();
     director.reset();
     squad.clear();
+    helicopter.clear();
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
@@ -368,6 +372,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       driving.drop();
       weapon.setActive(false);
       squad.clear();
+      helicopter.clear();
       gfx.setViewmodel(false);
       input.setActive(false);
       camera.fov = RENDER.camera.fovOrbit;
@@ -415,20 +420,21 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         weapon.load(loader, scene.environment as THREE.Texture | null).catch((err) => console.error("weapon failed to load", err)),
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
         fleet.load(loader).catch((err) => console.error("cars failed to load", err)),
+        helicopter.load(loader).catch((err) => console.error("the helicopter failed to load", err)),
       ]);
       if (!placed) return;
       if (state.mode === "fps") startRun(); // first person was started while the models were loading
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
-        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm()], weapon.scene);
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm()], weapon.scene);
       } catch (err) {
         console.warn("shader warm-up failed, they will build on first use", err);
       }
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, helicopter, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -488,6 +494,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       weapon.dispose();
       squad.dispose();
       fleet.dispose();
+      helicopter.dispose();
       closeAudio();
       input.dispose();
       stopPortrait?.();

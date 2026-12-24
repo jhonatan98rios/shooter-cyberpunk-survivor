@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { Driving } from "../cars/driving";
+import type { Helicopter } from "../air/helicopter";
 import type { Fleet } from "../cars/fleet";
 import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
@@ -23,6 +24,7 @@ import type { Progress } from "./progression";
 
 export type AvenueDebug = {
   renderer: THREE.WebGLRenderer; // renderer.info shows GPU memory and draw calls
+  camera: THREE.PerspectiveCamera; // turn it with lookAt while the game is paused
   quality: Quality; // the tier in use (?quality=low|medium|high|max forces one)
   placed: PlacedInfo[];
   lots: Lots; // lots.stats() tells how many lots and parts are in view
@@ -38,6 +40,7 @@ export type AvenueDebug = {
   fleet: Fleet;
   driving: Driving;
   patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three officers
+  helicopter: Helicopter; // helicopter.send({ health: 1, damage: 1 }) brings it now
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;
   odds: () => Chance<WeaponId>[]; // of each weapon to be on the next level-up card

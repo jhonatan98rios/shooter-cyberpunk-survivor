@@ -18,10 +18,11 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+# The hull glows a little by itself: only the moon lights it, and it has to stand out against a dark sky.
 MATERIALS = {  # name: (linear rgb, metallic, roughness, emission strength)
-    "HE_hull": ((0.035, 0.042, 0.065), 0.3, 0.55, 0),
-    "HE_panel": ((0.12, 0.13, 0.17), 0.4, 0.5, 0),
-    "HE_glass": ((0.01, 0.05, 0.075), 0.2, 0.35, 0),
+    "HE_hull": ((0.20, 0.21, 0.30), 0.1, 0.6, 0.30),
+    "HE_panel": ((0.36, 0.37, 0.45), 0.1, 0.55, 0.30),
+    "HE_glass": ((0.02, 0.22, 0.30), 0.2, 0.35, 0.8),
     "HE_red": ((1.0, 0.04, 0.10), 0.0, 0.5, 2.0),
     "HE_blue": ((0.03, 0.35, 1.0), 0.0, 0.5, 2.0),
 }

@@ -61,7 +61,7 @@ export const HELICOPTER = {
     explosion: { radius: 5, damage: 0, push: 0, player: { damage: 35, push: 8 }, onlyPlayer: true } satisfies Explosion,
   },
 
-  light: { at: [0, -0.9, 3], radius: 2.4, calm: [0.5, 0.65, 0.9], angry: [1.6, 0.25, 0.2], opacity: 0.1 }, // the searchlight; radius: m on the ground
+  light: { at: [0, -0.9, 3], radius: 2.4, calm: [0.5, 0.65, 0.9], angry: [1.6, 0.25, 0.2], opacity: 0.22 }, // the searchlight; radius: m on the ground
   rotor: { main: 26, tail: 40 }, // rad/s
   tracer: { width: 0.03, color: [3, 0.9, 0.4], speed: 240, length: 7 },
 

@@ -1,0 +1,189 @@
+import * as THREE from "three";
+import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { HELICOPTER as H } from "../config/helicopter";
+import type { Rect } from "../core/collision";
+import type { HitResult, HitWorld } from "../core/hits";
+import { simplifyMaterials } from "../core/simple-materials";
+import type { Target } from "../core/target";
+import { disposeObject, type WarmItem } from "../core/three-utils";
+import type { Boost } from "../enemies/enemy";
+import { hasLineOfSight } from "../enemies/nav";
+import { Pilot, type PilotEvents, type Prey } from "./pilot";
+
+// The attack helicopter in the scene: its model, hitboxes and searchlight. air/pilot.ts decides
+// what it does. There is one at most. Numbers: config/helicopter.ts.
+
+export type Helicopter = {
+  load: (loader: GLTFLoader) => Promise<void>;
+  send: (boost: Boost) => boolean; // one comes; false when there is one already or the model is not there
+  update: (dt: number) => void;
+  pilot: () => Pilot | null; // the one in the air
+  clear: () => void;
+  prewarm: () => WarmItem[]; // empty until loaded
+  dispose: () => void;
+};
+
+type Opts = {
+  world: THREE.Scene;
+  hits: HitWorld;
+  rects: Rect[]; // buildings and fences: a cheap first look for a clear line
+  target: Target;
+  simpleMaterials: boolean;
+  liveShadows: boolean;
+};
+
+const box = ({ size, at }: { size: readonly [number, number, number]; at: readonly [number, number, number] }) =>
+  new THREE.BoxGeometry(...size).translate(...at);
+
+export function createHelicopter({ world, hits, rects, target, simpleMaterials, liveShadows }: Opts): Helicopter {
+  const root = new THREE.Group();
+  root.rotation.order = "YXZ";
+  let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
+  let loaded = false;
+  let pilot: Pilot | null = null;
+
+  // Invisible, in hits.all only (like the enemies').
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const body = new THREE.Mesh(mergeGeometries(H.body.map(box)), hitMat);
+  const tail = new THREE.Mesh(box(H.tail), hitMat);
+  root.add(body, tail);
+
+  // The searchlight: a see-through cone from the nose to the player, red while it aims at him.
+  const beamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: H.light.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beamGeo = new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2); // tip at the origin, opens towards +Z
+  const reach = beamGeo.getAttribute("position");
+  // it fades out on the way: the player stands in its end
+  beamGeo.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: reach.count }, (_, i) => Array(3).fill(1 - reach.getZ(i))).flat(), 3));
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+  beam.raycast = () => {};
+  beam.visible = false;
+  const calm = new THREE.Color(...H.light.calm);
+  const angry = new THREE.Color(...H.light.angry);
+
+  const ray = new THREE.Raycaster();
+  const chest = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+
+  const prey: Prey = { x: 0, z: 0, vx: 0, vz: 0, alive: true };
+  let sees = false;
+  let sightT = 0;
+
+  const events: PilotEvents = {
+    shoot: () => {},
+    rocket: () => {},
+    crash: () => {},
+  };
+
+  // A point of the helicopter in the world.
+  const spot = (at: readonly [number, number, number], out: THREE.Vector3) => root.localToWorld(out.set(...at));
+
+  function look(): boolean {
+    if (!hasLineOfSight(pilot!, target.position, rects)) return false;
+    spot(H.gun.muzzle, from);
+    dir.copy(target.chest(chest)).sub(from);
+    ray.far = dir.length() - 0.3;
+    ray.set(from, dir.normalize());
+    return ray.intersectObjects(hits.solid, true).length === 0;
+  }
+
+  // Where he is and how fast he goes, on foot or in a car.
+  function track(dt: number) {
+    const { x, z } = target.position;
+    if (dt > 0) {
+      const k = 1 - Math.exp(-6 * dt);
+      const v = [(x - prey.x) / dt, (z - prey.z) / dt];
+      if (Math.hypot(...v) < 60) { // more is a jump to somewhere else
+        prey.vx += (v[0] - prey.vx) * k;
+        prey.vz += (v[1] - prey.vz) * k;
+      }
+    }
+    Object.assign(prey, { x, z, alive: target.alive });
+  }
+
+  const hurt = (amount: number, head: boolean): HitResult | null => {
+    if (!pilot || pilot.state !== "flying") return null;
+    const killed = pilot.takeDamage(amount * (head ? H.weakMul : 1));
+    if (killed) disarm();
+    return { head, killed };
+  };
+  const disarm = () => {
+    hits.removeHitbox(body);
+    hits.removeHitbox(tail);
+    beam.visible = false;
+  };
+
+  function pose(dt: number) {
+    if (!pilot) return;
+    root.position.set(pilot.x, pilot.y, pilot.z);
+    root.rotation.set(pilot.pitch, pilot.yaw, -pilot.roll);
+    if (rotors.main) rotors.main.rotation.y += H.rotor.main * dt;
+    if (rotors.tail) rotors.tail.rotation.x += H.rotor.tail * dt;
+    root.updateMatrixWorld();
+  }
+
+  function shine() {
+    beam.visible = sees && pilot!.state === "flying";
+    if (!beam.visible) return;
+    spot(H.light.at, beam.position);
+    target.chest(chest).y = 0;
+    beam.lookAt(chest);
+    beam.scale.set(H.light.radius, H.light.radius, beam.position.distanceTo(chest));
+    beamMat.color.copy(pilot!.aiming ? angry : calm);
+  }
+
+  function clear() {
+    if (pilot) disarm();
+    pilot = null;
+    root.removeFromParent();
+    beam.visible = false;
+  }
+
+  return {
+    async load(loader) {
+      const { scene } = await loader.loadAsync(H.model);
+      if (simpleMaterials) simplifyMaterials(scene);
+      scene.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = liveShadows;
+      });
+      rotors = { main: scene.getObjectByName("Rotor_Main"), tail: scene.getObjectByName("Rotor_Tail") };
+      root.add(scene);
+      world.add(beam);
+      loaded = true;
+    },
+    send(boost) {
+      if (!loaded || pilot) return false;
+      track(0);
+      prey.vx = prey.vz = 0;
+      pilot = new Pilot(target.position, boost);
+      sees = false;
+      hits.addHitbox(body, { part: "body", applyDamage: (amount) => hurt(amount, false) });
+      hits.addHitbox(tail, { part: "head", applyDamage: (amount) => hurt(amount, true) });
+      world.add(root);
+      pose(0);
+      return true;
+    },
+    update(dt) {
+      dt = Math.min(dt, 0.05);
+      if (!pilot || dt <= 0) return;
+      track(dt);
+      if ((sightT -= dt) <= 0) {
+        sightT = H.sightEvery;
+        sees = pilot.state === "flying" && target.alive && look();
+      }
+      pilot.update(dt, prey, sees, events);
+      pose(dt);
+      shine();
+    },
+    pilot: () => pilot,
+    clear,
+    prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }] : []),
+    dispose() {
+      clear();
+      disposeObject(root);
+      beam.removeFromParent();
+      disposeObject(beam);
+    },
+  };
+}
