@@ -350,7 +350,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
     if (player.alive) {
-      const crew = director.patrol(alive());
+      const crew = director.patrol();
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();

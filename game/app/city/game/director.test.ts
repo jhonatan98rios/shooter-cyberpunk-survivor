@@ -17,18 +17,6 @@ const run = (d: Director, s: number, alive = NOBODY) => {
   for (let i = 0; i < Math.round(s / DT); i++) for (const t of d.update(DT, alive)) n[t]++;
   return n;
 };
-// The same where no police car ever finds a way to the player: a car that is due would keep places for its crew.
-const noCar = (d: Director, alive: readonly number[]) => {
-  if (d.patrol(alive)) d.patrolSent(false);
-};
-const runOnFoot = (d: Director, s: number, alive = NOBODY) => {
-  const n = ENEMIES.map(() => 0);
-  for (let i = 0; i < Math.round(s / DT); i++) {
-    noCar(d, alive);
-    for (const t of d.update(DT, alive)) n[t]++;
-  }
-  return n;
-};
 const sum = (n: readonly number[]) => n.reduce((a, b) => a + b, 0);
 
 describe("star table", () => {
@@ -64,7 +52,7 @@ describe("director", () => {
   test("a star brings about its rate and only its tiers", () => {
     const d = createDirector(mulberry32(2));
     for (const [i, s] of STARS.entries()) {
-      const n = runOnFoot(d, STAR_TIME - DT);
+      const n = run(d, STAR_TIME - DT);
       expect(Math.abs(sum(n) - (s.perMinute * STAR_TIME) / 60)).toBeLessThanOrEqual(HORDE.opening + 2);
       run(d, DT);
       placesAt(i + 1).forEach((places, tier) => {
@@ -92,7 +80,7 @@ describe("director", () => {
   test("a tier that has all its places taken gets nobody, the others still do", () => {
     const d = createDirector(mulberry32(14));
     run(d, STAR_TIME * 2 + 1);
-    const n = runOnFoot(d, 40, placesAt(3).map((places, tier) => (tier === 1 ? 0 : places)));
+    const n = run(d, 40, placesAt(3).map((places, tier) => (tier === 1 ? 0 : places)));
     expect(n[1]).toBeGreaterThan(0);
     expect(sum(n)).toBe(n[1]);
   });
@@ -102,7 +90,6 @@ describe("director", () => {
     const alive = [...NOBODY];
     const most = STARS.map(() => 0);
     for (let t = 0; t < STAR_TIME * 6; t += DT) {
-      noCar(d, alive);
       for (const tier of d.update(DT, alive)) {
         alive[tier]++;
         expect(alive[tier]).toBeLessThanOrEqual(placesAt(d.threat().stars)[tier]);
@@ -118,13 +105,10 @@ describe("director", () => {
   test("a stronger one may come instead of one left behind, on a free place of his tier", () => {
     const d = createDirector(mulberry32(19));
     run(d, STAR_TIME * 2 + 1);
-    d.patrolSent(true);
     expect(d.relief(0, placesAt(3))).toBeNull(); // they are all taken
     expect(d.relief(0, [7, 5, 2, 0, 0])).toBe(2);
     expect(d.relief(1, [7, 4, 3, 0, 0])).toBeNull(); // only his own tier has one
     expect(d.relief(0, [10, 5, 0, 0, 0])).toBe(2); // a full street: he makes room himself
-    run(d, PATROL.every[1]);
-    expect(d.relief(0, [7, 5, 2, 0, 0])).toBeNull(); // a car is due
   });
   test("enemies grow only at the last star, by the same step every horde, without end", () => {
     const d = createDirector(mulberry32(6));
@@ -149,9 +133,9 @@ describe("police cars", () => {
   test("none with one star; from the second on, a crew without gangers", () => {
     const d = createDirector(mulberry32(7));
     run(d, STAR_TIME - 1);
-    expect(d.patrol(NOBODY)).toBeNull();
+    expect(d.patrol()).toBeNull();
     run(d, 2);
-    const crew = d.patrol(NOBODY)!;
+    const crew = d.patrol()!;
     expect(crew.length).toBe(PATROL.crew);
     for (const t of crew) expect(t).toBe(1); // the mix of two stars has only officers besides
   });
@@ -159,55 +143,30 @@ describe("police cars", () => {
     const d = createDirector(mulberry32(8));
     run(d, STAR_TIME + 1);
     d.patrolSent(false);
-    expect(d.patrol(NOBODY)).toBeNull();
+    expect(d.patrol()).toBeNull();
     run(d, PATROL.retry + 0.1);
-    expect(d.patrol(NOBODY)).not.toBeNull();
+    expect(d.patrol()).not.toBeNull();
     d.patrolSent(true);
     run(d, PATROL.every[0] - 1);
-    expect(d.patrol(NOBODY)).toBeNull();
+    expect(d.patrol()).toBeNull();
     run(d, PATROL.every[1] - PATROL.every[0] + 2);
-    expect(d.patrol(NOBODY)).not.toBeNull();
+    expect(d.patrol()).not.toBeNull();
   });
-  test("cars keep coming at every star while the player clears the street slowly", () => {
-    const rng = mulberry32(17);
-    const d = createDirector(mulberry32(18));
-    const alive = [...NOBODY];
-    const cars = STARS.map(() => 0);
-    for (let t = 0; t < STAR_TIME * STARS.length; t += DT) {
-      const { stars } = d.threat();
-      const crew = d.patrol(alive);
-      if (crew) {
-        d.patrolSent(true);
-        cars[stars - 1]++;
-        for (const tier of crew) alive[tier]++;
-      }
-      for (const tier of d.update(DT, alive)) alive[tier]++;
-      placesAt(stars).forEach((n, tier) => expect(alive[tier] <= n || tier < stars - 2).toBe(true));
-      // one kill every 3 s, anybody
-      if (rng() < DT / 3) {
-        let r = rng() * sum(alive);
-        const tier = alive.findIndex((n) => (r -= n) < 0);
-        if (tier >= 0) alive[tier]--;
-      }
-    }
-    expect(cars[0]).toBe(0);
-    for (const n of cars.slice(1)) expect(n).toBeGreaterThanOrEqual(1);
-  });
-  test("they come instead of others, not on top of them", () => {
-    const [a, b] = [createDirector(mulberry32(9)), createDirector(mulberry32(9))];
-    run(a, STAR_TIME + 1);
-    run(b, STAR_TIME + 1);
-    a.patrolSent(true);
-    expect(sum(run(b, 20)) - sum(run(a, 20))).toBe(PATROL.crew);
-  });
-  test("the crew needs places of its own, and they stay free for a car that is due", () => {
+  test("the crew comes on top of a full street, and nobody else until it is below its limit again", () => {
     const d = createDirector(mulberry32(10));
-    run(d, STAR_TIME + 1);
-    const n = run(d, 20, [0, 1, 0, 0, 0]);
+    const full = placesAt(2);
+    run(d, STAR_TIME + 1, full);
+    const alive = [...full];
+    for (const tier of d.patrol()!) alive[tier]++;
+    d.patrolSent(true);
+    expect(sum(alive)).toBe(STARS[1].maxAlive + PATROL.crew);
+    expect(sum(run(d, 20, alive))).toBe(0);
+    alive[0] -= PATROL.crew; // still full, though gangers have places
+    expect(sum(run(d, 20, alive))).toBe(0);
+    alive[0]--;
+    const n = run(d, 5, alive);
     expect(n[0]).toBeGreaterThan(0);
-    expect(sum(n)).toBe(n[0]);
-    expect(d.patrol([0, 1, 0, 0, 0])).toBeNull();
-    expect(d.patrol([7, 0, 0, 0, 0])).toEqual([1, 1, 1]);
+    expect(sum(n)).toBe(n[0]); // the crew has the places of the officers
   });
 });
 
