@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "game-dev",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["--cwd", "game", "dev"],
+      "port": 3000
+    }
+  ]
+}
