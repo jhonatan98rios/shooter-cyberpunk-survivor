@@ -43,7 +43,7 @@ type DebugApi = {
 const ASSET_BASE = "/buildings/commercial_01";
 const SMOKE_CARDS = 190; // most at once
 const FUSE = 0.55; // s from the click to the swap of the models, while the charges go off
-const FALL = { out: 1, spin: 1, timeLimit: 12 };
+const FALL = { out: 1, spin: 1, grip: 0.88, timeLimit: 12 };
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);

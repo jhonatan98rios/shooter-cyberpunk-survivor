@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { ASSETS, LOT_Y, LOTS, type Side } from "../plan";
+import { ASSETS, LOT_Y, LOTS, type AssetKey, type Side } from "../plan";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";
@@ -28,6 +28,9 @@ export type PlacedInfo = {
   side: Side;
   box: { min: [number, number, number]; max: [number, number, number] };
 };
+
+// A building as the rest of the game sees it.
+export type Placed = { asset: AssetKey; side: Side; box: THREE.Box3; place: THREE.Matrix4 }; // place: from the model to the world
 
 // Each GLB ships with ground slabs (aprons, 90-200 m wide). They are not part of the building: strip them.
 function stripGroundSlab(root: THREE.Object3D) {
@@ -134,7 +137,7 @@ function dropLooseRods(root: THREE.Object3D, name: string) {
 const FACE_ROT: Record<Side, number> = { N: 0, S: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 };
 
 // The holder is a scratch copy: it only gives the world matrix of every part and the lot's box.
-function placeLot(source: THREE.Group, centre: number, line: number, side: Side): { holder: THREE.Group; box: THREE.Box3 } {
+function placeLot(source: THREE.Group, centre: number, line: number, side: Side): { holder: THREE.Group; box: THREE.Box3; place: THREE.Matrix4 } {
   const holder = new THREE.Group();
   const inner = source.clone(true);
   inner.rotation.y = FACE_ROT[side];
@@ -152,7 +155,14 @@ function placeLot(source: THREE.Group, centre: number, line: number, side: Side)
     holder.position.set(px, y, centre - cz);
   }
   holder.updateMatrixWorld(true);
-  return { holder, box: new THREE.Box3().setFromObject(holder) };
+  return { holder, box: new THREE.Box3().setFromObject(holder), place: inner.matrixWorld.clone() };
+}
+
+// The changes every building model needs before it is drawn.
+export function dressModel(root: THREE.Object3D) {
+  matteStone(root);
+  capEmissive(root);
+  softenGlints(root);
 }
 
 function meshesOf(root: THREE.Object3D): THREE.Mesh[] {
@@ -173,12 +183,18 @@ type Part = {
   far: THREE.InstancedMesh | null; // draws the lots in view past lodDistance without small details; `mesh` then stops there
 };
 
+const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -1000, 0).elements;
+
 export type Lots = {
   // Resolves with the placed lots, or null if `cancelled()` became true while loading.
   load: (loader: GLTFLoader, cancelled: () => boolean) => Promise<PlacedInfo[] | null>;
   // Call once per frame before drawing: only the lots in the camera's view are drawn by the scene,
   // outline and mirror passes.
   cull: (camera: THREE.Camera) => void;
+  placed: () => readonly Placed[]; // in LOTS order, empty until loaded
+  stands: (lot: number) => boolean;
+  setGone: (lot: number, gone: boolean) => void; // takes a building off its lot, or puts it back
+  showAll: () => void; // for one redraw of a static shadow map: the next cull hides again what is out of view
   stats: () => { lots: number; inView: number; parts: number }; // for tests and the debug hook
   dispose: () => void;
 };
@@ -192,6 +208,8 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
   const loaded: THREE.Group[] = [];
   const parts: Part[] = [];
   const boxes: THREE.Box3[] = []; // per lot, in LOTS order
+  const all: Placed[] = [];
+  const gone = new Map<number, Float32Array[]>(); // lots without their building: the matrices it had, per part of its model
   const lotsOfAsset = new Map<string, number[]>(); // lot indices, in instance order
   const slotOf: number[] = []; // per lot: its position in lotsOfAsset
   const near = new Map<string, number[]>(); // per asset, this frame: lots in view, nearest first
@@ -242,9 +260,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
           if (cut !== undefined) trimBelow(gltf.scene, cut);
           const rods = ASSETS[key].dropRods;
           if (rods) dropLooseRods(gltf.scene, rods);
-          matteStone(gltf.scene);
-          capEmissive(gltf.scene);
-          softenGlints(gltf.scene);
+          dressModel(gltf.scene);
           const model = optimizeModel(gltf.scene, { simple: quality.simpleMaterials, far: Number.isFinite(quality.lodDistance) });
           sources.set(key, model);
           loaded.push(model);
@@ -260,7 +276,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       for (const lot of LOTS) {
         const src = sources.get(lot.asset);
         if (!src) throw new Error(`asset not loaded: ${lot.asset}`);
-        const { holder, box } = placeLot(src, lot.c, lot.line, lot.side);
+        const { holder, box, place } = placeLot(src, lot.c, lot.line, lot.side);
         const slots = lotsOfAsset.get(lot.asset) ?? [];
         lotsOfAsset.set(lot.asset, slots);
         const own = meshesOf(holder);
@@ -270,6 +286,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
         slotOf[boxes.length] = slots.length;
         slots.push(boxes.length);
         boxes.push(box);
+        all.push({ asset: lot.asset, side: lot.side, box, place });
         rects.push({ x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z });
         placed.push({
           id: lot.id,
@@ -335,7 +352,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       for (const list of far.values()) list.length = 0;
       order.length = 0;
       LOTS.forEach((lot, li) => {
-        if (frustum.intersectsBox(boxes[li])) {
+        if (!gone.has(li) && frustum.intersectsBox(boxes[li])) {
           dist[li] = boxes[li].distanceToPoint(eye);
           order.push(li);
         } else far.get(lot.asset)!.push(li);
@@ -344,6 +361,26 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       for (const li of order) near.get(LOTS[li].asset)!.push(li);
       inView = order.length;
       reorder();
+    },
+    placed: () => all,
+    stands: (lot) => !gone.has(lot),
+    setGone(lot, isGone) {
+      if (gone.has(lot) === isGone) return;
+      const own = parts.filter((p) => p.asset === LOTS[lot].asset);
+      const at = slotOf[lot] * 16;
+      if (isGone) {
+        gone.set(lot, own.map((p) => p.canonical.slice(at, at + 16)));
+        for (const p of own) p.canonical.set(NOWHERE, at); // bullets and the shadow map see every instance
+      } else {
+        const had = gone.get(lot)!;
+        own.forEach((p, i) => p.canonical.set(had[i], at));
+        gone.delete(lot);
+      }
+      lastViewProj.elements.fill(0); // the next cull fills the buffers again
+    },
+    showAll() {
+      for (const part of parts) part.mesh.visible = true;
+      lastViewProj.elements.fill(0);
     },
     stats: () => ({ lots: boxes.length, inView, parts: parts.length }),
     dispose() {

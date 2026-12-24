@@ -1,0 +1,29 @@
+import type { AssetKey } from "../plan";
+
+// Buildings that can be brought down. Units: metres, seconds, m/s.
+
+export type Destructible = {
+  name: string; // on its health bar
+  model: string; // the fractured version, same place and size as the whole one
+  health: number; // a missile takes 320, a car that blows up 250
+};
+
+// Only the models listed here take damage. The others need a fractured version first (skill voronoi-fracture).
+export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
+  brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: 4000 },
+};
+
+export const BUILDINGS = {
+  bulletShare: 0.1, // of a bullet's damage; explosions count in full
+  shownTime: 3, // the health bar stays up after a hit
+  atOnce: 2, // how many come down at the same time; the next ones wait standing
+  fuse: 0.9, // from the last hit to the fall: charges go off and the smoke hides the swap of the models
+  fall: { out: 0.6, spin: 0.8, grip: 0.2, timeLimit: 16 }, // little grip: with more of it the middle of the tower stays standing
+  // Blocks that end up on a street are solid for a while, then sink until only `leftover` of them sticks out.
+  street: { overlap: 1.5, clearAfter: 10, sinkTime: 2.5, leftover: 0.18 },
+  // Being under a block that comes down faster than minSpeed. Once per building.
+  crush: { minSpeed: 3, player: 0.7, car: 0.7, shove: 14 }, // shares of the maximum health; a car nobody drives is wrecked
+  shake: { size: 0.22, reach: 130, time: 3.5 }, // m; it fades to nothing at `reach` from the building
+  smokeCards: { full: 190, simple: 110 }, // most at once; simple: the low and medium quality tiers
+  smokeTint: [0.2, 0.185, 0.19],
+} as const;

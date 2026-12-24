@@ -31,6 +31,7 @@ export type Weapon = {
   fire: () => boolean; // one shot now, if the weapon is ready
   trigger: (down: boolean) => void; // held: keeps firing at the weapon's rate, and again after a reload
   sparks: (at: THREE.Vector3, normal: THREE.Vector3) => void; // somebody else's bullet hit metal
+  clearMarks: (gone: (at: THREE.Vector3) => boolean) => void; // bullet holes on something that is not there any more
   explode: (at: THREE.Vector3, kind: Explosion) => void; // something else blew up, same as a missile does
   reload: () => boolean;
   give: (id: WeaponId, slot?: number) => boolean; // a new weapon, full and in his hands: in the first free slot, or in place of the one in `slot`
@@ -134,7 +135,7 @@ export function createWeapon(opts: Opts): Weapon {
     if (n.dot(direction) > 0) n.negate(); // face the shooter
     if (!hits.tagOf(hit.object)) impacts.addDecal(hit.point, n); // no bullet holes on creatures
     impacts.addSparks(hit.point, n);
-    return hits.damage(hit.object, stats().damage);
+    return hits.damage(hit.object, stats().damage, hit.point);
   }
 
   function fire(): boolean {
@@ -269,6 +270,7 @@ export function createWeapon(opts: Opts): Weapon {
       if (triggerDown) fire(); // no wait for the next frame
     },
     sparks: impacts.addSparks,
+    clearMarks: impacts.clearDecals,
     explode: (at, kind) => explosions.explode(at, kind),
     reload: startReload,
     give,

@@ -1,5 +1,6 @@
 import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
+import { ConvexHull } from "three/examples/jsm/math/ConvexHull.js";
 import { mulberry32 } from "../core/math";
 
 // The physics of a building that comes down: every block of its fractured model becomes a rigid body. It has its own
@@ -10,13 +11,14 @@ export type Rapier = typeof RAPIER;
 export type Block = {
   id: string;
   at: THREE.Vector3; // where its centre is in the model
-  points: Float32Array; // its corners around that centre
+  points: Float32Array; // the corners of its convex hull, around that centre
   half: THREE.Vector3; // half of its size
 };
 
 export type FallStyle = {
   out: number; // how hard the blocks are thrown outwards, 1 as in the demo
   spin: number; // the same for how they turn
+  grip: number; // friction between the blocks: high, and part of the building may stay up
   timeLimit: number; // s: they stop where they are, still or not
 };
 
@@ -54,18 +56,27 @@ export function blocksOf(root: THREE.Object3D, ids: readonly string[]): Block[] 
     }
     const at = new THREE.Vector3().setFromMatrixPosition(node.matrixWorld);
     const box = new THREE.Box3();
-    const points: number[] = [];
+    const seen = new Map<string, THREE.Vector3>(); // corners are shared by several faces
     node.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const pos = o.geometry.getAttribute("position");
       m.makeTranslation(-at.x, -at.y, -at.z).multiply(o.matrixWorld);
       for (let i = 0; i < pos.count; i++) {
         box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(m));
-        points.push(v.x, v.y, v.z);
+        seen.set(`${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`, v.clone());
       }
     });
     const half = new THREE.Vector3(Math.max(-box.min.x, box.max.x), Math.max(-box.min.y, box.max.y), Math.max(-box.min.z, box.max.z));
-    return [{ id, at, points: new Float32Array(points), half }];
+    // Found once here, while loading: the physics engine is much faster with only these.
+    const corners = new Set<THREE.Vector3>();
+    for (const face of new ConvexHull().setFromPoints([...seen.values()]).faces) {
+      let edge = face.edge;
+      do {
+        corners.add(edge.head().point);
+        edge = edge.next;
+      } while (edge !== face.edge);
+    }
+    return [{ id, at, points: new Float32Array([...corners].flatMap((p) => p.toArray())), half }];
   });
 }
 
@@ -76,10 +87,10 @@ export function createFall(R: Rapier, blocks: readonly Block[], style: FallStyle
   const centre = new THREE.Vector3().setFromMatrixPosition(place);
   const turn = new THREE.Quaternion().setFromRotationMatrix(place);
 
-  const fixed = (at: THREE.Vector3, half: THREE.Vector3) =>
-    world.createCollider(R.ColliderDesc.cuboid(half.x, half.y, half.z).setFriction(0.95).setRestitution(0.02), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z)));
-  fixed(new THREE.Vector3(centre.x, ground - 0.5, centre.z), new THREE.Vector3(170, 0.5, 170));
-  for (const b of solids) fixed(b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).multiplyScalar(0.5));
+  const fixed = (at: THREE.Vector3, half: THREE.Vector3, friction: number) =>
+    world.createCollider(R.ColliderDesc.cuboid(half.x, half.y, half.z).setFriction(friction).setRestitution(0.02), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z)));
+  fixed(new THREE.Vector3(centre.x, ground - 0.5, centre.z), new THREE.Vector3(170, 0.5, 170), 0.95);
+  for (const b of solids) fixed(b.getCenter(new THREE.Vector3()), b.getSize(new THREE.Vector3()).multiplyScalar(0.5), 0); // smooth: blocks slide down the walls
 
   const bodies = blocks.map((block, i) => {
     const position = block.at.clone().applyMatrix4(place);
@@ -87,7 +98,7 @@ export function createFall(R: Rapier, blocks: readonly Block[], style: FallStyle
       R.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z).setRotation(turn).setLinearDamping(0.06).setAngularDamping(0.22).setCanSleep(true),
     );
     const shape = R.ColliderDesc.convexHull(block.points.map((n) => n * SHRINK)) ?? R.ColliderDesc.cuboid(Math.max(0.1, block.half.x), Math.max(0.1, block.half.y), Math.max(0.1, block.half.z));
-    world.createCollider(shape.setDensity(420).setFriction(0.88).setRestitution(0.03), body);
+    world.createCollider(shape.setDensity(420).setFriction(style.grip).setRestitution(0.03), body);
 
     // Outward blast, a pull down and a tumble. Seeded: the same building always comes down the same way.
     const rng = mulberry32(7000 + i * 131);

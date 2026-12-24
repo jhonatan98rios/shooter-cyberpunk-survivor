@@ -17,6 +17,12 @@ export type HitTag = {
   applyDamage: (amount: number, push?: { x: number; z: number }) => HitResult | null; // push: m/s a blast shoves it at. null: already dead, the bullet did nothing
 };
 
+// Buildings are drawn many at a time, so what was hit is told by the place and not by the object.
+export type Structures = {
+  bullet: (at: THREE.Vector3, amount: number) => void;
+  blast: (centre: THREE.Vector3, blast: Blast) => void;
+};
+
 export type HitWorld = {
   solid: THREE.Object3D[];
   all: THREE.Object3D[];
@@ -24,7 +30,9 @@ export type HitWorld = {
   addHitbox: (o: THREE.Object3D, tag: HitTag) => void;
   removeHitbox: (o: THREE.Object3D) => void;
   tagOf: (o: THREE.Object3D) => HitTag | undefined;
-  damage: (o: THREE.Object3D, amount: number) => HitResult | null; // damages whatever owns `o`, if anything
+  removeSolid: (o: THREE.Object3D) => void;
+  setStructures: (s: Structures) => void; // who takes the damage of everything without a tag
+  damage: (o: THREE.Object3D, amount: number, at?: THREE.Vector3) => HitResult | null; // damages whatever owns `o`, if anything, or the building at `at`
   blast: (centre: THREE.Vector3, blast: Blast) => HitResult[]; // an explosion: reaches every creature in its radius (core/blast.ts)
 };
 
@@ -32,12 +40,22 @@ export function createHitWorld(): HitWorld {
   const solid: THREE.Object3D[] = [];
   const all: THREE.Object3D[] = [];
   const tags = new WeakMap<THREE.Object3D, HitTag>();
+  let structures: Structures | null = null;
   return {
     solid,
     all,
     addSolid(o) {
       solid.push(o);
       all.push(o);
+    },
+    removeSolid(o) {
+      for (const list of [solid, all]) {
+        const i = list.indexOf(o);
+        if (i >= 0) list.splice(i, 1);
+      }
+    },
+    setStructures(s) {
+      structures = s;
     },
     addHitbox(o, tag) {
       tags.set(o, tag);
@@ -49,8 +67,13 @@ export function createHitWorld(): HitWorld {
       tags.delete(o);
     },
     tagOf: (o) => tags.get(o),
-    damage: (o, amount) => tags.get(o)?.applyDamage(amount) ?? null,
+    damage(o, amount, at) {
+      const tag = tags.get(o);
+      if (!tag && at) structures?.bullet(at, amount);
+      return tag?.applyDamage(amount) ?? null;
+    },
     blast(centre, blast) {
+      structures?.blast(centre, blast);
       const results: HitResult[] = [];
       const at = new THREE.Vector3();
       for (const o of [...all]) { // a copy: a death may take hitboxes out of the list

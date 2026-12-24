@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mulberry32 } from "../core/math";
+import type { WarmItem } from "../core/three-utils";
 
 // Fake smoke, made to be cheap: a few big flat cards that always face the camera, with a cloud baked once into a
 // small texture. One draw call, no lights, one texture read per pixel. When every card is in use, new ones are skipped.
@@ -18,6 +19,7 @@ export type Smoke = {
   add: (card: SmokeCard) => void;
   update: (dt: number, camera: THREE.Camera) => void;
   clear: () => void;
+  prewarm: () => WarmItem; // one card, for the renderer's warm-up
   dispose: () => void;
 };
 
@@ -121,6 +123,17 @@ const fragmentShader = /* glsl */ `
 // fog: the fog of the scene covers it too. tint: its colour, linear
 export type SmokeOptions = { count: number; fog?: boolean; tint?: readonly [number, number, number] };
 
+// How much of what is behind it the smoke hides, taken off the alpha of the outline pass (world/outline.ts): no ink on it.
+const inkFragment = /* glsl */ `
+  uniform sampler2D map;
+  varying vec2 vUv;
+  varying vec3 vLook;
+  varying float vY;
+  void main() {
+    gl_FragColor = vec4(0.0, 0.0, 0.0, texture2D(map, vUv).a * vLook.y * smoothstep(-0.5, 2.0, vY));
+  }
+`;
+
 export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = [0.36, 0.335, 0.33] }: SmokeOptions): Smoke {
   const quad = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
@@ -142,7 +155,20 @@ export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = 
     depthWrite: false,
     fog,
   });
+  const ink = new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader: inkFragment,
+    uniforms: { map: { value: map } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
   const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.ink = ink;
   mesh.frustumCulled = false;
   mesh.visible = false;
   mesh.renderOrder = 10;
@@ -186,6 +212,11 @@ export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = 
       mesh.visible = live.length > 0;
       card.needsUpdate = look.needsUpdate = tile.needsUpdate = true;
     },
+    prewarm() {
+      const object = new THREE.Mesh(quad, mat);
+      object.userData.ink = ink;
+      return { object };
+    },
     clear() {
       live.length = 0;
       geo.instanceCount = 0;
@@ -197,6 +228,7 @@ export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = 
       geo.dispose();
       quad.dispose();
       mat.dispose();
+      ink.dispose();
       map.dispose();
     },
   };

@@ -84,6 +84,8 @@ const OutlineShader = {
       // Sky (depth 1) never gets a line of its own.
       edge *= step(dist, cameraFar * 0.9);
 
+      edge *= texture2D(tNormal, vUv).a; // 1, less behind smoke
+
       gl_FragColor = vec4(mix(vec3(1.0), ink, edge), 1.0);
     }
   `,
@@ -155,6 +157,17 @@ export class OutlinePass extends Pass {
     renderer.setRenderTarget(this.target);
     renderer.render(scene, camera);
     for (const o of hidden) o.visible = true;
+    // Smoke takes the ink off what it hides: it lowers the alpha of the normals.
+    renderer.autoClear = false;
+    for (const o of hidden) {
+      const ink = o.userData.ink as THREE.Material | undefined;
+      if (!ink) continue;
+      const mesh = o as THREE.Mesh;
+      const own = mesh.material;
+      mesh.material = ink;
+      renderer.render(mesh, camera);
+      mesh.material = own;
+    }
     scene.background = background;
     scene.overrideMaterial = overrideMaterial;
     renderer.shadowMap.autoUpdate = prevShadowAuto;

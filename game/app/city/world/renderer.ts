@@ -24,6 +24,7 @@ export type Renderer = {
   // moves (the enemies): it is then redrawn every RENDER.sun.shadowInterval. Turning it on or off also
   // redraws once, so shadows of things that were removed disappear.
   setShadowsLive: (on: boolean) => void;
+  redrawShadows: () => void; // a building is gone or back: a static shadow map is drawn once more
   // Builds every shader program the game will need (the scene as it is now, plus `items`, plus the
   // viewmodel scene) before the first real frame, so nothing compiles in the middle of a fight.
   warmup: (items: WarmItem[], viewScene: THREE.Scene) => Promise<void>;
@@ -150,6 +151,9 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
       if (quality.shadows !== "live") return;
       shadowsLive = on;
       shadowDirty = true;
+    },
+    redrawShadows() {
+      if (quality.shadows !== "off") shadowDirty = true;
     },
     async warmup(items, viewScene) {
       for (const it of items) {

@@ -23,6 +23,7 @@ export type ImpactStyle = {
 export type Impacts = {
   addDecal: (point: THREE.Vector3, normal: THREE.Vector3) => void;
   addSparks: (point: THREE.Vector3, normal: THREE.Vector3) => void;
+  clearDecals: (gone: (at: THREE.Vector3) => boolean) => void; // the ones where this is true
   update: (dt: number) => void;
   prewarm: () => WarmItem; // a bullet hole that shares the real material (the sparks are in the world from the start)
   dispose: () => void;
@@ -61,6 +62,9 @@ export function createImpacts(world: THREE.Object3D, style: ImpactStyle): Impact
       d.position.copy(p).addScaledVector(n, 0.012);
       d.quaternion.setFromUnitVectors(forward, n);
       d.rotateZ(rand(0, Math.PI));
+    },
+    clearDecals(gone) {
+      for (const d of decals) if (gone(d.position)) d.position.y = -1000; // back in use when its turn comes
     },
     addSparks(p, n) {
       for (let i = 0; i < S.perHit; i++) {
