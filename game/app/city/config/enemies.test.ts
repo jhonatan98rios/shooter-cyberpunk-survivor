@@ -9,6 +9,21 @@ describe("enemy classes", () => {
     expect(new Set(ENEMIES.map((e) => e.name)).size).toBe(ENEMIES.length);
     for (let i = 1; i < ENEMIES.length; i++) expect(ENEMIES[i].xp).toBeGreaterThan(ENEMIES[i - 1].xp);
   });
+  test("health, damage, fire rate, speed and XP grow with the tier, by about the same factor each time", () => {
+    const grows = (of: (e: (typeof ENEMIES)[number]) => number) => {
+      const steps = ENEMIES.slice(1).map((e, i) => of(e) / of(ENEMIES[i]));
+      const mean = (of(ENEMIES[ENEMIES.length - 1]) / of(ENEMIES[0])) ** (1 / steps.length);
+      for (const s of steps) {
+        expect(s).toBeGreaterThan(1);
+        expect(Math.abs(s / mean - 1)).toBeLessThan(0.2);
+      }
+    };
+    grows((e) => e.health);
+    grows((e) => e.damage);
+    grows((e) => 1 / e.shotInterval);
+    grows((e) => e.walkSpeed);
+    grows((e) => e.xp);
+  });
   test("everybody stops inside his own firing range, and can spawn inside the leash", () => {
     for (const e of ENEMIES) {
       expect(e.stopDist).toBeLessThan(e.fireRange);

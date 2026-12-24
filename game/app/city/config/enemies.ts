@@ -1,6 +1,8 @@
 // Enemy numbers. Units: metres, seconds, radians. The shape is `EnemyType` (enemies/types.ts).
 // OFFICER has every number spelled out; the other classes start from it and change what makes them different
 // (see docs/bestiary.md). The officer has a model of his own; the others come from art/soldiers/build_soldier.py.
+// Health, damage, fire rate, speed and XP grow from tier to tier by about the same factor each time: health x1.8,
+// damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test holds them to it.
 import type { EnemyType, Vec3 } from "../enemies/types";
 
 export const OFFICER: EnemyType = {
@@ -18,7 +20,7 @@ export const OFFICER: EnemyType = {
   material: { gunName: "p90", gunMetalness: 0.4, gunRoughness: 0.5, bodyMetalness: 0, bodyRoughness: 0.8 }, // gunName: material whose name contains it
 
   xp: 2,
-  health: 70,
+  health: 75,
   headMul: 2, // damage multiplier for a head hit
   hitbox: {
     body: { size: [0.6, 1.45, 0.45], y: 0.725 }, // box, m
@@ -35,7 +37,7 @@ export const OFFICER: EnemyType = {
   knockdown: { fall: 0.22, time: 3, rise: 0.7 }, // run over by a car or thrown by a blast: s to fall, dead or not; if alive, s until he starts to get up, s to get up
 
   // Movement
-  walkSpeed: 2.6, // m/s
+  walkSpeed: 3.3, // m/s
   turnRate: 6, // rad/s
   stopDist: 12, // m: he stops walking and just shoots
   separation: 0.9, // m: officers push each other apart below this distance
@@ -122,7 +124,7 @@ export const GANGER: EnemyType = {
   look: { tint: [1.5, 1.1, 0.8], glow: [0.05, 0.02, 0] },
   xp: 1,
   health: 40,
-  walkSpeed: 3.2,
+  walkSpeed: 2.6,
   stopDist: 6,
   fireRange: 20,
   shotInterval: 1,
@@ -131,31 +133,31 @@ export const GANGER: EnemyType = {
   flash: { ...OFFICER.flash, color: [3, 1.8, 0.8] },
 };
 
-// A tank that walks into your face.
+// Fights at close range.
 export const RIOT: EnemyType = {
   ...OFFICER,
   ...soldier("riot", 1.98, [-0.075, 0.795, 0.319]),
   look: { tint: [0.8, 1.2, 1.8], glow: [0, 0.025, 0.05] },
   xp: 5,
-  health: 270,
-  walkSpeed: 2.2,
+  health: 135,
+  walkSpeed: 4.2,
   stopDist: 5,
   fireRange: 18,
-  shotInterval: 1.1,
-  damage: 9,
+  shotInterval: 0.65,
+  damage: 8,
 };
 
-// Fast, long range, fires in bursts.
+// Faster than a walking player, long range.
 export const TACTICAL: EnemyType = {
   ...OFFICER,
   ...soldier("tactical", 1.8, [-0.075, 0.784, 0.327]),
   look: { tint: [1.3, 0.9, 1.7], glow: [0.03, 0, 0.05] },
-  xp: 8,
-  health: 195,
-  walkSpeed: 3.4,
+  xp: 10,
+  health: 245,
+  walkSpeed: 5.4,
   stopDist: 16,
-  shotInterval: 0.35,
-  damage: 7,
+  shotInterval: 0.5,
+  damage: 10,
   tracer: { ...OFFICER.tracer, color: [2.4, 0.8, 3] },
   flash: { ...OFFICER.flash, color: [2.4, 1, 3] },
 };
