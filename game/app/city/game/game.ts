@@ -30,6 +30,7 @@ import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
+import { createCover, type Cover } from "../cover/probe";
 import { enterFullscreen, enterLandscape, followRotation, isPortrait, onPortrait } from "../core/landscape";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
@@ -245,12 +246,15 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({ kills: hud.get().kills + 1 });
     gainXp(type.xp);
   };
+  // What the cars stop. The one he drives does not count: it is what they shoot at.
+  const cover: Cover = (from, to) => inTheWay(from, to);
+  const onCover = weapon.sparks;
   const director = createDirector(quality.maxEnemies);
-  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
-  const helicopter = createHelicopter({ world: scene, hits, rects, target: player, explode: weapon.explode, onCrash: () => {
+  const helicopter = createHelicopter({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
     hud.set({ kills: hud.get().kills + 1 });
     gainXp(HELICOPTER.xp);
@@ -292,6 +296,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       gfx.setViewmodel(!car && state.mode === "fps");
     },
   });
+  const inTheWay = createCover({ cars: fleet.cars, ground: fleet.ground, ignore: driving.car });
   const showCar = (dt: number) => {
     shotT -= dt;
     const driven = driving.car();

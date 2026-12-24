@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
+import type { Cover } from "../cover/probe";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
@@ -38,6 +39,8 @@ type Opts = {
   target: Target; // who they walk toward and shoot (the player)
   world: THREE.Scene;
   hits: HitWorld; // what blocks bullets; their hitboxes are registered here
+  cover?: Cover; // the cars, which stop bullets too
+  onCover?: (at: THREE.Vector3, normal: THREE.Vector3) => void; // a bullet hit one
   rects: Rect[]; // building footprints and fences: collision and line of sight for the brains
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
@@ -93,6 +96,7 @@ export function createSquad(opts: Opts): Squad {
   const tmpB = new THREE.Vector3();
   const tmpC = new THREE.Vector3();
   const tmpEnd = new THREE.Vector3(); // where a shot ends (the tracers copy it)
+  const tmpN = new THREE.Vector3();
 
   // ---- audio (synthesised): quieter and duller with distance ----
   function shotSound(dist: number) {
@@ -177,7 +181,8 @@ export function createSquad(opts: Opts): Squad {
 
   // ---- shooting ----
   // One ray from the muzzle to the target's chest, longer than the distance: it tells whether a
-  // wall is in the way and, for a miss, where the bullet ends.
+  // wall is in the way and, for a miss, where the bullet ends. A car in the way does not keep him from shooting:
+  // it takes the bullet, unharmed.
   function tryShoot(m: Member, dist: number): boolean {
     const type = m.enemy.type;
     const from = m.view.muzzle(tmpA);
@@ -190,7 +195,7 @@ export function createSquad(opts: Opts): Squad {
     const wall = ray.intersectObjects(hits.solid, true)[0];
     if (wall && wall.distance < len - 0.3) return false; // no line of sight
 
-    const landed = m.enemy.rng() < hitChance(type, dist, target.evasion);
+    let landed = m.enemy.rng() < hitChance(type, dist, target.evasion);
     const end = tmpEnd;
     if (landed) end.copy(aim);
     else {
@@ -200,6 +205,12 @@ export function createSquad(opts: Opts): Squad {
       end.z += dir.x * rand(-M.side, M.side, m.enemy.rng);
       end.y += rand(-M.height, M.height, m.enemy.rng);
       if (wall) end.copy(from).addScaledVector(dir, Math.min(end.distanceTo(from), wall.distance));
+    }
+    const car = opts.cover?.(from, end);
+    if (car) {
+      landed = false;
+      end.set(car.point.x, car.point.y, car.point.z);
+      opts.onCover?.(end, tmpN.copy(dir).negate());
     }
     m.kit.tracers.add(from, end);
     m.view.fireFlash();

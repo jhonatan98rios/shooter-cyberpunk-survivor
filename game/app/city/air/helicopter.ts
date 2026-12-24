@@ -5,6 +5,7 @@ import { HELICOPTER as H } from "../config/helicopter";
 import { EVASION_MAX } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
+import type { Cover } from "../cover/probe";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand } from "../core/math";
 import { simplifyMaterials } from "../core/simple-materials";
@@ -34,6 +35,8 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld;
   rects: Rect[]; // buildings and fences: a cheap first look for a clear line
+  cover: Cover; // the cars: they stop its bullets, but it shoots all the same
+  onCover: (at: THREE.Vector3, normal: THREE.Vector3) => void; // a bullet hit one
   target: Target;
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   onCrash: () => void; // shot down, and on the ground now
@@ -49,7 +52,7 @@ const FLAME: PuffStyle = { life: [0.4, 0.8], size: [0.35, 0.9], rise: [1.5, 3.5]
 const SMOKE_COLOR = new THREE.Color(0.06, 0.06, 0.08);
 const FLAME_COLOR = new THREE.Color(4, 1.3, 0.3);
 
-export function createHelicopter({ world, hits, rects, target, explode, onCrash, simpleMaterials, liveShadows }: Opts): Helicopter {
+export function createHelicopter({ world, hits, rects, cover, onCover, target, explode, onCrash, simpleMaterials, liveShadows }: Opts): Helicopter {
   const root = new THREE.Group();
   root.rotation.order = "YXZ";
   let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
@@ -115,12 +118,18 @@ export function createHelicopter({ world, hits, rects, target, explode, onCrash,
       const G = H.gun;
       spot(G.muzzle, from);
       target.chest(chest);
-      const landed = Math.random() < G.hitChance * (1 - EVASION_MAX * target.evasion);
+      let landed = Math.random() < G.hitChance * (1 - EVASION_MAX * target.evasion);
       if (!landed) {
         // past him, into the ground
         chest.x += rand(-G.miss, G.miss);
         chest.z += rand(-G.miss, G.miss);
         chest.y = 0;
+      }
+      const car = cover(from, chest);
+      if (car) {
+        landed = false;
+        dir.copy(from).sub(chest).normalize();
+        onCover(chest.set(car.point.x, car.point.y, car.point.z), dir);
       }
       tracers.add(from, chest);
       gunSound(from.distanceTo(chest));

@@ -23,6 +23,7 @@ export type Crash = { car: Car; damage: number; push: { x: number; z: number } }
 export type Fleet = {
   load: (loader: GLTFLoader) => Promise<void>;
   cars: readonly Car[]; // empty until loaded
+  ground: (car: Car) => number; // m, how high it stands: on a kerb or not
   spawn: (type: CarType, pose: Pose) => Car | null; // one more on the street; null when all of its type are in use
   remove: (car: Car) => void; // takes one that spawn() gave away again
   reset: () => void; // every parked car back in its place, as new; the others are gone
@@ -181,6 +182,7 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
 
   return {
     cars,
+    ground: (car) => heights.get(car) ?? 0,
     async load(loader) {
       const spots = parkingSpots(PANAMERA);
       await Promise.all([addKind(loader, PANAMERA, spots.length), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
