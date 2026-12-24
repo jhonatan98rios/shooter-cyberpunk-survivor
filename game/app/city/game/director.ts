@@ -49,22 +49,26 @@ export function createDirector(rng: () => number = Math.random): Director {
 
   const full = (alive: Alive) => sum(alive) >= star().maxAlive;
 
+  // A car is due: the places its crew can have wait for it, or there would hardly ever be enough of them at once.
+  const crewDue = () => stars() >= FIRST_PATROL_STAR && patrolT <= 0;
+  const GANGERS = 0; // the only tier without a police car
+
   // A tier for one more, from the free places: each is as likely as the others. Null if there is none.
-  // from: the weakest tier it may be.
-  function pickTier(alive: Alive, from = 0): number | null {
+  // from, to: the weakest and the strongest tier it may be.
+  function pickTier(alive: Alive, from = 0, to = STARS.length - 1): number | null {
     // a new star may have fewer places for a weak tier than there are of it: they still fill the street
     if (full(alive)) return null;
-    const free = placesAt(stars()).map((n, tier) => (tier < from ? 0 : Math.max(0, n - alive[tier])));
+    const free = placesAt(stars()).map((n, tier) => (tier < from || tier > to ? 0 : Math.max(0, n - alive[tier])));
     let r = rng() * sum(free);
     for (let tier = 0; tier < free.length; tier++) if ((r -= free[tier]) < 0) return tier;
     return null;
   }
 
   // Up to n of them, each on a place of his own.
-  function pickTiers(n: number, alive: Alive, from = 0): number[] {
+  function pickTiers(n: number, alive: Alive, from?: number, to?: number): number[] {
     const now = [...alive];
     const tiers: number[] = [];
-    for (let tier; tiers.length < n && (tier = pickTier(now, from)) !== null; now[tier]++) tiers.push(tier);
+    for (let tier; tiers.length < n && (tier = pickTier(now, from, to)) !== null; now[tier]++) tiers.push(tier);
     return tiers;
   }
 
@@ -76,13 +80,14 @@ export function createDirector(rng: () => number = Math.random): Director {
       due = full(alive) ? Math.min(due, 0) : due + rate * dt;
       if (stars() >= FIRST_PATROL_STAR) patrolT -= dt;
       if (stars() === STARS.length && !inAir) helicopterT -= dt;
-      const tiers = pickTiers(Math.max(0, Math.floor(due)), alive);
-      due -= tiers.length;
+      const n = Math.max(0, Math.floor(due));
+      const tiers = pickTiers(n, alive, 0, crewDue() ? GANGERS : undefined);
+      due = tiers.length < n ? 0 : due - n; // who finds no place does not wait for one
       return tiers;
     },
     patrol(alive) {
-      if (stars() < FIRST_PATROL_STAR || patrolT > 0) return null;
-      const crew = pickTiers(PATROL.crew, alive, 1); // gangers have no police car
+      if (!crewDue()) return null;
+      const crew = pickTiers(PATROL.crew, alive, GANGERS + 1);
       return crew.length === PATROL.crew ? crew : null;
     },
     patrolSent(ok) {

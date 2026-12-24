@@ -15,7 +15,7 @@ export const PATROL = {
   ] as readonly PatrolCar[],
   crew: 3,
   every: [30, 40], // s between two cars, random between
-  retry: 3, // s until the next try when there was no good place to come from
+  retry: 10, // s until the next try when there was no good place to come from. Until then others may take the places kept for the crew
   maxNear: 2, // no new car while this many whole ones are around the player
   pool: 5, // cars of one type on the map at the same time, wrecks included
   goneDistance: 70, // m from the player, out of his sight: a car that did its job, or its wreck, is taken away
