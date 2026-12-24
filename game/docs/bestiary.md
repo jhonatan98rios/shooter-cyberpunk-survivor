@@ -81,7 +81,7 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 | Attribute | Per level | Level 1 | Level 16 |
 |---|---|---|---|
 | Damage | +8% of the base | 20 | 44 |
-| Time between shots | -3%, minimum 0.16 s | 0.34 s | 0.22 s |
+| Time between shots | -3%, minimum 0.32 s | 0.68 s | 0.43 s |
 | Reload | -3% | 1.35 s | 0.85 s |
 | Magazine | +1 | 12 | 27 |
 | Max HP | +8 | 150 | 270 |
@@ -94,22 +94,22 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 
 ### Balance estimate
 
-Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns, without police cars and the helicopter; a player who does less only meets a full street. Player damage is for the **pistol alone**: from 3 stars on it falls behind, and the player depends on the weapons from the upgrade cards.
+Assumes the player lands 40% of the possible damage. "Needed" is the damage per second that kills everything that spawns, without police cars and the helicopter; a player who does less only meets a full street. Player damage is for the **pistol alone**: it is behind from the start, so the street tends to stay full until the player gets a better weapon from the upgrade cards.
 
 | Moment | Player damage/s | Needed damage/s |
 |---|---|---|
-| 1 star starts | 18 | 13 |
-| 2 stars | 25 | 25 |
-| 3 stars | 34 | 42 |
-| 4 stars | 41 | 91 |
-| 5 stars | 49 | 188 |
-| 5 stars, +1:30 | 62 | 249 |
-| 5 stars, +3:00 | 76 | 329 |
-| 5 stars, +4:30 | 88 | 436 |
+| 1 star starts | 10 | 13 |
+| 2 stars | 14 | 25 |
+| 3 stars | 19 | 42 |
+| 4 stars | 22 | 91 |
+| 5 stars | 26 | 188 |
+| 5 stars, +1:30 | 33 | 249 |
+| 5 stars, +3:00 | 41 | 329 |
+| 5 stars, +4:30 | 47 | 436 |
 
 ### Simulated runs
 
-> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star of 2026-12-24. Not repeated since.
+> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star, the extra health and the weaker guns of 2026-12-24. Not repeated since.
 
 Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
 
