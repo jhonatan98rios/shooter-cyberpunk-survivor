@@ -111,7 +111,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const inputEvents = {
     onEngageChange: (engaged: boolean) => hud.set({ engaged }),
     onTrigger: (down: boolean) => weapon.trigger(down),
-    onAim: (on: boolean) => weapon.aim(on),
+    onAim: (on: boolean) => {
+      weapon.aim(on);
+      stance.aim(on);
+    },
     onReload: () => weapon.reload(),
     onCrouch: () => {
       if (player.alive && !driving.car()) stance.toggle();
@@ -170,7 +173,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({ dead: true, threat: director.threat() });
     input.release(); // the world stops
   };
-  const stance = createStance((crouched) => hud.set({ crouched }));
+  // What the cars stop. The one he drives does not count: it is what enemies shoot at.
+  const cover: Cover = (from, to) => inTheWay(from, to);
+  const stance = createStance(cover, (crouched) => hud.set({ crouched }));
   const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r) => fleet.pushOut(p, r), stance.eyeHeight);
   const weapon = createWeapon({
     stats: () => player.stats,
@@ -251,8 +256,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({ kills: hud.get().kills + 1 });
     gainXp(type.xp);
   };
-  // What the cars stop. The one he drives does not count: it is what they shoot at.
-  const cover: Cover = (from, to) => inTheWay(from, to);
   const onCover = weapon.sparks;
   const director = createDirector(quality.maxEnemies);
   const squad = createSquad({ types: ENEMIES, target: player, onKill, relief: () => ({ type: ENEMIES[director.pick()], boost: director.boost() }), world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
@@ -330,7 +333,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     else {
       fleet.update(dt, police); // the car he has just left still rolls
       const intent = player.alive ? input.intent() : STILL;
-      stance.update(Math.min(dt, 0.05), intent.run);
+      stance.update(Math.min(dt, 0.05), intent.run, { x: camera.position.x, z: camera.position.z, dir: player.facing(look) });
       movement.update(dt, { ...intent, run: intent.run && !stance.crouched() });
     }
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());

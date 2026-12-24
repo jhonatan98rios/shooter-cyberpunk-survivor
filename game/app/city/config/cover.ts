@@ -1,6 +1,11 @@
 // Taking cover behind cars. Units: metres, seconds, radians.
 
 export const COVER = {
+  // The player gets up to aim over a car right in front of him (player/stance.ts)
+  rise: {
+    reach: 1.5, // m from his eye along his view
+    margin: 0.25, // m below his crouched eye where the line starts: a view that only just clears the bonnet counts as blocked
+  },
   // An enemy with a car in his own way (enemies/reposition.ts)
   reposition: {
     reach: 1.5, // m from him to the bodywork: closer, that car is his problem; farther, he shoots at it
