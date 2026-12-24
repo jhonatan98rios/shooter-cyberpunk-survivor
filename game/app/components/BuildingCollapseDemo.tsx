@@ -59,13 +59,13 @@ type DebugApi = {
 };
 
 const ASSET_BASE = "/buildings/commercial_01";
-const SMOKE_CARDS = 150; // most at once
+const SMOKE_CARDS = 190; // most at once
 const FUSE = 0.55; // s from the click to the swap of the models, while the charges go off
 const CHARGES = 72;
 const CHARGE_SPOTS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // x, z: 1 is the outer wall
-const BASE_CLOUD = { time: 4, rate: 11 }; // s, cards per second
+const BASE_CLOUD = { time: 6, rate: 11 }; // s, cards per second
 const IMPACT = { drop: 5, perFrame: 2 }; // m/s a block has to lose in one frame to raise dust; cards per frame
-const TRAIL = { time: 6, rate: 20 };
+const TRAIL = { time: 7, rate: 26 };
 
 function addCityBackdrop(scene: THREE.Scene) {
   const rng = mulberry32(1987);
@@ -207,13 +207,13 @@ export default function BuildingCollapseDemo() {
         const [x, z] = CHARGE_SPOTS[(i * 3) % CHARGE_SPOTS.length];
         const out = new THREE.Vector3(x, 0, z).normalize();
         smoke?.add({
-          at: new THREE.Vector3(x * 8.7 + pick(-1.2, 1.2), 1 + (i / CHARGES) * 46, z * 6.5 + pick(-1.2, 1.2)).addScaledVector(out, 1),
+          at: new THREE.Vector3(x * 8.7 + pick(-2.5, 2.5), 1 + (i / CHARGES) * 46, z * 6.5 + pick(-2.5, 2.5)).addScaledVector(out, 1),
           vel: out.multiplyScalar(pick(2, 5)).setY(pick(-1, 1)),
           drag: 1.6,
-          size: [4.5, pick(8, 10)],
+          size: [5, pick(8, 10.5)],
           life: pick(3, 4.5),
           shade: pick(0.7, 1.1),
-          heat: i % 3 === 0 ? 1 : 0,
+          heat: rng() < 0.35 ? 1 : 0,
         });
       }
     };
@@ -230,7 +230,7 @@ export default function BuildingCollapseDemo() {
             vel: out.multiplyScalar(pick(10, 20)).setY(pick(0.2, 1.2)),
             drag: 0.8,
             size: [4, pick(8, 12)],
-            life: pick(4, 6.5),
+            life: pick(5, 8),
             shade: pick(0.65, 1),
           });
         }
@@ -247,7 +247,7 @@ export default function BuildingCollapseDemo() {
             vel: out.multiplyScalar(2).add(new THREE.Vector3(v.x, v.y, v.z).multiplyScalar(0.4)),
             drag: 0.9,
             size: [4, pick(7, 10)],
-            life: pick(2.5, 4),
+            life: pick(3, 4.5),
             shade: pick(0.7, 1.1),
           });
         }

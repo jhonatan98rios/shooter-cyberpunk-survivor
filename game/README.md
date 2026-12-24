@@ -142,7 +142,8 @@ What it does:
   - Each block becomes a dynamic Rapier body with a convex hull from its mesh vertices. Hulls are shrunk to 0.995 so neighbouring cells do not start overlapping.
   - Each block gets a deterministic outward and downward impulse (`mulberry32` seeded per block), so every run looks the same.
   - Ground is a fixed 340 m cuboid. Fixed 60 Hz physics step, at most 3 sub-steps per frame.
-  - A camera shake and 900 dust particles play at impact.
+  - Charges run up the walls for 0.55 s first; their smoke hides the swap from the intact to the fractured model. A ground cloud, dust around falling blocks and dust at hard impacts follow, with a camera shake.
+  - The smoke is fake and cheap (`app/components/demolition-smoke.ts`): at most 190 camera-facing cards with one small baked texture, one draw call, no lights.
 - The collapse ends when blocks settle, or after 12 s. Phase then becomes `ruins`. **REBUILD** resets the intact building.
 - Phases: `loading → intact → collapsing → ruins`, plus `error`.
 - OrbitControls for mouse orbit and zoom.
