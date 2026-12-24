@@ -17,9 +17,9 @@ describe("statsAt", () => {
       for (const k of ["shotInterval", "reloadTime"] as const) expect(b[k]).toBeLessThanOrEqual(a[k]);
     }
   });
-  test("each health card adds a tenth of the level's maximum health, in whole points, and nothing else", () => {
-    expect(statsAt(1, 1)).toEqual({ ...statsAt(1), maxHp: 110 });
-    expect(statsAt(1, 3).maxHp).toBe(130);
+  test("each health card adds a fifth of the level's maximum health, in whole points, and nothing else", () => {
+    expect(statsAt(1, 1)).toEqual({ ...statsAt(1), maxHp: PLAYER.hp * 1.2 });
+    expect(statsAt(1, 3).maxHp).toBe(PLAYER.hp * 1.6);
     for (let l = 1; l <= LEVELING.maxLevel; l++) expect(Number.isInteger(statsAt(l, l).maxHp)).toBe(true);
   });
   test("the pistol gains one round per level", () => {

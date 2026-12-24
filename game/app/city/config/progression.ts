@@ -28,7 +28,7 @@ export const XP = {
 
 // The cards of a level-up (game/upgrades.ts).
 export const UPGRADES = {
-  health: 0.1, // share of the level's maximum health added by each health card
+  health: 0.2, // share of the level's maximum health added by each health card
   drawRatio: 0.5, // chance of a weapon to be on offer / chance of the one before it in the queue (game/draw.ts)
   guard: 400, // ms the cards ignore clicks after the menu opens
 } as const;

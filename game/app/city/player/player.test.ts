@@ -90,9 +90,9 @@ describe("Player", () => {
     const { p } = make();
     p.takeDamage(60);
     p.addHealthCard();
-    expect([p.stats.maxHp, p.hp]).toEqual([110, 50]);
+    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.2, PLAYER.hp * 1.2 - 60]);
     p.addHealthCard();
-    expect([p.stats.maxHp, p.hp]).toEqual([120, 60]);
+    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.4, PLAYER.hp * 1.4 - 60]);
     p.levelUp(2);
     expect(p.stats).toEqual(statsAt(2, 2));
     p.reset();

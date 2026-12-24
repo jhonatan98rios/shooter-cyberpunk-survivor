@@ -76,7 +76,7 @@ One enemy is about 7,000 triangles (the officer 12,500).
 
 ## 3. Player progression
 
-XP is awarded on the kill, with no pickup. Going from level N to the next costs `4 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +10% maximum health. The table is without cards.
+XP is awarded on the kill, with no pickup. Going from level N to the next costs `4 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +20% maximum health. The table is without cards.
 
 | Attribute | Per level | Level 1 | Level 16 |
 |---|---|---|---|
