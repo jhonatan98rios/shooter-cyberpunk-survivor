@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { PLAYER } from "../config/player";
-import { XP } from "../config/progression";
 import { Player } from "./player";
 import { statsAt } from "./stats";
 
@@ -74,15 +73,13 @@ describe("Player", () => {
     expect(p.alive).toBe(true);
     expect(p.hp).toBe(PLAYER.hp);
   });
-  test("a level-up raises the maximum and heals a share of it, never past it", () => {
+  test("a level-up raises the maximum and fills his health up to it", () => {
     const { p, events } = make();
     p.takeDamage(60);
     p.levelUp(3);
     expect(p.stats.maxHp).toBeGreaterThan(PLAYER.hp);
-    expect(p.hp).toBeCloseTo(PLAYER.hp - 60 + p.stats.maxHp * XP.levelUpHeal);
-    for (let i = 4; i < 9; i++) p.levelUp(i);
     expect(p.hp).toBe(p.stats.maxHp);
-    expect(events.heals.length).toBeGreaterThan(0);
+    expect(events.heals).toEqual([p.stats.maxHp]);
     p.reset();
     expect(p.stats.maxHp).toBe(PLAYER.hp);
   });

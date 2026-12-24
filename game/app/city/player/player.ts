@@ -1,6 +1,5 @@
 import type * as THREE from "three";
 import { PLAYER } from "../config/player";
-import { XP } from "../config/progression";
 import type { Target } from "../core/target";
 import { statsAt, type PlayerStats } from "./stats";
 
@@ -77,11 +76,11 @@ export class Player implements Target {
     this.events.onHeal(this.hp);
   }
 
-  // New attributes for a new level, and some health back.
+  // New attributes for a new level, and all his health back.
   levelUp(level: number) {
     this.level = level;
     this.stats = statsAt(level, this.healthCards);
-    this.heal(this.stats.maxHp * XP.levelUpHeal);
+    this.heal(this.stats.maxHp);
   }
 
   // The health card: a higher maximum, and the difference as health.

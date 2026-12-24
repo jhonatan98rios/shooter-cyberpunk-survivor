@@ -23,7 +23,6 @@ export const LEVELING = {
 export const XP = {
   first: 4,
   step: 4,
-  levelUpHeal: 0.3, // share of the new maximum health given back on a level-up
 } as const;
 
 // The cards of a level-up (game/upgrades.ts).

@@ -89,7 +89,7 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 | Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s |
 
 - Holding the trigger keeps firing.
-- Health regenerates after 3 s without damage, and a level-up heals 30%.
+- Health regenerates after 3 s without damage, and a level-up fills it up.
 - Releasing the mouse pauses the game.
 
 ### Balance estimate
