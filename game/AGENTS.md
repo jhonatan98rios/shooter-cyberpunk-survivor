@@ -41,7 +41,7 @@ Gameplay mechanics stay simple: fixed-stat weapons, no builds, no crafting, no i
 
 ### Destruction scope
 
-- Only cars take damage and explode in the current scope. Buildings stay static until destructible Blender assets are added.
+- Cars and the building models listed in `DESTRUCTIBLE` (`app/city/config/buildings.ts`, now only the brutalist tower) take damage. Every other building stays static until it has a fractured GLB.
 - Keep building geometry modular and replaceable. Do not hard-code building internals into gameplay code.
 
 ### Git
@@ -129,7 +129,7 @@ These apply to everything under `game/`:
 ### Destruction and physics
 
 - Destructible blocks are independent Rapier rigid bodies with convex-hull colliders. Use the box half-extents from `metadata.json` as the fallback.
-- Use a fixed physics timestep (currently 1/60 s, max 3 sub-steps per frame). Use a seeded RNG (`mulberry32`) for impulses so runs are repeatable.
+- Use a fixed physics timestep (currently 1/60 s, max 3 sub-steps per frame). Use a seeded RNG (`mulberry32`) for impulses so runs are repeatable. The simulator and the city share `app/city/buildings/fall.ts` and `dust.ts`: check both after a change there.
 - Shrink hulls slightly (currently 0.995) so neighbouring cells do not start overlapped.
 
 ---

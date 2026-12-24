@@ -45,8 +45,8 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 ### Scope limits (current brief)
 
 - The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
-- Only cars explode. The blast hurts the player, enemies and other cars around.
-- Buildings are static in gameplay. They are simple modular blocks until destructible Blender assets arrive.
+- Cars explode. The blast hurts the player, enemies and other cars around.
+- Only the brutalist tower (22 lots) can be brought down, as a pilot (see "Destructible buildings" in §6). The other ten models are static.
 - Bounded map. No infinite open world.
 
 ---
@@ -106,11 +106,12 @@ CyberpunkPsychoSurvivor/
 │   │       ├── street.ts      Asphalt, kerbs, median, markings, crosswalks, lamps, signals
 │   │       ├── neon.ts        Neon signs, LED lines, environment map, pooled lamp lights
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
+│   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
-│   │       ├── config/        Tuning numbers: player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
+│   │       ├── config/        Tuning numbers: buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash)
-│   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs)
+│   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs), smoke.ts (the smoke cards of a demolition)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision), stance.ts (crouching: pure)
 │   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), places.ts (how many of each tier may be alive: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs)
@@ -132,7 +133,7 @@ CyberpunkPsychoSurvivor/
 
 Route `/simulation`, opened from the **Simulator** button on the home menu.
 
-`game/app/components/BuildingCollapseDemo.tsx` (about 1,000 lines, client component) is the simulator.
+`game/app/components/BuildingCollapseDemo.tsx` (client component) is the simulator.
 
 What it does:
 
@@ -143,13 +144,13 @@ What it does:
   - Each block gets a deterministic outward and downward impulse (`mulberry32` seeded per block), so every run looks the same.
   - Ground is a fixed 340 m cuboid. Fixed 60 Hz physics step, at most 3 sub-steps per frame.
   - Charges run up the walls for 0.55 s first; their smoke hides the swap from the intact to the fractured model. A ground cloud, dust around falling blocks and dust at hard impacts follow, with a camera shake.
-  - The smoke is fake and cheap (`app/components/demolition-smoke.ts`): at most 190 camera-facing cards with one small baked texture, one draw call, no lights.
+  - The smoke is fake and cheap (`app/city/fx/smoke.ts`): at most 190 camera-facing cards with one small baked texture, one draw call, no lights.
 - The collapse ends when blocks settle, or after 12 s. Phase then becomes `ruins`. **REBUILD** resets the intact building.
 - Phases: `loading → intact → collapsing → ruins`, plus `error`.
 - OrbitControls for mouse orbit and zoom.
 - Debug hook: `window.__collapseDemo` exposes `trigger()`, `reset()` and `getStats()` for automated checks.
 
-It is a standalone demo: it has no player, enemies or weapons and does not use the `/city` code.
+It has no player, enemies or weapons. The physics (`fall.ts`), the dust (`dust.ts`) and the smoke (`smoke.ts`) are the ones of `/city`.
 
 ---
 
@@ -237,6 +238,21 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 - The car is then replaced by its wreck, which burns and smokes until the next run. The wreck's loose door and wheel lie outside the collision box.
 - Cars and wrecks stop enemy bullets without taking damage from them (see Cover). They do not block the enemies' view: these still know where the player is.
 - Drawing: one InstancedMesh per part for all cars of a type, filled every frame with the cars in view.
+
+### Destructible buildings
+
+Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; everything else in `buildings/`.
+
+- Health 4000. Explosions do all their damage, measured from the nearest wall; bullets 10%. The building the player hit last shows its health for 3 s.
+- At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 37 Rapier bodies fall, at most 16 s. No more than two buildings come down at once; the next ones wait.
+- The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing.
+- A falling block kills enemies under it (with XP), wrecks parked cars, takes 70% of the health of the car the player drives, and on foot 70% of his full health, once per building, and shoves him out.
+- Blocks that lie on a street stop people and cars. 10 s after the fall they sink into the ground. The ruin on the lot stays, and the lot stays closed, so the enemies' road graph does not change.
+- A new run makes every building whole again.
+- The smoke takes the ink of the outline pass off what it hides (`userData.ink` in `world/outline.ts`).
+- If the fractured model fails to load, the city works with static buildings.
+- To try it: `/city?mode=fps&weapon=launcher` starts every run with the missile launcher (any weapon id works). From the console: `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)`.
+- Not yet: the other ten models, sound of its own, more threat for a demolition, damage to parts of a facade.
 
 ### Cover
 
@@ -360,7 +376,7 @@ The phased plan, in order. One phase at a time.
 | 12 | Balance and performance |
 | 13 | Cyberpunk powers for enemies and player: super speed, electric and thermal weapons (burn), hacks. Ideas in `docs/bestiary.md` §4 |
 
-Destructible Blender buildings (the Voronoi pipeline in §2) are the path to building destruction. They are scheduled for after the static-building phase.
+Destructible buildings (the Voronoi pipeline in §2) have started with one model. Next: the other ten, then sound, threat and balance.
 
 ---
 
