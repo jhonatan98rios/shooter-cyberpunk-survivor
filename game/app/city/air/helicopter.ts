@@ -13,10 +13,11 @@ import { disposeObject, type WarmItem } from "../core/three-utils";
 import type { Boost } from "../enemies/enemy";
 import { hasLineOfSight } from "../enemies/nav";
 import type { Explosion } from "../fx/explosions";
+import { createPuffs, type PuffStyle } from "../fx/puffs";
 import { createTracers } from "../fx/tracers";
 import { Pilot, type PilotEvents, type Prey } from "./pilot";
 
-// The attack helicopter in the scene: its model, hitboxes, searchlight, gun and rockets. air/pilot.ts decides
+// The attack helicopter in the scene: its model, hitboxes, searchlight, gun, rockets and its end. air/pilot.ts decides
 // what it does. There is one at most. Numbers: config/helicopter.ts.
 
 export type Helicopter = {
@@ -35,6 +36,7 @@ type Opts = {
   rects: Rect[]; // buildings and fences: a cheap first look for a clear line
   target: Target;
   explode: (at: THREE.Vector3, kind: Explosion) => void;
+  onCrash: () => void; // shot down, and on the ground now
   simpleMaterials: boolean;
   liveShadows: boolean;
 };
@@ -42,7 +44,12 @@ type Opts = {
 const box = ({ size, at }: { size: readonly [number, number, number]; at: readonly [number, number, number] }) =>
   new THREE.BoxGeometry(...size).translate(...at);
 
-export function createHelicopter({ world, hits, rects, target, explode, simpleMaterials, liveShadows }: Opts): Helicopter {
+const SMOKE: PuffStyle = { life: [0.9, 1.6], size: [0.5, 1.8], rise: [0.6, 1.6], drift: 0.6 };
+const FLAME: PuffStyle = { life: [0.4, 0.8], size: [0.35, 0.9], rise: [1.5, 3.5], drift: 1 };
+const SMOKE_COLOR = new THREE.Color(0.06, 0.06, 0.08);
+const FLAME_COLOR = new THREE.Color(4, 1.3, 0.3);
+
+export function createHelicopter({ world, hits, rects, target, explode, onCrash, simpleMaterials, liveShadows }: Opts): Helicopter {
   const root = new THREE.Group();
   root.rotation.order = "YXZ";
   let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
@@ -87,6 +94,13 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
     return { slug, mark, disc, from: new THREE.Vector3(), to: new THREE.Vector3(), t: -1, damage: 1 }; // t: s in the air, < 0 none
   });
 
+  // Smoke from the engines when it is hurt, smoke and flames where it lies.
+  const smoke = createPuffs(world, { count: 60, opacity: 0.6 });
+  const flames = createPuffs(world, { count: 40, opacity: 0.85, glow: true });
+  const wreck = new THREE.Vector3();
+  let burnT = 0; // s the fire still burns
+  let puffT = 0;
+
   const ray = new THREE.Raycaster();
   const chest = new THREE.Vector3();
   const from = new THREE.Vector3();
@@ -123,7 +137,11 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
       r.slug.visible = r.mark.visible = true;
       gunSound(r.from.distanceTo(r.to) / 2);
     },
-    crash: () => {},
+    crash() {
+      wreck.set(pilot!.x, 0.6, pilot!.z);
+      explode(wreck, H.explosion);
+      burnT = H.crash.burn;
+    },
   };
 
   // Heavier than the enemies' guns, duller with distance.
@@ -155,6 +173,29 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
     r.t = -1;
     r.slug.visible = r.mark.visible = false;
   };
+
+  function burn(dt: number) {
+    smoke.update(dt);
+    flames.update(dt);
+    burnT -= dt;
+    puffT -= dt;
+    if (puffT > 0) return;
+    if (burnT > 0) {
+      puffT = 0.05;
+      const at = chest.copy(wreck);
+      at.x += rand(-1.6, 1.6);
+      at.z += rand(-1.6, 1.6);
+      flames.add(at, FLAME, FLAME_COLOR);
+      if (Math.random() < 0.4) smoke.add(at.setY(1.5), SMOKE, SMOKE_COLOR);
+      return;
+    }
+    const hurt = pilot ? 1 - pilot.hp / pilot.maxHp / H.smoke.from : 0; // 0 at H.smoke.from of its health, 1 when it falls
+    if (hurt <= 0) return;
+    puffT = 1 / (H.smoke.rate * Math.max(0.3, hurt));
+    spot([rand(-0.8, 0.8), 1, -1.4], chest);
+    smoke.add(chest, SMOKE, SMOKE_COLOR);
+    if (pilot!.state === "falling") flames.add(chest, FLAME, FLAME_COLOR);
+  }
 
   // A point of the helicopter in the world.
   const spot = (at: readonly [number, number, number], out: THREE.Vector3) => root.localToWorld(out.set(...at));
@@ -217,6 +258,9 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
     if (pilot) disarm();
     pilot = null;
     rockets.forEach(drop);
+    smoke.clear();
+    flames.clear();
+    burnT = 0;
     root.removeFromParent();
     beam.visible = false;
   }
@@ -250,6 +294,7 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
       if (dt <= 0) return;
       tracers.update(dt);
       flyRockets(dt);
+      burn(dt);
       if (!pilot) return;
       track(dt);
       if ((sightT -= dt) <= 0) {
@@ -257,6 +302,11 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
         sees = pilot.state === "flying" && target.alive && look();
       }
       pilot.update(dt, prey, sees, events);
+      if (pilot.state === "crashed") {
+        pilot = null;
+        root.removeFromParent();
+        return onCrash();
+      }
       pose(dt);
       shine();
     },
@@ -269,6 +319,8 @@ export function createHelicopter({ world, hits, rects, target, explode, simpleMa
       beam.removeFromParent();
       disposeObject(beam);
       tracers.dispose();
+      smoke.dispose();
+      flames.dispose();
       for (const { slug, mark } of rockets) {
         slug.removeFromParent();
         mark.removeFromParent();

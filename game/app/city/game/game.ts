@@ -37,6 +37,7 @@ import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
+import { HELICOPTER } from "../config/helicopter";
 import { createHelicopter } from "../air/helicopter";
 import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
@@ -249,7 +250,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
-  const helicopter = createHelicopter({ world: scene, hits, rects, target: player, explode: weapon.explode, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const helicopter = createHelicopter({ world: scene, hits, rects, target: player, explode: weapon.explode, onCrash: () => {
+    hud.set({ kills: hud.get().kills + 1 });
+    gainXp(HELICOPTER.xp);
+  }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
