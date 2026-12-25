@@ -11,8 +11,8 @@
   "intact_root": "Building_Intact",
   "collapse_root": "Building_Collapse",
   "approx_dimensions": [
-    29.7,
-    22.45,
+    29.6,
+    22.26,
     148.2
   ],
   "metadata_axes": {
@@ -327,1026 +327,1014 @@
       ],
       "bbox_volume_m3": 3295.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 110,
-      "faces": 55
+      "vertices": 64,
+      "faces": 37
     },
     {
       "id": "Block_V02",
       "role": "structure",
       "dimensions": [
-        14.022,
-        20.64,
+        14.02,
+        20.5,
         11.325
       ],
       "dimensions_gltf_yup": [
-        14.022,
+        14.02,
         11.325,
-        20.64
+        20.5
       ],
       "center": [
-        -7.789,
-        0.07,
+        -7.79,
+        0.0,
         5.663
       ],
       "center_gltf_yup": [
-        -7.789,
+        -7.79,
         5.663,
-        -0.07
+        -0.0
       ],
-      "bbox_volume_m3": 3277.7,
+      "bbox_volume_m3": 3255.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 283,
-      "faces": 124
+      "vertices": 133,
+      "faces": 64
     },
     {
       "id": "Block_V04",
       "role": "structure",
       "dimensions": [
-        11.782,
-        17.852,
-        17.009
+        11.772,
+        17.802,
+        17.008
       ],
       "dimensions_gltf_yup": [
-        11.782,
-        17.009,
-        17.852
+        11.772,
+        17.008,
+        17.802
       ],
       "center": [
-        8.909,
-        -3.134,
+        8.914,
+        -3.109,
         8.504
       ],
       "center_gltf_yup": [
-        8.909,
+        8.914,
         8.504,
-        3.134
+        3.109
       ],
-      "bbox_volume_m3": 3577.4,
+      "bbox_volume_m3": 3564.2,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 311,
-      "faces": 136
+      "vertices": 158,
+      "faces": 74
     },
     {
       "id": "Block_V03",
       "role": "structure",
       "dimensions": [
         16.29,
-        11.036,
+        10.896,
         15.626
       ],
       "dimensions_gltf_yup": [
         16.29,
         15.626,
-        11.036
+        10.896
       ],
       "center": [
         6.655,
-        4.872,
+        4.802,
         7.813
       ],
       "center_gltf_yup": [
         6.655,
         7.813,
-        -4.872
+        -4.802
       ],
-      "bbox_volume_m3": 2809.3,
+      "bbox_volume_m3": 2773.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 232,
-      "faces": 107
+      "vertices": 116,
+      "faces": 65
     },
     {
       "id": "Block_V05",
       "role": "structure",
       "dimensions": [
-        13.029,
-        13.441,
-        17.549
+        13.026,
+        13.391,
+        17.507
       ],
       "dimensions_gltf_yup": [
-        13.029,
-        17.549,
-        13.441
+        13.026,
+        17.507,
+        13.391
       ],
       "center": [
-        -8.285,
-        -5.339,
-        8.775
+        -8.287,
+        -5.314,
+        8.754
       ],
       "center_gltf_yup": [
-        -8.285,
-        8.775,
-        5.339
+        -8.287,
+        8.754,
+        5.314
       ],
-      "bbox_volume_m3": 3073.4,
+      "bbox_volume_m3": 3053.8,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 345,
-      "faces": 144
+      "vertices": 182,
+      "faces": 83
     },
     {
       "id": "Block_V07",
       "role": "structure",
       "dimensions": [
         14.673,
-        10.628,
-        21.441
+        10.488,
+        21.308
       ],
       "dimensions_gltf_yup": [
         14.673,
-        21.441,
-        10.628
+        21.308,
+        10.488
       ],
       "center": [
         -7.463,
-        5.076,
-        12.138
+        5.006,
+        12.205
       ],
       "center_gltf_yup": [
         -7.463,
-        12.138,
-        -5.076
+        12.205,
+        -5.006
       ],
-      "bbox_volume_m3": 3343.5,
+      "bbox_volume_m3": 3279.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 283,
-      "faces": 126
+      "vertices": 139,
+      "faces": 74
     },
     {
       "id": "Block_V06",
       "role": "structure",
       "dimensions": [
-        18.203,
-        13.873,
-        17.505
+        18.063,
+        13.823,
+        17.481
       ],
       "dimensions_gltf_yup": [
-        18.203,
-        17.505,
-        13.873
+        18.063,
+        17.481,
+        13.823
       ],
       "center": [
-        5.688,
-        -5.123,
-        11.581
+        5.618,
+        -5.098,
+        11.593
       ],
       "center_gltf_yup": [
-        5.688,
-        11.581,
-        5.123
+        5.618,
+        11.593,
+        5.098
       ],
-      "bbox_volume_m3": 4420.9,
+      "bbox_volume_m3": 4365.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 340,
-      "faces": 153
+      "vertices": 179,
+      "faces": 97
     },
     {
       "id": "Block_V08",
       "role": "structure",
       "dimensions": [
         15.493,
-        10.742,
-        13.255
+        10.612,
+        13.249
       ],
       "dimensions_gltf_yup": [
         15.493,
-        13.255,
-        10.742
+        13.249,
+        10.612
       ],
       "center": [
         1.096,
-        5.009,
-        18.506
+        4.944,
+        18.509
       ],
       "center_gltf_yup": [
         1.096,
-        18.506,
-        -5.009
+        18.509,
+        -4.944
       ],
-      "bbox_volume_m3": 2206.1,
+      "bbox_volume_m3": 2178.5,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 157,
-      "faces": 74
+      "vertices": 61,
+      "faces": 42
     },
     {
       "id": "Block_V10",
       "role": "structure",
       "dimensions": [
         12.444,
-        17.345,
+        17.205,
         12.942
       ],
       "dimensions_gltf_yup": [
         12.444,
         12.942,
-        17.345
+        17.205
       ],
       "center": [
         -8.578,
-        -1.717,
+        -1.647,
         21.06
       ],
       "center_gltf_yup": [
         -8.578,
         21.06,
-        1.717
+        1.647
       ],
-      "bbox_volume_m3": 2793.6,
+      "bbox_volume_m3": 2771.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 305,
-      "faces": 132
+      "vertices": 113,
+      "faces": 64
     },
     {
       "id": "Block_V11",
       "role": "structure",
       "dimensions": [
         8.837,
-        7.932,
-        17.079
+        7.792,
+        16.925
       ],
       "dimensions_gltf_yup": [
         8.837,
-        17.079,
-        7.932
+        16.925,
+        7.792
       ],
       "center": [
         10.381,
-        6.424,
-        21.384
+        6.354,
+        21.381
       ],
       "center_gltf_yup": [
         10.381,
-        21.384,
-        -6.424
+        21.381,
+        -6.354
       ],
-      "bbox_volume_m3": 1197.2,
+      "bbox_volume_m3": 1165.5,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 241,
-      "faces": 102
+      "vertices": 121,
+      "faces": 58
     },
     {
       "id": "Block_V09",
       "role": "structure",
       "dimensions": [
         11.184,
-        15.679,
+        15.539,
         13.803
       ],
       "dimensions_gltf_yup": [
         11.184,
         13.803,
-        15.679
+        15.539
       ],
       "center": [
         9.208,
-        -2.551,
+        -2.481,
         20.731
       ],
       "center_gltf_yup": [
         9.208,
         20.731,
-        2.551
+        2.481
       ],
-      "bbox_volume_m3": 2420.3,
+      "bbox_volume_m3": 2398.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 231,
-      "faces": 108
+      "vertices": 117,
+      "faces": 66
     },
     {
       "id": "Block_V12",
       "role": "structure",
       "dimensions": [
         15.438,
-        12.904,
+        12.774,
         14.091
       ],
       "dimensions_gltf_yup": [
         15.438,
         14.091,
-        12.904
+        12.774
       ],
       "center": [
         1.083,
-        -3.928,
+        -3.863,
         23.897
       ],
       "center_gltf_yup": [
         1.083,
         23.897,
-        3.928
+        3.863
       ],
-      "bbox_volume_m3": 2807.2,
+      "bbox_volume_m3": 2778.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 160,
-      "faces": 82
+      "vertices": 64,
+      "faces": 50
     },
     {
       "id": "Block_V13",
       "role": "structure",
       "dimensions": [
-        15.0,
-        9.552,
-        20.001
+        14.9,
+        9.412,
+        19.982
       ],
       "dimensions_gltf_yup": [
-        15.0,
-        20.001,
-        9.552
+        14.9,
+        19.982,
+        9.412
       ],
       "center": [
-        7.4,
-        -5.614,
-        29.609
+        7.35,
+        -5.544,
+        29.599
       ],
       "center_gltf_yup": [
-        7.4,
-        29.609,
-        5.614
+        7.35,
+        29.599,
+        5.544
       ],
-      "bbox_volume_m3": 2865.7,
+      "bbox_volume_m3": 2802.3,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 290,
-      "faces": 122
+      "vertices": 135,
+      "faces": 70
     },
     {
       "id": "Block_V15",
       "role": "structure",
       "dimensions": [
         14.944,
-        11.787,
+        11.517,
         15.134
       ],
       "dimensions_gltf_yup": [
         14.944,
         15.134,
-        11.787
+        11.517
       ],
       "center": [
         1.53,
-        4.327,
+        4.192,
         31.147
       ],
       "center_gltf_yup": [
         1.53,
         31.147,
-        -4.327
+        -4.192
       ],
-      "bbox_volume_m3": 2665.7,
+      "bbox_volume_m3": 2604.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 122,
-      "faces": 69
+      "vertices": 50,
+      "faces": 45
     },
     {
       "id": "Block_V14",
       "role": "structure",
       "dimensions": [
-        11.646,
-        12.204,
+        11.506,
+        12.064,
         16.389
       ],
       "dimensions_gltf_yup": [
-        11.646,
+        11.506,
         16.389,
-        12.204
+        12.064
       ],
       "center": [
-        -8.967,
-        4.288,
+        -8.897,
+        4.218,
         30.099
       ],
       "center_gltf_yup": [
-        -8.967,
+        -8.897,
         30.099,
-        -4.288
+        -4.218
       ],
-      "bbox_volume_m3": 2329.3,
+      "bbox_volume_m3": 2274.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 212,
-      "faces": 98
+      "vertices": 92,
+      "faces": 58
     },
     {
       "id": "Block_V16",
       "role": "structure",
       "dimensions": [
-        11.144,
-        15.552,
-        14.606
+        11.044,
+        15.412,
+        14.501
       ],
       "dimensions_gltf_yup": [
-        11.144,
-        14.606,
-        15.552
+        11.044,
+        14.501,
+        15.412
       ],
       "center": [
-        9.328,
-        2.614,
-        33.925
+        9.278,
+        2.544,
+        33.873
       ],
       "center_gltf_yup": [
-        9.328,
-        33.925,
-        -2.614
+        9.278,
+        33.873,
+        -2.544
       ],
-      "bbox_volume_m3": 2531.3,
+      "bbox_volume_m3": 2468.1,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 295,
-      "faces": 118
+      "vertices": 120,
+      "faces": 56
     },
     {
       "id": "Block_V17",
       "role": "structure",
       "dimensions": [
         12.459,
-        11.061,
-        17.783
+        10.921,
+        17.711
       ],
       "dimensions_gltf_yup": [
         12.459,
-        17.783,
-        11.061
+        17.711,
+        10.921
       ],
       "center": [
         -8.571,
-        -4.859,
-        34.918
+        -4.789,
+        34.909
       ],
       "center_gltf_yup": [
         -8.571,
-        34.918,
-        4.859
+        34.909,
+        4.789
       ],
-      "bbox_volume_m3": 2450.6,
+      "bbox_volume_m3": 2409.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 292,
-      "faces": 122
+      "vertices": 124,
+      "faces": 62
     },
     {
       "id": "Block_V18",
       "role": "structure",
       "dimensions": [
         16.256,
-        13.882,
+        13.752,
         17.286
       ],
       "dimensions_gltf_yup": [
         16.256,
         17.286,
-        13.882
+        13.752
       ],
       "center": [
         -2.369,
-        -3.439,
+        -3.374,
         38.984
       ],
       "center_gltf_yup": [
         -2.369,
         38.984,
-        3.439
+        3.374
       ],
-      "bbox_volume_m3": 3900.7,
+      "bbox_volume_m3": 3864.1,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 183,
-      "faces": 83
+      "vertices": 63,
+      "faces": 43
     },
     {
       "id": "Block_V19",
       "role": "structure",
       "dimensions": [
-        17.681,
-        15.934,
+        17.411,
+        15.804,
         14.259
       ],
       "dimensions_gltf_yup": [
-        17.681,
+        17.411,
         14.259,
-        15.934
+        15.804
       ],
       "center": [
-        5.78,
-        2.413,
+        5.645,
+        2.348,
         40.179
       ],
       "center_gltf_yup": [
-        5.78,
+        5.645,
         40.179,
-        -2.413
+        -2.348
       ],
-      "bbox_volume_m3": 4017.0,
+      "bbox_volume_m3": 3923.4,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 209,
-      "faces": 94
+      "vertices": 63,
+      "faces": 46
     },
     {
       "id": "Block_V20",
       "role": "structure",
       "dimensions": [
         14.566,
-        12.793,
-        17.225
+        12.653,
+        17.16
       ],
       "dimensions_gltf_yup": [
         14.566,
-        17.225,
-        12.793
+        17.16,
+        12.653
       ],
       "center": [
         -7.517,
-        3.994,
-        45.84
+        3.924,
+        45.812
       ],
       "center_gltf_yup": [
         -7.517,
-        45.84,
-        -3.994
+        45.812,
+        -3.924
       ],
-      "bbox_volume_m3": 3209.6,
+      "bbox_volume_m3": 3162.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 297,
-      "faces": 130
+      "vertices": 129,
+      "faces": 70
     },
     {
       "id": "Block_V21",
       "role": "structure",
       "dimensions": [
-        17.897,
-        10.858,
+        17.797,
+        10.718,
         16.327
       ],
       "dimensions_gltf_yup": [
-        17.897,
+        17.797,
         16.327,
-        10.858
+        10.718
       ],
       "center": [
-        5.951,
-        -4.961,
+        5.901,
+        -4.891,
         47.099
       ],
       "center_gltf_yup": [
-        5.951,
+        5.901,
         47.099,
-        4.961
+        4.891
       ],
-      "bbox_volume_m3": 3172.8,
+      "bbox_volume_m3": 3114.4,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 306,
-      "faces": 137
+      "vertices": 134,
+      "faces": 75
     },
     {
       "id": "Block_V22",
       "role": "structure",
       "dimensions": [
-        16.482,
-        11.35,
-        18.487
+        16.382,
+        11.21,
+        18.451
       ],
       "dimensions_gltf_yup": [
-        16.482,
-        18.487,
-        11.35
+        16.382,
+        18.451,
+        11.21
       ],
       "center": [
-        6.659,
-        4.715,
-        49.075
+        6.609,
+        4.645,
+        49.088
       ],
       "center_gltf_yup": [
-        6.659,
-        49.075,
-        -4.715
+        6.609,
+        49.088,
+        -4.645
       ],
-      "bbox_volume_m3": 3458.5,
+      "bbox_volume_m3": 3388.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 297,
-      "faces": 122
+      "vertices": 132,
+      "faces": 66
     },
     {
       "id": "Block_V23",
       "role": "structure",
       "dimensions": [
-        15.019,
-        18.914,
+        14.879,
+        18.774,
         15.504
       ],
       "dimensions_gltf_yup": [
-        15.019,
+        14.879,
         15.504,
-        18.914
+        18.774
       ],
       "center": [
-        -7.281,
-        -0.933,
+        -7.211,
+        -0.863,
         49.228
       ],
       "center_gltf_yup": [
-        -7.281,
+        -7.211,
         49.228,
-        0.933
+        0.863
       ],
-      "bbox_volume_m3": 4404.1,
+      "bbox_volume_m3": 4330.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 226,
-      "faces": 98
+      "vertices": 82,
+      "faces": 50
     },
     {
       "id": "Block_V25",
       "role": "structure",
       "dimensions": [
         15.454,
-        13.648,
-        19.518
+        13.178,
+        19.44
       ],
       "dimensions_gltf_yup": [
         15.454,
-        19.518,
-        13.648
+        19.44,
+        13.178
       ],
       "center": [
         -7.073,
-        -3.896,
-        59.13
+        -3.661,
+        59.169
       ],
       "center_gltf_yup": [
         -7.073,
-        59.13,
-        3.896
+        59.169,
+        3.661
       ],
-      "bbox_volume_m3": 4116.6,
+      "bbox_volume_m3": 3958.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 342,
-      "faces": 145
+      "vertices": 144,
+      "faces": 75
     },
     {
       "id": "Block_V24",
       "role": "structure",
       "dimensions": [
         19.689,
-        13.813,
+        13.673,
         16.132
       ],
       "dimensions_gltf_yup": [
         19.689,
         16.132,
-        13.813
+        13.673
       ],
       "center": [
         -4.955,
-        3.484,
+        3.414,
         57.83
       ],
       "center_gltf_yup": [
         -4.955,
         57.83,
-        -3.484
+        -3.414
       ],
-      "bbox_volume_m3": 4387.4,
+      "bbox_volume_m3": 4342.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 290,
-      "faces": 130
+      "vertices": 122,
+      "faces": 70
     },
     {
       "id": "Block_V26",
       "role": "structure",
       "dimensions": [
-        15.367,
-        16.19,
-        18.611
+        15.267,
+        15.72,
+        18.599
       ],
       "dimensions_gltf_yup": [
-        15.367,
-        18.611,
-        16.19
+        15.267,
+        18.599,
+        15.72
       ],
       "center": [
-        7.217,
-        -2.625,
-        61.984
+        7.167,
+        -2.39,
+        61.978
       ],
       "center_gltf_yup": [
-        7.217,
-        61.984,
-        2.625
+        7.167,
+        61.978,
+        2.39
       ],
-      "bbox_volume_m3": 4630.1,
+      "bbox_volume_m3": 4463.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 350,
-      "faces": 145
+      "vertices": 128,
+      "faces": 67
     },
     {
       "id": "Block_V27",
       "role": "structure",
       "dimensions": [
         15.603,
-        15.149,
-        18.656
+        15.009,
+        18.568
       ],
       "dimensions_gltf_yup": [
         15.603,
-        18.656,
-        15.149
+        18.568,
+        15.009
       ],
       "center": [
         6.998,
-        2.815,
-        67.497
+        2.745,
+        67.454
       ],
       "center_gltf_yup": [
         6.998,
-        67.497,
-        -2.815
+        67.454,
+        -2.745
       ],
-      "bbox_volume_m3": 4409.8,
+      "bbox_volume_m3": 4348.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 328,
-      "faces": 138
+      "vertices": 136,
+      "faces": 70
     },
     {
       "id": "Block_V28",
       "role": "structure",
       "dimensions": [
         22.109,
-        14.901,
+        14.101,
         15.976
       ],
       "dimensions_gltf_yup": [
         22.109,
         15.976,
-        14.901
+        14.101
       ],
       "center": [
         1.343,
-        -3.3,
+        -2.9,
         68.927
       ],
       "center_gltf_yup": [
         1.343,
         68.927,
-        3.3
+        2.9
       ],
-      "bbox_volume_m3": 5263.2,
+      "bbox_volume_m3": 4980.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 167,
-      "faces": 75
+      "vertices": 42,
+      "faces": 33
     },
     {
       "id": "Block_V29",
       "role": "structure",
       "dimensions": [
-        16.965,
-        15.242,
-        14.587
+        16.825,
+        15.102,
+        14.556
       ],
       "dimensions_gltf_yup": [
-        16.965,
-        14.587,
-        15.242
+        16.825,
+        14.556,
+        15.102
       ],
       "center": [
-        -6.307,
-        2.769,
-        70.533
+        -6.237,
+        2.699,
+        70.548
       ],
       "center_gltf_yup": [
-        -6.307,
-        70.533,
-        -2.769
+        -6.237,
+        70.548,
+        -2.699
       ],
-      "bbox_volume_m3": 3771.8,
+      "bbox_volume_m3": 3698.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 230,
-      "faces": 100
+      "vertices": 86,
+      "faces": 52
     },
     {
       "id": "Block_V30",
       "role": "structure",
       "dimensions": [
         19.138,
-        11.41,
+        10.91,
         18.743
       ],
       "dimensions_gltf_yup": [
         19.138,
         18.743,
-        11.41
+        10.91
       ],
       "center": [
         -4.508,
-        -5.045,
+        -4.795,
         77.29
       ],
       "center_gltf_yup": [
         -4.508,
         77.29,
-        5.045
+        4.795
       ],
-      "bbox_volume_m3": 4092.7,
+      "bbox_volume_m3": 3913.3,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 214,
-      "faces": 97
+      "vertices": 78,
+      "faces": 51
     },
     {
       "id": "Block_V31",
       "role": "structure",
       "dimensions": [
         8.551,
-        14.118,
+        13.978,
         20.097
       ],
       "dimensions_gltf_yup": [
         8.551,
         20.097,
-        14.118
+        13.978
       ],
       "center": [
         -10.525,
-        -3.331,
+        -3.261,
         77.963
       ],
       "center_gltf_yup": [
         -10.525,
         77.963,
-        3.331
+        3.261
       ],
-      "bbox_volume_m3": 2426.1,
+      "bbox_volume_m3": 2402.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 260,
-      "faces": 117
+      "vertices": 140,
+      "faces": 73
     },
     {
       "id": "Block_V32",
       "role": "structure",
       "dimensions": [
         11.888,
-        20.78,
+        20.5,
         16.23
       ],
       "dimensions_gltf_yup": [
         11.888,
         16.23,
-        20.78
+        20.5
       ],
       "center": [
         8.856,
@@ -1358,424 +1346,424 @@
         78.378,
         -0.0
       ],
-      "bbox_volume_m3": 4009.2,
+      "bbox_volume_m3": 3955.2,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 443,
-      "faces": 186
+      "vertices": 179,
+      "faces": 90
     },
     {
       "id": "Block_V33",
       "role": "structure",
       "dimensions": [
         14.553,
-        10.103,
-        12.595
+        9.963,
+        12.525
       ],
       "dimensions_gltf_yup": [
         14.553,
-        12.595,
-        10.103
+        12.525,
+        9.963
       ],
       "center": [
         -7.523,
-        5.338,
-        79.624
+        5.268,
+        79.659
       ],
       "center_gltf_yup": [
         -7.523,
-        79.624,
-        -5.338
+        79.659,
+        -5.268
       ],
-      "bbox_volume_m3": 1851.8,
+      "bbox_volume_m3": 1816.1,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 261,
-      "faces": 110
+      "vertices": 115,
+      "faces": 58
     },
     {
       "id": "Block_V34",
       "role": "structure",
       "dimensions": [
         11.855,
-        17.365,
+        17.235,
         14.284
       ],
       "dimensions_gltf_yup": [
         11.855,
         14.284,
-        17.365
+        17.235
       ],
       "center": [
         0.018,
-        1.698,
+        1.633,
         81.522
       ],
       "center_gltf_yup": [
         0.018,
         81.522,
-        -1.698
+        -1.633
       ],
-      "bbox_volume_m3": 2940.5,
+      "bbox_volume_m3": 2918.5,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 134,
-      "faces": 71
+      "vertices": 58,
+      "faces": 47
     },
     {
       "id": "Block_V36",
       "role": "structure",
       "dimensions": [
-        14.1,
-        13.289,
-        15.699
+        14.008,
+        13.159,
+        15.663
       ],
       "dimensions_gltf_yup": [
-        14.1,
-        15.699,
-        13.289
+        14.008,
+        15.663,
+        13.159
       ],
       "center": [
-        -2.269,
-        3.735,
-        87.63
+        -2.315,
+        3.67,
+        87.648
       ],
       "center_gltf_yup": [
-        -2.269,
-        87.63,
-        -3.735
+        -2.315,
+        87.648,
+        -3.67
       ],
-      "bbox_volume_m3": 2941.7,
+      "bbox_volume_m3": 2887.4,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 134,
-      "faces": 71
+      "vertices": 64,
+      "faces": 47
     },
     {
       "id": "Block_V35",
       "role": "structure",
       "dimensions": [
-        18.767,
-        10.765,
+        18.627,
+        10.625,
         17.156
       ],
       "dimensions_gltf_yup": [
-        18.767,
+        18.627,
         17.156,
-        10.765
+        10.625
       ],
       "center": [
-        5.406,
-        -5.007,
+        5.336,
+        -4.937,
         86.334
       ],
       "center_gltf_yup": [
-        5.406,
+        5.336,
         86.334,
-        5.007
+        4.937
       ],
-      "bbox_volume_m3": 3466.1,
+      "bbox_volume_m3": 3395.5,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 239,
-      "faces": 99
+      "vertices": 95,
+      "faces": 51
     },
     {
       "id": "Block_V38",
       "role": "structure",
       "dimensions": [
-        11.282,
-        11.981,
-        14.668
+        11.142,
+        11.841,
+        14.551
       ],
       "dimensions_gltf_yup": [
-        11.282,
-        14.668,
-        11.981
+        11.142,
+        14.551,
+        11.841
       ],
       "center": [
-        -9.149,
-        4.4,
-        92.472
+        -9.079,
+        4.33,
+        92.429
       ],
       "center_gltf_yup": [
-        -9.149,
-        92.472,
-        -4.4
+        -9.079,
+        92.429,
+        -4.33
       ],
-      "bbox_volume_m3": 1982.7,
+      "bbox_volume_m3": 1919.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 195,
-      "faces": 79
+      "vertices": 75,
+      "faces": 39
     },
     {
       "id": "Block_V37",
       "role": "structure",
       "dimensions": [
-        14.549,
-        15.572,
+        14.409,
+        15.432,
         12.789
       ],
       "dimensions_gltf_yup": [
-        14.549,
+        14.409,
         12.789,
-        15.572
+        15.432
       ],
       "center": [
-        7.515,
-        2.604,
+        7.445,
+        2.534,
         89.986
       ],
       "center_gltf_yup": [
-        7.515,
+        7.445,
         89.986,
-        -2.604
+        -2.534
       ],
-      "bbox_volume_m3": 2897.6,
+      "bbox_volume_m3": 2843.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 229,
-      "faces": 105
+      "vertices": 83,
+      "faces": 57
     },
     {
       "id": "Block_V39",
       "role": "structure",
       "dimensions": [
         14.836,
-        11.774,
-        19.033
+        11.634,
+        19.02
       ],
       "dimensions_gltf_yup": [
         14.836,
-        19.033,
-        11.774
+        19.02,
+        11.634
       ],
       "center": [
         -7.382,
-        -4.503,
-        95.031
+        -4.433,
+        95.024
       ],
       "center_gltf_yup": [
         -7.382,
-        95.031,
-        4.503
+        95.024,
+        4.433
       ],
-      "bbox_volume_m3": 3324.9,
+      "bbox_volume_m3": 3283.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 314,
-      "faces": 146
+      "vertices": 146,
+      "faces": 86
     },
     {
       "id": "Block_V40",
       "role": "structure",
       "dimensions": [
         15.384,
-        9.733,
-        18.769
+        9.593,
+        18.568
       ],
       "dimensions_gltf_yup": [
         15.384,
-        18.769,
-        9.733
+        18.568,
+        9.593
       ],
       "center": [
         7.108,
-        -5.523,
-        96.362
+        -5.453,
+        96.35
       ],
       "center_gltf_yup": [
         7.108,
-        96.362,
-        5.523
+        96.35,
+        5.453
       ],
-      "bbox_volume_m3": 2810.4,
+      "bbox_volume_m3": 2740.4,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 299,
-      "faces": 122
+      "vertices": 131,
+      "faces": 62
     },
     {
       "id": "Block_V41",
       "role": "structure",
       "dimensions": [
         17.992,
-        9.946,
-        18.689
+        9.806,
+        18.682
       ],
       "dimensions_gltf_yup": [
         17.992,
-        18.689,
-        9.946
+        18.682,
+        9.806
       ],
       "center": [
         5.804,
-        5.417,
-        96.767
+        5.347,
+        96.771
       ],
       "center_gltf_yup": [
         5.804,
-        96.767,
-        -5.417
+        96.771,
+        -5.347
       ],
-      "bbox_volume_m3": 3344.3,
+      "bbox_volume_m3": 3296.0,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 276,
-      "faces": 118
+      "vertices": 132,
+      "faces": 66
     },
     {
       "id": "Block_V42",
       "role": "structure",
       "dimensions": [
         15.859,
-        17.384,
+        17.244,
         13.874
       ],
       "dimensions_gltf_yup": [
         15.859,
         13.874,
-        17.384
+        17.244
       ],
       "center": [
         -6.87,
-        1.698,
+        1.628,
         100.801
       ],
       "center_gltf_yup": [
         -6.87,
         100.801,
-        -1.698
+        -1.628
       ],
-      "bbox_volume_m3": 3825.1,
+      "bbox_volume_m3": 3794.3,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 313,
-      "faces": 141
+      "vertices": 121,
+      "faces": 73
     },
     {
       "id": "Block_V43",
       "role": "structure",
       "dimensions": [
         13.14,
-        17.637,
-        13.158
+        17.497,
+        13.152
       ],
       "dimensions_gltf_yup": [
         13.14,
-        13.158,
-        17.637
+        13.152,
+        17.497
       ],
       "center": [
         8.23,
-        1.571,
-        101.583
+        1.501,
+        101.586
       ],
       "center_gltf_yup": [
         8.23,
-        101.583,
-        -1.571
+        101.586,
+        -1.501
       ],
-      "bbox_volume_m3": 3049.4,
+      "bbox_volume_m3": 3023.8,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 243,
-      "faces": 97
+      "vertices": 99,
+      "faces": 49
     },
     {
       "id": "Block_V44",
       "role": "structure",
       "dimensions": [
-        21.456,
-        12.696,
-        19.035
+        21.316,
+        12.556,
+        18.987
       ],
       "dimensions_gltf_yup": [
-        21.456,
-        19.035,
-        12.696
+        21.316,
+        18.987,
+        12.556
       ],
       "center": [
-        4.062,
-        -4.042,
-        105.28
+        3.992,
+        -3.972,
+        105.256
       ],
       "center_gltf_yup": [
-        4.062,
-        105.28,
-        4.042
+        3.992,
+        105.256,
+        3.972
       ],
-      "bbox_volume_m3": 5185.3,
+      "bbox_volume_m3": 5081.6,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 253,
-      "faces": 113
+      "vertices": 107,
+      "faces": 65
     },
     {
       "id": "Block_V45",
       "role": "structure",
       "dimensions": [
         14.065,
-        20.44,
+        19.9,
         14.31
       ],
       "dimensions_gltf_yup": [
         14.065,
         14.31,
-        20.44
+        19.9
       ],
       "center": [
         1.344,
@@ -1787,114 +1775,113 @@
         109.004,
         -0.0
       ],
-      "bbox_volume_m3": 4113.9,
+      "bbox_volume_m3": 4005.2,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 86,
-      "faces": 54
+      "vertices": 40,
+      "faces": 39
     },
     {
       "id": "Block_V46",
       "role": "structure",
       "dimensions": [
-        12.058,
-        20.78,
-        15.267
+        11.918,
+        20.5,
+        15.226
       ],
       "dimensions_gltf_yup": [
-        12.058,
-        15.267,
-        20.78
+        11.918,
+        15.226,
+        20.5
       ],
       "center": [
-        8.761,
+        8.691,
         0.0,
-        112.121
+        112.141
       ],
       "center_gltf_yup": [
-        8.761,
-        112.121,
+        8.691,
+        112.141,
         -0.0
       ],
-      "bbox_volume_m3": 3825.3,
+      "bbox_volume_m3": 3719.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 290,
-      "faces": 120
+      "vertices": 122,
+      "faces": 64
     },
     {
       "id": "Block_V48",
       "role": "structure",
       "dimensions": [
-        14.772,
-        11.153,
-        18.6
+        14.701,
+        11.013,
+        18.548
       ],
       "dimensions_gltf_yup": [
-        14.772,
-        18.6,
-        11.153
+        14.701,
+        18.548,
+        11.013
       ],
       "center": [
-        -7.414,
-        4.814,
-        113.992
+        -7.45,
+        4.744,
+        114.018
       ],
       "center_gltf_yup": [
-        -7.414,
-        113.992,
-        -4.814
+        -7.45,
+        114.018,
+        -4.744
       ],
-      "bbox_volume_m3": 3064.3,
+      "bbox_volume_m3": 3002.8,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 316,
-      "faces": 150
+      "vertices": 188,
+      "faces": 97
     },
     {
       "id": "Block_V47",
       "role": "structure",
       "dimensions": [
         18.016,
-        12.446,
+        12.306,
         18.519
       ],
       "dimensions_gltf_yup": [
         18.016,
         18.519,
-        12.446
+        12.306
       ],
       "center": [
         -5.792,
-        -4.167,
+        -4.097,
         113.435
       ],
       "center_gltf_yup": [
         -5.792,
         113.435,
-        4.167
+        4.097
       ],
-      "bbox_volume_m3": 4152.5,
+      "bbox_volume_m3": 4105.8,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 320,
-      "faces": 164
+      "vertices": 200,
+      "faces": 116
     },
     {
       "id": "Block_V49",
@@ -1921,80 +1908,79 @@
       ],
       "bbox_volume_m3": 4354.9,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 274,
-      "faces": 132
+      "vertices": 152,
+      "faces": 86
     },
     {
       "id": "Block_V51",
       "role": "structure",
       "dimensions": [
         18.031,
-        12.866,
+        12.726,
         23.28
       ],
       "dimensions_gltf_yup": [
         18.031,
         23.28,
-        12.866
+        12.726
       ],
       "center": [
         5.785,
-        -3.957,
+        -3.887,
         125.8
       ],
       "center_gltf_yup": [
         5.785,
         125.8,
-        3.957
+        3.887
       ],
-      "bbox_volume_m3": 5400.4,
+      "bbox_volume_m3": 5341.7,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 568,
-      "faces": 294
+      "vertices": 435,
+      "faces": 240
     },
     {
       "id": "Block_V50",
       "role": "structure",
       "dimensions": [
         14.062,
-        10.414,
+        10.274,
         13.257
       ],
       "dimensions_gltf_yup": [
         14.062,
         13.257,
-        10.414
+        10.274
       ],
       "center": [
         7.769,
-        5.183,
+        5.113,
         125.134
       ],
       "center_gltf_yup": [
         7.769,
         125.134,
-        -5.183
+        -5.113
       ],
-      "bbox_volume_m3": 1941.4,
+      "bbox_volume_m3": 1915.3,
       "materials": [
-        "MAT_MoneyTower_Facade.001",
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Facade",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 249,
-      "faces": 120
+      "vertices": 177,
+      "faces": 90
     },
     {
       "id": "Block_V52",
@@ -2021,13 +2007,12 @@
       ],
       "bbox_volume_m3": 3294.2,
       "materials": [
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 257,
-      "faces": 135
+      "vertices": 247,
+      "faces": 131
     },
     {
       "id": "Block_V53",
@@ -2054,7 +2039,7 @@
       ],
       "bbox_volume_m3": 3064.3,
       "materials": [
-        "MAT_MoneyTower_Props.001",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
@@ -2086,13 +2071,12 @@
       ],
       "bbox_volume_m3": 2550.4,
       "materials": [
-        "MAT_MoneyTower_Props.001",
-        "MAT_MoneyTower_Signs.001",
+        "MAT_MoneyTower_Props",
         "Concrete_Core"
       ],
       "has_solid_core": true,
-      "vertices": 104,
-      "faces": 52
+      "vertices": 99,
+      "faces": 50
     },
     {
       "id": "Block_Antenna",
@@ -2119,7 +2103,7 @@
       ],
       "bbox_volume_m3": 2785.0,
       "materials": [
-        "MAT_MoneyTower_Props.001"
+        "MAT_MoneyTower_Props"
       ],
       "has_solid_core": false,
       "vertices": 72,
@@ -2159,14 +2143,14 @@
         "block": "Block_V02",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.011,
-          10.32,
+          7.01,
+          10.25,
           5.663
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.011,
+          7.01,
           5.663,
-          10.32
+          10.25
         ],
         "local_offset": [
           0.0,
@@ -2184,14 +2168,14 @@
         "block": "Block_V04",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          5.891,
-          8.926,
+          5.886,
+          8.901,
           8.504
         ],
         "fallback_box_half_extents_gltf_yup": [
-          5.891,
+          5.886,
           8.504,
-          8.926
+          8.901
         ],
         "local_offset": [
           0.0,
@@ -2210,13 +2194,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           8.145,
-          5.518,
+          5.448,
           7.813
         ],
         "fallback_box_half_extents_gltf_yup": [
           8.145,
           7.813,
-          5.518
+          5.448
         ],
         "local_offset": [
           0.0,
@@ -2234,14 +2218,14 @@
         "block": "Block_V05",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          6.515,
-          6.721,
-          8.775
+          6.513,
+          6.696,
+          8.754
         ],
         "fallback_box_half_extents_gltf_yup": [
-          6.515,
-          8.775,
-          6.721
+          6.513,
+          8.754,
+          6.696
         ],
         "local_offset": [
           0.0,
@@ -2260,13 +2244,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.337,
-          5.314,
-          10.72
+          5.244,
+          10.654
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.337,
-          10.72,
-          5.314
+          10.654,
+          5.244
         ],
         "local_offset": [
           0.0,
@@ -2284,14 +2268,14 @@
         "block": "Block_V06",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          9.102,
-          6.937,
-          8.753
+          9.032,
+          6.912,
+          8.741
         ],
         "fallback_box_half_extents_gltf_yup": [
-          9.102,
-          8.753,
-          6.937
+          9.032,
+          8.741,
+          6.912
         ],
         "local_offset": [
           0.0,
@@ -2310,13 +2294,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.747,
-          5.371,
-          6.627
+          5.306,
+          6.625
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.747,
-          6.627,
-          5.371
+          6.625,
+          5.306
         ],
         "local_offset": [
           0.0,
@@ -2335,13 +2319,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           6.222,
-          8.673,
+          8.603,
           6.471
         ],
         "fallback_box_half_extents_gltf_yup": [
           6.222,
           6.471,
-          8.673
+          8.603
         ],
         "local_offset": [
           0.0,
@@ -2360,13 +2344,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           4.419,
-          3.966,
-          8.54
+          3.896,
+          8.462
         ],
         "fallback_box_half_extents_gltf_yup": [
           4.419,
-          8.54,
-          3.966
+          8.462,
+          3.896
         ],
         "local_offset": [
           0.0,
@@ -2385,13 +2369,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           5.592,
-          7.839,
+          7.769,
           6.902
         ],
         "fallback_box_half_extents_gltf_yup": [
           5.592,
           6.902,
-          7.839
+          7.769
         ],
         "local_offset": [
           0.0,
@@ -2410,13 +2394,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.719,
-          6.452,
+          6.387,
           7.046
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.719,
           7.046,
-          6.452
+          6.387
         ],
         "local_offset": [
           0.0,
@@ -2434,14 +2418,14 @@
         "block": "Block_V13",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.5,
-          4.776,
-          10.0
+          7.45,
+          4.706,
+          9.991
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.5,
-          10.0,
-          4.776
+          7.45,
+          9.991,
+          4.706
         ],
         "local_offset": [
           0.0,
@@ -2460,13 +2444,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.472,
-          5.893,
+          5.758,
           7.567
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.472,
           7.567,
-          5.893
+          5.758
         ],
         "local_offset": [
           0.0,
@@ -2484,14 +2468,14 @@
         "block": "Block_V14",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          5.823,
-          6.102,
+          5.753,
+          6.032,
           8.195
         ],
         "fallback_box_half_extents_gltf_yup": [
-          5.823,
+          5.753,
           8.195,
-          6.102
+          6.032
         ],
         "local_offset": [
           0.0,
@@ -2509,14 +2493,14 @@
         "block": "Block_V16",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          5.572,
-          7.776,
-          7.303
+          5.522,
+          7.706,
+          7.25
         ],
         "fallback_box_half_extents_gltf_yup": [
-          5.572,
-          7.303,
-          7.776
+          5.522,
+          7.25,
+          7.706
         ],
         "local_offset": [
           0.0,
@@ -2535,13 +2519,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           6.229,
-          5.531,
-          8.891
+          5.461,
+          8.856
         ],
         "fallback_box_half_extents_gltf_yup": [
           6.229,
-          8.891,
-          5.531
+          8.856,
+          5.461
         ],
         "local_offset": [
           0.0,
@@ -2560,13 +2544,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           8.128,
-          6.941,
+          6.876,
           8.643
         ],
         "fallback_box_half_extents_gltf_yup": [
           8.128,
           8.643,
-          6.941
+          6.876
         ],
         "local_offset": [
           0.0,
@@ -2584,14 +2568,14 @@
         "block": "Block_V19",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          8.84,
-          7.967,
+          8.705,
+          7.902,
           7.129
         ],
         "fallback_box_half_extents_gltf_yup": [
-          8.84,
+          8.705,
           7.129,
-          7.967
+          7.902
         ],
         "local_offset": [
           0.0,
@@ -2610,13 +2594,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.283,
-          6.396,
-          8.612
+          6.326,
+          8.58
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.283,
-          8.612,
-          6.396
+          8.58,
+          6.326
         ],
         "local_offset": [
           0.0,
@@ -2634,14 +2618,14 @@
         "block": "Block_V21",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          8.949,
-          5.429,
+          8.899,
+          5.359,
           8.164
         ],
         "fallback_box_half_extents_gltf_yup": [
-          8.949,
+          8.899,
           8.164,
-          5.429
+          5.359
         ],
         "local_offset": [
           0.0,
@@ -2659,14 +2643,14 @@
         "block": "Block_V22",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          8.241,
-          5.675,
-          9.244
+          8.191,
+          5.605,
+          9.226
         ],
         "fallback_box_half_extents_gltf_yup": [
-          8.241,
-          9.244,
-          5.675
+          8.191,
+          9.226,
+          5.605
         ],
         "local_offset": [
           0.0,
@@ -2684,14 +2668,14 @@
         "block": "Block_V23",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.509,
-          9.457,
+          7.439,
+          9.387,
           7.752
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.509,
+          7.439,
           7.752,
-          9.457
+          9.387
         ],
         "local_offset": [
           0.0,
@@ -2710,13 +2694,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.727,
-          6.824,
-          9.759
+          6.589,
+          9.72
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.727,
-          9.759,
-          6.824
+          9.72,
+          6.589
         ],
         "local_offset": [
           0.0,
@@ -2735,13 +2719,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           9.845,
-          6.906,
+          6.836,
           8.066
         ],
         "fallback_box_half_extents_gltf_yup": [
           9.845,
           8.066,
-          6.906
+          6.836
         ],
         "local_offset": [
           0.0,
@@ -2759,14 +2743,14 @@
         "block": "Block_V26",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.683,
-          8.095,
-          9.306
+          7.633,
+          7.86,
+          9.299
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.683,
-          9.306,
-          8.095
+          7.633,
+          9.299,
+          7.86
         ],
         "local_offset": [
           0.0,
@@ -2785,13 +2769,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.802,
-          7.575,
-          9.328
+          7.505,
+          9.284
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.802,
-          9.328,
-          7.575
+          9.284,
+          7.505
         ],
         "local_offset": [
           0.0,
@@ -2810,13 +2794,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           11.054,
-          7.45,
+          7.05,
           7.988
         ],
         "fallback_box_half_extents_gltf_yup": [
           11.054,
           7.988,
-          7.45
+          7.05
         ],
         "local_offset": [
           0.0,
@@ -2834,14 +2818,14 @@
         "block": "Block_V29",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          8.483,
-          7.621,
-          7.293
+          8.413,
+          7.551,
+          7.278
         ],
         "fallback_box_half_extents_gltf_yup": [
-          8.483,
-          7.293,
-          7.621
+          8.413,
+          7.278,
+          7.551
         ],
         "local_offset": [
           0.0,
@@ -2860,13 +2844,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           9.569,
-          5.705,
+          5.455,
           9.372
         ],
         "fallback_box_half_extents_gltf_yup": [
           9.569,
           9.372,
-          5.705
+          5.455
         ],
         "local_offset": [
           0.0,
@@ -2885,13 +2869,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           4.275,
-          7.059,
+          6.989,
           10.048
         ],
         "fallback_box_half_extents_gltf_yup": [
           4.275,
           10.048,
-          7.059
+          6.989
         ],
         "local_offset": [
           0.0,
@@ -2910,13 +2894,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           5.944,
-          10.39,
+          10.25,
           8.115
         ],
         "fallback_box_half_extents_gltf_yup": [
           5.944,
           8.115,
-          10.39
+          10.25
         ],
         "local_offset": [
           0.0,
@@ -2935,13 +2919,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.277,
-          5.052,
-          6.297
+          4.982,
+          6.263
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.277,
-          6.297,
-          5.052
+          6.263,
+          4.982
         ],
         "local_offset": [
           0.0,
@@ -2960,13 +2944,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           5.927,
-          8.682,
+          8.617,
           7.142
         ],
         "fallback_box_half_extents_gltf_yup": [
           5.927,
           7.142,
-          8.682
+          8.617
         ],
         "local_offset": [
           0.0,
@@ -2984,14 +2968,14 @@
         "block": "Block_V36",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.05,
-          6.645,
-          7.849
+          7.004,
+          6.58,
+          7.832
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.05,
-          7.849,
-          6.645
+          7.004,
+          7.832,
+          6.58
         ],
         "local_offset": [
           0.0,
@@ -3009,14 +2993,14 @@
         "block": "Block_V35",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          9.384,
-          5.383,
+          9.314,
+          5.313,
           8.578
         ],
         "fallback_box_half_extents_gltf_yup": [
-          9.384,
+          9.314,
           8.578,
-          5.383
+          5.313
         ],
         "local_offset": [
           0.0,
@@ -3034,14 +3018,14 @@
         "block": "Block_V38",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          5.641,
-          5.99,
-          7.334
+          5.571,
+          5.92,
+          7.275
         ],
         "fallback_box_half_extents_gltf_yup": [
-          5.641,
-          7.334,
-          5.99
+          5.571,
+          7.275,
+          5.92
         ],
         "local_offset": [
           0.0,
@@ -3059,14 +3043,14 @@
         "block": "Block_V37",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.275,
-          7.786,
+          7.205,
+          7.716,
           6.395
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.275,
+          7.205,
           6.395,
-          7.786
+          7.716
         ],
         "local_offset": [
           0.0,
@@ -3085,13 +3069,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.418,
-          5.887,
-          9.517
+          5.817,
+          9.51
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.418,
-          9.517,
-          5.887
+          9.51,
+          5.817
         ],
         "local_offset": [
           0.0,
@@ -3110,13 +3094,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.692,
-          4.867,
-          9.384
+          4.797,
+          9.284
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.692,
-          9.384,
-          4.867
+          9.284,
+          4.797
         ],
         "local_offset": [
           0.0,
@@ -3135,13 +3119,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           8.996,
-          4.973,
-          9.345
+          4.903,
+          9.341
         ],
         "fallback_box_half_extents_gltf_yup": [
           8.996,
-          9.345,
-          4.973
+          9.341,
+          4.903
         ],
         "local_offset": [
           0.0,
@@ -3160,13 +3144,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.93,
-          8.692,
+          8.622,
           6.937
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.93,
           6.937,
-          8.692
+          8.622
         ],
         "local_offset": [
           0.0,
@@ -3185,13 +3169,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           6.57,
-          8.819,
-          6.579
+          8.749,
+          6.576
         ],
         "fallback_box_half_extents_gltf_yup": [
           6.57,
-          6.579,
-          8.819
+          6.576,
+          8.749
         ],
         "local_offset": [
           0.0,
@@ -3209,14 +3193,14 @@
         "block": "Block_V44",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          10.728,
-          6.348,
-          9.518
+          10.658,
+          6.278,
+          9.493
         ],
         "fallback_box_half_extents_gltf_yup": [
-          10.728,
-          9.518,
-          6.348
+          10.658,
+          9.493,
+          6.278
         ],
         "local_offset": [
           0.0,
@@ -3235,13 +3219,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.033,
-          10.22,
+          9.95,
           7.155
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.033,
           7.155,
-          10.22
+          9.95
         ],
         "local_offset": [
           0.0,
@@ -3259,14 +3243,14 @@
         "block": "Block_V46",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          6.029,
-          10.39,
-          7.634
+          5.959,
+          10.25,
+          7.613
         ],
         "fallback_box_half_extents_gltf_yup": [
-          6.029,
-          7.634,
-          10.39
+          5.959,
+          7.613,
+          10.25
         ],
         "local_offset": [
           0.0,
@@ -3284,14 +3268,14 @@
         "block": "Block_V48",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.386,
-          5.576,
-          9.3
+          7.35,
+          5.506,
+          9.274
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.386,
-          9.3,
-          5.576
+          7.35,
+          9.274,
+          5.506
         ],
         "local_offset": [
           0.0,
@@ -3310,13 +3294,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           9.008,
-          6.223,
+          6.153,
           9.259
         ],
         "fallback_box_half_extents_gltf_yup": [
           9.008,
           9.259,
-          6.223
+          6.153
         ],
         "local_offset": [
           0.0,
@@ -3360,13 +3344,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           9.015,
-          6.433,
+          6.363,
           11.64
         ],
         "fallback_box_half_extents_gltf_yup": [
           9.015,
           11.64,
-          6.433
+          6.363
         ],
         "local_offset": [
           0.0,
@@ -3385,13 +3369,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.031,
-          5.207,
+          5.137,
           6.629
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.031,
           6.629,
-          5.207
+          5.137
         ],
         "local_offset": [
           0.0,
@@ -3509,9 +3493,8 @@
   },
   "materials": [
     "Concrete_Core",
-    "MAT_MoneyTower_Facade.001",
-    "MAT_MoneyTower_Props.001",
-    "MAT_MoneyTower_Signs.001"
+    "MAT_MoneyTower_Facade",
+    "MAT_MoneyTower_Props"
   ],
   "partition_area_check": {
     "SM_MoneyTower_Facade": {
@@ -3520,14 +3503,9 @@
       "ratio": 1.0
     },
     "SM_MoneyTower_Props": {
-      "orig": 7688.732,
-      "sum_blocks": 7648.251,
-      "ratio": 0.99474
-    },
-    "SM_MoneyTower_Signs": {
-      "orig": 222.531,
-      "sum_blocks": 222.531,
-      "ratio": 1.0
+      "orig": 5260.029,
+      "sum_blocks": 5219.549,
+      "ratio": 0.9923
     }
   },
   "notes": "Static Voronoi-fractured version generated from intact GLB. No animation tracks; intended for real-time physics in Three.js."
