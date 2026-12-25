@@ -25,7 +25,7 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: boolean[]; reload: number; crouch: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
+let log: { fire: boolean[]; reload: number; hack: number; crouch: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
@@ -34,6 +34,7 @@ const make = () => {
     onReload: () => log.reload++,
     onCrouch: () => log.crouch++,
     onInteract: () => {},
+    onHack: () => log.hack++,
     onSlot: () => {},
     onCycle: () => {},
     onStartTap: () => log.startTaps++,
@@ -52,7 +53,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: [], reload: 0, crouch: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
+  log = { fire: [], reload: 0, hack: 0, crouch: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
 });
 
 afterEach(() => {
@@ -161,8 +162,12 @@ describe("touch input", () => {
     const input = make();
     input.firePress(5, 900, 600);
     input.reload();
+    input.hack();
     input.toggleAim();
-    expect([log.fire.length, log.reload, log.aim.length]).toEqual([0, 0, 0]);
+    expect([log.fire.length, log.reload, log.hack, log.aim.length]).toEqual([0, 0, 0, 0]);
+    input.engage();
+    input.hack();
+    expect(log.hack).toBe(1);
   });
   test("release and a hidden page drop the fingers and the toggles", () => {
     const input = make();

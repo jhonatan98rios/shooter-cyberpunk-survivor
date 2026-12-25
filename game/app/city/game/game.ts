@@ -44,6 +44,7 @@ import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { HELICOPTER } from "../config/helicopter";
 import { createHelicopter } from "../air/helicopter";
+import { createHacks } from "../hacks/hacks";
 import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
@@ -128,6 +129,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (!player.alive) return;
       if (driving.car()) driving.leave();
       else driving.enter();
+    },
+    onHack: () => {
+      if (!hud.get().upgrade) hacks.press();
     },
     onSlot: (i: number) => {
       const id = weapon.ammo().owned[i];
@@ -283,7 +287,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   };
   const squad = createSquad({ types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
-    return crash && { ...crash, credit: !patrols.drives(crash.car) };
+    return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   const helicopter = createHelicopter({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
@@ -324,6 +328,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const driving = createDriving({
     camera, fleet, player, movement, rects,
     onChange: (car) => {
+      if (car) hacks.letGo(car);
       weapon.aim(false);
       stance.reset();
       touch?.setDriving(!!car);
@@ -331,6 +336,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
   });
   const inTheWay = createCover({ cars: fleet.cars, ground: fleet.ground, ignore: driving.car });
+  const hacks = createHacks({ world: scene, camera, hits, fleet, cover, onFoot: () => player.alive && !driving.car(), driven: driving.car });
+  const showHack = () => {
+    const next = hacks.hud();
+    const now = hud.get().hack;
+    // tenths of a second are enough for the bars
+    const text = (h: typeof next) => h && JSON.stringify([h.ram, h.prompt, h.loads.map((l) => [l.name, l.ram, l.left.toFixed(1)])]);
+    if (text(next) !== text(now)) hud.set({ hack: next });
+  };
   const showCar = (dt: number) => {
     shotT -= dt;
     const driven = driving.car();
@@ -359,10 +372,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // One step of the world in first person.
   const simulate = (dt: number) => {
     const car = driving.car();
-    const police = patrols.update(Math.min(dt, 0.05), car);
-    if (car) driving.update(dt, input.intent(), police);
+    const police = patrols.update(Math.min(dt, 0.05), car, hacks.drives);
+    hacks.update(Math.min(dt, 0.05));
+    const drivers = new Map([...police, ...hacks.drivers()]);
+    if (car) driving.update(dt, input.intent(), drivers);
     else {
-      fleet.update(dt, police); // the car he has just left still rolls
+      fleet.update(dt, drivers); // the car he has just left still rolls
       const intent = player.alive ? input.intent() : STILL;
       stance.update(Math.min(dt, 0.05), intent.run, { x: camera.position.x, z: camera.position.z, dir: player.facing(look) });
       movement.update(dt, { ...intent, run: intent.run && !stance.crouched() });
@@ -385,6 +400,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     showBuilding();
     showBoss();
     showCar(dt);
+    showHack();
     showMoney();
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
   };
@@ -404,11 +420,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     director.reset();
     squad.clear();
     helicopter.clear();
+    hacks.begin(profile.get().owned);
     buildings.reset();
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null, hack: hacks.hud() });
     startPose();
   };
   const restart = () => {
@@ -439,6 +456,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       weapon.setActive(false);
       squad.clear();
       helicopter.clear();
+      hacks.clear();
       gfx.setViewmodel(false);
       input.setActive(false);
       camera.fov = RENDER.camera.fovOrbit;
@@ -525,14 +543,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
-        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...buildings.prewarm()], weapon.scene);
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...hacks.prewarm(), ...buildings.prewarm()], weapon.scene);
       } catch (err) {
         console.warn("shader warm-up failed, they will build on first use", err);
       }
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, hacks, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -604,6 +622,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       squad.dispose();
       fleet.dispose();
       helicopter.dispose();
+      hacks.dispose();
       buildings.dispose();
       closeAudio();
       input.dispose();

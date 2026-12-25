@@ -252,14 +252,14 @@ export function DeathScreen({ threat, level, kills, money, balance, onRestart }:
   );
 }
 
-export function StartOverlay({ touch = false }: { touch?: boolean }) {
+export function StartOverlay({ touch = false, hack = false }: { touch?: boolean; hack?: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/40 text-center text-cyan-200 uppercase tracking-widest">
       <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
           ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Crouch, Steal car buttons · tap a weapon to change · ❚❚ pause"
-          : "WASD move · Shift run · C crouch · mouse look · hold click to shoot · right click aim · R reload · F steal car · Space handbrake · 1-4 or wheel weapon · Esc pause"}
+          : "WASD move · Shift run · C crouch · mouse look · hold click to shoot · right click aim · R reload · F steal car · {hack && "E hack · "}Space handbrake · 1-4 or wheel weapon · Esc pause"}
       </div>
     </div>
   );

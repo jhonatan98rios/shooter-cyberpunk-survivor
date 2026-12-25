@@ -50,7 +50,7 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
 }
 
 function Item({ id, profile: { money, owned } }: { id: ItemId; profile: Profile }) {
-  const { name, description, price, note }: ShopItem = ITEMS[id];
+  const { name, description, price }: ShopItem = ITEMS[id];
   const has = owned.includes(id);
   const missing = price - money;
   return (
@@ -60,7 +60,6 @@ function Item({ id, profile: { money, owned } }: { id: ItemId; profile: Profile 
         <span className="font-mono text-emerald-300">{dollars(price)}</span>
       </div>
       <p className="mt-1 text-sm text-white/70">{description}</p>
-      {note && <p className="mt-1 text-xs text-amber-300">{note}</p>}
       <button
         type="button"
         disabled={has || missing > 0}

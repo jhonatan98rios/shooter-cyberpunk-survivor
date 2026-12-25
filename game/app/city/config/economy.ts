@@ -5,15 +5,14 @@ export const PAY = {
   horde: 50, // $ for each horde survived
 } as const;
 
-export type ShopItem = { name: string; description: string; price: number; note?: string };
+export type ShopItem = { name: string; description: string; price: number };
 
 // Bought once, owned for good.
 export const ITEMS = {
   carHack: {
     name: "Car hack",
-    description: "Take over a car from a distance: it drives in circles and runs over whoever is near.",
+    description: "Look at a car and hack it (E): once loaded, it drives in circles for 3 s and runs over whoever is near.",
     price: 500,
-    note: "Not in the city yet: it will work as soon as it is.", // until phase 2 of the plan is built
   },
 } as const satisfies Record<string, ShopItem>;
 

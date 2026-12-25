@@ -5,7 +5,7 @@ import type { Stick } from "../player/stick";
 import type { PedalsHeld, Toggles, TouchInput } from "../player/touch";
 
 // On-screen controls for touch play: the floating move stick (drawn where the finger landed) and the
-// fire / reload / aim / run / crouch buttons at the bottom right, and a pause button at the top left (there is
+// fire / reload / aim / run / crouch (and hack) buttons at the bottom right, and a pause button at the top left (there is
 // no Esc on a phone). In a car, gas and reverse take the place of the weapon buttons. The stick is moved by drawStick every frame
 // through refs, without React renders.
 
@@ -33,11 +33,13 @@ type Props = {
   crouched: boolean;
   pedals: PedalsHeld;
   car: CarHud | null;
+  hack: boolean; // he has one
+  canHack: boolean; // something is under the crosshair
   baseRef: RefObject<HTMLDivElement | null>;
   knobRef: RefObject<HTMLDivElement | null>;
 };
 
-export function TouchControls({ input, toggles, crouched, pedals, car, baseRef, knobRef }: Props) {
+export function TouchControls({ input, toggles, crouched, pedals, car, hack, canHack, baseRef, knobRef }: Props) {
   // Button corners from the bottom right, safe areas included (notch, home bar).
   const at = (right: number, bottom: number, size: number): CSSProperties => ({
     width: size,
@@ -62,6 +64,12 @@ export function TouchControls({ input, toggles, crouched, pedals, car, baseRef, 
       {(car?.driving || car?.canEnter) && (
         <Pad style={at(28 + F + 4 + B + 18, 36 + F - 4, B)} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
           {car.driving ? "Exit" : "Steal"}
+        </Pad>
+      )}
+      {/* over Steal */}
+      {hack && !car?.driving && (
+        <Pad style={at(28 + F + 4 + B + 18, 36 + F - 4 + B + 14, B)} onDown={() => input()?.hack()} on={canHack} className={canHack ? "" : "opacity-60"}>
+          Hack
         </Pad>
       )}
       {car?.driving ? <DrivePads input={input} pedals={pedals} at={at} /> : <WeaponPads input={input} toggles={toggles} crouched={crouched} at={at} />}

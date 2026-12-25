@@ -16,7 +16,7 @@ export const CIRCLING = { speed: 12 } as const; // m/s: about one turn in 3 s, 9
 
 // Marks on what is being hacked.
 export const HACK_FX = {
-  color: [0.3, 2.6, 3], // above 1.0 so it blooms
-  ring: { from: 2.4, to: 1, turn: 2.5, opacity: 0.8 }, // it closes in on the target while loading, as shares of its size; turn: rad/s
+  color: [0.02, 0.6, 0.75], // brighter turns white
+  ring: { from: 1.2, to: 0.6, turn: 2.5, opacity: 0.8 }, // it closes in on the target while loading, as shares of its size; turn: rad/s
   glitch: { rate: 22, life: [0.2, 0.45], size: [0.05, 0.16], rise: [0.6, 2.2], drift: 1.4 }, // puffs per second around a hacked car
 } as const;

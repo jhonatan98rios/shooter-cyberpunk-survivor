@@ -21,6 +21,7 @@ export const KEYS = {
   right: ["KeyD", "ArrowRight"],
   run: ["ShiftLeft", "ShiftRight"],
   reload: "KeyR",
+  hack: "KeyE", // what is under the crosshair, with a hack from the shop
   interact: "KeyF", // get into a car, get out
   crouch: "KeyC", // on and off. Not Ctrl: Ctrl+W closes the tab
   handbrake: ["Space"],
