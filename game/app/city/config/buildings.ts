@@ -6,9 +6,13 @@ import type { AssetKey } from "../plan";
 export type Destructible = {
   name: string; // on its health bar
   model: string; // the fractured version, same place and size as the whole one
-  health: number; // a missile takes 320, a car that blows up 250: they all fall at the fourth missile
+  health: number;
   fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
 };
+
+// One full magazine of the missile launcher: 3 missiles of 960. A little less than 2880, so that a missile that goes off
+// just in front of the wall still counts. A car that blows up takes 250.
+const HEALTH = 2700;
 
 // For a building too wide to topple, which would stay standing: it caves in.
 const CAVES_IN: Partial<FallStyle> = { out: 1.5, grip: 0.02, room: 0.3 };
@@ -17,17 +21,17 @@ const GOES_FLAT: Partial<FallStyle> = { ...CAVES_IN, room: 0.5 };
 
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
 export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
-  brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: 1200 },
-  money_tower: { name: "Money Tower", model: "/buildings/money_tower/collapse.glb", health: 1200 },
-  tower: { name: "Apartment Tower", model: "/buildings/tower/collapse.glb", health: 1200 },
-  bank: { name: "Bank", model: "/buildings/bank/collapse.glb", health: 1200, fall: CAVES_IN },
-  soviet: { name: "Housing Block", model: "/buildings/soviet/collapse.glb", health: 1200, fall: CAVES_IN },
-  building: { name: "Building", model: "/buildings/building/collapse.glb", health: 1200, fall: CAVES_IN },
-  police: { name: "Police Station", model: "/buildings/police/collapse.glb", health: 1200, fall: CAVES_IN },
-  neon_mall: { name: "Neon Mall", model: "/buildings/neon_mall/collapse.glb", health: 1200, fall: CAVES_IN },
-  construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: 1200, fall: CAVES_IN },
-  fastfood: { name: "Fast Food", model: "/buildings/fastfood/collapse.glb", health: 1200, fall: GOES_FLAT },
-  grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: 1200, fall: GOES_FLAT },
+  brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: HEALTH },
+  money_tower: { name: "Money Tower", model: "/buildings/money_tower/collapse.glb", health: HEALTH },
+  tower: { name: "Apartment Tower", model: "/buildings/tower/collapse.glb", health: HEALTH },
+  bank: { name: "Bank", model: "/buildings/bank/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  soviet: { name: "Housing Block", model: "/buildings/soviet/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  building: { name: "Building", model: "/buildings/building/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  police: { name: "Police Station", model: "/buildings/police/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  neon_mall: { name: "Neon Mall", model: "/buildings/neon_mall/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: HEALTH, fall: CAVES_IN },
+  fastfood: { name: "Fast Food", model: "/buildings/fastfood/collapse.glb", health: HEALTH, fall: GOES_FLAT },
+  grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: HEALTH, fall: GOES_FLAT },
 };
 
 export const BUILDINGS = {
