@@ -14,6 +14,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
 };
 
 export const BUILDINGS = {
+  carShare: 1, // of the health a car loses when it runs into one: 200 at 72 km/h, 578 at top speed
   bulletShare: 0.1, // of a bullet's damage; explosions count in full
   shownTime: 3, // the health bar stays up after a hit
   atOnce: 2, // how many come down at the same time; the next ones wait standing

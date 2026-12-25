@@ -22,6 +22,10 @@ export function blastDamage({ min, max }: Box, centre: P, blast: Blast): number 
   return blastAt(centre, near, blast)?.damage ?? 0;
 }
 
+// Does a car, as the circles it is made of, touch its walls? A little apart counts: the wall has just pushed it out.
+export const isRammed = ({ min, max }: Box, circles: readonly { x: number; z: number; r: number }[]): boolean =>
+  circles.some((c) => Math.hypot(c.x - clamp(c.x, min.x, max.x), c.z - clamp(c.z, min.z, max.z)) < c.r + 0.3);
+
 // Half the size of a block along the world axes, however it is turned.
 export function reach(b: Pick<FallingBlock, "block" | "rotation">, out: THREE.Vector3): THREE.Vector3 {
   const { x, y, z, w } = b.rotation;

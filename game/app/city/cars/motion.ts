@@ -11,13 +11,13 @@ const STEP = 1 / 60; // s: at full speed about half a metre, so a car never jump
 export type Drivers = ReadonlyMap<Car, Pedals>; // the cars with somebody at the wheel, and what he does
 
 // Returns the cars that moved.
-// onCrash: a car hit another one or a wall at `speed` (m/s), fast enough to be damaged; it has already lost the health.
-export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], drivers: Drivers = new Map(), onCrash?: (car: Car, speed: number) => void): Set<Car> {
-  const damage = (car: Car, speed: number) => {
+// onCrash: a car hit another one or a wall at `speed` (m/s), fast enough to be damaged; it has already lost the health. wall: not another car.
+export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], drivers: Drivers = new Map(), onCrash?: (car: Car, speed: number, wall: boolean) => void): Set<Car> {
+  const damage = (car: Car, speed: number, wall = false) => {
     const lost = crashDamage(speed);
     if (lost === 0) return;
     car.takeDamage(lost);
-    onCrash?.(car, speed);
+    onCrash?.(car, speed, wall);
   };
   const moved = new Set<Car>();
   const n = Math.max(1, Math.ceil(dt / STEP - 1e-6));
@@ -37,7 +37,7 @@ export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driver
       }
     }
     for (const car of touched) {
-      damage(car, car.hitWalls(dt / n, rects));
+      damage(car, car.hitWalls(dt / n, rects), true);
       moved.add(car);
     }
   }

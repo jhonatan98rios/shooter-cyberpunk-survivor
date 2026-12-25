@@ -46,7 +46,7 @@ type Opts = {
   simpleMaterials: boolean;
   liveShadows: boolean; // cars cast real shadows; without, each has a dark spot under it
   onHit: (car: Car) => void; // the player shot one
-  onCrash: (car: Car, speed: number) => void; // one ran into another or into a wall, or was hit, at this speed (m/s)
+  onCrash: (car: Car, speed: number, wall: boolean) => void; // one ran into another or into a wall, or was hit, at this speed (m/s)
   onExplode: (car: Car, at: THREE.Vector3) => void; // one ran out of health, whoever did it. at: its middle, valid during the call
 };
 

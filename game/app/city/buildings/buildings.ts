@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BUILDINGS, DESTRUCTIBLE, type Destructible } from "../config/buildings";
+import type { Car } from "../cars/car";
+import { crashDamage } from "../cars/crash";
 import type { Quality } from "../config/quality";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
@@ -9,7 +11,7 @@ import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createSmoke } from "../fx/smoke";
 import { LOT_Y, SIDEWALK_W } from "../plan";
 import { dressModel, type Lots, type Placed } from "../world/lots";
-import { blastDamage, isAt, isOnStreet, isUnder, reach } from "./building";
+import { blastDamage, isAt, isOnStreet, isRammed, isUnder, reach } from "./building";
 import { createDust, type Dust } from "./dust";
 import { createFall, type Fall, type FallingBlock, type Rapier } from "./fall";
 import { createRubble, prepareFractured, type Fractured, type Rubble } from "./fractured";
@@ -51,6 +53,7 @@ export type Under = (x: number, z: number, radius: number) => { x: number; z: nu
 export type Buildings = {
   load: (loader: GLTFLoader, city: Promise<unknown>) => Promise<void>; // city: done when the lots are placed
   update: (dt: number, camera: THREE.Camera) => void;
+  ram: (car: Car, speed: number) => void; // a car ran into a wall, perhaps one of these, at this speed (m/s)
   hud: () => BuildingHud | null; // the one the player shot last, for a moment
   shake: (at: THREE.Vector3, out: THREE.Vector3) => THREE.Vector3; // how far the picture is moved for somebody here
   demolish: (lot: number) => void; // at once, for tests
@@ -248,6 +251,10 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
         if (b.state !== "whole" && b.state !== "waiting") updateOne(b, dt);
       }
       smoke.update(dt, camera);
+    },
+    ram(car, speed) {
+      const b = buildings.find((q) => q.state === "whole" && isRammed(q.placed.box, car.circles()));
+      if (b) damage(b, crashDamage(speed) * BUILDINGS.carShare);
     },
     hud: () => (shown && shownT > 0 ? { name: shown.type.name, hp: Math.ceil(shown.hp), maxHp: shown.type.health } : null),
     shake(at, out) {

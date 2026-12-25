@@ -291,7 +291,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       shot = car;
       shotT = CARS.shownTime;
     },
-    onCrash: (car, speed) => {
+    onCrash: (car, speed, wall) => {
+      if (wall) buildings.ram(car, speed);
       if (driving.car() === car && !car.broken) player.hurt(driverDamage(speed)); // a broken one blows up with him inside
     },
     onExplode: (car, at) => {

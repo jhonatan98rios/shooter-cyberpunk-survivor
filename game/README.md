@@ -243,7 +243,7 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; everything else in `buildings/`.
 
-- Health 1200: the fourth missile brings it down. Explosions do all their damage, measured from the nearest wall; bullets 10%. The building the player hit last shows its health for 3 s.
+- Health 1200: the fourth missile brings it down. Explosions do all their damage, measured from the nearest wall; bullets 10%; a car that runs into it as much as the car itself loses (200 at 72 km/h, 578 at top speed). The building the player hit last shows its health for 3 s.
 - At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 37 Rapier bodies fall, at most 16 s. No more than two buildings come down at once; the next ones wait.
 - The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing.
 - A falling block kills enemies under it (with XP), wrecks parked cars, takes 70% of the health of the car the player drives, and on foot 70% of his full health, once per building, and shoves him out.

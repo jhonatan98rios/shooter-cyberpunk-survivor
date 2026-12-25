@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
+import { PANAMERA } from "../config/cars";
+import { Car } from "../cars/car";
+import { moveCars } from "../cars/motion";
 import { ASSETS, AV_HALF, LOTS, SIDEWALK_W } from "../plan";
 import { DESTRUCTIBLE } from "../config/buildings";
 import { EXPLOSIONS } from "../config/explosions";
-import { blastDamage, isAt, isOnStreet, isUnder, reach } from "./building";
+import { blastDamage, isAt, isOnStreet, isRammed, isUnder, reach } from "./building";
 import type { FallingBlock } from "./fall";
 
 const box = { min: { x: -5, y: 0, z: -5 }, max: { x: 5, y: 20, z: 5 } };
@@ -33,6 +36,16 @@ describe("damage", () => {
     const { damage } = EXPLOSIONS.missile;
     expect(damage * 3).toBeLessThan(DESTRUCTIBLE.brutalist!.health);
     expect(damage * 4).toBeGreaterThanOrEqual(DESTRUCTIBLE.brutalist!.health);
+  });
+  test("a car that drives into the wall rams it, one that hits another car beside it does not", () => {
+    const hit = (cars: Car[], rects: { x0: number; x1: number; z0: number; z1: number }[]) => {
+      const calls: [boolean, boolean][] = [];
+      for (let i = 0; i < 60; i++) moveCars(1 / 60, cars, rects, undefined, (car, _, wall) => calls.push([wall, isRammed(box, car.circles())]));
+      return calls;
+    };
+    const rolling = (z: number, vz: number) => Object.assign(new Car(PANAMERA, { x: 0, z, yaw: 0 }), { vz });
+    expect(hit([rolling(-14, 20)], [{ x0: -5, x1: 5, z0: -5, z1: 5 }])).toEqual([[true, true]]);
+    expect(hit([rolling(-40, 20), rolling(-30, 0)], [])[0]).toEqual([false, false]);
   });
   test("every destructible model stands somewhere in the city", () => {
     for (const asset of Object.keys(DESTRUCTIBLE)) {
