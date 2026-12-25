@@ -2,7 +2,7 @@
 
 How to make the game play like cyberpunk, and not only look like it. Written on 2026-12-25.
 
-> **Status:** phase 1 is being built; the rest is only a plan. Each phase needs an explicit go before any code.
+> **Status:** phase 1 is built (2026-12-25); the rest is only a plan. Each phase needs an explicit go before any code.
 
 Units: metres, seconds. Numbers marked *(guess)* are starting points to tune by playing.
 
@@ -59,7 +59,9 @@ Kills pay through XP, so a new enemy needs no price of its own.
 2. **Profile:** `game/profile.ts`, a store for the balance and the owned items, in the style of `game/settings.ts`. A damaged or blocked storage must not break the game. Buying fails without enough money or when already owned. With tests.
 3. **Payment:** count money in `game.ts`, bank it once at death. A restart or the end of a run cannot pay twice.
 4. **HUD:** money of the run during play; earned and total on the death screen.
-5. **Shop page:** `/shop`, with balance, a card per item (the list comes from `config/economy.ts`), price, and the states *buy*, *not enough money* and *owned*. Buttons on the home menu and the death screen. Has to work on touch.
+5. **Shop:** a panel (`hud/ShopMenu.tsx`), not a page, so that opening it from the death screen does not load the city again. It has the balance, a card per item (the list comes from `config/economy.ts`), price, and the states *buy*, *not enough money* and *owned*. Buttons on the home menu and the death screen. Has to work on touch.
+
+Until phase 2 is built, the card of the car hack says that it does not work yet (`note` in `config/economy.ts`): take the note out then.
 
 ### Done when
 

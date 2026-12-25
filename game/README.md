@@ -89,10 +89,11 @@ CyberpunkPsychoSurvivor/
 ├── AGENTS.md                  Rules for AI agents working in this repo
 ├── docs/
 │   ├── bestiary.md            Enemy classes, hordes, stars and levels
+│   ├── cyberpunk-features.md  Plan for money, shop, hacks and drones, by phase
 │   └── improvements.md        Code improvements backlog (analysis only, not scheduled)
 ├── game/                      Next.js + Three.js + Rapier app (the game)
 │   ├── app/
-│   │   ├── page.tsx           Home route `/`: menu with "Play" (opens `/city?mode=fps`) and "Simulator"
+│   │   ├── page.tsx           Home route `/`: menu with "Play" (opens `/city?mode=fps`), "Shop" and "Simulator"
 │   │   ├── layout.tsx         Root layout, Geist fonts, metadata
 │   │   ├── globals.css        Global styles (Tailwind)
 │   │   ├── simulation/
@@ -108,14 +109,14 @@ CyberpunkPsychoSurvivor/
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
 │   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
-│   │       ├── config/        Tuning numbers: buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), render.ts, world.ts
+│   │       ├── config/        Tuning numbers: buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), economy.ts (what a run pays, shop items), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash)
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs), smoke.ts (the smoke cards of a demolition)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision), stance.ts (crouching: pure)
-│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), places.ts (how many of each tier may be alive: pure), progression.ts (XP and levels: pure), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
+│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), places.ts (how many of each tier may be alive: pure), progression.ts (XP and levels: pure), earnings.ts (money of a run: pure), profile.ts (money and bought items, kept in the browser), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs)
-│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards
+│   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards. ShopMenu.tsx: the shop
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), loadout.ts (the four slots: pure), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
 │   │       └── enemies/       types.ts (enemy type as data), enemy.ts (state + rules), brain.ts (decisions), fire-turns.ts (who may shoot: pure), reposition.ts (moves him when his own car blocks the shot: pure), nav.ts (road graph, path and line of sight: pure), view.ts (model, animation, hitboxes), squad.ts (everybody on the street: spawn, shooting, bodies, moving those left behind), spawn.ts (where a spawn lands: pure), load-skinned.ts
 │   └── public/
@@ -296,6 +297,7 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 
 - `game/director.ts` decides who comes and when: hordes of 45 s with a peak at the end, a star every two hordes, five stars at 6:00. It gets how many are alive of each tier and answers with tiers to spawn; `squad.ts` puts them on the street. `game/places.ts` has the places: 5, 10, 15, 20 and 25 enemies at one to five stars, 3 of the strongest tier, 5 of the one before, the rest shared. While they are all taken the spawn clock stands still. At five stars every horde adds 15% health and 10% damage to new enemies, without end.
 - Kills give XP (`game/progression.ts`). A level, up to 50, raises the player's attributes (`player/stats.ts`) and fills the health up. The weapon, the movement and the player read those attributes, never the base numbers.
+- Kills ($5 per XP) and hordes survived ($50) earn money, paid once when the player dies; a run left before that pays nothing (`game/earnings.ts`, numbers in `config/economy.ts`). The balance and what was bought stay in `localStorage` (`game/profile.ts`). The shop (`hud/ShopMenu.tsx`) opens from the home menu and the death screen. It sells one item, the car hack, **which has no effect yet**: see [docs/cyberpunk-features.md](docs/cyberpunk-features.md).
 - Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon and +20% maximum health, which adds up. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
 - The weapon on offer is drawn from a queue of those the player does not carry (`game/draw.ts`, which knows nothing about weapons). It starts in the order of `WEAPONS`, and each place has half the chance of the one before (`UPGRADES.drawRatio`), worked out again for every draw: 50.1% to 0.2% with nine weapons, 50.8% to 1.6% with six. A weapon taken leaves the queue; one dropped goes to its end, the pistol too. A new run starts the queue over. `window.__avenue.odds()` shows the current chances. A new weapon only needs its entry in `WEAPONS`.
 - With the four slots full, the weapon card asks which one to drop; the new one takes its slot. "Back" returns to the same cards, without a new draw.
