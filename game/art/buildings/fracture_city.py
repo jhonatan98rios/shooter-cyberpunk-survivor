@@ -154,6 +154,27 @@ MODELS = {
             'safe_bounds': [-5.5, 5.5, -4.5, 4.5, 0.3, 16.5],
         },
     },
+    'neon_mall': {
+        'file': 'neon_grocery',
+        'title': 'Neon mall',
+        'drop': ['Bldg_Interior', 'Bldg_LED', 'Bldg_Metal', 'Bldg_Neon', 'Bldg_Polish', 'Bldg_Trim', 'Entrance_Trim'],
+        'materials': {'ConcreteDark': 'Concrete', 'Glass': 'GlassOff'},
+        'plain': {'Concrete': [0.28, 0.27, 0.26], 'GlassOff': [0.02, 0.022, 0.03]},
+        'fracture': {
+            'seed_count': 48,
+            'seeds_inside': True,
+            'rng_seed': 20261230,
+            'jitter_xyz': [0.8, 0.8, 0.7],
+            'seed_domain': [-22.8, 23.8, -12.8, 10.8, 0.0, 21.0],
+            'core_material_name': 'Concrete',
+            'safe_bounds': [  # the shops, the floors above them, the tower and its front, which has a round corner
+                [-22.6, 8.6, -7.0, 10.2, 0.15, 6.2],
+                [-22.2, 8.6, -10.2, 10.2, 6.9, 15.6],
+                [9.3, 23.6, -6.6, 9.7, 0.15, 20.0],
+                [9.3, 17.0, -12.3, -6.8, 6.9, 20.0],
+            ],
+        },
+    },
 }
 
 
@@ -260,10 +281,11 @@ def run(name):
                     slot.material = bpy.data.materials[other]
     for m, color in model.get('plain', {}).items():
         tree = bpy.data.materials[m].node_tree
-        base = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
-        for link in list(base.links):
-            tree.links.remove(link)
-        base.default_value = (*color, 1.0)
+        inputs = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs
+        for socket, value in ((inputs['Base Color'], (*color, 1.0)), (inputs['Alpha'], 1.0)):
+            for link in list(socket.links):
+                tree.links.remove(link)
+            socket.default_value = value
     switch_off()
 
     copy = os.path.join(tempfile.mkdtemp(), 'intact.glb')
