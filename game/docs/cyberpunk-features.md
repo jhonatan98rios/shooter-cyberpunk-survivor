@@ -2,7 +2,7 @@
 
 How to make the game play like cyberpunk, and not only look like it. Written on 2026-12-25.
 
-> **Status:** phase 1 is built (2026-12-25); the rest is only a plan. Each phase needs an explicit go before any code.
+> **Status:** phases 1 and 2 are built; the rest is on its way, see [cyberpunk-progress.md](cyberpunk-progress.md). Each phase needs an explicit go before any code.
 
 Units: metres, seconds. Numbers marked *(guess)* are starting points to tune by playing.
 
@@ -60,8 +60,6 @@ Kills pay through XP, so a new enemy needs no price of its own.
 3. **Payment:** count money in `game.ts`, bank it once at death. A restart or the end of a run cannot pay twice.
 4. **HUD:** money of the run during play; earned and total on the death screen.
 5. **Shop:** a panel (`hud/ShopMenu.tsx`), not a page, so that opening it from the death screen does not load the city again. It has the balance, a card per item (the list comes from `config/economy.ts`), price, and the states *buy*, *not enough money* and *owned*. Buttons on the home menu and the death screen. Has to work on touch.
-
-Until phase 2 is built, the card of the car hack says that it does not work yet (`note` in `config/economy.ts`): take the note out then.
 
 ### Done when
 
@@ -140,8 +138,8 @@ Today `patrols.ts` drives a police car while its crew is inside, and kills by su
 
 ### Tasks
 
-1. **RAM:** `config/hacks.ts` and `player/ram.ts` (a list of loading hacks, with the total RAM and the loading speed as parameters: pure). Tests: takes effect only at the end, refused without enough free RAM, two in parallel when they fit, RAM free again at once, only the hack of a lost target is cancelled.
-2. **Circling:** full lock in `car.ts` and the hack driver in `cars/hack.ts` (pure). Tests: direction, 3 s, stops when broken, and normal steering unchanged.
+1. **RAM:** `config/hacks.ts` and `hacks/ram.ts` (a list of loading hacks, with the total RAM and the loading speed as parameters: pure). Tests: takes effect only at the end, refused without enough free RAM, two in parallel when they fit, RAM free again at once, only the hack of a lost target is cancelled.
+2. **Circling:** full lock in `car.ts` and the hack driver in `hacks/car-hacks.ts` (pure). Tests: direction, 3 s, stops when broken, and normal steering unchanged.
 3. **Aiming:** the car under the crosshair, from the hitboxes that `fleet.ts` already has. While he owns the hack it looks about 10 times per second for the prompt, and again at the press.
 4. **Wiring:** key `E`, the hack in `game.ts`, the police rules above, and a clean state on a new run.
 5. **HUD:** a prompt with the RAM cost when a car can be hacked, and the RAM as blocks, taken and free, with a loading bar for each hack. The prompt is dimmed without enough free RAM.
@@ -247,7 +245,7 @@ More RAM also opens the stronger hacks of phase 6, which do not fit in 3. Until 
 ### Tasks
 
 1. **Levels in the shop:** items with levels and a price for each in `config/economy.ts`; the profile keeps the level. Tests: levels in order, the last one ends the sale, a profile saved before this phase still loads.
-2. **Effect:** a run starts with the RAM and the speed he owns, passed to `player/ram.ts`.
+2. **Effect:** a run starts with the RAM and the speed he owns, passed to `hacks/ram.ts`.
 3. **Shop cards:** current level, next level, and what fits at the same time.
 4. **HUD check:** 6 blocks and three loading bars, also on a phone.
 5. **Balance:** whether hacking in parallel at full speed makes the guns pointless.
@@ -290,7 +288,7 @@ This is the trade: with 6 RAM he loads two basic hacks at once, or one explosive
 
 1. **Versions as data:** duration, RAM and *explodes at the end* for each version in `config/hacks.ts`, prices in `config/economy.ts`.
 2. **Profile and shop:** versions owned and the one picked. Tests: cannot pick without the RAM, a profile saved before this phase has the basic one.
-3. **Effect:** duration and final explosion in `cars/hack.ts`. Tests: 4 s, one explosion only, and no explosion in the other versions.
+3. **Effect:** duration and final explosion in `hacks/car-hacks.ts`. Tests: 4 s, one explosion only, and no explosion in the other versions.
 4. **Drone versions:** the dive at the nearest enemy, then the ally that shoots at enemies, in `air/drone-pilot.ts`. Tests: nearest target, no target, 3 s as an ally, one explosion, one reward.
 5. **Warning:** the explosive car blinks faster and faster, so the player can get away.
 6. **Balance:** each version is worth its RAM; compare one explosive with two basic hacks.
