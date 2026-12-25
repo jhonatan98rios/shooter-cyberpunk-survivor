@@ -175,6 +175,28 @@ MODELS = {
             ],
         },
     },
+    'construction': {
+        'file': 'building_under_construction',
+        'title': 'Construction site',
+        'drop': ['Bldg_Signs', 'Bldg_SiteProps', 'Bldg_Wood'],
+        'thin': {'Bldg_Concrete': 0.35, 'Bldg_SteelFrame': 0.3},
+        'materials': {
+            'Concrete_Patch': 'Concrete_Rough', 'Brick': 'Concrete_Rough', 'Steel_Galv': 'Steel_Painted', 'Steel_Rust': 'Steel_Painted',
+        },
+        'plain': {
+            'Concrete_Rough': [0.25, 0.24, 0.22],
+            'Concrete_Dark': [0.045, 0.043, 0.04],  # the rooms behind the openings
+            'Steel_Painted': [0.16, 0.17, 0.19],
+        },
+        'fracture': {
+            'seed_count': 30,
+            'rng_seed': 20261231,
+            'jitter_xyz': [0.5, 0.5, 0.45],
+            'seed_domain': [-9.8, 9.8, -5.7, 5.7, -0.3, 18.0],
+            'core_material_name': 'Concrete_Rough',
+            'safe_bounds': [-8.6, 8.6, -4.5, 4.5, 0.4, 8.6],  # the steel frame above is open
+        },
+    },
 }
 
 

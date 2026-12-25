@@ -34,6 +34,7 @@ describe.each([
   { asset: "police", blocks: 36, left: 0.7, deep: 3, less: 7.1 },
   { asset: "soviet", blocks: 52, left: 0.65, deep: 3, less: 5.5 },
   { asset: "neon_mall", blocks: 48, left: 0.6, deep: 3, less: 6 },
+  { asset: "construction", blocks: 30, left: 0.5, deep: 3, less: 13.7 },
 ] as const)("the fall of the $asset", ({ asset, blocks, left, deep, less }) => {
   let model: Fractured;
   beforeAll(async () => {

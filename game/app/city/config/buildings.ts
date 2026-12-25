@@ -23,6 +23,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   building: { name: "Building", model: "/buildings/building/collapse.glb", health: 1200, fall: CAVES_IN },
   police: { name: "Police Station", model: "/buildings/police/collapse.glb", health: 1200, fall: CAVES_IN },
   neon_mall: { name: "Neon Mall", model: "/buildings/neon_mall/collapse.glb", health: 1200, fall: CAVES_IN },
+  construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: 1200, fall: CAVES_IN },
 };
 
 export const BUILDINGS = {
