@@ -29,7 +29,8 @@ describe.each([
   { asset: "brutalist", blocks: 37, left: 0.6, deep: 1 }, // left: the most of its height that may be left of it; deep: m its blocks may reach into the ground
   { asset: "money_tower", blocks: 55, left: 0.35, deep: 1 },
   { asset: "tower", blocks: 48, left: 0.5, deep: 1 },
-  { asset: "bank", blocks: 59, left: 0.4, deep: 3 },
+  { asset: "bank", blocks: 59, left: 0.45, deep: 4 },
+  { asset: "soviet", blocks: 52, left: 0.65, deep: 3 },
 ] as const)("the fall of the $asset", ({ asset, blocks, left, deep }) => {
   let model: Fractured;
   beforeAll(async () => {
@@ -47,7 +48,7 @@ describe.each([
     const { w, d, h } = ASSETS[asset];
     for (const less of [w - model.size.x, h - model.size.y, d - model.size.z]) {
       expect(less).toBeGreaterThan(-0.3);
-      expect(less).toBeLessThan(3.1); // the light on the mast of the bank
+      expect(less).toBeLessThan(5.5); // the masts on the roof of the housing block
     }
   });
   test("it has its blocks and few draw calls", () => {

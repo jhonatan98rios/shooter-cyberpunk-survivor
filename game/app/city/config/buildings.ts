@@ -10,12 +10,16 @@ export type Destructible = {
   fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
 };
 
+// For a building too wide to topple, which would stay standing: it caves in.
+const CAVES_IN: Partial<FallStyle> = { out: 1.5, grip: 0.02, room: 0.3 };
+
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
 export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: 1200 },
   money_tower: { name: "Money Tower", model: "/buildings/money_tower/collapse.glb", health: 1200 },
   tower: { name: "Apartment Tower", model: "/buildings/tower/collapse.glb", health: 1200 },
-  bank: { name: "Bank", model: "/buildings/bank/collapse.glb", health: 1200, fall: { out: 1.5, grip: 0.02, room: 0.3 } }, // wide and low: it would stay standing
+  bank: { name: "Bank", model: "/buildings/bank/collapse.glb", health: 1200, fall: CAVES_IN },
+  soviet: { name: "Housing Block", model: "/buildings/soviet/collapse.glb", health: 1200, fall: CAVES_IN },
 };
 
 export const BUILDINGS = {

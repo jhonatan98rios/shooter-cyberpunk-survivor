@@ -1,0 +1,3283 @@
+{
+  "id": "soviet",
+  "name": "Housing block",
+  "units": "meters",
+  "up_axis": "Y (glTF)",
+  "source_reference": "game/public/3D/soviet_u_block_optimized.glb",
+  "files": {
+    "intact": null,
+    "collapse": "collapse.glb"
+  },
+  "intact_root": "Building_Intact",
+  "collapse_root": "Building_Collapse",
+  "approx_dimensions": [
+    85.1,
+    27.05,
+    34.53
+  ],
+  "metadata_axes": {
+    "dimensions_and_center": "Blender Z-up (x=width, y=depth, z=height)",
+    "fields_suffixed_gltf_yup": "glTF/Three.js Y-up local axes (x, y=height, z)"
+  },
+  "animation": null,
+  "fragmentation": {
+    "type": "pre-fractured static blocks (3D Voronoi partition)",
+    "block_count": 52,
+    "has_animation": false,
+    "ready_for_runtime_physics": true,
+    "seed_count": 52,
+    "seeds": [
+      [
+        25.146,
+        1.247,
+        2.477
+      ],
+      [
+        -31.904,
+        -14.372,
+        2.771
+      ],
+      [
+        -27.627,
+        -0.096,
+        3.486
+      ],
+      [
+        -9.677,
+        3.287,
+        3.749
+      ],
+      [
+        -0.662,
+        -2.9,
+        4.094
+      ],
+      [
+        -39.051,
+        2.127,
+        4.189
+      ],
+      [
+        -20.635,
+        -0.174,
+        4.515
+      ],
+      [
+        26.733,
+        -12.501,
+        4.619
+      ],
+      [
+        8.848,
+        0.388,
+        5.02
+      ],
+      [
+        37.607,
+        -1.064,
+        5.494
+      ],
+      [
+        -3.406,
+        1.958,
+        5.822
+      ],
+      [
+        -33.084,
+        -4.948,
+        6.39
+      ],
+      [
+        -11.768,
+        -2.355,
+        6.388
+      ],
+      [
+        -32.455,
+        1.375,
+        7.255
+      ],
+      [
+        16.74,
+        -0.913,
+        7.906
+      ],
+      [
+        -39.412,
+        -11.059,
+        8.33
+      ],
+      [
+        -24.716,
+        -9.49,
+        9.258
+      ],
+      [
+        28.861,
+        1.191,
+        9.732
+      ],
+      [
+        35.246,
+        -11.597,
+        10.143
+      ],
+      [
+        -19.747,
+        2.784,
+        11.848
+      ],
+      [
+        3.833,
+        -0.776,
+        12.741
+      ],
+      [
+        -38.497,
+        2.489,
+        12.836
+      ],
+      [
+        -7.548,
+        -2.119,
+        13.551
+      ],
+      [
+        -37.093,
+        -14.35,
+        14.093
+      ],
+      [
+        -32.85,
+        -0.484,
+        15.925
+      ],
+      [
+        -29.974,
+        -11.464,
+        16.605
+      ],
+      [
+        35.661,
+        0.191,
+        17.551
+      ],
+      [
+        15.46,
+        2.612,
+        17.86
+      ],
+      [
+        25.445,
+        -5.62,
+        18.887
+      ],
+      [
+        -14.801,
+        1.706,
+        19.972
+      ],
+      [
+        -23.11,
+        1.815,
+        20.122
+      ],
+      [
+        -38.57,
+        -9.036,
+        20.404
+      ],
+      [
+        24.717,
+        -13.329,
+        20.421
+      ],
+      [
+        0.721,
+        -0.03,
+        21.201
+      ],
+      [
+        25.127,
+        2.139,
+        21.626
+      ],
+      [
+        36.326,
+        -10.183,
+        21.704
+      ],
+      [
+        10.215,
+        -1.476,
+        23.419
+      ],
+      [
+        -38.077,
+        1.254,
+        23.541
+      ],
+      [
+        -31.975,
+        1.201,
+        24.039
+      ],
+      [
+        -14.525,
+        -3.183,
+        24.221
+      ],
+      [
+        -24.67,
+        -9.617,
+        24.865
+      ],
+      [
+        -5.844,
+        0.688,
+        25.584
+      ],
+      [
+        -25.202,
+        2.673,
+        25.664
+      ],
+      [
+        -35.24,
+        -13.108,
+        26.545
+      ],
+      [
+        38.699,
+        1.566,
+        27.023
+      ],
+      [
+        31.583,
+        2.632,
+        27.927
+      ],
+      [
+        34.033,
+        -13.248,
+        28.21
+      ],
+      [
+        23.265,
+        -0.516,
+        28.977
+      ],
+      [
+        -33.738,
+        -7.071,
+        28.994
+      ],
+      [
+        34.779,
+        -4.923,
+        29.034
+      ],
+      [
+        -35.541,
+        3.123,
+        31.036
+      ],
+      [
+        -26.752,
+        -0.86,
+        31.193
+      ]
+    ],
+    "description": "Building split into irregular convex Voronoi chunks. Each large chunk has an inset solid concrete core (convex hull) so broken faces look solid. No animation tracks; simulate blocks in real-time physics in Three.js."
+  },
+  "large_blocks_count": 52,
+  "blocks": [
+    {
+      "id": "Block_V01",
+      "role": "structure",
+      "dimensions": [
+        17.418,
+        13.8,
+        8.867
+      ],
+      "dimensions_gltf_yup": [
+        17.418,
+        8.867,
+        13.8
+      ],
+      "center": [
+        24.821,
+        0.15,
+        4.433
+      ],
+      "center_gltf_yup": [
+        24.821,
+        4.433,
+        -0.15
+      ],
+      "bbox_volume_m3": 2131.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 322,
+      "faces": 145
+    },
+    {
+      "id": "Block_V04",
+      "role": "structure",
+      "dimensions": [
+        21.196,
+        12.222,
+        10.515
+      ],
+      "dimensions_gltf_yup": [
+        21.196,
+        10.515,
+        12.222
+      ],
+      "center": [
+        -31.28,
+        -13.892,
+        5.258
+      ],
+      "center_gltf_yup": [
+        -31.28,
+        5.258,
+        13.892
+      ],
+      "bbox_volume_m3": 2723.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 225,
+      "faces": 109
+    },
+    {
+      "id": "Block_V05",
+      "role": "structure",
+      "dimensions": [
+        10.215,
+        15.097,
+        11.028
+      ],
+      "dimensions_gltf_yup": [
+        10.215,
+        11.028,
+        15.097
+      ],
+      "center": [
+        -28.576,
+        -0.498,
+        5.514
+      ],
+      "center_gltf_yup": [
+        -28.576,
+        5.514,
+        0.498
+      ],
+      "bbox_volume_m3": 1700.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 237,
+      "faces": 97
+    },
+    {
+      "id": "Block_V09",
+      "role": "structure",
+      "dimensions": [
+        12.896,
+        9.771,
+        12.613
+      ],
+      "dimensions_gltf_yup": [
+        12.896,
+        12.613,
+        9.771
+      ],
+      "center": [
+        -10.586,
+        2.165,
+        6.306
+      ],
+      "center_gltf_yup": [
+        -10.586,
+        6.306,
+        -2.165
+      ],
+      "bbox_volume_m3": 1589.3,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 164,
+      "faces": 75
+    },
+    {
+      "id": "Block_V06",
+      "role": "structure",
+      "dimensions": [
+        13.838,
+        12.479,
+        11.215
+      ],
+      "dimensions_gltf_yup": [
+        13.838,
+        11.215,
+        12.479
+      ],
+      "center": [
+        -0.569,
+        -2.761,
+        5.607
+      ],
+      "center_gltf_yup": [
+        -0.569,
+        5.607,
+        2.761
+      ],
+      "bbox_volume_m3": 1936.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 174,
+      "faces": 85
+    },
+    {
+      "id": "Block_V02",
+      "role": "structure",
+      "dimensions": [
+        9.997,
+        13.46,
+        8.964
+      ],
+      "dimensions_gltf_yup": [
+        9.997,
+        8.964,
+        13.46
+      ],
+      "center": [
+        -37.551,
+        0.32,
+        4.482
+      ],
+      "center_gltf_yup": [
+        -37.551,
+        4.482,
+        -0.32
+      ],
+      "bbox_volume_m3": 1206.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 343,
+      "faces": 146
+    },
+    {
+      "id": "Block_V03",
+      "role": "structure",
+      "dimensions": [
+        9.772,
+        16.123,
+        10.356
+      ],
+      "dimensions_gltf_yup": [
+        9.772,
+        10.356,
+        16.123
+      ],
+      "center": [
+        -19.95,
+        -1.011,
+        5.178
+      ],
+      "center_gltf_yup": [
+        -19.95,
+        5.178,
+        1.011
+      ],
+      "bbox_volume_m3": 1631.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 350,
+      "faces": 158
+    },
+    {
+      "id": "Block_V08",
+      "role": "structure",
+      "dimensions": [
+        18.356,
+        14.933,
+        12.61
+      ],
+      "dimensions_gltf_yup": [
+        18.356,
+        12.61,
+        14.933
+      ],
+      "center": [
+        27.179,
+        -12.536,
+        6.305
+      ],
+      "center_gltf_yup": [
+        27.179,
+        6.305,
+        12.536
+      ],
+      "bbox_volume_m3": 3456.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 477,
+      "faces": 207
+    },
+    {
+      "id": "Block_V07",
+      "role": "structure",
+      "dimensions": [
+        13.378,
+        14.098,
+        11.955
+      ],
+      "dimensions_gltf_yup": [
+        13.378,
+        11.955,
+        14.098
+      ],
+      "center": [
+        9.471,
+        0.001,
+        5.977
+      ],
+      "center_gltf_yup": [
+        9.471,
+        5.977,
+        -0.001
+      ],
+      "bbox_volume_m3": 2254.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 236,
+      "faces": 104
+    },
+    {
+      "id": "Block_V10",
+      "role": "structure",
+      "dimensions": [
+        11.905,
+        18.081,
+        12.898
+      ],
+      "dimensions_gltf_yup": [
+        11.905,
+        12.898,
+        18.081
+      ],
+      "center": [
+        36.598,
+        -1.99,
+        6.449
+      ],
+      "center_gltf_yup": [
+        36.598,
+        6.449,
+        1.99
+      ],
+      "bbox_volume_m3": 2776.3,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 519,
+      "faces": 229
+    },
+    {
+      "id": "Block_V15",
+      "role": "structure",
+      "dimensions": [
+        11.766,
+        10.367,
+        14.609
+      ],
+      "dimensions_gltf_yup": [
+        11.766,
+        14.609,
+        10.367
+      ],
+      "center": [
+        -2.225,
+        1.867,
+        7.305
+      ],
+      "center_gltf_yup": [
+        -2.225,
+        7.305,
+        -1.867
+      ],
+      "bbox_volume_m3": 1781.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 194,
+      "faces": 84
+    },
+    {
+      "id": "Block_V11",
+      "role": "structure",
+      "dimensions": [
+        12.814,
+        10.198,
+        13.131
+      ],
+      "dimensions_gltf_yup": [
+        12.814,
+        13.131,
+        10.198
+      ],
+      "center": [
+        -33.636,
+        -6.127,
+        6.565
+      ],
+      "center_gltf_yup": [
+        -33.636,
+        6.565,
+        6.127
+      ],
+      "bbox_volume_m3": 1715.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 259,
+      "faces": 106
+    },
+    {
+      "id": "Block_V13",
+      "role": "structure",
+      "dimensions": [
+        12.183,
+        10.832,
+        14.17
+      ],
+      "dimensions_gltf_yup": [
+        12.183,
+        14.17,
+        10.832
+      ],
+      "center": [
+        -11.936,
+        -1.632,
+        7.085
+      ],
+      "center_gltf_yup": [
+        -11.936,
+        7.085,
+        1.632
+      ],
+      "bbox_volume_m3": 1869.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 203,
+      "faces": 92
+    },
+    {
+      "id": "Block_V12",
+      "role": "structure",
+      "dimensions": [
+        11.37,
+        9.921,
+        13.171
+      ],
+      "dimensions_gltf_yup": [
+        11.37,
+        13.171,
+        9.921
+      ],
+      "center": [
+        -31.77,
+        2.089,
+        6.585
+      ],
+      "center_gltf_yup": [
+        -31.77,
+        6.585,
+        -2.089
+      ],
+      "bbox_volume_m3": 1485.7,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 296,
+      "faces": 112
+    },
+    {
+      "id": "Block_V16",
+      "role": "structure",
+      "dimensions": [
+        13.594,
+        16.308,
+        15.631
+      ],
+      "dimensions_gltf_yup": [
+        13.594,
+        15.631,
+        16.308
+      ],
+      "center": [
+        17.06,
+        -1.104,
+        7.816
+      ],
+      "center_gltf_yup": [
+        17.06,
+        7.816,
+        1.104
+      ],
+      "bbox_volume_m3": 3465.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 524,
+      "faces": 222
+    },
+    {
+      "id": "Block_V14",
+      "role": "structure",
+      "dimensions": [
+        9.831,
+        14.509,
+        14.5
+      ],
+      "dimensions_gltf_yup": [
+        9.831,
+        14.5,
+        14.509
+      ],
+      "center": [
+        -37.635,
+        -10.795,
+        7.25
+      ],
+      "center_gltf_yup": [
+        -37.635,
+        7.25,
+        10.795
+      ],
+      "bbox_volume_m3": 2068.1,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 440,
+      "faces": 197
+    },
+    {
+      "id": "Block_V18",
+      "role": "structure",
+      "dimensions": [
+        15.098,
+        16.18,
+        17.081
+      ],
+      "dimensions_gltf_yup": [
+        15.098,
+        17.081,
+        16.18
+      ],
+      "center": [
+        -23.799,
+        -9.96,
+        8.541
+      ],
+      "center_gltf_yup": [
+        -23.799,
+        8.541,
+        9.96
+      ],
+      "bbox_volume_m3": 4172.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 575,
+      "faces": 249
+    },
+    {
+      "id": "Block_V19",
+      "role": "structure",
+      "dimensions": [
+        15.201,
+        14.172,
+        13.078
+      ],
+      "dimensions_gltf_yup": [
+        15.201,
+        13.078,
+        14.172
+      ],
+      "center": [
+        28.82,
+        -0.036,
+        9.74
+      ],
+      "center_gltf_yup": [
+        28.82,
+        9.74,
+        0.036
+      ],
+      "bbox_volume_m3": 2817.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 387,
+      "faces": 157
+    },
+    {
+      "id": "Block_V17",
+      "role": "structure",
+      "dimensions": [
+        14.811,
+        15.721,
+        17.037
+      ],
+      "dimensions_gltf_yup": [
+        14.811,
+        17.037,
+        15.721
+      ],
+      "center": [
+        35.144,
+        -12.069,
+        8.519
+      ],
+      "center_gltf_yup": [
+        35.144,
+        8.519,
+        12.069
+      ],
+      "bbox_volume_m3": 3967.1,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 537,
+      "faces": 234
+    },
+    {
+      "id": "Block_V20",
+      "role": "structure",
+      "dimensions": [
+        16.906,
+        13.46,
+        12.036
+      ],
+      "dimensions_gltf_yup": [
+        16.906,
+        12.036,
+        13.46
+      ],
+      "center": [
+        -19.482,
+        0.32,
+        11.471
+      ],
+      "center_gltf_yup": [
+        -19.482,
+        11.471,
+        -0.32
+      ],
+      "bbox_volume_m3": 2738.7,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 422,
+      "faces": 189
+    },
+    {
+      "id": "Block_V21",
+      "role": "structure",
+      "dimensions": [
+        14.557,
+        14.098,
+        11.41
+      ],
+      "dimensions_gltf_yup": [
+        14.557,
+        11.41,
+        14.098
+      ],
+      "center": [
+        4.628,
+        0.001,
+        12.967
+      ],
+      "center_gltf_yup": [
+        4.628,
+        12.967,
+        -0.001
+      ],
+      "bbox_volume_m3": 2341.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 269,
+      "faces": 119
+    },
+    {
+      "id": "Block_V22",
+      "role": "structure",
+      "dimensions": [
+        10.697,
+        12.205,
+        10.687
+      ],
+      "dimensions_gltf_yup": [
+        10.697,
+        10.687,
+        12.205
+      ],
+      "center": [
+        -37.202,
+        0.947,
+        13.525
+      ],
+      "center_gltf_yup": [
+        -37.202,
+        13.525,
+        -0.947
+      ],
+      "bbox_volume_m3": 1395.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 409,
+      "faces": 170
+    },
+    {
+      "id": "Block_V23",
+      "role": "structure",
+      "dimensions": [
+        15.586,
+        14.098,
+        13.199
+      ],
+      "dimensions_gltf_yup": [
+        15.586,
+        13.199,
+        14.098
+      ],
+      "center": [
+        -8.789,
+        0.001,
+        14.449
+      ],
+      "center_gltf_yup": [
+        -8.789,
+        14.449,
+        -0.001
+      ],
+      "bbox_volume_m3": 2900.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 276,
+      "faces": 120
+    },
+    {
+      "id": "Block_V24",
+      "role": "structure",
+      "dimensions": [
+        12.625,
+        11.012,
+        13.805
+      ],
+      "dimensions_gltf_yup": [
+        12.625,
+        13.805,
+        11.012
+      ],
+      "center": [
+        -36.237,
+        -12.544,
+        14.555
+      ],
+      "center_gltf_yup": [
+        -36.237,
+        14.555,
+        12.544
+      ],
+      "bbox_volume_m3": 1919.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 253,
+      "faces": 117
+    },
+    {
+      "id": "Block_V25",
+      "role": "structure",
+      "dimensions": [
+        13.864,
+        14.201,
+        9.809
+      ],
+      "dimensions_gltf_yup": [
+        13.864,
+        9.809,
+        14.201
+      ],
+      "center": [
+        -32.285,
+        -0.051,
+        15.932
+      ],
+      "center_gltf_yup": [
+        -32.285,
+        15.932,
+        0.051
+      ],
+      "bbox_volume_m3": 1931.3,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 285,
+      "faces": 119
+    },
+    {
+      "id": "Block_V26",
+      "role": "structure",
+      "dimensions": [
+        14.922,
+        13.478,
+        13.127
+      ],
+      "dimensions_gltf_yup": [
+        14.922,
+        13.127,
+        13.478
+      ],
+      "center": [
+        -27.909,
+        -11.311,
+        16.397
+      ],
+      "center_gltf_yup": [
+        -27.909,
+        16.397,
+        11.311
+      ],
+      "bbox_volume_m3": 2640.0,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 338,
+      "faces": 148
+    },
+    {
+      "id": "Block_V27",
+      "role": "structure",
+      "dimensions": [
+        13.572,
+        13.601,
+        12.519
+      ],
+      "dimensions_gltf_yup": [
+        13.572,
+        12.519,
+        13.601
+      ],
+      "center": [
+        35.764,
+        0.249,
+        17.025
+      ],
+      "center_gltf_yup": [
+        35.764,
+        17.025,
+        -0.249
+      ],
+      "bbox_volume_m3": 2310.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 512,
+      "faces": 208
+    },
+    {
+      "id": "Block_V29",
+      "role": "structure",
+      "dimensions": [
+        15.969,
+        14.098,
+        17.499
+      ],
+      "dimensions_gltf_yup": [
+        15.969,
+        17.499,
+        14.098
+      ],
+      "center": [
+        14.802,
+        0.001,
+        19.11
+      ],
+      "center_gltf_yup": [
+        14.802,
+        19.11,
+        -0.001
+      ],
+      "bbox_volume_m3": 3939.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 443,
+      "faces": 186
+    },
+    {
+      "id": "Block_V28",
+      "role": "structure",
+      "dimensions": [
+        16.446,
+        11.023,
+        16.47
+      ],
+      "dimensions_gltf_yup": [
+        16.446,
+        16.47,
+        11.023
+      ],
+      "center": [
+        24.25,
+        -5.427,
+        18.393
+      ],
+      "center_gltf_yup": [
+        24.25,
+        18.393,
+        5.427
+      ],
+      "bbox_volume_m3": 2986.0,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 469,
+      "faces": 205
+    },
+    {
+      "id": "Block_V32",
+      "role": "structure",
+      "dimensions": [
+        12.465,
+        13.87,
+        16.198
+      ],
+      "dimensions_gltf_yup": [
+        12.465,
+        16.198,
+        13.87
+      ],
+      "center": [
+        -12.883,
+        0.115,
+        20.823
+      ],
+      "center_gltf_yup": [
+        -12.883,
+        20.823,
+        -0.115
+      ],
+      "bbox_volume_m3": 2800.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 242,
+      "faces": 106
+    },
+    {
+      "id": "Block_V30",
+      "role": "structure",
+      "dimensions": [
+        10.699,
+        13.665,
+        10.959
+      ],
+      "dimensions_gltf_yup": [
+        10.699,
+        10.959,
+        13.665
+      ],
+      "center": [
+        -24.167,
+        0.217,
+        19.307
+      ],
+      "center_gltf_yup": [
+        -24.167,
+        19.307,
+        -0.217
+      ],
+      "bbox_volume_m3": 1602.2,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 407,
+      "faces": 184
+    },
+    {
+      "id": "Block_V33",
+      "role": "structure",
+      "dimensions": [
+        10.876,
+        15.108,
+        14.585
+      ],
+      "dimensions_gltf_yup": [
+        10.876,
+        14.585,
+        15.108
+      ],
+      "center": [
+        -37.112,
+        -10.008,
+        20.877
+      ],
+      "center_gltf_yup": [
+        -37.112,
+        20.877,
+        10.008
+      ],
+      "bbox_volume_m3": 2396.7,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 479,
+      "faces": 201
+    },
+    {
+      "id": "Block_V38",
+      "role": "structure",
+      "dimensions": [
+        12.101,
+        10.153,
+        22.85
+      ],
+      "dimensions_gltf_yup": [
+        12.101,
+        22.85,
+        10.153
+      ],
+      "center": [
+        26.498,
+        -12.973,
+        23.102
+      ],
+      "center_gltf_yup": [
+        26.498,
+        23.102,
+        12.973
+      ],
+      "bbox_volume_m3": 2807.3,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 470,
+      "faces": 213
+    },
+    {
+      "id": "Block_V36",
+      "role": "structure",
+      "dimensions": [
+        12.857,
+        14.098,
+        16.631
+      ],
+      "dimensions_gltf_yup": [
+        12.857,
+        16.631,
+        14.098
+      ],
+      "center": [
+        0.768,
+        0.001,
+        22.882
+      ],
+      "center_gltf_yup": [
+        0.768,
+        22.882,
+        -0.001
+      ],
+      "bbox_volume_m3": 3014.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 367,
+      "faces": 148
+    },
+    {
+      "id": "Block_V31",
+      "role": "structure",
+      "dimensions": [
+        13.777,
+        10.013,
+        13.696
+      ],
+      "dimensions_gltf_yup": [
+        13.777,
+        13.696,
+        10.013
+      ],
+      "center": [
+        25.017,
+        2.043,
+        20.777
+      ],
+      "center_gltf_yup": [
+        25.017,
+        20.777,
+        -2.043
+      ],
+      "bbox_volume_m3": 1889.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 426,
+      "faces": 178
+    },
+    {
+      "id": "Block_V34",
+      "role": "structure",
+      "dimensions": [
+        12.852,
+        14.383,
+        13.484
+      ],
+      "dimensions_gltf_yup": [
+        12.852,
+        13.484,
+        14.383
+      ],
+      "center": [
+        36.124,
+        -10.858,
+        21.553
+      ],
+      "center_gltf_yup": [
+        36.124,
+        21.553,
+        10.858
+      ],
+      "bbox_volume_m3": 2492.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 446,
+      "faces": 182
+    },
+    {
+      "id": "Block_V37",
+      "role": "structure",
+      "dimensions": [
+        15.245,
+        14.098,
+        16.388
+      ],
+      "dimensions_gltf_yup": [
+        15.245,
+        16.388,
+        14.098
+      ],
+      "center": [
+        10.588,
+        0.001,
+        23.004
+      ],
+      "center_gltf_yup": [
+        10.588,
+        23.004,
+        -0.001
+      ],
+      "bbox_volume_m3": 3522.0,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 347,
+      "faces": 142
+    },
+    {
+      "id": "Block_V40",
+      "role": "structure",
+      "dimensions": [
+        7.974,
+        12.411,
+        12.834
+      ],
+      "dimensions_gltf_yup": [
+        7.974,
+        12.834,
+        12.411
+      ],
+      "center": [
+        -38.563,
+        0.845,
+        24.233
+      ],
+      "center_gltf_yup": [
+        -38.563,
+        24.233,
+        -0.845
+      ],
+      "bbox_volume_m3": 1270.1,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 485,
+      "faces": 190
+    },
+    {
+      "id": "Block_V39",
+      "role": "structure",
+      "dimensions": [
+        8.248,
+        13.1,
+        10.518
+      ],
+      "dimensions_gltf_yup": [
+        8.248,
+        10.518,
+        13.1
+      ],
+      "center": [
+        -31.107,
+        0.5,
+        23.654
+      ],
+      "center_gltf_yup": [
+        -31.107,
+        23.654,
+        -0.5
+      ],
+      "bbox_volume_m3": 1136.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 278,
+      "faces": 113
+    },
+    {
+      "id": "Block_V35",
+      "role": "structure",
+      "dimensions": [
+        14.433,
+        11.663,
+        13.734
+      ],
+      "dimensions_gltf_yup": [
+        14.433,
+        13.734,
+        11.663
+      ],
+      "center": [
+        -14.31,
+        -1.216,
+        22.055
+      ],
+      "center_gltf_yup": [
+        -14.31,
+        22.055,
+        1.216
+      ],
+      "bbox_volume_m3": 2311.8,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 307,
+      "faces": 127
+    },
+    {
+      "id": "Block_V42",
+      "role": "structure",
+      "dimensions": [
+        12.168,
+        14.74,
+        17.498
+      ],
+      "dimensions_gltf_yup": [
+        12.168,
+        17.498,
+        14.74
+      ],
+      "center": [
+        -24.996,
+        -10.679,
+        25.778
+      ],
+      "center_gltf_yup": [
+        -24.996,
+        25.778,
+        10.679
+      ],
+      "bbox_volume_m3": 3138.4,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 592,
+      "faces": 259
+    },
+    {
+      "id": "Block_V41",
+      "role": "structure",
+      "dimensions": [
+        16.731,
+        14.098,
+        13.46
+      ],
+      "dimensions_gltf_yup": [
+        16.731,
+        13.46,
+        14.098
+      ],
+      "center": [
+        -5.205,
+        0.001,
+        24.468
+      ],
+      "center_gltf_yup": [
+        -5.205,
+        24.468,
+        -0.001
+      ],
+      "bbox_volume_m3": 3174.8,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 287,
+      "faces": 116
+    },
+    {
+      "id": "Block_V44",
+      "role": "structure",
+      "dimensions": [
+        14.219,
+        10.615,
+        13.329
+      ],
+      "dimensions_gltf_yup": [
+        14.219,
+        13.329,
+        10.615
+      ],
+      "center": [
+        -23.319,
+        1.743,
+        27.238
+      ],
+      "center_gltf_yup": [
+        -23.319,
+        27.238,
+        -1.743
+      ],
+      "bbox_volume_m3": 2011.8,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 422,
+      "faces": 186
+    },
+    {
+      "id": "Block_V45",
+      "role": "structure",
+      "dimensions": [
+        16.204,
+        9.72,
+        14.26
+      ],
+      "dimensions_gltf_yup": [
+        16.204,
+        14.26,
+        9.72
+      ],
+      "center": [
+        -34.448,
+        -13.19,
+        27.397
+      ],
+      "center_gltf_yup": [
+        -34.448,
+        27.397,
+        13.19
+      ],
+      "bbox_volume_m3": 2245.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 348,
+      "faces": 160
+    },
+    {
+      "id": "Block_V43",
+      "role": "structure",
+      "dimensions": [
+        8.207,
+        12.831,
+        14.859
+      ],
+      "dimensions_gltf_yup": [
+        8.207,
+        14.859,
+        12.831
+      ],
+      "center": [
+        38.446,
+        0.635,
+        27.098
+      ],
+      "center_gltf_yup": [
+        38.446,
+        27.098,
+        -0.635
+      ],
+      "bbox_volume_m3": 1564.7,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 532,
+      "faces": 236
+    },
+    {
+      "id": "Block_V46",
+      "role": "structure",
+      "dimensions": [
+        11.699,
+        10.548,
+        13.735
+      ],
+      "dimensions_gltf_yup": [
+        11.699,
+        13.735,
+        10.548
+      ],
+      "center": [
+        30.927,
+        1.776,
+        27.66
+      ],
+      "center_gltf_yup": [
+        30.927,
+        27.66,
+        -1.776
+      ],
+      "bbox_volume_m3": 1694.9,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 340,
+      "faces": 136
+    },
+    {
+      "id": "Block_V47",
+      "role": "structure",
+      "dimensions": [
+        21.708,
+        9.788,
+        13.392
+      ],
+      "dimensions_gltf_yup": [
+        21.708,
+        13.392,
+        9.788
+      ],
+      "center": [
+        31.696,
+        -13.155,
+        27.831
+      ],
+      "center_gltf_yup": [
+        31.696,
+        27.831,
+        13.155
+      ],
+      "bbox_volume_m3": 2845.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 357,
+      "faces": 158
+    },
+    {
+      "id": "Block_V50",
+      "role": "structure",
+      "dimensions": [
+        14.275,
+        20.936,
+        11.54
+      ],
+      "dimensions_gltf_yup": [
+        14.275,
+        11.54,
+        20.936
+      ],
+      "center": [
+        22.125,
+        -3.418,
+        28.757
+      ],
+      "center_gltf_yup": [
+        22.125,
+        28.757,
+        3.418
+      ],
+      "bbox_volume_m3": 3448.7,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 471,
+      "faces": 204
+    },
+    {
+      "id": "Block_V48",
+      "role": "structure",
+      "dimensions": [
+        16.12,
+        12.617,
+        12.797
+      ],
+      "dimensions_gltf_yup": [
+        16.12,
+        12.797,
+        12.617
+      ],
+      "center": [
+        -34.49,
+        -7.895,
+        28.129
+      ],
+      "center_gltf_yup": [
+        -34.49,
+        28.129,
+        7.895
+      ],
+      "bbox_volume_m3": 2602.6,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 372,
+      "faces": 140
+    },
+    {
+      "id": "Block_V49",
+      "role": "structure",
+      "dimensions": [
+        15.918,
+        11.108,
+        12.295
+      ],
+      "dimensions_gltf_yup": [
+        15.918,
+        12.295,
+        11.108
+      ],
+      "center": [
+        34.591,
+        -4.846,
+        28.38
+      ],
+      "center_gltf_yup": [
+        34.591,
+        28.38,
+        4.846
+      ],
+      "bbox_volume_m3": 2174.0,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 328,
+      "faces": 133
+    },
+    {
+      "id": "Block_V52",
+      "role": "structure",
+      "dimensions": [
+        14.044,
+        11.326,
+        8.882
+      ],
+      "dimensions_gltf_yup": [
+        14.044,
+        8.882,
+        11.326
+      ],
+      "center": [
+        -35.528,
+        1.387,
+        30.086
+      ],
+      "center_gltf_yup": [
+        -35.528,
+        30.086,
+        -1.387
+      ],
+      "bbox_volume_m3": 1412.8,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 380,
+      "faces": 158
+    },
+    {
+      "id": "Block_V51",
+      "role": "structure",
+      "dimensions": [
+        12.431,
+        16.607,
+        9.158
+      ],
+      "dimensions_gltf_yup": [
+        12.431,
+        9.158,
+        16.607
+      ],
+      "center": [
+        -26.579,
+        -1.253,
+        29.948
+      ],
+      "center_gltf_yup": [
+        -26.579,
+        29.948,
+        1.253
+      ],
+      "bbox_volume_m3": 1890.5,
+      "materials": [
+        "Glass_Dark",
+        "Concrete_Light"
+      ],
+      "has_solid_core": true,
+      "vertices": 245,
+      "faces": 105
+    }
+  ],
+  "colliders": {
+    "count": 52,
+    "mode_runtime": "Each block is an independent rigid body (dynamic/kinematic during collapse). Convex hull collider is recommended; box half-extents provided as cheap fallback.",
+    "items": [
+      {
+        "block": "Block_V01",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.709,
+          6.9,
+          4.433
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.709,
+          4.433,
+          6.9
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V04",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          10.598,
+          6.111,
+          5.258
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          10.598,
+          5.258,
+          6.111
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V05",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.107,
+          7.548,
+          5.514
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.107,
+          5.514,
+          7.548
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V09",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.448,
+          4.885,
+          6.306
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.448,
+          6.306,
+          4.885
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V06",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.919,
+          6.239,
+          5.607
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.919,
+          5.607,
+          6.239
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V02",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          4.999,
+          6.73,
+          4.482
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          4.999,
+          4.482,
+          6.73
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V03",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          4.886,
+          8.061,
+          5.178
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          4.886,
+          5.178,
+          8.061
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V08",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          9.178,
+          7.466,
+          6.305
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          9.178,
+          6.305,
+          7.466
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V07",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.689,
+          7.049,
+          5.977
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.689,
+          5.977,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V10",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.952,
+          9.04,
+          6.449
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.952,
+          6.449,
+          9.04
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V15",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.883,
+          5.183,
+          7.305
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.883,
+          7.305,
+          5.183
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V11",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.407,
+          5.099,
+          6.565
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.407,
+          6.565,
+          5.099
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V13",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.091,
+          5.416,
+          7.085
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.091,
+          7.085,
+          5.416
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V12",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.685,
+          4.961,
+          6.585
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.685,
+          6.585,
+          4.961
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V16",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.797,
+          8.154,
+          7.816
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.797,
+          7.816,
+          8.154
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V14",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          4.915,
+          7.254,
+          7.25
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          4.915,
+          7.25,
+          7.254
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V18",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.549,
+          8.09,
+          8.541
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.549,
+          8.541,
+          8.09
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V19",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.6,
+          7.086,
+          6.539
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.6,
+          6.539,
+          7.086
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V17",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.406,
+          7.86,
+          8.519
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.406,
+          8.519,
+          7.86
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V20",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.453,
+          6.73,
+          6.018
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.453,
+          6.018,
+          6.73
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V21",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.278,
+          7.049,
+          5.705
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.278,
+          5.705,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V22",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.348,
+          6.103,
+          5.343
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.348,
+          5.343,
+          6.103
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V23",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.793,
+          7.049,
+          6.6
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.793,
+          6.6,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V24",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.313,
+          5.506,
+          6.902
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.313,
+          6.902,
+          5.506
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V25",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.932,
+          7.101,
+          4.905
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.932,
+          4.905,
+          7.101
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V26",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.461,
+          6.739,
+          6.564
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.461,
+          6.564,
+          6.739
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V27",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.786,
+          6.801,
+          6.259
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.786,
+          6.259,
+          6.801
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V29",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.985,
+          7.049,
+          8.75
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.985,
+          8.75,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V28",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.223,
+          5.512,
+          8.235
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.223,
+          8.235,
+          5.512
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V32",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.232,
+          6.935,
+          8.099
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.232,
+          8.099,
+          6.935
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V30",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.349,
+          6.833,
+          5.479
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.349,
+          5.479,
+          6.833
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V33",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.438,
+          7.554,
+          7.293
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.438,
+          7.293,
+          7.554
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V38",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.05,
+          5.077,
+          11.425
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.05,
+          11.425,
+          5.077
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V36",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.428,
+          7.049,
+          8.316
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.428,
+          8.316,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V31",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.889,
+          5.007,
+          6.848
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.889,
+          6.848,
+          5.007
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V34",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.426,
+          7.191,
+          6.742
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.426,
+          6.742,
+          7.191
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V37",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.622,
+          7.049,
+          8.194
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.622,
+          8.194,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V40",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          3.987,
+          6.205,
+          6.417
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          3.987,
+          6.417,
+          6.205
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V39",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          4.124,
+          6.55,
+          5.259
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          4.124,
+          5.259,
+          6.55
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V35",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.216,
+          5.832,
+          6.867
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.216,
+          6.867,
+          5.832
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V42",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.084,
+          7.37,
+          8.749
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.084,
+          8.749,
+          7.37
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V41",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.366,
+          7.049,
+          6.73
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.366,
+          6.73,
+          7.049
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V44",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.11,
+          5.307,
+          6.664
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.11,
+          6.664,
+          5.307
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V45",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.102,
+          4.86,
+          7.13
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.102,
+          7.13,
+          4.86
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V43",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          4.104,
+          6.415,
+          7.429
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          4.104,
+          7.429,
+          6.415
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V46",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          5.849,
+          5.274,
+          6.868
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          5.849,
+          6.868,
+          5.274
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V47",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          10.854,
+          4.894,
+          6.696
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          10.854,
+          6.696,
+          4.894
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V50",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.137,
+          10.468,
+          5.77
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.137,
+          5.77,
+          10.468
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V48",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          8.06,
+          6.309,
+          6.398
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          8.06,
+          6.398,
+          6.309
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V49",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.959,
+          5.554,
+          6.148
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.959,
+          6.148,
+          5.554
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V52",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          7.022,
+          5.663,
+          4.441
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          7.022,
+          4.441,
+          5.663
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "block": "Block_V51",
+        "shape": "convex_hull",
+        "fallback_box_half_extents": [
+          6.215,
+          8.303,
+          4.579
+        ],
+        "fallback_box_half_extents_gltf_yup": [
+          6.215,
+          4.579,
+          8.303
+        ],
+        "local_offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "local_rotation_quat_wxyz": [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "materials": [
+    "Concrete_Light",
+    "Glass_Dark"
+  ],
+  "partition_area_check": {
+    "Bldg_Glass": {
+      "orig": 1915.85,
+      "sum_blocks": 1915.85,
+      "ratio": 1.0
+    },
+    "Bldg_RoofProps": {
+      "orig": 77304.856,
+      "sum_blocks": 77304.857,
+      "ratio": 1.0
+    }
+  },
+  "notes": "Static Voronoi-fractured version generated from intact GLB. No animation tracks; intended for real-time physics in Three.js."
+}

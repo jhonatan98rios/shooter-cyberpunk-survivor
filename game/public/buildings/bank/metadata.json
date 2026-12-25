@@ -357,15 +357,13 @@
       ],
       "bbox_volume_m3": 3782.9,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 2272,
-      "faces": 734
+      "vertices": 1228,
+      "faces": 455
     },
     {
       "id": "Block_V05",
@@ -392,15 +390,13 @@
       ],
       "bbox_volume_m3": 3443.2,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 2212,
-      "faces": 737
+      "vertices": 1535,
+      "faces": 567
     },
     {
       "id": "Block_V04",
@@ -427,8 +423,7 @@
       ],
       "bbox_volume_m3": 2192.9,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 60,
@@ -459,8 +454,7 @@
       ],
       "bbox_volume_m3": 1718.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 71,
@@ -491,13 +485,11 @@
       ],
       "bbox_volume_m3": 1740.3,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 226,
+      "vertices": 212,
       "faces": 88
     },
     {
@@ -525,8 +517,7 @@
       ],
       "bbox_volume_m3": 2830.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 101,
@@ -557,8 +548,7 @@
       ],
       "bbox_volume_m3": 1743.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 64,
@@ -589,8 +579,7 @@
       ],
       "bbox_volume_m3": 1642.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 63,
@@ -602,34 +591,32 @@
       "dimensions": [
         21.885,
         18.84,
-        14.433
+        14.448
       ],
       "dimensions_gltf_yup": [
         21.885,
-        14.433,
+        14.448,
         18.84
       ],
       "center": [
         -15.631,
         -17.282,
-        7.216
+        7.224
       ],
       "center_gltf_yup": [
         -15.631,
-        7.216,
+        7.224,
         17.282
       ],
-      "bbox_volume_m3": 5950.7,
+      "bbox_volume_m3": 5956.9,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 3413,
-      "faces": 1099
+      "vertices": 2031,
+      "faces": 727
     },
     {
       "id": "Block_V10",
@@ -656,8 +643,7 @@
       ],
       "bbox_volume_m3": 1736.4,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 68,
@@ -688,13 +674,11 @@
       ],
       "bbox_volume_m3": 2213.8,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 273,
+      "vertices": 237,
       "faces": 107
     },
     {
@@ -722,13 +706,11 @@
       ],
       "bbox_volume_m3": 2852.1,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 277,
+      "vertices": 241,
       "faces": 112
     },
     {
@@ -756,15 +738,13 @@
       ],
       "bbox_volume_m3": 3117.6,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 1836,
-      "faces": 587
+      "vertices": 923,
+      "faces": 333
     },
     {
       "id": "Block_V14",
@@ -791,8 +771,7 @@
       ],
       "bbox_volume_m3": 2036.6,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 75,
@@ -823,8 +802,7 @@
       ],
       "bbox_volume_m3": 2203.3,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 89,
@@ -855,8 +833,7 @@
       ],
       "bbox_volume_m3": 1836.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 76,
@@ -887,8 +864,7 @@
       ],
       "bbox_volume_m3": 2179.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 60,
@@ -919,15 +895,13 @@
       ],
       "bbox_volume_m3": 5336.2,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 2042,
-      "faces": 659
+      "vertices": 1180,
+      "faces": 423
     },
     {
       "id": "Block_V18",
@@ -954,8 +928,7 @@
       ],
       "bbox_volume_m3": 2357.9,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 40,
@@ -986,8 +959,7 @@
       ],
       "bbox_volume_m3": 1101.8,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 41,
@@ -1018,49 +990,45 @@
       ],
       "bbox_volume_m3": 3824.1,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 260,
+      "vertices": 248,
       "faces": 100
     },
     {
       "id": "Block_V24",
       "role": "structure",
       "dimensions": [
-        15.105,
+        15.111,
         13.791,
-        14.888
+        14.927
       ],
       "dimensions_gltf_yup": [
-        15.105,
-        14.888,
+        15.111,
+        14.927,
         13.791
       ],
       "center": [
-        5.22,
+        5.218,
         -12.654,
-        11.436
+        11.416
       ],
       "center_gltf_yup": [
-        5.22,
-        11.436,
+        5.218,
+        11.416,
         12.654
       ],
-      "bbox_volume_m3": 3101.4,
+      "bbox_volume_m3": 3110.6,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 1609,
-      "faces": 496
+      "vertices": 683,
+      "faces": 248
     },
     {
       "id": "Block_V22",
@@ -1087,8 +1055,7 @@
       ],
       "bbox_volume_m3": 3646.1,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 155,
@@ -1119,13 +1086,11 @@
       ],
       "bbox_volume_m3": 2342.8,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 143,
+      "vertices": 139,
       "faces": 55
     },
     {
@@ -1153,8 +1118,7 @@
       ],
       "bbox_volume_m3": 1395.8,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 32,
@@ -1186,8 +1150,7 @@
       "bbox_volume_m3": 1913.1,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 187,
@@ -1218,8 +1181,7 @@
       ],
       "bbox_volume_m3": 2164.4,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 78,
@@ -1229,36 +1191,34 @@
       "id": "Block_V34",
       "role": "structure",
       "dimensions": [
-        12.703,
+        12.808,
         16.619,
         16.609
       ],
       "dimensions_gltf_yup": [
-        12.703,
+        12.808,
         16.609,
         16.619
       ],
       "center": [
-        -6.961,
+        -7.013,
         -11.24,
         17.199
       ],
       "center_gltf_yup": [
-        -6.961,
+        -7.013,
         17.199,
         11.24
       ],
-      "bbox_volume_m3": 3506.4,
+      "bbox_volume_m3": 3535.3,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 1736,
-      "faces": 548
+      "vertices": 766,
+      "faces": 274
     },
     {
       "id": "Block_V29",
@@ -1286,8 +1246,7 @@
       "bbox_volume_m3": 2638.3,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 135,
@@ -1297,36 +1256,34 @@
       "id": "Block_V32",
       "role": "structure",
       "dimensions": [
-        16.943,
+        16.957,
         12.482,
-        14.951
+        14.977
       ],
       "dimensions_gltf_yup": [
-        16.943,
-        14.951,
+        16.957,
+        14.977,
         12.482
       ],
       "center": [
-        19.83,
+        19.823,
         -13.308,
-        15.843
+        15.83
       ],
       "center_gltf_yup": [
-        19.83,
-        15.843,
+        19.823,
+        15.83,
         13.308
       ],
-      "bbox_volume_m3": 3161.8,
+      "bbox_volume_m3": 3169.9,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 2115,
-      "faces": 686
+      "vertices": 892,
+      "faces": 342
     },
     {
       "id": "Block_V31",
@@ -1353,8 +1310,7 @@
       ],
       "bbox_volume_m3": 1265.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 40,
@@ -1386,8 +1342,7 @@
       "bbox_volume_m3": 1096.3,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 123,
@@ -1418,15 +1373,13 @@
       ],
       "bbox_volume_m3": 4675.2,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass",
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 961,
-      "faces": 329
+      "vertices": 549,
+      "faces": 217
     },
     {
       "id": "Block_V30",
@@ -1453,8 +1406,7 @@
       ],
       "bbox_volume_m3": 2259.9,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 63,
@@ -1485,8 +1437,7 @@
       ],
       "bbox_volume_m3": 2305.1,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 158,
@@ -1517,14 +1468,12 @@
       ],
       "bbox_volume_m3": 2448.6,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 702,
-      "faces": 249
+      "vertices": 445,
+      "faces": 180
     },
     {
       "id": "Block_V39",
@@ -1551,14 +1500,12 @@
       ],
       "bbox_volume_m3": 2671.8,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Marble",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Marble"
       ],
       "has_solid_core": true,
-      "vertices": 656,
-      "faces": 209
+      "vertices": 458,
+      "faces": 172
     },
     {
       "id": "Block_V37",
@@ -1585,8 +1532,7 @@
       ],
       "bbox_volume_m3": 1498.9,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 92,
@@ -1617,8 +1563,7 @@
       ],
       "bbox_volume_m3": 1192.3,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 69,
@@ -1649,8 +1594,7 @@
       ],
       "bbox_volume_m3": 2958.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 158,
@@ -1681,8 +1625,7 @@
       ],
       "bbox_volume_m3": 3140.0,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 96,
@@ -1713,8 +1656,7 @@
       ],
       "bbox_volume_m3": 2202.5,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 84,
@@ -1745,8 +1687,7 @@
       ],
       "bbox_volume_m3": 1474.2,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 65,
@@ -1777,8 +1718,7 @@
       ],
       "bbox_volume_m3": 1826.9,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 72,
@@ -1809,8 +1749,7 @@
       ],
       "bbox_volume_m3": 1198.7,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 67,
@@ -1841,8 +1780,7 @@
       ],
       "bbox_volume_m3": 2149.5,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 71,
@@ -1874,8 +1812,7 @@
       "bbox_volume_m3": 2007.0,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 126,
@@ -1906,8 +1843,7 @@
       ],
       "bbox_volume_m3": 2811.5,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 95,
@@ -1939,8 +1875,7 @@
       "bbox_volume_m3": 2474.5,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 196,
@@ -1971,8 +1906,7 @@
       ],
       "bbox_volume_m3": 968.2,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 71,
@@ -2004,8 +1938,7 @@
       "bbox_volume_m3": 3692.0,
       "materials": [
         "BK2_Glass",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 213,
@@ -2036,47 +1969,45 @@
       ],
       "bbox_volume_m3": 1110.6,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 59,
       "faces": 37
     },
     {
-      "id": "Block_V53",
+      "id": "Block_V54",
       "role": "structure",
       "dimensions": [
         8.985,
         7.621,
-        13.553
+        17.219
       ],
       "dimensions_gltf_yup": [
         8.985,
-        13.553,
+        17.219,
         7.621
       ],
       "center": [
         16.107,
         8.339,
-        27.786
+        29.62
       ],
       "center_gltf_yup": [
         16.107,
-        27.786,
+        29.62,
         -8.339
       ],
-      "bbox_volume_m3": 928.1,
+      "bbox_volume_m3": 1179.1,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
-      "vertices": 94,
-      "faces": 46
+      "vertices": 104,
+      "faces": 50
     },
     {
-      "id": "Block_V54",
+      "id": "Block_V53",
       "role": "structure",
       "dimensions": [
         11.259,
@@ -2100,48 +2031,46 @@
       ],
       "bbox_volume_m3": 1404.4,
       "materials": [
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
       "vertices": 69,
       "faces": 50
     },
     {
-      "id": "Block_V55",
+      "id": "Block_V56",
       "role": "structure",
       "dimensions": [
         14.686,
         11.453,
-        14.11
+        17.126
       ],
       "dimensions_gltf_yup": [
         14.686,
-        14.11,
+        17.126,
         11.453
       ],
       "center": [
         8.433,
         -4.422,
-        31.779
+        33.287
       ],
       "center_gltf_yup": [
         8.433,
-        31.779,
+        33.287,
         4.422
       ],
-      "bbox_volume_m3": 2373.2,
+      "bbox_volume_m3": 2880.5,
       "materials": [
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 234,
-      "faces": 106
+      "vertices": 252,
+      "faces": 112
     },
     {
-      "id": "Block_V57",
+      "id": "Block_V55",
       "role": "structure",
       "dimensions": [
         13.669,
@@ -2165,113 +2094,106 @@
       ],
       "bbox_volume_m3": 3042.1,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
-      "vertices": 205,
-      "faces": 98
+      "vertices": 121,
+      "faces": 74
     },
     {
-      "id": "Block_V56",
+      "id": "Block_V57",
       "role": "structure",
       "dimensions": [
         14.805,
         11.848,
-        12.133
+        15.705
       ],
       "dimensions_gltf_yup": [
         14.805,
-        12.133,
+        15.705,
         11.848
       ],
       "center": [
         -6.018,
         -3.878,
-        32.211
+        33.997
       ],
       "center_gltf_yup": [
         -6.018,
-        32.211,
+        33.997,
         3.878
       ],
-      "bbox_volume_m3": 2128.3,
+      "bbox_volume_m3": 2754.8,
       "materials": [
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 282,
-      "faces": 120
+      "vertices": 300,
+      "faces": 128
     },
     {
       "id": "Block_V59",
       "role": "structure",
       "dimensions": [
-        14.38,
+        14.608,
         18.081,
         25.484
       ],
       "dimensions_gltf_yup": [
-        14.38,
+        14.608,
         25.484,
         18.081
       ],
       "center": [
-        -3.285,
+        -3.17,
         2.1,
         40.257
       ],
       "center_gltf_yup": [
-        -3.285,
+        -3.17,
         40.257,
         -2.1
       ],
-      "bbox_volume_m3": 6626.3,
+      "bbox_volume_m3": 6731.5,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Glass",
         "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Glass"
       ],
       "has_solid_core": true,
-      "vertices": 1057,
-      "faces": 381
+      "vertices": 687,
+      "faces": 268
     },
     {
       "id": "Block_V58",
       "role": "structure",
       "dimensions": [
         13.614,
-        15.769,
+        17.04,
         15.001
       ],
       "dimensions_gltf_yup": [
         13.614,
         15.001,
-        15.769
+        17.04
       ],
       "center": [
         8.292,
-        3.257,
+        2.621,
         39.0
       ],
       "center_gltf_yup": [
         8.292,
         39.0,
-        -3.257
+        -2.621
       ],
-      "bbox_volume_m3": 3220.5,
+      "bbox_volume_m3": 3479.9,
       "materials": [
-        "BK2_Bronze",
-        "BK2_Stone",
-        "Concrete_Core"
+        "BK2_Stone"
       ],
       "has_solid_core": true,
-      "vertices": 637,
-      "faces": 236
+      "vertices": 359,
+      "faces": 154
     }
   ],
   "colliders": {
@@ -2484,11 +2406,11 @@
         "fallback_box_half_extents": [
           10.943,
           9.42,
-          7.216
+          7.224
         ],
         "fallback_box_half_extents_gltf_yup": [
           10.943,
-          7.216,
+          7.224,
           9.42
         ],
         "local_offset": [
@@ -2807,13 +2729,13 @@
         "block": "Block_V24",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.553,
+          7.555,
           6.895,
-          7.444
+          7.463
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.553,
-          7.444,
+          7.555,
+          7.463,
           6.895
         ],
         "local_offset": [
@@ -2957,12 +2879,12 @@
         "block": "Block_V34",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          6.352,
+          6.404,
           8.309,
           8.305
         ],
         "fallback_box_half_extents_gltf_yup": [
-          6.352,
+          6.404,
           8.305,
           8.309
         ],
@@ -3007,13 +2929,13 @@
         "block": "Block_V32",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          8.472,
+          8.478,
           6.241,
-          7.475
+          7.489
         ],
         "fallback_box_half_extents_gltf_yup": [
-          8.472,
-          7.475,
+          8.478,
+          7.489,
           6.241
         ],
         "local_offset": [
@@ -3579,16 +3501,16 @@
         ]
       },
       {
-        "block": "Block_V53",
+        "block": "Block_V54",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           4.493,
           3.81,
-          6.776
+          8.61
         ],
         "fallback_box_half_extents_gltf_yup": [
           4.493,
-          6.776,
+          8.61,
           3.81
         ],
         "local_offset": [
@@ -3604,7 +3526,7 @@
         ]
       },
       {
-        "block": "Block_V54",
+        "block": "Block_V53",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           5.63,
@@ -3629,16 +3551,16 @@
         ]
       },
       {
-        "block": "Block_V55",
+        "block": "Block_V56",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.343,
           5.726,
-          7.055
+          8.563
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.343,
-          7.055,
+          8.563,
           5.726
         ],
         "local_offset": [
@@ -3654,7 +3576,7 @@
         ]
       },
       {
-        "block": "Block_V57",
+        "block": "Block_V55",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           6.835,
@@ -3679,16 +3601,16 @@
         ]
       },
       {
-        "block": "Block_V56",
+        "block": "Block_V57",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           7.402,
           5.924,
-          6.067
+          7.853
         ],
         "fallback_box_half_extents_gltf_yup": [
           7.402,
-          6.067,
+          7.853,
           5.924
         ],
         "local_offset": [
@@ -3707,12 +3629,12 @@
         "block": "Block_V59",
         "shape": "convex_hull",
         "fallback_box_half_extents": [
-          7.19,
+          7.304,
           9.041,
           12.742
         ],
         "fallback_box_half_extents_gltf_yup": [
-          7.19,
+          7.304,
           12.742,
           9.041
         ],
@@ -3733,13 +3655,13 @@
         "shape": "convex_hull",
         "fallback_box_half_extents": [
           6.807,
-          7.885,
+          8.52,
           7.501
         ],
         "fallback_box_half_extents_gltf_yup": [
           6.807,
           7.501,
-          7.885
+          8.52
         ],
         "local_offset": [
           0.0,
@@ -3756,16 +3678,14 @@
     ]
   },
   "materials": [
-    "BK2_Bronze",
     "BK2_Glass",
     "BK2_Marble",
-    "BK2_Stone",
-    "Concrete_Core"
+    "BK2_Stone"
   ],
   "partition_area_check": {
     "BK2_bronze": {
-      "orig": 2322.24,
-      "sum_blocks": 2322.24,
+      "orig": 2532.077,
+      "sum_blocks": 2532.078,
       "ratio": 1.0
     },
     "BK2_glass": {
@@ -3774,13 +3694,13 @@
       "ratio": 1.0
     },
     "BK2_marble": {
-      "orig": 1629.494,
-      "sum_blocks": 1629.494,
+      "orig": 1553.505,
+      "sum_blocks": 1553.505,
       "ratio": 1.0
     },
     "BK2_stone": {
-      "orig": 33850.708,
-      "sum_blocks": 33850.707,
+      "orig": 33827.294,
+      "sum_blocks": 33827.294,
       "ratio": 1.0
     }
   },

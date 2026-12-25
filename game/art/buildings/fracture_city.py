@@ -29,7 +29,9 @@ FRACTURE = os.path.join(GAME, 'art/buildings/fracture.py')
 # Blender axes, metres: x is the width, -y the front, z the height.
 #   drop       objects that are left out, by the start of their name. Ground slabs always are
 #   thin       {object: size}: its flat faces and its bars thinner than this are left out
+#   boxes      objects whose solids become plain boxes: columns, machines
 #   materials  {start of a name: material that takes its place}: every material is a draw call for every ruin
+#   plain      {material: linear RGB}: a colour in place of its texture. For all the materials of a model or for none
 MODELS = {
     'money_tower': {
         'file': 'cyberpunk_money_tower_v2',
@@ -69,21 +71,47 @@ MODELS = {
         'file': 'cyberpunk_bank_v2',
         'title': 'Bank',
         'drop': ['BK2_emit', 'BK2_glow'],
-        'thin': {'BK2_stone': 0.35, 'BK2_bronze': 0.35},
+        'thin': {'BK2_stone': 0.6, 'BK2_bronze': 0.6, 'BK2_marble': 1.0},
+        'boxes': ['BK2_bronze', 'BK2_marble'],
+        'materials': {'BK2_Bronze': 'BK2_Stone'},
+        'plain': {  # about the mean of their textures; the stone lighter, to be seen at night
+            'BK2_Stone': [0.08, 0.082, 0.095],
+            'BK2_Marble': [0.35, 0.3, 0.24],
+            'BK2_Glass': [0.006, 0.009, 0.014],
+        },
         'fracture': {
             'seed_count': 60,
             'seeds_inside': True,
             'rng_seed': 20261226,
             'jitter_xyz': [1.0, 1.0, 0.9],
             'seed_domain': [-28, 28, -21, 17, 0.0, 44.0],
-            'core_material_name': 'Concrete_Core',
-            'core_color': [0.16, 0.155, 0.15],
+            'core_material_name': 'BK2_Stone',
             'safe_bounds': [  # plinth, hall, the two upper floors, the drum on the roof
                 [-29.7, 29.7, -20.7, 17.7, 0.15, 2.4],
                 [-25.6, 25.6, -13.7, 14.6, 2.7, 20.2],
                 [-19.9, 19.9, -9.5, 11.5, 20.7, 31.2],
                 [-12.7, 12.7, -6.2, 8.2, 31.7, 37.7],
                 [-4.3, 4.3, -3.3, 5.3, 38.1, 41.0],
+            ],
+        },
+    },
+    'soviet': {
+        'file': 'soviet_u_block_optimized',
+        'title': 'Housing block',
+        # Only the walls and the windows stay. AC_Units has the tanks and masts too, Shell is its sign, Grime its balconies.
+        'drop': ['Bldg_AC_Units', 'Bldg_Shell', 'Bldg_Grime'],
+        'materials': {'Glass_Pale': 'Glass_Dark', 'Boarded': 'Glass_Dark'},
+        'fracture': {
+            'seed_count': 52,
+            'seeds_inside': True,
+            'rng_seed': 20261227,
+            'jitter_xyz': [1.0, 1.0, 0.9],
+            'seed_domain': [-41.6, 41.6, -17.1, 6.1, -0.3, 33.2],  # its base reaches a little into the ground
+            'core_material_name': 'Concrete_Light',
+            'safe_bounds': [  # the two wings, the lower part between them
+                [-41.6, -21.4, -17.1, 6.1, 0.15, 33.2],
+                [21.4, 41.6, -17.1, 6.1, 0.15, 33.2],
+                [-21.2, 21.2, -6.1, 6.1, 0.15, 27.7],
             ],
         },
     },
@@ -127,6 +155,19 @@ def drop_thin(o, thin):
     bm.free()
 
 
+def to_boxes(o):
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    corners = [[[f(v.co[i] for v in solid) for f in (min, max)] for i in range(3)] for solid in solids(bm)]
+    bm.clear()
+    for x, y, z in corners:
+        v = [bm.verts.new((a, b, c)) for a in x for b in y for c in z]
+        for face in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
+            bm.faces.new([v[i] for i in face])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def switch_off():
     for m in bpy.data.materials:
         for node in m.node_tree.nodes if m.node_tree else []:
@@ -157,12 +198,22 @@ def run(name):
             continue
         if o.name in model.get('thin', {}):
             drop_thin(o, model['thin'][o.name])
+        if o.name in model.get('boxes', []):
+            to_boxes(o)
         for shade in list(o.data.color_attributes):  # painted shadows: the cores have none and would be black
             o.data.color_attributes.remove(shade)
+        for uv in list(o.data.uv_layers) if 'plain' in model else []:
+            o.data.uv_layers.remove(uv)
         for slot in o.material_slots:
             for start, other in model.get('materials', {}).items():
                 if slot.material and slot.material.name.startswith(start):
                     slot.material = bpy.data.materials[other]
+    for m, color in model.get('plain', {}).items():
+        tree = bpy.data.materials[m].node_tree
+        base = next(n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']
+        for link in list(base.links):
+            tree.links.remove(link)
+        base.default_value = (*color, 1.0)
     switch_off()
 
     copy = os.path.join(tempfile.mkdtemp(), 'intact.glb')

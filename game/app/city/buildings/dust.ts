@@ -9,7 +9,7 @@ import type { FallingBlock } from "./fall";
 const CHARGES = 72;
 const CHARGE_SPOTS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]; // x, z: 1 is the outer wall
 const TALL = { from: 49, most: 2.4 }; // m: a taller building gets bigger cards, not more of them: up to `most` times at its top
-const WIDE = { from: 15, most: 2.2 }; // m from its middle to a wall: the same for a wider building, at every height
+const WIDE = { from: 15, most: 3 }; // m from its middle to a wall: the same for a wider building, at every height
 const BASE_CLOUD = { time: 6, rate: 11 }; // s, cards per second
 const TRAIL = { time: 7, rate: 26 };
 const IMPACT = { drop: 5, perFrame: 2 }; // m/s a block has to lose in one frame to raise dust; cards per frame
