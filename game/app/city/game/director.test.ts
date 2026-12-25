@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ENEMIES } from "../config/enemies";
+import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
 import { ENDLESS, HORDE, STARS } from "../config/threat";
@@ -201,5 +202,24 @@ describe("the helicopter", () => {
     d.reset();
     run(d, LAST + HELICOPTER.first + 1);
     expect(d.helicopter()).toBe(true);
+  });
+});
+
+describe("the drones", () => {
+  const START = STAR_TIME * (DRONES.fromStar - 1);
+  test("come in groups from their star on, with a pause between them", () => {
+    const d = createDirector(mulberry32(14));
+    run(d, START + DRONES.first - 1);
+    expect(d.drones(0)).toBe(0);
+    run(d, 2);
+    const n = d.drones(0);
+    expect(n).toBeGreaterThanOrEqual(DRONES.group[0]);
+    expect(n).toBeLessThanOrEqual(DRONES.group[1]);
+    expect(d.drones(n)).toBe(0);
+    run(d, DRONES.every[0] - 1);
+    expect(d.drones(n)).toBe(0);
+    run(d, DRONES.every[1] - DRONES.every[0] + 2);
+    expect(d.drones(DRONES.maxAlive)).toBe(0); // all alive: the next one waits for a free place
+    expect(d.drones(DRONES.maxAlive - 1)).toBe(1);
   });
 });

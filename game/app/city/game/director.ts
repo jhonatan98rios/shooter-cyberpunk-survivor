@@ -1,14 +1,15 @@
 import { ENDLESS, HORDE, STARS } from "../config/threat";
+import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
-import { randIn } from "../core/math";
+import { rand, randIn } from "../core/math";
 import type { Boost } from "../enemies/enemy";
 import { placesAt } from "./places";
 
 // Runs the hordes of one run: how many stars, and which enemy comes when. It never looks at the scene: the game
 // tells it the time that passed and how many enemies of each tier are alive, and it answers with the tiers to spawn.
 // Each tier has a number of places on the street (places.ts); nobody comes while there is none free. Only the crew of
-// a police car and the helicopter come on top of that.
+// a police car, the helicopter and the drones come on top of that.
 // Pure, so it is unit tested. Numbers are in config/threat.ts.
 
 // horde counts from 1; time is s since the run began, lastStarTime s since the last star came (0 before)
@@ -30,6 +31,7 @@ export type Director = {
   helicopter: () => boolean; // one should come now. Answer with helicopterSent
   helicopterSent: () => void; // it is on its way, instead of some others
   helicopterDown: () => void; // it crashed: the next one is on the clock
+  drones: (flying: number) => number; // how many come now, 0 most of the time. flying: how many there are
   threat: () => Threat;
   relief: (tier: number, alive: Alive) => number | null; // a stronger tier with a free place for one of this tier who leaves, null if there is none
   boost: () => Boost; // what enemies entering now have on top of their class
@@ -43,6 +45,7 @@ export function createDirector(rng: () => number = Math.random): Director {
   let patrolT = 0; // s until the next car; it only runs with enough stars
   let helicopterT: number = HELICOPTER.first; // s until the next one; it runs at the last star while there is none
   let inAir = false;
+  let dronesT: number = DRONES.first; // s until the next group; it runs from their star on
 
   const horde = () => Math.floor(time / HORDE.time);
   const stars = () => Math.min(STARS.length, 1 + Math.floor(horde() / HORDE.perStar));
@@ -72,6 +75,7 @@ export function createDirector(rng: () => number = Math.random): Director {
       due = full(alive) ? Math.min(due, 0) : due + rate * dt;
       if (stars() >= FIRST_PATROL_STAR) patrolT -= dt;
       if (stars() === STARS.length && !inAir) helicopterT -= dt;
+      if (stars() >= DRONES.fromStar) dronesT -= dt;
       const now = [...alive];
       const tiers: number[] = [];
       for (let tier; due >= 1 && (tier = pickTier(now)) !== null; due--) {
@@ -97,6 +101,12 @@ export function createDirector(rng: () => number = Math.random): Director {
       inAir = false;
       helicopterT = randIn(HELICOPTER.every, rng);
     },
+    drones(flying) {
+      if (dronesT > 0) return 0;
+      const n = Math.min(Math.floor(rand(DRONES.group[0], DRONES.group[1] + 1, rng)), DRONES.maxAlive - flying);
+      if (n > 0) dronesT = randIn(DRONES.every, rng); // with all of them alive it waits for a free place
+      return Math.max(0, n);
+    },
     relief(tier, alive) {
       return pickTier(alive.map((n, i) => (i === tier ? n - 1 : n)), tier + 1);
     },
@@ -112,6 +122,7 @@ export function createDirector(rng: () => number = Math.random): Director {
       patrolT = 0;
       helicopterT = HELICOPTER.first;
       inAir = false;
+      dronesT = DRONES.first;
     },
   };
 }

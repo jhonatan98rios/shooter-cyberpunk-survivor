@@ -43,6 +43,8 @@ import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createPuddles } from "../world/puddles";
 import { HELICOPTER } from "../config/helicopter";
+import { DRONES } from "../config/drones";
+import { createDrones } from "../air/drones";
 import { createHelicopter } from "../air/helicopter";
 import { createHacks } from "../hacks/hacks";
 import { installDebug, removeDebug } from "./debug";
@@ -269,11 +271,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({ upgrade: null });
     input.engage(); // this runs inside the click on the card
   };
-  const onKill = (type: EnemyType) => {
+  const gotKill = (xp: number) => {
     hud.set({ kills: hud.get().kills + 1 });
-    earnings.kill(type.xp);
-    gainXp(type.xp);
+    earnings.kill(xp);
+    gainXp(xp);
   };
+  const onKill = (type: EnemyType) => gotKill(type.xp);
   const onCover = weapon.sparks;
   const director = createDirector();
   // Everybody on the street or on his way in a police car, of each tier.
@@ -291,10 +294,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
   const helicopter = createHelicopter({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
-    hud.set({ kills: hud.get().kills + 1 });
-    earnings.kill(HELICOPTER.xp);
-    gainXp(HELICOPTER.xp);
+    gotKill(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const drones = createDrones({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -391,10 +393,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
+      const swarm = director.drones(drones.flying().length);
+      if (swarm) drones.send(swarm, director.boost());
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
     }
-    squad.update(dt, director.shooters());
+    // they share the turns to shoot with the ones on foot
+    drones.update(dt, Math.floor(director.shooters() * DRONES.turnShare));
+    squad.update(dt, director.shooters() - drones.shooting());
     helicopter.update(dt);
     buildings.update(dt, camera);
     showBuilding();
@@ -420,6 +426,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     director.reset();
     squad.clear();
     helicopter.clear();
+    drones.clear();
     hacks.begin(profile.get().owned);
     buildings.reset();
     choices = 0;
@@ -456,6 +463,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       weapon.setActive(false);
       squad.clear();
       helicopter.clear();
+      drones.clear();
       hacks.clear();
       gfx.setViewmodel(false);
       input.setActive(false);
@@ -537,20 +545,21 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
         fleet.load(loader).catch((err) => console.error("cars failed to load", err)),
         helicopter.load(loader).catch((err) => console.error("the helicopter failed to load", err)),
+        drones.load(loader).catch((err) => console.error("the drones failed to load", err)),
       ]);
       if (!placed) return;
       if (state.mode === "fps") startRun(); // first person was started while the models were loading
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
-        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...hacks.prewarm(), ...buildings.prewarm()], weapon.scene);
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...drones.prewarm(), ...hacks.prewarm(), ...buildings.prewarm()], weapon.scene);
       } catch (err) {
         console.warn("shader warm-up failed, they will build on first use", err);
       }
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, hacks, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -622,6 +631,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       squad.dispose();
       fleet.dispose();
       helicopter.dispose();
+      drones.dispose();
       hacks.dispose();
       buildings.dispose();
       closeAudio();
