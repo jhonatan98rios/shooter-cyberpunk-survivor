@@ -33,7 +33,7 @@ export type HitWorld = {
   removeSolid: (o: THREE.Object3D) => void;
   setStructures: (s: Structures) => void; // who takes the damage of everything without a tag
   damage: (o: THREE.Object3D, amount: number, at?: THREE.Vector3) => HitResult | null; // damages whatever owns `o`, if anything, or the building at `at`
-  blast: (centre: THREE.Vector3, blast: Blast) => HitResult[]; // an explosion: reaches every creature in its radius (core/blast.ts)
+  blast: (centre: THREE.Vector3, blast: Blast, struck?: THREE.Object3D) => HitResult[]; // an explosion: reaches every creature in its radius (core/blast.ts). struck: what a missile flew into, which takes all its damage
 };
 
 export function createHitWorld(): HitWorld {
@@ -72,7 +72,7 @@ export function createHitWorld(): HitWorld {
       if (!tag && at) structures?.bullet(at, amount);
       return tag?.applyDamage(amount) ?? null;
     },
-    blast(centre, blast) {
+    blast(centre, blast, struck) {
       structures?.blast(centre, blast);
       const results: HitResult[] = [];
       const at = new THREE.Vector3();
@@ -80,7 +80,7 @@ export function createHitWorld(): HitWorld {
         const tag = tags.get(o);
         if (tag?.part !== "body") continue; // once per creature
         const hit = blastAt(centre, o.getWorldPosition(at), blast);
-        const r = hit && tag.applyDamage(hit.damage, hit.push);
+        const r = hit && tag.applyDamage(o === struck ? blast.damage : hit.damage, hit.push);
         if (r) results.push(r);
       }
       return results;

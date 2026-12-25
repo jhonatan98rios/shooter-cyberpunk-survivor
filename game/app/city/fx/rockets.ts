@@ -66,7 +66,7 @@ export function createRockets(world: THREE.Object3D, hits: HitWorld, explosions:
         }
         remove(i);
         const glow = s.mesh.position.copy(hit.point).addScaledVector(dir, -0.3); // out of the wall
-        explosions.explode(hit.point, { ...s.type.explosion, damage: s.damage }, glow, hitNormal(hit, look));
+        explosions.explode(hit.point, { ...s.type.explosion, damage: s.damage }, glow, hitNormal(hit, look), hit.object);
       }
     },
     clear() {

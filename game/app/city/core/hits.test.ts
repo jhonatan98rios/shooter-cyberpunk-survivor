@@ -72,4 +72,13 @@ describe("blast", () => {
     expect(taken.out).toEqual([]);
     expect(shoves.far).toBeCloseTo(3);
   });
+  test("what a missile flew into takes all the damage, however far its middle is; the one beside it does not", () => {
+    const hits = createHitWorld();
+    const taken: number[] = [];
+    const [struck, beside] = [at(2.5), at(-2.5)];
+    for (const o of [struck, beside]) hits.addHitbox(o, { part: "body", applyDamage: (n) => (taken.push(n), null) });
+    hits.blast(new THREE.Vector3(), { radius: 5, damage: 100, push: 0 }, struck);
+    expect(taken[0]).toBe(100);
+    expect(taken[1]).toBeCloseTo(65);
+  });
 });

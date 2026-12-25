@@ -20,8 +20,9 @@ export type BlastPlayer = {
 };
 
 export type Explosions = {
-  // at: where the damage is measured from. glow: where the light is seen. normal: the way the sparks fly
-  explode: (at: THREE.Vector3, kind: Explosion, glow?: THREE.Vector3, normal?: THREE.Vector3) => void;
+  // at: where the damage is measured from. glow: where the light is seen. normal: the way the sparks fly.
+  // struck: what it flew into
+  explode: (at: THREE.Vector3, kind: Explosion, glow?: THREE.Vector3, normal?: THREE.Vector3, struck?: THREE.Object3D) => void;
   update: (dt: number) => void;
   prewarm: () => WarmItem[];
   dispose: () => void;
@@ -49,12 +50,12 @@ export function createExplosions({ world, hits, player, onBlast }: Opts): Explos
   const chest = new THREE.Vector3();
 
   return {
-    explode(at, kind, glow = at, normal = UP) {
+    explode(at, kind, glow = at, normal = UP, struck) {
       const g = glows[next++ % glows.length];
       g.t = FX.time;
       g.radius = kind.radius;
       g.sprite.position.copy(glow);
-      onBlast(g.sprite.position, normal, kind.onlyPlayer ? [] : hits.blast(at, kind));
+      onBlast(g.sprite.position, normal, kind.onlyPlayer ? [] : hits.blast(at, kind, struck));
       const hit = blastAt(at, player.chest(chest), { ...kind, ...kind.player });
       if (hit) player.blast(hit, !!kind.onlyPlayer);
     },
