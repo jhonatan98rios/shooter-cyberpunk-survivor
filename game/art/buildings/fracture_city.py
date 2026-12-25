@@ -115,6 +115,28 @@ MODELS = {
             ],
         },
     },
+    'police': {
+        'file': 'future_police_station',
+        'title': 'Police station',
+        'drop': ['Station_LightTowers', 'Station_Neon', 'Station_SignText', 'Station_WindowFrames'],
+        'thin': {'Station_Entrance': 1.0, 'Station_Helipad': 1.3, 'Station_Roof': 1.8},
+        'materials': {
+            'Concrete_Dark': 'Concrete_Mid', 'Metal_Dark': 'Concrete_Mid', 'Neon_': 'Concrete_Mid', 'Pad_': 'Concrete_Mid',
+            'Plaza_Stone': 'Concrete_Mid', 'Metal_Steel': 'Concrete_Light', 'Glass_': 'Glass_Dark',
+        },
+        'fracture': {
+            'seed_count': 36,
+            'seeds_inside': True,
+            'rng_seed': 20261228,
+            'jitter_xyz': [1.0, 1.0, 0.9],
+            'seed_domain': [-21.8, 21.8, -9.9, 9.9, -0.4, 27.6],
+            'core_material_name': 'Concrete_Mid',
+            'safe_bounds': [  # inside the windows, the hut on the roof
+                [-21.8, 21.8, -9.9, 9.9, 0.25, 23.7],
+                [-19.8, -12.0, 2.9, 7.9, 24.4, 27.6],
+            ],
+        },
+    },
 }
 
 

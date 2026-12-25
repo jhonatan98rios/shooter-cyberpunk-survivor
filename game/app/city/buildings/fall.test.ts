@@ -26,12 +26,13 @@ async function load(url: string): Promise<Fractured> {
 }
 
 describe.each([
-  { asset: "brutalist", blocks: 37, left: 0.6, deep: 1 }, // left: the most of its height that may be left of it; deep: m its blocks may reach into the ground
-  { asset: "money_tower", blocks: 55, left: 0.35, deep: 1 },
-  { asset: "tower", blocks: 48, left: 0.5, deep: 1 },
-  { asset: "bank", blocks: 59, left: 0.45, deep: 4 },
-  { asset: "soviet", blocks: 52, left: 0.65, deep: 3 },
-] as const)("the fall of the $asset", ({ asset, blocks, left, deep }) => {
+  { asset: "brutalist", blocks: 37, left: 0.6, deep: 1, less: 2.5 }, // left: the most of its height that may be left of it; deep: m its blocks may reach into the ground; less: m it may be smaller than the whole one, without masts and balconies
+  { asset: "money_tower", blocks: 55, left: 0.35, deep: 1, less: 2.5 },
+  { asset: "tower", blocks: 48, left: 0.5, deep: 1, less: 2.5 },
+  { asset: "bank", blocks: 59, left: 0.45, deep: 4, less: 3.1 },
+  { asset: "police", blocks: 36, left: 0.7, deep: 3, less: 7.1 },
+  { asset: "soviet", blocks: 52, left: 0.65, deep: 3, less: 5.5 },
+] as const)("the fall of the $asset", ({ asset, blocks, left, deep, less }) => {
   let model: Fractured;
   beforeAll(async () => {
     await RAPIER.init();
@@ -46,9 +47,9 @@ describe.each([
 
   test("it is as big as the whole building, less the things on its walls", () => {
     const { w, d, h } = ASSETS[asset];
-    for (const less of [w - model.size.x, h - model.size.y, d - model.size.z]) {
-      expect(less).toBeGreaterThan(-0.3);
-      expect(less).toBeLessThan(5.5); // the masts on the roof of the housing block
+    for (const missing of [w - model.size.x, h - model.size.y, d - model.size.z]) {
+      expect(missing).toBeGreaterThan(-0.3);
+      expect(missing).toBeLessThan(less);
     }
   });
   test("it has its blocks and few draw calls", () => {
