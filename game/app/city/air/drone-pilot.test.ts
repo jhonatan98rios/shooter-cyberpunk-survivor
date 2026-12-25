@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { DRONES as D } from "../config/drones";
 import { PISTOL } from "../config/weapons";
+import { DRONE_HACKS } from "../config/hacks";
 import { mulberry32 } from "../core/math";
 import { FENCES, footprint, LOTS } from "../plan";
 import { rectFromCentre } from "../core/collision";
 import type { Point } from "../enemies/nav";
-import { DronePilot } from "./drone-pilot";
+import { DronePilot, nearestFoe } from "./drone-pilot";
 
 const DT = 1 / 30;
 const city = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
@@ -97,5 +98,56 @@ describe("a drone that is shot down", () => {
   });
   test("three bullets of the first pistol are enough", () => {
     expect(D.health).toBeLessThanOrEqual(3 * PISTOL.damage);
+  });
+});
+
+describe("a hacked drone", () => {
+  const prey = { x: -100, z: 5 };
+  const foe = { x: -108, y: 1.2, z: 3 };
+  function hacked(id: keyof typeof DRONE_HACKS, target: typeof foe | null) {
+    const d = new DronePilot({ x: -92, z: 5 }, undefined, mulberry32(3));
+    const log = { shots: 0, crashes: 0, at: [0, 0, 0], ally: 0 };
+    const senses = { prey, sees: true, mayShoot: true, others: [d], rects: city };
+    for (let t = 0; t < 1.5; t += DT) d.update(DT, senses, { shoot() {}, crash() {} });
+    d.hijack(DRONE_HACKS[id], target);
+    for (let t = 0; t < 12; t += DT) {
+      if (d.state === "ally") log.ally += DT;
+      d.update(DT, { ...senses, foe: target, foeSeen: !!target }, { shoot: () => log.shots++, crash: () => (log.crashes++, (log.at = [d.x, d.y, d.z])) });
+    }
+    return { d, ...log };
+  }
+  const off = (at: number[]) => Math.hypot(at[0] - foe.x, at[1] - foe.y, at[2] - foe.z);
+
+  test("Crash falls, Kamikaze hits the enemy, both explode once", () => {
+    const [a, b] = [hacked("droneHack", foe), hacked("droneKamikaze", foe)];
+    expect([a.crashes, a.shots, b.crashes, b.shots]).toEqual([1, 0, 1, 0]);
+    expect(off(a.at)).toBeGreaterThan(4);
+    expect(off(b.at)).toBeLessThan(1.7);
+  });
+  test("Ally fights for 3 s and then throws itself at him, once", () => {
+    const { crashes, shots, ally, at } = hacked("droneAlly", foe);
+    expect(ally).toBeCloseTo(DRONE_HACKS.droneAlly.ally, 1);
+    expect(shots).toBeGreaterThanOrEqual(D.gun.shots);
+    expect(crashes).toBe(1);
+    expect(off(at)).toBeLessThan(1.7);
+  });
+  test("with no enemy it falls, and an ally does not shoot", () => {
+    for (const id of ["droneKamikaze", "droneAlly"] as const) {
+      const { crashes, shots, at } = hacked(id, null);
+      expect([crashes, shots]).toEqual([1, 0]);
+      expect(at[1]).toBeCloseTo(D.fall.ground);
+    }
+  });
+  test("an ally can still be shot down", () => {
+    const d = new DronePilot({ x: -92, z: 5 });
+    d.hijack(DRONE_HACKS.droneAlly, foe);
+    expect([d.takeDamage(1e3), d.state, d.takeDamage(1)]).toEqual([true, "falling", false]);
+  });
+  test("goes for the nearest enemy that no building hides", () => {
+    const at = (x: number) => ({ x, y: 1, z: 0 });
+    const wall = [{ x0: 4, x1: 5, z0: -3, z1: 3 }];
+    const pick = (xs: number[]) => nearestFoe(at(0), xs.map(at), (p) => p, wall)?.x ?? null;
+    expect(pick([-12, -9, 7])).toBe(-9);
+    expect(pick([7, -D.foes - 1])).toBeNull();
   });
 });

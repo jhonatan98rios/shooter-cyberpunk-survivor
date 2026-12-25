@@ -47,11 +47,17 @@ export const DRONES = {
     miss: 1.4, // m around him
   },
   tracer: { width: 0.016, color: [3, 0.5, 1.6], speed: 240, length: 4 },
-  light: { calm: [0.1, 1.6, 2], angry: [3, 0.15, 0.15] },
+  light: { calm: [0.1, 1.6, 2], angry: [3, 0.15, 0.15], hacked: [0.2, 3, 0.3] },
   rotor: 45, // rad/s
   buzz: { every: 0.09, gain: 0.05, near: 5, far: 45 }, // of the nearest one: loudest within `near` m, silent past `far`
 
   // Shot down
   fall: { gravity: 11, spin: 9, drag: 0.5, ground: 0.25 }, // m/s², rad/s, 1/s of its speed lost, m above the ground where it breaks
   explosion: { radius: 4, damage: 70, push: 9, player: { damage: 10, push: 4 } } satisfies Explosion,
+
+  // Hacked (config/hacks.ts): an ally, or throwing itself at somebody
+  foes: 32, // m it finds an enemy in
+  ally: { aim: 0.15, rest: [0.25, 0.4], damage: 20, hitChance: 0.85, around: [5, 8] },
+  dive: { speed: 20, accel: 60, hit: 0.9, maxTime: 4 }, // m/s, m/s²; hit: m from the enemy; s until it blows up anyway
+  diveExplosion: { radius: 5, damage: 130, push: 11, player: { damage: 10, push: 4 } } satisfies Explosion,
 } as const;

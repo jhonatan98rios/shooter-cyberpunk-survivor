@@ -296,7 +296,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     director.helicopterDown();
     gotKill(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
-  const drones = createDrones({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const drones = createDrones({ world: scene, hits, rects, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -427,8 +427,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     squad.clear();
     helicopter.clear();
     drones.clear();
-    const { owned, levels } = profile.get();
-    hacks.begin({ owned, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
+    const { picked, levels } = profile.get();
+    hacks.begin({ ...picked, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
     buildings.reset();
     choices = 0;
     queue = WEAPON_ORDER;

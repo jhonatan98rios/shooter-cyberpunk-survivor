@@ -7,6 +7,7 @@ const TUNES = {
   done: [880, 1320, 1760],
   lost: [440, 220],
   refused: [180],
+  blink: [1500],
 } as const;
 
 const BEEP = 0.055; // s

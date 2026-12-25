@@ -3,8 +3,7 @@ import type { Drone, Drones } from "../air/drones";
 import type { Car } from "../cars/car";
 import type { Fleet } from "../cars/fleet";
 import type { Drivers } from "../cars/motion";
-import type { ItemId } from "../config/economy";
-import { CAR_HACK, DRONE_HACK, HACK } from "../config/hacks";
+import { CAR_HACKS, DRONE_HACKS, HACK, type CarHackId, type DroneHackId } from "../config/hacks";
 import type { HitWorld } from "../core/hits";
 import type { WarmItem } from "../core/three-utils";
 import type { Cover } from "../cover/probe";
@@ -25,9 +24,9 @@ type Aim = { kind: "car"; target: Car } | { kind: "drone"; target: Drone };
 type Job = Aim & { ram: number };
 
 const NAMES = { car: "Car", drone: "Drone" };
-const COST = { car: CAR_HACK.ram, drone: DRONE_HACK.ram };
 
-export type Loadout = { owned: readonly ItemId[]; ram: number; speed: number }; // speed: RAM loaded per second
+// The version of each hack he has along, null without one. speed: RAM loaded per second.
+export type Loadout = { car: CarHackId | null; drone: DroneHackId | null; ram: number; speed: number };
 
 export type Hacks = {
   begin: (loadout: Loadout) => void; // a new run, with what he has bought
@@ -57,7 +56,7 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   const ram = createRam<Job>();
   const circling = createCarHacks();
   const fx = createHackFx(world);
-  let owned: readonly ItemId[] = [];
+  let picked: Pick<Loadout, "car" | "drone"> = { car: null, drone: null };
   let aimed: Aim | null = null; // under the crosshair, and it can be hacked
   let lookT = 0;
 
@@ -67,6 +66,8 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   const dir = new THREE.Vector3();
   const middle = new THREE.Vector3();
 
+  const any = () => !!(picked.car || picked.drone);
+  const cost = ({ kind }: Aim) => (kind === "car" ? CAR_HACKS[picked.car!].ram : DRONE_HACKS[picked.drone!].ram);
   const whole = (car: Car) => !car.broken && car !== driven() && fleet.cars.includes(car);
   const valid = (a: Aim) => (a.kind === "car" ? whole(a.target) : a.target.pilot.state === "flying" && drones.flying().includes(a.target));
 
@@ -79,14 +80,14 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
 
   // What is under the crosshair and can be hacked. People do not block it: in a horde it would never work.
   function look(): Aim | null {
-    if (!owned.length || !onFoot()) return null;
+    if (!any() || !onFoot()) return null;
     camera.getWorldPosition(from);
     camera.getWorldDirection(dir);
     return lookForDrone() ?? lookForCar();
   }
 
   function lookForDrone(): Aim | null {
-    if (!owned.includes("droneHack")) return null;
+    if (!picked.drone) return null;
     const drone = closestToAim(from, dir, drones.flying().filter((d) => !ram.has(d)), (d) => d.pilot, HACK.range, HACK.droneAngle);
     if (!drone) return null;
     const ahead = dir.clone();
@@ -99,7 +100,7 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   }
 
   function lookForCar(): Aim | null {
-    if (!owned.includes("carHack")) return null;
+    if (!picked.car) return null;
     const hit = cover(from, to.copy(from).addScaledVector(dir, HACK.range));
     if (!hit || !whole(hit.car) || circling.has(hit.car) || ram.has(hit.car)) return null;
     return clearTo(hit.distance) ? { kind: "car", target: hit.car } : null;
@@ -113,8 +114,8 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   };
 
   function takeEffect(job: Job) {
-    if (job.kind === "car") circling.start(job.target, CAR_HACK);
-    else drones.crash(job.target);
+    if (job.kind === "car") circling.start(job.target, CAR_HACKS[picked.car!]);
+    else drones.hack(job.target, DRONE_HACKS[picked.drone!]);
   }
 
   function clear() {
@@ -127,19 +128,21 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   return {
     begin(loadout) {
       clear();
-      owned = loadout.owned;
+      picked = { car: loadout.car, drone: loadout.drone };
       ram.reset(loadout.ram, loadout.speed);
     },
     press() {
       aimed = look();
       if (!aimed) return;
-      const started = ram.start({ ...aimed, ram: COST[aimed.kind] });
+      const started = ram.start({ ...aimed, ram: cost(aimed) });
       playHack(started ? "load" : "refused");
       if (started) aimed = null;
     },
     update(dt) {
       if (dt <= 0) return;
-      circling.update(dt);
+      const blinking = circling.update(dt);
+      for (const car of blinking) fx.blink(atCar(car));
+      if (blinking.length) playHack("blink");
       const { done, lost } = ram.update(dt, valid);
       done.forEach(takeEffect);
       if (done.length) playHack("done");
@@ -156,11 +159,11 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
     drives: circling.has,
     letGo: circling.stop,
     hud: () =>
-      owned.length
+      any()
         ? {
             ram: ram.total(),
             loads: ram.loads().map(({ job, share, left }) => ({ name: NAMES[job.kind], ram: job.ram, share, left })),
-            prompt: aimed && onFoot() ? { name: NAMES[aimed.kind], ram: COST[aimed.kind], ready: ram.free() >= COST[aimed.kind] } : null,
+            prompt: aimed && onFoot() ? { name: NAMES[aimed.kind], ram: cost(aimed), ready: ram.free() >= cost(aimed) } : null,
           }
         : null,
     clear,

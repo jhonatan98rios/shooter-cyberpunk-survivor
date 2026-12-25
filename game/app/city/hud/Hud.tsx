@@ -258,7 +258,7 @@ export function StartOverlay({ touch = false, hack = false }: { touch?: boolean;
       <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
-          ? "Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Crouch, Steal car buttons · tap a weapon to change · ❚❚ pause"
+          ? `Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Crouch, ${hack ? "Hack, " : ""}Steal car buttons · tap a weapon to change · ❚❚ pause`
           : `WASD move · Shift run · C crouch · mouse look · hold click to shoot · right click aim · R reload · F steal car · ${hack ? "E hack · " : ""}Space handbrake · 1-4 or wheel weapon · Esc pause`}
       </div>
     </div>

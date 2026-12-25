@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRONES as D } from "../config/drones";
+import type { DroneHack } from "../config/hacks";
 import { EVASION_MAX, OFFICER } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
@@ -16,7 +17,7 @@ import { spawnPoint } from "../enemies/spawn";
 import type { Explosion } from "../fx/explosions";
 import { createPuffs, type PuffStyle } from "../fx/puffs";
 import { createTracers } from "../fx/tracers";
-import { DronePilot } from "./drone-pilot";
+import { DronePilot, nearestFoe } from "./drone-pilot";
 
 // The combat drones in the scene: models, hitboxes, light, gun, fall and blast. air/drone-pilot.ts decides what each
 // one does, the director when they come. Numbers: config/drones.ts.
@@ -27,8 +28,8 @@ export type Drones = {
   load: (loader: GLTFLoader) => Promise<void>;
   send: (count: number, boost: Boost) => void; // so many more, out of the player's sight (nothing until loaded)
   update: (dt: number, turns: number) => void; // turns: how many may shoot at the same time
-  flying: () => Drone[]; // not shot down
-  crash: (drone: Drone) => void; // it loses control now, and the player gets the kill
+  flying: () => Drone[]; // the enemies: not shot down, not hacked
+  hack: (drone: Drone, hack: DroneHack) => void; // it is the player's now, and he gets the kill
   shooting: () => number; // how many hold a turn now
   clear: () => void;
   prewarm: () => WarmItem[]; // empty until loaded
@@ -42,6 +43,7 @@ type Opts = {
   cover: Cover; // cars stop their bullets
   onCover: (at: THREE.Vector3, normal: THREE.Vector3) => void;
   target: Target;
+  people: () => THREE.Object3D[]; // the hitboxes of the enemies on foot, for the hacked ones
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   onKill: () => void; // the player brought one down
   simpleMaterials: boolean;
@@ -50,12 +52,12 @@ type Opts = {
 
 // eye: its own material, the light changes colour
 type View = { root: THREE.Group; box: THREE.Mesh; rotors: THREE.Object3D[]; eye: THREE.MeshBasicMaterial };
-type Member = Drone & { view: View; sees: boolean; sightT: number; puffT: number };
+type Member = Drone & { view: View; sees: boolean; sightT: number; puffT: number; foe: THREE.Object3D | null; foeSeen: boolean };
 
 const SMOKE: PuffStyle = { life: [0.5, 0.9], size: [0.1, 0.4], rise: [0.4, 1], drift: 0.4 };
 const SMOKE_COLOR = new THREE.Color(0.09, 0.09, 0.11);
 
-export function createDrones({ world, hits, rects, cover, onCover, target, explode, onKill, simpleMaterials, liveShadows }: Opts): Drones {
+export function createDrones({ world, hits, rects, cover, onCover, target, people, explode, onKill, simpleMaterials, liveShadows }: Opts): Drones {
   let model: THREE.Group | null = null;
   let members: Member[] = [];
   const idle: View[] = []; // of the fallen, for the next ones
@@ -64,6 +66,7 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const calm = new THREE.Color(...D.light.calm);
   const angry = new THREE.Color(...D.light.angry);
+  const friendly = new THREE.Color(...D.light.hacked);
   const tracers = createTracers(world, { ...D.tracer, color: new THREE.Color(...D.tracer.color) });
   const smoke = createPuffs(world, { count: 40, opacity: 0.6 });
 
@@ -95,16 +98,22 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
   const place = () => spawnPoint(target.position, target.facing(look), Math.floor(Math.random() * OFFICER.spawn.lanes), OFFICER.spawn, Math.random, rects);
 
   function hurt(m: Member, amount: number): HitResult | null {
-    if (m.pilot.state !== "flying") return null;
+    if (!m.pilot.up) return null;
+    const mine = m.pilot.state !== "flying"; // hacked: he had his reward then
     const killed = m.pilot.takeDamage(amount);
-    if (killed) down(m);
+    if (killed) hits.removeHitbox(m.view.box); // it falls from here on: bullets go past it
+    if (killed && !mine) onKill();
     return { head: false, killed };
   }
-  // It falls from here on: bullets go past it.
-  function down(m: Member) {
-    hits.removeHitbox(m.view.box);
-    onKill();
+  // Who a hacked one goes for: people and the drones that are not hacked, not the helicopter.
+  const middle = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  function findFoe(m: Member) {
+    const drones = members.filter((o) => o !== m && o.pilot.state === "flying").map((o) => o.view.box);
+    m.foe = nearestFoe(m.pilot, [...people(), ...drones], middle, rects);
+    m.foeSeen = !!m.foe && clearLine(m, middle(m.foe));
   }
+  // Is it still there? A dead one has no hitbox any more.
+  const foeOf = (m: Member) => (m.foe && hits.tagOf(m.foe) ? middle(m.foe) : null);
 
   function remove(m: Member) {
     hits.removeHitbox(m.view.box);
@@ -115,15 +124,15 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
   function sync({ pilot: p, view }: Member, dt: number) {
     view.root.position.set(p.x, p.y, p.z);
     view.root.rotation.set(p.pitch, p.yaw, -p.roll);
-    if (p.state === "flying") view.rotors.forEach((r, i) => (r.rotation.y += (i % 2 ? -1 : 1) * D.rotor * dt));
-    view.eye.color.copy(p.attacking ? angry : calm);
+    if (p.up) view.rotors.forEach((r, i) => (r.rotation.y += (i % 2 ? -1 : 1) * D.rotor * dt));
+    view.eye.color.copy(p.state === "ally" || p.state === "diving" ? friendly : p.attacking ? angry : calm);
     view.root.updateMatrixWorld();
   }
 
-  function clearLine(m: Member): boolean {
-    if (!hasLineOfSight(m.pilot, target.position, rects)) return false;
+  function clearLine(m: Member, to: THREE.Vector3): boolean {
+    if (!hasLineOfSight(m.pilot, to, rects)) return false;
     m.view.root.localToWorld(from.set(...D.gun.muzzle));
-    dir.copy(target.chest(chest)).sub(from);
+    dir.copy(to).sub(from);
     ray.far = dir.length() - 0.3;
     ray.set(from, dir.normalize());
     return ray.intersectObjects(hits.solid, true).length === 0;
@@ -132,8 +141,10 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
   function shoot(m: Member) {
     const G = D.gun;
     m.view.root.localToWorld(from.set(...G.muzzle));
-    target.chest(chest);
-    let landed = Math.random() < G.hitChance * (1 - EVASION_MAX * target.evasion);
+    const foe = m.pilot.state === "ally" ? m.foe : null;
+    if (foe) foe.getWorldPosition(chest);
+    else target.chest(chest);
+    let landed = Math.random() < (foe ? D.ally.hitChance : G.hitChance * (1 - EVASION_MAX * target.evasion));
     if (!landed) {
       chest.x += rand(-G.miss, G.miss);
       chest.z += rand(-G.miss, G.miss);
@@ -147,7 +158,8 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
     }
     tracers.add(from, chest);
     shotSound(from.distanceTo(chest));
-    if (landed) target.takeDamage(G.damage * m.pilot.damage);
+    if (landed && foe) hits.damage(foe, D.ally.damage);
+    else if (landed) target.takeDamage(G.damage * m.pilot.damage);
   }
 
   // Thin and high, not to be taken for a gun of the police.
@@ -180,6 +192,13 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
     });
   }
 
+  const shooting = () => members.filter((m) => m.pilot.state === "flying" && m.pilot.attacking).length; // at the player
+
+  function blowUp(m: Member, dived: boolean) {
+    hits.removeHitbox(m.view.box); // it must not be hurt by its own blast
+    explode(from.set(m.pilot.x, m.pilot.y, m.pilot.z), dived ? D.diveExplosion : D.explosion);
+  }
+
   function clear() {
     members.forEach(remove);
     members = [];
@@ -197,7 +216,7 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
       const at = place();
       for (let i = 0; i < count; i++) {
         const pilot = new DronePilot({ x: at.x + rand(-2, 2), z: at.z + rand(-2, 2) }, boost);
-        const m: Member = { pilot, view: idle.pop() ?? makeView(), sees: false, sightT: rand(0, D.sightEvery), puffT: 0 };
+        const m: Member = { pilot, view: idle.pop() ?? makeView(), sees: false, sightT: rand(0, D.sightEvery), puffT: 0, foe: null, foeSeen: false };
         hits.addHitbox(m.view.box, { part: "body", applyDamage: (amount) => hurt(m, amount) });
         world.add(m.view.root);
         members.push(m);
@@ -209,26 +228,33 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
       if (dt <= 0) return;
       tracers.update(dt);
       smoke.update(dt);
-      let holding = members.filter((m) => m.pilot.attacking).length;
-      const others = members.filter((m) => m.pilot.state === "flying").map((m) => m.pilot);
+      let holding = shooting();
+      const others = members.filter((m) => m.pilot.up).map((m) => m.pilot);
       for (const m of [...members]) {
         const p = m.pilot;
         if (p.state === "flying") {
           if (Math.hypot(p.x - target.position.x, p.z - target.position.z) > D.lost) p.place(place());
           if ((m.sightT -= dt) <= 0) {
             m.sightT = D.sightEvery;
-            m.sees = target.alive && clearLine(m);
+            m.sees = target.alive && clearLine(m, target.chest(chest));
+          }
+        } else if (p.state === "ally" || p.state === "diving") {
+          // a dive keeps its enemy as long as that one is alive
+          if ((m.sightT -= dt) <= 0 || !foeOf(m)) {
+            m.sightT = D.sightEvery;
+            if (p.state === "ally" || !foeOf(m)) findFoe(m);
           }
         } else if ((m.puffT -= dt) <= 0) {
           m.puffT = 0.04;
           smoke.add(m.view.root.position, SMOKE, SMOKE_COLOR);
         }
         const before = p.attacking;
-        p.update(dt, { prey: target.position, sees: m.sees && target.alive, mayShoot: holding < turns, others, rects }, {
+        const diving = p.state === "diving";
+        p.update(dt, { prey: target.position, sees: m.sees && target.alive, mayShoot: holding < turns, others, rects, foe: foeOf(m), foeSeen: m.foeSeen }, {
           shoot: () => shoot(m),
-          crash: () => explode(from.set(p.x, p.y, p.z), D.explosion),
+          crash: () => blowUp(m, diving),
         });
-        if (p.attacking && !before) holding++;
+        if (p.state === "flying" && p.attacking && !before) holding++;
         sync(m, dt);
         if (p.state !== "crashed") continue;
         remove(m);
@@ -236,14 +262,16 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
       }
       buzz(dt);
     },
-    crash(drone) {
+    hack(drone, hack) {
       const m = members.find((o) => o === drone);
       if (m?.pilot.state !== "flying") return;
-      m.pilot.drop();
-      down(m);
+      findFoe(m);
+      m.pilot.hijack(hack, foeOf(m));
+      if (!m.pilot.up) hits.removeHitbox(m.view.box);
+      onKill();
     },
     flying: () => members.filter((m) => m.pilot.state === "flying"),
-    shooting: () => members.filter((m) => m.pilot.attacking).length,
+    shooting,
     clear,
     prewarm() {
       if (!model) return [];

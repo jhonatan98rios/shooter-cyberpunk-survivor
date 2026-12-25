@@ -5,20 +5,25 @@ export const PAY = {
   horde: 50, // $ for each horde survived
 } as const;
 
-export type ShopItem = { name: string; description: string; price: number };
+// needs: the item he must own first
+export type ShopItem = { name: string; description: string; price: number; needs?: string };
 
-// Bought once, owned for good.
+// The hacks and their versions (config/hacks.ts). Bought once, owned for good.
 export const ITEMS = {
   carHack: {
     name: "Car hack",
     description: "Look at a car and hack it (E): once loaded, it drives in circles for 3 s and runs over whoever is near.",
     price: 500,
   },
+  carLonger: { name: "Car: Longer", description: "The car circles for 4 s.", price: 600, needs: "carHack" },
+  carExplosive: { name: "Car: Explosive", description: "The car circles for 3 s, then explodes. Keep away.", price: 1200, needs: "carHack" },
   droneHack: {
     name: "Drone hack",
     description: "Look at a combat drone and hack it (E): once loaded, it loses control, falls and explodes. Drones come from three stars on.",
     price: 800,
   },
+  droneKamikaze: { name: "Drone: Kamikaze", description: "The drone throws itself at the nearest enemy and explodes.", price: 1000, needs: "droneHack" },
+  droneAlly: { name: "Drone: Ally", description: "The drone shoots at your enemies for 3 s, then throws itself at the nearest one.", price: 2000, needs: "droneHack" },
 } as const satisfies Record<string, ShopItem>;
 
 // Bought level by level, each kept for good. On sale once he owns a hack: without one they do nothing.

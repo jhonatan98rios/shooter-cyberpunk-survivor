@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
 import { RAM_OF } from "../config/hacks";
 import { dollars } from "../game/earnings";
-import { EMPTY_PROFILE, profile, valueAt, type Profile } from "../game/profile";
+import { EMPTY_PROFILE, profile, valueAt, type Picked, type Profile } from "../game/profile";
 
 // The shop: a button that opens the panel. Used by the main menu and by the death screen, never during a run.
 
@@ -52,18 +52,19 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
 }
 
 // What he can load side by side with this much RAM, or how long each hack takes to load.
-function effect(id: UpgradeId, value: number, owned: readonly ItemId[]) {
-  return owned.map((o) => (id === "ram" ? `${Math.floor(value / RAM_OF[o])} × ${ITEMS[o].name}` : `${ITEMS[o].name} ${(RAM_OF[o] / value).toFixed(1)} s`)).join(id === "ram" ? " or " : ", ");
+function effect(id: UpgradeId, value: number, { car, drone }: Picked) {
+  const along = [car, drone].filter((h) => h !== null);
+  return along.map((o) => (id === "ram" ? `${Math.floor(value / RAM_OF[o])} × ${ITEMS[o].name}` : `${ITEMS[o].name} ${(RAM_OF[o] / value).toFixed(1)} s`)).join(id === "ram" ? " or " : ", ");
 }
 
-function UpgradeCard({ id, profile: { money, owned, levels } }: { id: UpgradeId; profile: Profile }) {
+function UpgradeCard({ id, profile: { money, picked, levels } }: { id: UpgradeId; profile: Profile }) {
   const { name, description, levels: all } = UPGRADES[id];
   const level = levels[id];
   const next = all[level] as (typeof all)[number] | undefined; // none after the last one
   const missing = next ? next.price - money : 0;
   const line = (l: number) => {
     const v = valueAt(id, l);
-    return `${id === "ram" ? `${v} RAM` : `x${v}`}: ${effect(id, v, owned)}`;
+    return `${id === "ram" ? `${v} RAM` : `x${v}`}: ${effect(id, v, picked)}`;
   };
   return (
     <li className={`rounded-md border p-3 ${next ? "border-white/25" : "border-emerald-400/50"}`}>
@@ -95,17 +96,35 @@ function BuyButton({ missing, done, onBuy }: { missing: number; done: string | n
   );
 }
 
-function Item({ id, profile: { money, owned } }: { id: ItemId; profile: Profile }) {
-  const { name, description, price }: ShopItem = ITEMS[id];
+function Item({ id, profile: { money, owned, levels, picked } }: { id: ItemId; profile: Profile }) {
+  const { name, description, price, needs }: ShopItem = ITEMS[id];
   const has = owned.includes(id);
+  const along = picked.car === id || picked.drone === id;
+  const short = RAM_OF[id] - valueAt("ram", levels.ram); // RAM missing to take it along
+  const locked = needs && !owned.some((o) => o === needs) ? ITEMS[needs as ItemId].name : null;
   return (
-    <li className={`rounded-md border p-3 ${has ? "border-emerald-400/50" : "border-white/25"}`}>
+    <li className={`rounded-md border p-3 ${along ? "border-emerald-400/70" : "border-white/25"} ${needs ? "ml-4" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-semibold tracking-wide uppercase">{name}</h3>
-        <span className="font-mono text-emerald-300">{dollars(price)}</span>
+        <h3 className="font-semibold tracking-wide uppercase">
+          {name} <span className="text-sm text-cyan-300">{RAM_OF[id]} RAM</span>
+        </h3>
+        <span className="font-mono text-emerald-300">{has ? "Owned" : dollars(price)}</span>
       </div>
       <p className="mt-1 text-sm text-white/70">{description}</p>
-      <BuyButton missing={price - money} done={has ? "Owned" : null} onBuy={() => profile.buy(id)} />
+      {!has && !locked && short > 0 && <p className="mt-1 text-sm text-amber-300">Needs {short} more RAM to be used</p>}
+      {has ? (
+        <button
+          type="button"
+          disabled={along || short > 0}
+          aria-pressed={along}
+          onClick={() => profile.pick(id)}
+          className="mt-3 w-full rounded-md border border-cyan-400/60 px-4 py-2 text-sm font-semibold tracking-wide uppercase hover:bg-cyan-400/10 disabled:border-white/20 disabled:text-white/60"
+        >
+          {along ? "In use" : short > 0 ? `Needs ${short} more RAM` : "Use this one"}
+        </button>
+      ) : (
+        <BuyButton missing={price - money} done={locked && `Buy ${locked} first`} onBuy={() => profile.buy(id)} />
+      )}
     </li>
   );
 }

@@ -26,6 +26,7 @@ export type Squad = {
   load: (loader: GLTFLoader) => Promise<void>;
   spawn: (type: EnemyType, boost?: Boost, from?: Exit) => void; // one more, out of the target's sight or getting out of a car (nothing until loaded)
   alive: () => number[]; // how many of each of the types
+  bodies: () => THREE.Object3D[]; // the hitboxes of the living, for whoever aims at them
   crush: (under: (x: number, z: number, radius: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
@@ -318,6 +319,7 @@ export function createSquad(opts: Opts): Squad {
         return [{ object: view.root, release: () => view.dispose() }, kit.tracers.prewarm()];
       });
     },
+    bodies: () => members.filter((m) => m && !m.enemy.dead).map((m) => m!.view.body),
     snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, down: e.down, anim: view.anim })),
     dispose() {
       squad.clear();

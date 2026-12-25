@@ -11,6 +11,7 @@ export type Mark = { at: THREE.Vector3; size: number; share: number }; // size: 
 export type HackFx = {
   marks: (marks: readonly Mark[], camera: THREE.Camera) => void; // every frame, all of them
   glitch: (at: THREE.Vector3, size: number, dt: number) => void; // every frame, for each target a hack works on
+  blink: (at: THREE.Vector3) => void; // one flash over a car that will explode
   update: (dt: number) => void;
   clear: () => void;
   prewarm: () => WarmItem[];
@@ -18,7 +19,8 @@ export type HackFx = {
 };
 
 export function createHackFx(world: THREE.Object3D): HackFx {
-  const { ring: R, glitch: G } = HACK_FX;
+  const { ring: R, glitch: G, blink: B } = HACK_FX;
+  const red = new THREE.Color(...B.color);
   const color = new THREE.Color(...HACK_FX.color);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: R.opacity, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide });
   // four arcs, so that one sees it turn
@@ -58,6 +60,9 @@ export function createHackFx(world: THREE.Object3D): HackFx {
       if (Math.random() > G.rate * dt) return;
       const side = () => (Math.random() * 2 - 1) * size * 0.7;
       sparks.add(spot.set(at.x + side(), at.y + Math.random() * 0.8, at.z + side()), G, color);
+    },
+    blink(at) {
+      sparks.add(spot.set(at.x, at.y + 0.7, at.z), B, red);
     },
     update(dt) {
       turn += R.turn * dt;

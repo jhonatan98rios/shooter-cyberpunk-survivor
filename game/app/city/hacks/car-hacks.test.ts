@@ -2,10 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { Car } from "../cars/car";
 import { moveCars } from "../cars/motion";
 import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
-import { CAR_HACK } from "../config/hacks";
+import { CAR_HACKS } from "../config/hacks";
 import { createCarHacks } from "./car-hacks";
 
 const DT = 1 / 60;
+const CAR_HACK = CAR_HACKS.carHack;
 
 describe("a hacked car", () => {
   for (const type of [PANAMERA, POLICE_CAR, POLICE_RANGER]) {
@@ -37,6 +38,39 @@ describe("a hacked car", () => {
     car.takeDamage(1e6);
     expect(hacks.update(DT)).toEqual([]);
     expect(hacks.has(car)).toBe(false);
+  });
+
+  test("each version circles for its time; only Explosive breaks the car, at the end and once, and blinks faster and faster", () => {
+    for (const hack of Object.values(CAR_HACKS)) {
+      const car = new Car(PANAMERA, { x: 0, z: 0, yaw: 0 });
+      const hacks = createCarHacks();
+      hacks.start(car, hack);
+      const blinks: number[] = [];
+      let explosions = 0;
+      let t = 0;
+      for (; hacks.has(car); t += DT) {
+        if (hacks.update(DT).length) blinks.push(t);
+        if (hacks.has(car)) expect(car.broken).toBe(false);
+      }
+      expect(t).toBeCloseTo(hack.time, 1);
+      for (let i = 0; i < 60; i++) {
+        hacks.update(DT);
+        if (car.explode()) explosions++;
+      }
+      expect(explosions).toBe(hack.explodes ? 1 : 0);
+      if (!hack.explodes) expect(blinks).toEqual([]);
+      else expect(blinks[1] - blinks[0]).toBeGreaterThan(2 * (blinks.at(-1)! - blinks.at(-2)!));
+    }
+  });
+
+  test("an explosive one that he gets into does not explode", () => {
+    const car = new Car(PANAMERA, { x: 0, z: 0, yaw: 0 });
+    const hacks = createCarHacks();
+    hacks.start(car, CAR_HACKS.carExplosive);
+    hacks.update(DT);
+    hacks.stop(car);
+    for (let t = 0; t < 5; t += DT) hacks.update(DT);
+    expect(car.broken).toBe(false);
   });
 
   test("a driver keeps the steering that gets weaker with speed", () => {

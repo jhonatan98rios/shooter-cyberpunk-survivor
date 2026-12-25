@@ -1,4 +1,5 @@
 import { DRONES as D } from "../config/drones";
+import type { DroneHack } from "../config/hacks";
 import { clearShare, resolveCircle, type Rect } from "../core/collision";
 import { angleDiff, randIn, turnToward } from "../core/math";
 import { findPath, hasLineOfSight, type Point } from "../enemies/nav";
@@ -9,7 +10,7 @@ import { findPath, hasLineOfSight, type Point } from "../enemies/nav";
 
 export type DroneEvents = {
   shoot: () => void; // one bullet of a burst
-  crash: () => void; // it hit the ground: once
+  crash: () => void; // it hit the ground, or whoever it threw itself at: once
 };
 
 export type DroneSenses = {
@@ -18,7 +19,25 @@ export type DroneSenses = {
   mayShoot: boolean; // there is a free turn: only asked before a burst
   others: readonly Point[]; // the drones around, itself may be among them
   rects: Rect[]; // buildings and fences
+  foe?: P3 | null; // the enemy of the player that a hacked one goes for
+  foeSeen?: boolean; // it has a clear line to that one
 };
+
+type P3 = { x: number; y: number; z: number };
+
+// The nearest one in reach with no building on the way; null when there is none.
+export function nearestFoe<T>(from: P3, foes: readonly T[], at: (t: T) => P3, rects: readonly Rect[]): T | null {
+  let best: T | null = null;
+  let bestD: number = D.foes;
+  for (const f of foes) {
+    const p = at(f);
+    const d = Math.hypot(p.x - from.x, p.y - from.y, p.z - from.z);
+    if (d > bestD || !hasLineOfSight(from, p, rects)) continue;
+    best = f;
+    bestD = d;
+  }
+  return best;
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -35,8 +54,11 @@ export class DronePilot {
   hp: number;
   readonly maxHp: number;
   readonly damage: number; // multiplies what its gun does
-  state: "flying" | "falling" | "crashed" = "flying";
+  state: "flying" | "ally" | "diving" | "falling" | "crashed" = "flying"; // ally and diving: hacked
   private rng: () => number;
+  private hack: DroneHack | null = null;
+  private hackT = 0; // s left as an ally, or s it has dived
+  private goal: P3 | null = null; // what it dives at
   private height: number;
   private distance: number;
   private angle: number; // around the player
@@ -73,9 +95,38 @@ export class DronePilot {
     return this.aimT >= 0 || this.shots > 0;
   }
 
+  // In the air and in control of itself, whoever it fights for.
+  get up() {
+    return this.state === "flying" || this.state === "ally" || this.state === "diving";
+  }
+
+  // The player hacked it. foe: the enemy nearest to it.
+  hijack(hack: DroneHack, foe: P3 | null) {
+    if (this.state !== "flying") return;
+    this.hack = hack;
+    this.aimT = -1;
+    this.shots = 0;
+    this.gunT = 0;
+    if (hack.ally > 0) {
+      this.state = "ally";
+      this.hackT = hack.ally;
+      this.distance = randIn(D.ally.around, this.rng);
+    } else this.dive(foe);
+  }
+
+  // Without an enemy, or with a hack that does not dive, it just falls.
+  private dive(foe: P3 | null) {
+    if (!foe || !this.hack?.dives) return this.drop();
+    this.state = "diving";
+    this.goal = { ...foe };
+    this.hackT = 0;
+    this.aimT = -1;
+    this.shots = 0;
+  }
+
   // Returns true when this killed it.
   takeDamage(amount: number): boolean {
-    if (this.state !== "flying") return false;
+    if (!this.up) return false;
     this.hp = Math.max(0, this.hp - amount);
     if (this.hp > 0) return false;
     this.drop();
@@ -84,7 +135,7 @@ export class DronePilot {
 
   // It loses control, whatever its health.
   drop() {
-    if (this.state !== "flying") return;
+    if (!this.up) return;
     this.hp = 0;
     this.state = "falling";
     this.aimT = -1;
@@ -94,9 +145,18 @@ export class DronePilot {
   update(dt: number, s: DroneSenses, on: DroneEvents) {
     this.time += dt;
     if (this.state === "falling") this.fall(dt, s.rects, on);
-    if (this.state !== "flying") return;
-    this.fly(dt, s);
-    this.attack(dt, s, on);
+    else if (this.state === "diving") this.plunge(dt, s, on);
+    else if (this.state === "flying") {
+      this.fly(dt, s);
+      this.attack(dt, s, on);
+    } else if (this.state === "ally") {
+      const foe = s.foe ?? null;
+      // with nobody to shoot at it stays with him
+      const as = { ...s, prey: foe ?? s.prey, sees: !!foe && !!s.foeSeen, mayShoot: true };
+      this.fly(dt, as);
+      this.attack(dt, as, on);
+      if ((this.hackT -= dt) <= 0) this.dive(foe);
+    }
   }
 
   private fly(dt: number, { prey, others, rects }: DroneSenses) {
@@ -147,24 +207,24 @@ export class DronePilot {
   }
 
   // Towards this speed, as fast as it can.
-  private steer(wx: number, wz: number, dt: number) {
+  private steer(wx: number, wz: number, dt: number, accel: number = D.accel) {
     const ax = wx - this.vx;
     const az = wz - this.vz;
     const a = Math.hypot(ax, az);
-    const k = a > D.accel * dt ? (D.accel * dt) / a : 1;
+    const k = a > accel * dt ? (accel * dt) / a : 1;
     this.vx += ax * k;
     this.vz += az * k;
   }
 
-  private move(dt: number, rects: Rect[]) {
+  private move(dt: number, rects: Rect[], top: number = D.cruise) {
     const p = { x: this.x + this.vx * dt, z: this.z + this.vz * dt };
     if (resolveCircle(p, D.radius, rects) && dt > 0) {
       this.vx = (p.x - this.x) / dt;
       this.vz = (p.z - this.z) / dt;
       const v = Math.hypot(this.vx, this.vz);
-      if (v > D.cruise) {
-        this.vx *= D.cruise / v;
-        this.vz *= D.cruise / v;
+      if (v > top) {
+        this.vx *= top / v;
+        this.vz *= top / v;
       }
     }
     this.x = p.x;
@@ -188,13 +248,39 @@ export class DronePilot {
         this.shots = G.shots;
         this.gunT = 0;
       }
-    } else if (ready && mayShoot && this.gunT <= 0 && Math.abs(angleDiff(this.yaw, Math.atan2(prey.x - this.x, prey.z - this.z))) < 0.3) this.aimT = G.aim;
+    } else if (ready && mayShoot && this.gunT <= 0 && Math.abs(angleDiff(this.yaw, Math.atan2(prey.x - this.x, prey.z - this.z))) < 0.3) this.aimT = this.state === "ally" ? D.ally.aim : G.aim;
+  }
+
+  // Straight at its enemy, or at where that one was last.
+  private plunge(dt: number, s: DroneSenses, on: DroneEvents) {
+    const V = D.dive;
+    if (s.foe) this.goal = { ...s.foe };
+    const goal = this.goal!;
+    const [dx, dy, dz] = [goal.x - this.x, goal.y - this.y, goal.z - this.z];
+    const d = Math.hypot(dx, dy, dz);
+    this.hackT += dt;
+    const k = d > 0 ? V.speed / d : 0;
+    this.steer(dx * k, dz * k, dt, V.accel);
+    this.vy += clamp(dy * k - this.vy, -V.accel * dt, V.accel * dt);
+    const free = { x: this.x + this.vx * dt, z: this.z + this.vz * dt };
+    this.move(dt, s.rects, V.speed);
+    this.y += this.vy * dt;
+    this.yaw = turnToward(this.yaw, Math.atan2(dx, dz), D.turnRate * 2 * dt);
+    this.pitch += (0.9 - this.pitch) * (1 - Math.exp(-D.tilt.rate * dt));
+    const wall = Math.hypot(free.x - this.x, free.z - this.z) > 0.01;
+    // the step may jump past it: near enough is the closest point of the step
+    const near = d <= V.hit + V.speed * dt;
+    if (!near && !wall && this.y > D.fall.ground && this.hackT < V.maxTime) return;
+    this.y = Math.max(this.y, D.fall.ground);
+    this.hp = 0;
+    this.state = "crashed";
+    on.crash();
   }
 
   private rest() {
     this.shots = 0;
     this.aimT = -1;
-    this.gunT = randIn(D.gun.rest, this.rng);
+    this.gunT = randIn(this.state === "ally" ? D.ally.rest : D.gun.rest, this.rng);
   }
 
   private fall(dt: number, rects: Rect[], on: DroneEvents) {

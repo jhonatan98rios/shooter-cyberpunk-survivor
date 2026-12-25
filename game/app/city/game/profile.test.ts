@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ITEMS, UPGRADES } from "../config/economy";
-import { EMPTY_PROFILE, profile, resolveProfile, valueAt, withItem, withLevel, withMoney } from "./profile";
+import { EMPTY_PROFILE, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const PRICE = ITEMS.carHack.price;
-const has = (p: Partial<typeof EMPTY_PROFILE>) => ({ ...EMPTY_PROFILE, ...p });
+// with the basic version of what he owns picked, unless it says otherwise
+const has = (p: Partial<typeof EMPTY_PROFILE>): typeof EMPTY_PROFILE => ({ ...EMPTY_PROFILE, picked: { car: p.owned?.includes("carHack") ? "carHack" : null, drone: null }, ...p });
 
 describe("resolveProfile", () => {
   test("a new player has nothing", () => {
@@ -55,6 +56,32 @@ describe("buying", () => {
       }
       expect(withLevel(p, id)).toBeNull();
     }
+  });
+});
+
+describe("the version of a hack", () => {
+  const RICH = has({ money: 1e6, owned: ["carHack", "droneHack"], picked: { car: "carHack", drone: "droneHack" } });
+  test("cannot be bought without the basic one", () => {
+    expect(withItem(has({ money: 1e6 }), "carExplosive")).toBeNull();
+    expect(withItem(has({ money: 1e6, owned: ["carHack"] }), "droneAlly")).toBeNull();
+  });
+  test("is picked when bought only if the RAM is enough, and later by hand", () => {
+    const poor = withItem(RICH, "carExplosive")!;
+    expect(poor.owned).toContain("carExplosive");
+    expect(poor.picked.car).toBe("carHack");
+    expect(withPick(poor, "carExplosive")).toBeNull();
+    expect(withPick({ ...poor, levels: { ram: 1, speed: 3 } }, "carExplosive")).toBeNull();
+    const able = { ...poor, levels: { ram: 2, speed: 0 } };
+    expect(withPick(able, "carExplosive")!.picked).toEqual({ car: "carExplosive", drone: "droneHack" });
+    expect(withItem(RICH, "droneKamikaze")!.picked).toEqual({ car: "carHack", drone: "droneKamikaze" }); // 3 RAM: fits
+    expect(withPick(RICH, "carLonger")).toBeNull(); // not bought
+  });
+  test("is read back, and falls back to the basic one", () => {
+    const saved = { ...RICH, owned: ["carHack", "carExplosive", "droneHack"], picked: { car: "carExplosive", drone: "droneAlly" } };
+    expect(resolveProfile(JSON.stringify({ ...saved, levels: { ram: 2, speed: 0 } })).picked).toEqual({ car: "carExplosive", drone: "droneHack" });
+    expect(resolveProfile(JSON.stringify(saved)).picked.car).toBe("carHack"); // too little RAM
+    expect(resolveProfile('{"money":1,"owned":["carHack"]}').picked).toEqual({ car: "carHack", drone: null });
+    expect(resolveProfile('{"owned":["carExplosive"]}').owned).toEqual([]);
   });
 });
 
