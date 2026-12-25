@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { ASSETS, AV_HALF, LOTS, SIDEWALK_W } from "../plan";
 import { DESTRUCTIBLE } from "../config/buildings";
+import { EXPLOSIONS } from "../config/explosions";
 import { blastDamage, isAt, isOnStreet, isUnder, reach } from "./building";
 import type { FallingBlock } from "./fall";
 
@@ -27,6 +28,11 @@ describe("damage", () => {
     expect(near).toBeLessThan(320);
     expect(near).toBeGreaterThan(0);
     expect(blastDamage(box, { x: 12.1, y: 1, z: 0 }, missile)).toBe(0);
+  });
+  test("the fourth missile brings the tower down, not the third", () => {
+    const { damage } = EXPLOSIONS.missile;
+    expect(damage * 3).toBeLessThan(DESTRUCTIBLE.brutalist!.health);
+    expect(damage * 4).toBeGreaterThanOrEqual(DESTRUCTIBLE.brutalist!.health);
   });
   test("every destructible model stands somewhere in the city", () => {
     for (const asset of Object.keys(DESTRUCTIBLE)) {

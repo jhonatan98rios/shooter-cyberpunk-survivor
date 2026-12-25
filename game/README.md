@@ -243,7 +243,7 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; everything else in `buildings/`.
 
-- Health 4000. Explosions do all their damage, measured from the nearest wall; bullets 10%. The building the player hit last shows its health for 3 s.
+- Health 1200: the fourth missile brings it down. Explosions do all their damage, measured from the nearest wall; bullets 10%. The building the player hit last shows its health for 3 s.
 - At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 37 Rapier bodies fall, at most 16 s. No more than two buildings come down at once; the next ones wait.
 - The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing.
 - A falling block kills enemies under it (with XP), wrecks parked cars, takes 70% of the health of the car the player drives, and on foot 70% of his full health, once per building, and shoves him out.
@@ -251,7 +251,7 @@ Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; eve
 - A new run makes every building whole again.
 - The smoke takes the ink of the outline pass off what it hides (`userData.ink` in `world/outline.ts`).
 - If the fractured model fails to load, the city works with static buildings.
-- To try it: `/city?mode=fps&weapon=launcher` starts every run with the missile launcher (any weapon id works). From the console: `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)`.
+- To try it: every run starts with the missile launcher for now (temporary, `testWeapon` in `game/game.ts`); `/city?mode=fps&weapon=<id>` picks another weapon. From the console: `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)`.
 - Not yet: the other ten models, sound of its own, more threat for a demolition, damage to parts of a facade.
 
 ### Cover
