@@ -2,7 +2,7 @@
 
 How to make the game play like cyberpunk, and not only look like it. Written on 2026-12-25.
 
-> **Status:** phases 1 and 2 are built; the rest is on its way, see [cyberpunk-progress.md](cyberpunk-progress.md). Each phase needs an explicit go before any code.
+> **Status:** all six phases are built, see [cyberpunk-progress.md](cyberpunk-progress.md). The numbers still have to be tuned by playing. Section 9 needs an explicit go before any code.
 
 Units: metres, seconds. Numbers marked *(guess)* are starting points to tune by playing.
 
@@ -320,4 +320,4 @@ Until they are answered, the plan uses the value in the middle column.
 - More hacks: the helicopter's guns locked, a car sent straight ahead or in reverse.
 - Active implants.
 
-`AGENTS.md` and `README.md` say *no builds*. The two hacks do not break that. Upgrades and versions to choose from (phases 5 and 6) do, so the rule has to be reworded in both files then, and decided again before this list.
+The *no builds* rule in `AGENTS.md` and `README.md` was reworded in phase 6: the shop is the only place with choices. Decide it again before this list.

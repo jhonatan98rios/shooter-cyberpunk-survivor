@@ -37,7 +37,7 @@ Development rules:
 7. Do not build complex systems for problems that do not exist yet.
 8. A phase is done only after it runs, has no compile errors, and has been tested. Compiling alone is not enough.
 
-Gameplay mechanics stay simple: fixed-stat weapons, no builds, no crafting, no inventory combinations, no random stats.
+Gameplay mechanics stay simple: fixed-stat weapons, no crafting, no inventory combinations, no random stats. The only choices outside a run are in the shop: which hacks to buy, how much RAM, and one version of each hack to take along. Ask before adding more of that.
 
 ### Destruction scope
 

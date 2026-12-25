@@ -6,10 +6,10 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 |---|---|
 | 1. Money and shop | Done, on `main` |
 | 2. Car hack | Done |
-| 3. Combat drones | In progress |
-| 4. Drone hack | To do |
-| 5. RAM upgrades | To do |
-| 6. Hack upgrades | To do |
+| 3. Combat drones | Done |
+| 4. Drone hack | Done |
+| 5. RAM upgrades | Done |
+| 6. Hack upgrades | Done |
 
 ## Log
 
@@ -19,3 +19,28 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - Key `E`, Hack button on touch. A run reads what was bought when it starts.
 - Checked in the browser: loading, effect, end, cancel when the car breaks, a kill gives XP, a police car, phone and desktop layout. Looking for a car takes 0.8 ms, 10 times per second.
 - To know: a police car is mostly hacked when its crew is already out, because loading takes 3 s and it stops about 30 m away.
+
+### Phase 3: combat drones (2026-12-25)
+
+- `art/drone/build_drone.py` makes `public/3D/drone.glb` (about 600 triangles). `air/drone-pilot.ts` (pure, tested), `air/drones.ts` (scene). When they come: `drones()` in `game/director.ts`. Numbers in `config/drones.ts`.
+- Checked in the browser: a group arrives in 5 s, shoots one at a time, falls to three pistol shots, explodes.
+
+### Phase 4: drone hack (2026-12-25)
+
+- `hacks/aim.ts` finds the drone near the crosshair. Shop item, same key, 2 RAM.
+- Checked: nothing without the item, falls after 2 s, one reward, cancelled when it is shot down while loading.
+
+### Phase 5: RAM upgrades (2026-12-25)
+
+- `UPGRADES` in `config/economy.ts`, levels in `game/profile.ts`, cards in `hud/ShopMenu.tsx`. Profiles saved before still load.
+- Checked: bought up to the last level on a phone layout; with 6 RAM three drones load side by side.
+
+### Phase 6: versions (2026-12-25)
+
+- `CAR_HACKS` and `DRONE_HACKS` in `config/hacks.ts`. The profile keeps the picked ones; a version is picked when bought if the RAM is enough.
+- Checked: Longer 4 s, Explosive 3 s and breaks the car, Kamikaze and Ally hurt enemies, picking blocked without RAM.
+
+## Not done
+
+- Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
+- Frame rate on a real phone.

@@ -44,7 +44,7 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 
 ### Scope limits (current brief)
 
-- The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
+- The weapon's base numbers are fixed; levels raise them. No crafting, inventories or weapon combinations. The shop has the only choices outside a run: hacks, RAM, and one version of each hack to take along.
 - Cars explode. The blast hurts the player, enemies and other cars around.
 - All eleven building models, so all 132 lots, can be brought down (see "Destructible buildings" in §6): brutalist tower (22 lots), money tower (10 lots), tower (14 lots), bank (5 lots), housing block (8 lots), police station (6 lots), building (18 lots), neon mall (9 lots), construction site (11 lots), fast food (14 lots) and grocery (15 lots).
 - Bounded map. No infinite open world.
@@ -110,13 +110,13 @@ CyberpunkPsychoSurvivor/
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), parking.ts (where they stand: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
 │   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
-│   │       ├── config/        Tuning numbers: buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), economy.ts (what a run pays, shop items), render.ts, world.ts
+│   │       ├── config/        Tuning numbers: buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, drones.ts, hacks.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), economy.ts (what a run pays, shop items and upgrades), render.ts, world.ts
 │   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
-│   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash)
-│   │       ├── hacks/         ram.ts (what loads: pure), car-hacks.ts (cars that circle: pure), hacks.ts (crosshair and wiring), fx.ts, sounds.ts
+│   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash). The combat drones: drone-pilot.ts (the same for one drone, and what it does once hacked: pure), drones.ts
+│   │       ├── hacks/         ram.ts (what loads: pure), car-hacks.ts (cars that circle: pure), aim.ts (the small target nearest to the crosshair: pure), hacks.ts (crosshair and wiring), fx.ts, sounds.ts
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs), smoke.ts (the smoke cards of a demolition)
 │   │       ├── player/        player.ts (health, damage, death), stats.ts (level to attributes: pure), input.ts (keys, mouse, pointer lock), movement.ts (walking + collision), stance.ts (crouching: pure)
-│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), places.ts (how many of each tier may be alive: pure), progression.ts (XP and levels: pure), earnings.ts (money of a run: pure), profile.ts (money and bought items, kept in the browser), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
+│   │       ├── game/          game.ts (scene, loop, wiring), director.ts (hordes and stars: pure), places.ts (how many of each tier may be alive: pure), progression.ts (XP and levels: pure), earnings.ts (money of a run: pure), profile.ts (money, bought items, RAM levels and picked versions, kept in the browser), upgrades.ts (the cards on offer: pure), draw.ts (the weighted draw of the weapon on offer: pure), hud-store.ts, debug.ts (`window.__avenue`, dev builds only)
 │   │       ├── world/         renderer.ts (post-processing), grade.ts, outline.ts, lighting.ts, puddles.ts, lots.ts (places the building GLBs)
 │   │       ├── hud/           Hud.tsx: crosshair, hit marker, hurt flash, ammo counter, health and XP bars, threat stars, death screen, scope. WeaponBar.tsx: weapon selector. UpgradeMenu.tsx: level-up cards. ShopMenu.tsx: the shop
 │   │       ├── weapons/       weapon.ts (ammo, reload, aim, hitscan), loadout.ts (the four slots: pure), viewmodel.ts (procedural animation, flash), hands.ts (hands on the weapon), types.ts, sounds.ts
@@ -186,6 +186,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cars/ford_ranger_raptor_police_wreck.glb` | 3.7 × 2.1 × 5.5 | Its wreck, same script. In metres, front +Z, origin on the ground |
 | `police_1.glb` | — | Police officer, skinned (see Enemies below) |
 | `helicopter.glb` | 10.6 × 4.1 × 11.6 | Attack helicopter, front +Z, rotors as separate nodes. Built from scratch by `art/helicopter/build_helicopter.py` |
+| `drone.glb` | 0.9 × 0.4 × 0.9 | Combat drone, front +Z, rotors as separate nodes. Built from scratch by `art/drone/build_drone.py` |
 | `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py` (see Enemies below) |
 
 Notes:
@@ -227,6 +228,8 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 - 86 cars are parked along the straight kerbs, always in the same places (`PARKING.seed`). The only moving traffic is the police (below). A new run puts them back, repaired.
 - `E` (Hack on touch) hacks the car under the crosshair, up to 40 m away, for a player who bought the hack (`hacks/`, numbers in `config/hacks.ts`). It loads for 3 s, one second per RAM, while he does what he likes; then the car drives in anticlockwise circles for 3 s and runs people over, with the kills counted for him. A second hack can load only if it fits in the RAM that is free.
+- With the drone hack the same key takes a drone near the crosshair (3°), before any car behind it. It falls and explodes, and pays as a kill; one shot down while the hack loads cancels it.
+- Each hack has versions, one of each taken into a run (`CAR_HACKS`, `DRONE_HACKS`). Car: Longer circles 4 s (4 RAM), Explosive blinks faster and faster and explodes after 3 s (5 RAM). Drone: Kamikaze dives at the nearest enemy (3 RAM), Ally shoots at enemies for 3 s and then dives (5 RAM). With no enemy in sight within 32 m the drone falls.
 - `F` next to a car steals it, `F` again gets out (the car rolls to a stop). W/S accelerate, brake and reverse, A/D steer, Space is the handbrake. On touch: a Steal / Exit button, the stick only steers (left and right), and the Gas and Reverse buttons at the bottom right drive while held (Reverse brakes first, and wins over Gas); there is no handbrake.
 - Driving is seen from high behind the car (`CHASE_CAMERA`); the mouse looks to the sides. The player cannot shoot from a car.
 - The physics is an arcade model in `car.ts`, without Rapier: buildings, fences and lamp and signal posts stop it. `motion.ts` moves all the cars together in steps of 1/60 s: they drive, then hit each other, then come out of the walls.
@@ -283,6 +286,15 @@ Numbers in `config/cover.ts` and `PLAYER.crouch`.
 - To try one from the console: `__avenue.patrols.send(2, [1, 1, 1], { health: 1, damage: 1 })`.
 - Test hooks: `window.__avenue.fleet` and `.driving`.
 
+### Combat drones
+
+`air/drone-pilot.ts` (flight, attacks, fall, hacked behaviour; pure), `air/drones.ts` (everything seen and heard) and `game/director.ts` (when). Numbers in `config/drones.ts`.
+
+- From three stars on, groups of 2 or 3, at most 4 alive. They circle the player at 4 to 7 m high, come along the roads while a building is between them, and keep apart.
+- The light turns red 0.8 s before a burst of 4 shots. They shoot only with a clear line, and share the turns to shoot with the enemies on foot.
+- 60 health. Shot down, one falls and explodes where it lands, hurting whoever is there.
+- To bring some from the console: `__avenue.drones.send(3, { health: 1, damage: 1 })`.
+
 ### Attack helicopter
 
 `air/pilot.ts` (flight, attacks, health, fall; pure), `air/helicopter.ts` (everything seen and heard) and `game/director.ts` (when). Numbers in `config/helicopter.ts`; what it does to the player is in `docs/bestiary.md`.
@@ -300,7 +312,7 @@ Classes, star table, level gains and the reasoning are in `docs/bestiary.md`; th
 
 - `game/director.ts` decides who comes and when: hordes of 45 s with a peak at the end, a star every two hordes, five stars at 6:00. It gets how many are alive of each tier and answers with tiers to spawn; `squad.ts` puts them on the street. `game/places.ts` has the places: 5, 10, 15, 20 and 25 enemies at one to five stars, 3 of the strongest tier, 5 of the one before, the rest shared. While they are all taken the spawn clock stands still. At five stars every horde adds 15% health and 10% damage to new enemies, without end.
 - Kills give XP (`game/progression.ts`). A level, up to 50, raises the player's attributes (`player/stats.ts`) and fills the health up. The weapon, the movement and the player read those attributes, never the base numbers.
-- Kills ($5 per XP) and hordes survived ($50) earn money, paid once when the player dies; a run left before that pays nothing (`game/earnings.ts`, numbers in `config/economy.ts`). The balance and what was bought stay in `localStorage` (`game/profile.ts`). The shop (`hud/ShopMenu.tsx`) opens from the home menu and the death screen. It sells the hacks; the plan is in [docs/cyberpunk-features.md](docs/cyberpunk-features.md).
+- Kills ($5 per XP) and hordes survived ($50) earn money, paid once when the player dies; a run left before that pays nothing (`game/earnings.ts`, numbers in `config/economy.ts`). The balance and what was bought stay in `localStorage` (`game/profile.ts`). The shop (`hud/ShopMenu.tsx`) opens from the home menu and the death screen. It sells the hacks, their versions, and three levels each of more RAM (up to 6) and faster loading (up to x2). A version that needs more RAM than he has can be bought but not picked. The plan is in [docs/cyberpunk-features.md](docs/cyberpunk-features.md).
 - Each level also opens the upgrade menu (`hud/UpgradeMenu.tsx`): the game stops until the player takes one card, and several levels at once give several menus. The cards (`game/upgrades.ts`, numbers in `UPGRADES`) are a new weapon and +20% maximum health, which adds up. Both last until the run ends. Test hook: `window.__avenue.gainXp(6)`.
 - The weapon on offer is drawn from a queue of those the player does not carry (`game/draw.ts`, which knows nothing about weapons). It starts in the order of `WEAPONS`, and each place has half the chance of the one before (`UPGRADES.drawRatio`), worked out again for every draw: 50.1% to 0.2% with nine weapons, 50.8% to 1.6% with six. A weapon taken leaves the queue; one dropped goes to its end, the pistol too. A new run starts the queue over. `window.__avenue.odds()` shows the current chances. A new weapon only needs its entry in `WEAPONS`.
 - With the four slots full, the weapon card asks which one to drop; the new one takes its slot. "Back" returns to the same cards, without a new draw.
