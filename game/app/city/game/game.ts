@@ -338,7 +338,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
   });
   const inTheWay = createCover({ cars: fleet.cars, ground: fleet.ground, ignore: driving.car });
-  const hacks = createHacks({ world: scene, camera, hits, fleet, cover, onFoot: () => player.alive && !driving.car(), driven: driving.car });
+  const hacks = createHacks({ world: scene, camera, hits, fleet, drones, cover, onFoot: () => player.alive && !driving.car(), driven: driving.car });
   const showHack = () => {
     const next = hacks.hud();
     const now = hud.get().hack;

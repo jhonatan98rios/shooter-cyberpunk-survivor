@@ -6,6 +6,7 @@ export const RAM = { start: 3, speed: 1 } as const; // speed: RAM loaded per sec
 
 export const HACK = {
   range: 40, // m, only when he presses the key
+  droneAngle: 0.055, // rad (3 deg) off the crosshair that still counts for a drone: it is small and moves
   lookEvery: 0.1, // s between two looks at what is under the crosshair
 } as const;
 
@@ -13,6 +14,10 @@ export const HACK = {
 export type CarHack = { ram: number; time: number }; // time: s it circles
 export const CAR_HACK: CarHack = { ram: 3, time: 3 };
 export const CIRCLING = { speed: 12 } as const; // m/s: about one turn in 3 s, 9 m wide. Kills a ganger, nearly an officer
+
+// The drone loses control: it falls and explodes where it lands.
+export type DroneHack = { ram: number };
+export const DRONE_HACK: DroneHack = { ram: 2 };
 
 // Marks on what is being hacked.
 export const HACK_FX = {

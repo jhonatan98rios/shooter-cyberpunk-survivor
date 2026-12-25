@@ -1,12 +1,14 @@
 import * as THREE from "three";
+import type { Drone, Drones } from "../air/drones";
 import type { Car } from "../cars/car";
 import type { Fleet } from "../cars/fleet";
 import type { Drivers } from "../cars/motion";
 import type { ItemId } from "../config/economy";
-import { CAR_HACK, HACK } from "../config/hacks";
+import { CAR_HACK, DRONE_HACK, HACK } from "../config/hacks";
 import type { HitWorld } from "../core/hits";
 import type { WarmItem } from "../core/three-utils";
 import type { Cover } from "../cover/probe";
+import { closestToAim } from "./aim";
 import { createCarHacks } from "./car-hacks";
 import { createHackFx, type Mark } from "./fx";
 import { createRam } from "./ram";
@@ -19,7 +21,11 @@ import { playHack } from "./sounds";
 export type HackPrompt = { name: string; ram: number; ready: boolean };
 export type HackHud = { ram: number; loads: { name: string; ram: number; share: number; left: number }[]; prompt: HackPrompt | null };
 
-type Job = { target: Car; ram: number; name: string };
+type Aim = { kind: "car"; target: Car } | { kind: "drone"; target: Drone };
+type Job = Aim & { ram: number };
+
+const NAMES = { car: "Car", drone: "Drone" };
+const RAM_OF = { car: CAR_HACK.ram, drone: DRONE_HACK.ram };
 
 export type Hacks = {
   begin: (owned: readonly ItemId[]) => void; // a new run, with what he has bought
@@ -39,17 +45,18 @@ type Opts = {
   camera: THREE.Camera;
   hits: HitWorld; // buildings and the ground are in the way
   fleet: Fleet;
+  drones: Drones;
   cover: Cover; // finds the car on a line
   onFoot: () => boolean; // alive and not in a car: he can hack
   driven: () => Car | null;
 };
 
-export function createHacks({ world, camera, hits, fleet, cover, onFoot, driven }: Opts): Hacks {
+export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot, driven }: Opts): Hacks {
   const ram = createRam<Job>();
   const circling = createCarHacks();
   const fx = createHackFx(world);
   let owned: readonly ItemId[] = [];
-  let aimed: Car | null = null; // under the crosshair, and it can be hacked
+  let aimed: Aim | null = null; // under the crosshair, and it can be hacked
   let lookT = 0;
 
   const ray = new THREE.Raycaster();
@@ -59,21 +66,54 @@ export function createHacks({ world, camera, hits, fleet, cover, onFoot, driven 
   const middle = new THREE.Vector3();
 
   const whole = (car: Car) => !car.broken && car !== driven() && fleet.cars.includes(car);
+  const valid = (a: Aim) => (a.kind === "car" ? whole(a.target) : a.target.pilot.state === "flying" && drones.flying().includes(a.target));
 
-  // People do not block it: in a horde it would never work.
-  function look(): Car | null {
-    if (!owned.includes("carHack") || !onFoot()) return null;
+  // Is there no building on the way? The rest of the ray is set.
+  const clearTo = (distance: number) => {
+    ray.set(from, dir);
+    ray.far = distance;
+    return ray.intersectObjects(hits.solid, true).length === 0;
+  };
+
+  // What is under the crosshair and can be hacked. People do not block it: in a horde it would never work.
+  function look(): Aim | null {
+    if (!owned.length || !onFoot()) return null;
     camera.getWorldPosition(from);
     camera.getWorldDirection(dir);
-    const hit = cover(from, to.copy(from).addScaledVector(dir, HACK.range));
-    if (!hit || !whole(hit.car) || circling.has(hit.car) || ram.has(hit.car)) return null;
-    ray.set(from, dir);
-    ray.far = hit.distance;
-    return ray.intersectObjects(hits.solid, true).length ? null : hit.car;
+    return lookForDrone() ?? lookForCar();
   }
 
-  const at = (car: Car) => middle.set(car.x, fleet.ground(car) + 0.8, car.z);
-  const size = (car: Car) => car.type.half.z;
+  function lookForDrone(): Aim | null {
+    if (!owned.includes("droneHack")) return null;
+    const drone = closestToAim(from, dir, drones.flying().filter((d) => !ram.has(d)), (d) => d.pilot, HACK.range, HACK.droneAngle);
+    if (!drone) return null;
+    const ahead = dir.clone();
+    dir.set(drone.pilot.x, drone.pilot.y, drone.pilot.z).sub(from);
+    const distance = dir.length();
+    dir.normalize();
+    const clear = clearTo(distance);
+    dir.copy(ahead);
+    return clear ? { kind: "drone", target: drone } : null;
+  }
+
+  function lookForCar(): Aim | null {
+    if (!owned.includes("carHack")) return null;
+    const hit = cover(from, to.copy(from).addScaledVector(dir, HACK.range));
+    if (!hit || !whole(hit.car) || circling.has(hit.car) || ram.has(hit.car)) return null;
+    return clearTo(hit.distance) ? { kind: "car", target: hit.car } : null;
+  }
+
+  const atCar = (car: Car) => middle.set(car.x, fleet.ground(car) + 0.8, car.z);
+  const mark = (job: Job, share: number): Mark => {
+    if (job.kind === "car") return { at: atCar(job.target).clone(), size: job.target.type.half.z, share };
+    const { x, y, z } = job.target.pilot;
+    return { at: new THREE.Vector3(x, y, z), size: 1.1, share };
+  };
+
+  function takeEffect(job: Job) {
+    if (job.kind === "car") circling.start(job.target, CAR_HACK);
+    else drones.crash(job.target);
+  }
 
   function clear() {
     ram.reset();
@@ -90,34 +130,34 @@ export function createHacks({ world, camera, hits, fleet, cover, onFoot, driven 
     press() {
       aimed = look();
       if (!aimed) return;
-      const started = ram.start({ target: aimed, ram: CAR_HACK.ram, name: "Car" });
+      const started = ram.start({ ...aimed, ram: RAM_OF[aimed.kind] });
       playHack(started ? "load" : "refused");
       if (started) aimed = null;
     },
     update(dt) {
       if (dt <= 0) return;
       circling.update(dt);
-      const { done, lost } = ram.update(dt, (job) => whole(job.target));
-      for (const { target } of done) circling.start(target, CAR_HACK);
+      const { done, lost } = ram.update(dt, valid);
+      done.forEach(takeEffect);
       if (done.length) playHack("done");
       if (lost.length) playHack("lost");
       if ((lookT -= dt) <= 0) {
         lookT = HACK.lookEvery;
         aimed = look();
       }
-      for (const car of circling.drivers().keys()) fx.glitch(at(car), size(car), dt);
-      fx.marks(ram.loads().map(({ job, share }): Mark => ({ at: at(job.target).clone(), size: size(job.target), share })), camera);
+      for (const car of circling.drivers().keys()) fx.glitch(atCar(car), car.type.half.z, dt);
+      fx.marks(ram.loads().map(({ job, share }) => mark(job, share)), camera);
       fx.update(dt);
     },
     drivers: circling.drivers,
     drives: circling.has,
     letGo: circling.stop,
     hud: () =>
-      owned.includes("carHack")
+      owned.length
         ? {
             ram: ram.total(),
-            loads: ram.loads().map(({ job, share, left }) => ({ name: job.name, ram: job.ram, share, left })),
-            prompt: aimed && onFoot() ? { name: "Car", ram: CAR_HACK.ram, ready: ram.free() >= CAR_HACK.ram } : null,
+            loads: ram.loads().map(({ job, share, left }) => ({ name: NAMES[job.kind], ram: job.ram, share, left })),
+            prompt: aimed && onFoot() ? { name: NAMES[aimed.kind], ram: RAM_OF[aimed.kind], ready: ram.free() >= RAM_OF[aimed.kind] } : null,
           }
         : null,
     clear,

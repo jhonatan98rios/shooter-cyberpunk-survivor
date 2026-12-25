@@ -28,6 +28,7 @@ export type Drones = {
   send: (count: number, boost: Boost) => void; // so many more, out of the player's sight (nothing until loaded)
   update: (dt: number, turns: number) => void; // turns: how many may shoot at the same time
   flying: () => Drone[]; // not shot down
+  crash: (drone: Drone) => void; // it loses control now, and the player gets the kill
   shooting: () => number; // how many hold a turn now
   clear: () => void;
   prewarm: () => WarmItem[]; // empty until loaded
@@ -234,6 +235,12 @@ export function createDrones({ world, hits, rects, cover, onCover, target, explo
         members.splice(members.indexOf(m), 1);
       }
       buzz(dt);
+    },
+    crash(drone) {
+      const m = members.find((o) => o === drone);
+      if (m?.pilot.state !== "flying") return;
+      m.pilot.drop();
+      down(m);
     },
     flying: () => members.filter((m) => m.pilot.state === "flying"),
     shooting: () => members.filter((m) => m.pilot.attacking).length,

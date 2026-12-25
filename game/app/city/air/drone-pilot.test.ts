@@ -84,6 +84,17 @@ describe("a drone that is shot down", () => {
     run(6);
     expect([d.state, log.crashes, log.shots]).toEqual(["crashed", 1, shots]);
   });
+  test("one that is hacked falls at once, in the middle of its burst, and crashes once", () => {
+    const { drones: [d], log, run } = setup([{ x: -90, z: 5 }], { x: -100, z: 5 });
+    for (let i = 0; i < 600 && log.shots === 0; i++) run(DT / 2);
+    expect(log.shots).toBeGreaterThan(0);
+    d.drop();
+    d.drop();
+    const shots = log.shots;
+    expect([d.state, d.attacking, d.takeDamage(1e6)]).toEqual(["falling", false, false]);
+    run(6);
+    expect([log.shots, log.crashes]).toEqual([shots, 1]);
+  });
   test("three bullets of the first pistol are enough", () => {
     expect(D.health).toBeLessThanOrEqual(3 * PISTOL.damage);
   });
