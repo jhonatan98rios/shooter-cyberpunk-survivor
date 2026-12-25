@@ -41,7 +41,7 @@ Gameplay mechanics stay simple: fixed-stat weapons, no builds, no crafting, no i
 
 ### Destruction scope
 
-- Cars and the building models listed in `DESTRUCTIBLE` (`app/city/config/buildings.ts`, now the brutalist tower and the money tower) take damage. Every other building stays static until it has a fractured GLB.
+- Cars and the building models listed in `DESTRUCTIBLE` (`app/city/config/buildings.ts`, now the brutalist tower, the money tower and the tower) take damage. Every other building stays static until it has a fractured GLB.
 - Keep building geometry modular and replaceable. Do not hard-code building internals into gameplay code.
 
 ### Git

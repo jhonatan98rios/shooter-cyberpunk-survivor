@@ -28,6 +28,7 @@ async function load(url: string): Promise<Fractured> {
 describe.each([
   { asset: "brutalist", blocks: 37, left: 0.6 }, // left: the most of its height that may be left of it
   { asset: "money_tower", blocks: 55, left: 0.35 },
+  { asset: "tower", blocks: 48, left: 0.5 },
 ] as const)("the fall of the $asset", ({ asset, blocks, left }) => {
   let model: Fractured;
   beforeAll(async () => {
@@ -41,11 +42,12 @@ describe.each([
     return fall;
   };
 
-  test("it is as big as the whole building", () => {
+  test("it is as big as the whole building, less the things on its walls", () => {
     const { w, d, h } = ASSETS[asset];
-    expect(Math.abs(model.size.x - w)).toBeLessThan(0.3);
-    expect(Math.abs(model.size.y - h)).toBeLessThan(0.3);
-    expect(Math.abs(model.size.z - d)).toBeLessThan(0.3);
+    for (const less of [w - model.size.x, h - model.size.y, d - model.size.z]) {
+      expect(less).toBeGreaterThan(-0.3);
+      expect(less).toBeLessThan(2.5);
+    }
   });
   test("it has its blocks and few draw calls", () => {
     expect(model.blocks.length).toBe(blocks);

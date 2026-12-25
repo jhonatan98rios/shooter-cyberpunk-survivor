@@ -5,13 +5,14 @@ import type { AssetKey } from "../plan";
 export type Destructible = {
   name: string; // on its health bar
   model: string; // the fractured version, same place and size as the whole one
-  health: number; // a missile takes 320, a car that blows up 250: both towers fall at the fourth missile
+  health: number; // a missile takes 320, a car that blows up 250: they all fall at the fourth missile
 };
 
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
 export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: 1200 },
   money_tower: { name: "Money Tower", model: "/buildings/money_tower/collapse.glb", health: 1200 },
+  tower: { name: "Apartment Tower", model: "/buildings/tower/collapse.glb", health: 1200 },
 };
 
 export const BUILDINGS = {
