@@ -3,37 +3,59 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { BUILDINGS } from "../config/buildings";
+import { BUILDINGS, DESTRUCTIBLE } from "../config/buildings";
+import { ASSETS } from "../plan";
 import { reach } from "./building";
 import { createFall } from "./fall";
 import { createRubble, prepareFractured, type Fractured } from "./fractured";
 
-// The real model and the real physics, without a browser.
-let model: Fractured;
-beforeAll(async () => {
-  await RAPIER.init();
-  const file = readFileSync("public/buildings/commercial_01/collapse.glb");
+// The real models and the real physics, without a browser.
+async function load(url: string): Promise<Fractured> {
+  const file = Buffer.from(readFileSync(`public${url}`));
+  // There is nothing to decode pictures with here: the materials go without them.
+  const length = file.readUInt32LE(12);
+  const json = JSON.parse(file.toString("utf8", 20, 20 + length));
+  for (const m of json.materials) {
+    delete m.emissiveTexture;
+    delete m.pbrMetallicRoughness?.baseColorTexture;
+    delete m.pbrMetallicRoughness?.metallicRoughnessTexture;
+  }
+  file.write(JSON.stringify(json).padEnd(length), 20);
   const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer, "");
-  model = prepareFractured(gltf.scene);
-});
+  return prepareFractured(gltf.scene);
+}
 
-const play = (place = new THREE.Matrix4(), solids: THREE.Box3[] = []) => {
-  const fall = createFall(RAPIER, model.blocks, BUILDINGS.fall, place, solids);
-  while (!fall.done()) fall.update(1 / 59);
-  fall.dispose();
-  return fall;
-};
+describe.each([
+  { asset: "brutalist", blocks: 37, left: 0.6 }, // left: the most of its height that may be left of it
+  { asset: "money_tower", blocks: 55, left: 0.35 },
+] as const)("the fall of the $asset", ({ asset, blocks, left }) => {
+  let model: Fractured;
+  beforeAll(async () => {
+    await RAPIER.init();
+    model = await load(DESTRUCTIBLE[asset]!.model);
+  });
+  const play = (place = new THREE.Matrix4(), solids: THREE.Box3[] = []) => {
+    const fall = createFall(RAPIER, model.blocks, BUILDINGS.fall, place, solids);
+    while (!fall.done()) fall.update(1 / 59);
+    fall.dispose();
+    return fall;
+  };
 
-describe("the fall of the tower", () => {
+  test("it is as big as the whole building", () => {
+    const { w, d, h } = ASSETS[asset];
+    expect(Math.abs(model.size.x - w)).toBeLessThan(0.3);
+    expect(Math.abs(model.size.y - h)).toBeLessThan(0.3);
+    expect(Math.abs(model.size.z - d)).toBeLessThan(0.3);
+  });
   test("it has its blocks and few draw calls", () => {
-    expect(model.blocks.length).toBe(37);
+    expect(model.blocks.length).toBe(blocks);
     expect(model.parts.length).toBeLessThanOrEqual(5);
   });
   test("nothing of it stays standing and nothing falls through the ground", () => {
     const size = new THREE.Vector3();
     for (const b of play().blocks) {
       const half = reach(b, size).y;
-      expect(b.position.y + half).toBeLessThan(model.size.y * 0.6);
+      expect(b.position.y + half).toBeLessThan(model.size.y * left);
       expect(b.position.y).toBeGreaterThan(-1);
     }
   });

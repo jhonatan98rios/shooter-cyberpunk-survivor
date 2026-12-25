@@ -32,10 +32,10 @@ describe("damage", () => {
     expect(near).toBeGreaterThan(0);
     expect(blastDamage(box, { x: 12.1, y: 1, z: 0 }, missile)).toBe(0);
   });
-  test("the fourth missile brings the tower down, not the third", () => {
+  test.each(Object.values(DESTRUCTIBLE))("the fourth missile brings the $name down, not the third", ({ health }) => {
     const { damage } = EXPLOSIONS.missile;
-    expect(damage * 3).toBeLessThan(DESTRUCTIBLE.brutalist!.health);
-    expect(damage * 4).toBeGreaterThanOrEqual(DESTRUCTIBLE.brutalist!.health);
+    expect(damage * 3).toBeLessThan(health);
+    expect(damage * 4).toBeGreaterThanOrEqual(health);
   });
   test("a car that drives into the wall rams it, one that hits another car beside it does not", () => {
     const hit = (cars: Car[], rects: { x0: number; x1: number; z0: number; z1: number }[]) => {

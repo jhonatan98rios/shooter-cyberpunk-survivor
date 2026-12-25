@@ -46,7 +46,7 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 
 - The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
 - Cars explode. The blast hurts the player, enemies and other cars around.
-- Only the brutalist tower (22 lots) can be brought down, as a pilot (see "Destructible buildings" in §6). The other ten models are static.
+- Only the brutalist tower (22 lots) and the money tower (10 lots) can be brought down (see "Destructible buildings" in §6). The other nine models are static.
 - Bounded map. No infinite open world.
 
 ---
@@ -188,6 +188,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 Notes:
 
 - `commercial_01` (Voronoi demo, in `game/public/buildings/commercial_01/`) is built from `cyberpunk_brutalist_tower.glb`.
+- `money_tower/collapse.glb` (in `game/public/buildings/`) is `cyberpunk_money_tower_v2.glb` broken into blocks by `art/buildings/fracture_money_tower.py`, without the slab and rods the city cuts off at load.
 - `*_optimized` files need a `DRACOLoader`. Without one the scene loads empty and fails silently.
 - Older variants (v1 of the bank, building, grocery and money tower, plus the heavy `soviet_u_block.glb`) were removed because the game uses the files above.
 
@@ -241,10 +242,10 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 ### Destructible buildings
 
-Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; everything else in `buildings/`.
+Two models so far: the brutalist tower and the money tower. Numbers in `config/buildings.ts`; everything else in `buildings/`.
 
-- Health 1200: the fourth missile brings it down. Explosions do all their damage, measured from the nearest wall; bullets 10%; a car that runs into it as much as the car itself loses (200 at 72 km/h, 578 at top speed). The building the player hit last shows its health for 3 s.
-- At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 37 Rapier bodies fall, at most 16 s. No more than two buildings come down at once; the next ones wait.
+- Health 1200 for both: the fourth missile brings one down. Explosions do all their damage, measured from the nearest wall; bullets 10%; a car that runs into it as much as the car itself loses (200 at 72 km/h, 578 at top speed). The building the player hit last shows its health for 3 s.
+- At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 37 (brutalist) or 55 (money tower) Rapier bodies fall, at most 16 s. A taller building gets bigger smoke cards, not more of them. No more than two buildings come down at once; the next ones wait.
 - The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing.
 - A falling block kills enemies under it (with XP), wrecks parked cars, takes 70% of the health of the car the player drives, and on foot 70% of his full health, once per building, and shoves him out.
 - Blocks that lie on a street stop people and cars. 10 s after the fall they sink into the ground. The ruin on the lot stays, and the lot stays closed, so the enemies' road graph does not change.
@@ -252,7 +253,7 @@ Pilot with one model, the brutalist tower. Numbers in `config/buildings.ts`; eve
 - The smoke takes the ink of the outline pass off what it hides (`userData.ink` in `world/outline.ts`).
 - If the fractured model fails to load, the city works with static buildings.
 - To try it: every run starts with the missile launcher for now (temporary, `testWeapon` in `game/game.ts`); `/city?mode=fps&weapon=<id>` picks another weapon. From the console: `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)`.
-- Not yet: the other ten models, sound of its own, more threat for a demolition, damage to parts of a facade.
+- Not yet: the other nine models, sound of its own, more threat for a demolition, damage to parts of a facade.
 
 ### Cover
 
