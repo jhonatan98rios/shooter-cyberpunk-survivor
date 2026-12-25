@@ -12,6 +12,8 @@ export type Destructible = {
 
 // For a building too wide to topple, which would stay standing: it caves in.
 const CAVES_IN: Partial<FallStyle> = { out: 1.5, grip: 0.02, room: 0.3 };
+// For one of a single floor: its blocks are as high as itself and would stand on each other.
+const GOES_FLAT: Partial<FallStyle> = { ...CAVES_IN, room: 0.5 };
 
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
 export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
@@ -24,6 +26,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   police: { name: "Police Station", model: "/buildings/police/collapse.glb", health: 1200, fall: CAVES_IN },
   neon_mall: { name: "Neon Mall", model: "/buildings/neon_mall/collapse.glb", health: 1200, fall: CAVES_IN },
   construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: 1200, fall: CAVES_IN },
+  fastfood: { name: "Fast Food", model: "/buildings/fastfood/collapse.glb", health: 1200, fall: GOES_FLAT },
 };
 
 export const BUILDINGS = {

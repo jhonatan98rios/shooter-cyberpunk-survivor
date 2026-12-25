@@ -197,6 +197,30 @@ MODELS = {
             'safe_bounds': [-8.6, 8.6, -4.5, 4.5, 0.4, 8.6],  # the steel frame above is open
         },
     },
+    'fastfood': {
+        'file': 'future_fastfood',
+        'title': 'Fast food',
+        'drop': ['FF_24H_Panel', 'FF_Frames', 'FF_LightStrips', 'FF_RoofProps'],
+        'thin': {'FF_Shell': 0.25, 'FF_RoofNeonSign': 0.3},
+        'materials': {
+            'Prefab_Brown_Dark': 'Prefab_Brown_Mid', 'Prefab_Metal': 'Prefab_Brown_Mid', 'Prefab_Red': 'Prefab_Orange',
+            'Glass_': 'Glass_Dark', 'Ceiling_LED': 'Glass_Dark', 'Sign_Back': 'Glass_Dark',
+        },
+        'plain': {
+            'Prefab_Brown_Mid': [0.2, 0.11, 0.06], 'Prefab_Orange': [0.6, 0.2, 0.04], 'Glass_Dark': [0.02, 0.025, 0.035],
+        },
+        'fracture': {
+            'seed_count': 32,
+            'seeds_inside': True,
+            'rng_seed': 20270103,
+            'jitter_xyz': [0.4, 0.4, 0.3],
+            'seed_domain': [-8.9, 8.9, -5.9, 5.9, 0.0, 6.2],
+            'z_main_max': 6.35,  # the sign on the roof is a block of its own
+            'antenna_seed': [0.0, -3.1, 9.5],
+            'core_material_name': 'Prefab_Brown_Mid',
+            'safe_bounds': [-8.6, 8.6, -4.0, 5.6, 0.5, 5.3],
+        },
+    },
 }
 
 
