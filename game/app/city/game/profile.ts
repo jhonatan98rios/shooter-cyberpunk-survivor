@@ -48,11 +48,13 @@ export function resolveProfile(saved: string | null): Profile {
 
 export const withMoney = (p: Profile, amount: number): Profile => ({ ...p, money: p.money + amount });
 
+// What the shop shows: a version stays hidden until he owns the hack it belongs to.
+export const inShop = (owned: readonly ItemId[]): ItemId[] => ITEM_IDS.filter((id) => !needsOf(id) || owned.some((o) => o === needsOf(id)));
+
 // Null when he has it already, cannot pay for it or lacks the one it needs. He takes it along if his RAM is enough.
 export function withItem(p: Profile, id: ItemId): Profile | null {
   const { price } = ITEMS[id];
-  const needs = needsOf(id);
-  if (p.owned.includes(id) || p.money < price || (needs && !p.owned.some((o) => o === needs))) return null;
+  if (p.owned.includes(id) || p.money < price || !inShop(p.owned).includes(id)) return null;
   const next = { ...p, money: p.money - price, owned: [...p.owned, id] };
   return withPick(next, id) ?? next;
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ITEMS, UPGRADES } from "../config/economy";
-import { EMPTY_PROFILE, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
+import { EMPTY_PROFILE, inShop, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const PRICE = ITEMS.carHack.price;
 // with the basic version of what he owns picked, unless it says otherwise
@@ -61,6 +61,11 @@ describe("buying", () => {
 
 describe("the version of a hack", () => {
   const RICH = has({ money: 1e6, owned: ["carHack", "droneHack"], picked: { car: "carHack", drone: "droneHack" } });
+  test("is not in the shop until he owns the basic one", () => {
+    expect(inShop([])).toEqual(["carHack", "droneHack"]);
+    expect(inShop(["carHack"])).toEqual(["carHack", "carLonger", "carExplosive", "droneHack"]);
+    expect(inShop(["droneHack"])).toEqual(["carHack", "droneHack", "droneKamikaze", "droneAlly"]);
+  });
   test("cannot be bought without the basic one", () => {
     expect(withItem(has({ money: 1e6 }), "carExplosive")).toBeNull();
     expect(withItem(has({ money: 1e6, owned: ["carHack"] }), "droneAlly")).toBeNull();

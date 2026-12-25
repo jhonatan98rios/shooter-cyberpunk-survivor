@@ -2,10 +2,10 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
+import { ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
 import { RAM_OF } from "../config/hacks";
 import { dollars } from "../game/earnings";
-import { EMPTY_PROFILE, profile, valueAt, type Picked, type Profile } from "../game/profile";
+import { EMPTY_PROFILE, inShop, profile, valueAt, type Picked, type Profile } from "../game/profile";
 
 // The shop: a button that opens the panel. Used by the main menu and by the death screen, never during a run.
 
@@ -36,7 +36,7 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
           </span>
         </div>
         <ul className="flex flex-col gap-2">
-          {ITEM_IDS.map((id) => (
+          {inShop(p.owned).map((id) => (
             <Item key={id} id={id} profile={p} />
           ))}
           {p.owned.length > 0 && UPGRADE_IDS.map((id) => <UpgradeCard key={id} id={id} profile={p} />)}
@@ -101,7 +101,6 @@ function Item({ id, profile: { money, owned, levels, picked } }: { id: ItemId; p
   const has = owned.includes(id);
   const along = picked.car === id || picked.drone === id;
   const short = RAM_OF[id] - valueAt("ram", levels.ram); // RAM missing to take it along
-  const locked = needs && !owned.some((o) => o === needs) ? ITEMS[needs as ItemId].name : null;
   return (
     <li className={`rounded-md border p-3 ${along ? "border-emerald-400/70" : "border-white/25"} ${needs ? "ml-4" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -111,7 +110,7 @@ function Item({ id, profile: { money, owned, levels, picked } }: { id: ItemId; p
         <span className="font-mono text-emerald-300">{has ? "Owned" : dollars(price)}</span>
       </div>
       <p className="mt-1 text-sm text-white/70">{description}</p>
-      {!has && !locked && short > 0 && <p className="mt-1 text-sm text-amber-300">Needs {short} more RAM to be used</p>}
+      {!has && short > 0 && <p className="mt-1 text-sm text-amber-300">Needs {short} more RAM to be used</p>}
       {has ? (
         <button
           type="button"
@@ -123,7 +122,7 @@ function Item({ id, profile: { money, owned, levels, picked } }: { id: ItemId; p
           {along ? "In use" : short > 0 ? `Needs ${short} more RAM` : "Use this one"}
         </button>
       ) : (
-        <BuyButton missing={price - money} done={locked && `Buy ${locked} first`} onBuy={() => profile.buy(id)} />
+        <BuyButton missing={price - money} done={null} onBuy={() => profile.buy(id)} />
       )}
     </li>
   );
