@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SettingsButton } from "./city/hud/SettingsMenu";
+import { ShopButton } from "./city/hud/ShopMenu";
 
 const buttonBase =
   "w-64 rounded-lg border border-cyan-400/60 px-6 py-3 text-center text-lg font-semibold tracking-wide uppercase transition";
@@ -17,6 +18,8 @@ export default function Home() {
       >
         Play
       </Link>
+
+      <ShopButton className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`} />
 
       <Link
         href="/simulation"

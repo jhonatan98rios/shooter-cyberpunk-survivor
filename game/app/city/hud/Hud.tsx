@@ -9,6 +9,7 @@ import type { BuildingHud } from "../buildings/buildings";
 import type { BossHud, CarHud } from "../game/hud-store";
 import type { Progress } from "../game/progression";
 import type { AmmoState } from "../weapons/weapon";
+import { ShopButton } from "./ShopMenu";
 
 // In-game HUD pieces (first person). They only draw what the game put in the HUD store.
 
@@ -241,9 +242,12 @@ export function DeathScreen({ threat, level, kills, money, balance, onRestart }:
           </div>
         ))}
       </div>
-      <button onClick={onRestart} className="rounded-md bg-cyan-700/80 px-5 py-2 text-sm text-white hover:bg-cyan-600">
-        Restart
-      </button>
+      <div className="flex gap-3 text-sm">
+        <button onClick={onRestart} className="rounded-md bg-cyan-700/80 px-5 py-2 text-white hover:bg-cyan-600">
+          Restart
+        </button>
+        <ShopButton className="rounded-md border border-cyan-400/60 px-5 py-2 text-cyan-300 hover:bg-cyan-400/20" />
+      </div>
     </div>
   );
 }
