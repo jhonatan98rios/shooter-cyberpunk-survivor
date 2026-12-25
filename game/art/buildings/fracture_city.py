@@ -221,6 +221,26 @@ MODELS = {
             'safe_bounds': [-8.6, 8.6, -4.0, 5.6, 0.5, 5.3],
         },
     },
+    'grocery': {
+        'file': 'cyberpunk_grocery_v2',
+        'title': 'Grocery',
+        'drop': ['GV2_emit', 'GV2_floor', 'GV2_glow'],
+        'thin': {'GV2_panel': 3.0},
+        'materials': {'GV2_Panel': 'GV2_Wall'},
+        'plain': {'GV2_Wall': [0.05, 0.05, 0.06], 'GV2_Glass': [0.012, 0.016, 0.024]},
+        'fracture': {
+            'seed_count': 36,
+            'seeds_inside': True,
+            'rng_seed': 20270102,
+            'jitter_xyz': [0.4, 0.4, 0.3],
+            'seed_domain': [-8.4, 8.4, -5.9, 5.9, 0.0, 5.9],
+            'core_material_name': 'GV2_Wall',
+            'safe_bounds': [  # its corners are round
+                [-6.3, 6.3, -4.9, 5.5, 0.15, 4.1],
+                [-8.0, 8.0, -3.6, 3.6, 0.15, 4.1],
+            ],
+        },
+    },
 }
 
 

@@ -46,7 +46,7 @@ The city is a core pillar, not a backdrop. The target is a *minimally realistic*
 
 - The weapon's base numbers are fixed; levels raise them. No builds, crafting, inventories or weapon combinations.
 - Cars explode. The blast hurts the player, enemies and other cars around.
-- Only the brutalist tower (22 lots), the money tower (10 lots), the tower (14 lots), the bank (5 lots), the housing block (8 lots), the police station (6 lots), the building (18 lots), the neon mall (9 lots), the construction site (11 lots) and the fast food (14 lots) can be brought down (see "Destructible buildings" in §6). The other model is static.
+- All eleven building models, so all 132 lots, can be brought down (see "Destructible buildings" in §6): brutalist tower (22 lots), money tower (10 lots), tower (14 lots), bank (5 lots), housing block (8 lots), police station (6 lots), building (18 lots), neon mall (9 lots), construction site (11 lots), fast food (14 lots) and grocery (15 lots).
 - Bounded map. No infinite open world.
 
 ---
@@ -188,7 +188,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 Notes:
 
 - `commercial_01` (Voronoi demo, in `game/public/buildings/commercial_01/`) is built from `cyberpunk_brutalist_tower.glb`.
-- `money_tower/collapse.glb`, `tower/collapse.glb`, `bank/collapse.glb`, `soviet/collapse.glb`, `police/collapse.glb`, `building/collapse.glb`, `neon_mall/collapse.glb`, `construction/collapse.glb` and `fastfood/collapse.glb` (in `game/public/buildings/`) are the city models broken into blocks by `art/buildings/fracture_city.py`: much simpler, with the lights out: little more than walls and windows, because the smoke hides the swap. A new one is an entry in its `MODELS`.
+- `money_tower/collapse.glb`, `tower/collapse.glb`, `bank/collapse.glb`, `soviet/collapse.glb`, `police/collapse.glb`, `building/collapse.glb`, `neon_mall/collapse.glb`, `construction/collapse.glb`, `fastfood/collapse.glb` and `grocery/collapse.glb` (in `game/public/buildings/`) are the city models broken into blocks by `art/buildings/fracture_city.py`: much simpler, with the lights out: little more than walls and windows, because the smoke hides the swap. A new one is an entry in its `MODELS`.
 - `*_optimized` files need a `DRACOLoader`. Without one the scene loads empty and fails silently.
 - Older variants (v1 of the bank, building, grocery and money tower, plus the heavy `soviet_u_block.glb`) were removed because the game uses the files above.
 
@@ -242,11 +242,11 @@ Opened from the **Play** button on the home menu (`/city?mode=fps`). Two paralle
 
 ### Destructible buildings
 
-Ten models so far: the brutalist tower, the money tower, the tower, the bank, the housing block, the police station, the building, the neon mall, the construction site and the fast food. Numbers in `config/buildings.ts`; everything else in `buildings/`.
+All eleven models: the brutalist tower, the money tower, the tower, the bank, the housing block, the police station, the building, the neon mall, the construction site, the fast food and the grocery. Numbers in `config/buildings.ts`; everything else in `buildings/`.
 
 - Health 1200 for all: the fourth missile brings one down. Explosions do all their damage, measured from the nearest wall; bullets 10%; a car that runs into it as much as the car itself loses (200 at 72 km/h, 578 at top speed). The building the player hit last shows its health for 3 s.
-- At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 24 (building), 30 (construction site), 33 (fast food), 36 (police station), 37 (brutalist), 48 (tower), 48 (neon mall), 52 (housing block), 55 (money tower) or 59 (bank) Rapier bodies fall, at most 16 s. A taller or wider building gets bigger smoke cards, not more of them. No more than two buildings come down at once; the next ones wait.
-- The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing. The bank, the housing block, the police station, the building, the neon mall, the construction site and the fast food are too wide or too low to topple: their blocks collide as if they were 30% smaller (`room`; 50% for the ones of a single floor, which would keep their height), so they cave in, and are thrown harder.
+- At 0, charges run up the walls for 0.9 s and their smoke hides the swap to the fractured model. Then 24 (building), 30 (construction site), 33 (fast food), 36 (police station), 36 (grocery), 37 (brutalist), 48 (tower), 48 (neon mall), 52 (housing block), 55 (money tower) or 59 (bank) Rapier bodies fall, at most 16 s. A taller or wider building gets bigger smoke cards, not more of them. No more than two buildings come down at once; the next ones wait.
+- The buildings around it hold the blocks, as smooth walls without a roof. Blocks have little grip on each other: with more, the middle of the tower stays standing. The bank, the housing block, the police station, the building, the neon mall, the construction site, the fast food and the grocery are too wide or too low to topple: their blocks collide as if they were 30% smaller (`room`; 50% for the ones of a single floor, which would keep their height), so they cave in, and are thrown harder.
 - A falling block kills enemies under it (with XP), wrecks parked cars, takes 70% of the health of the car the player drives, and on foot 70% of his full health, once per building, and shoves him out.
 - Blocks that lie on a street stop people and cars. 10 s after the fall they sink into the ground. The ruin on the lot stays, and the lot stays closed, so the enemies' road graph does not change.
 - A new run makes every building whole again.
@@ -377,7 +377,7 @@ The phased plan, in order. One phase at a time.
 | 12 | Balance and performance |
 | 13 | Cyberpunk powers for enemies and player: super speed, electric and thermal weapons (burn), hacks. Ideas in `docs/bestiary.md` §4 |
 
-Destructible buildings (the Voronoi pipeline in §2) are in for ten of the eleven models. Next: the last one, then sound, threat and balance.
+Destructible buildings (the Voronoi pipeline in §2) are in for all eleven models. Next: sound, threat and balance.
 
 ---
 
