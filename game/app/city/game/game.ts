@@ -375,10 +375,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
   };
 
-  // TEMPORARY, to try the demolition: every run starts with the launcher as well. ?weapon=<id> picks another one.
-  const asked = new URLSearchParams(window.location.search).get("weapon") ?? "launcher";
-  const testWeapon = WEAPON_ORDER.find((id) => id === asked);
-
   // A new run: everything back to level 1. Also when first person starts.
   const startRun = () => {
     driving.drop();
@@ -389,7 +385,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     player.reset();
     stance.reset();
     weapon.reset();
-    if (testWeapon) weapon.give(testWeapon);
     progression.reset();
     director.reset();
     squad.clear();

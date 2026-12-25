@@ -252,8 +252,8 @@ All eleven models: the brutalist tower, the money tower, the tower, the bank, th
 - A new run makes every building whole again.
 - The smoke takes the ink of the outline pass off what it hides (`userData.ink` in `world/outline.ts`).
 - If the fractured model fails to load, the city works with static buildings.
-- To try it: every run starts with the missile launcher for now (temporary, `testWeapon` in `game/game.ts`); `/city?mode=fps&weapon=<id>` picks another weapon. From the console: `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)`.
-- Not yet: the other four models, sound of its own, more threat for a demolition, damage to parts of a facade.
+- To try it from the console: `__avenue.weapon.give("launcher")` gives the missile launcher, `__avenue.buildings.demolish(__avenue.buildings.list()[0].lot)` brings a building down.
+- Not yet: sound of its own, more threat for a demolition, damage to parts of a facade.
 
 ### Cover
 
