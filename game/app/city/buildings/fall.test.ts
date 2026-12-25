@@ -26,17 +26,18 @@ async function load(url: string): Promise<Fractured> {
 }
 
 describe.each([
-  { asset: "brutalist", blocks: 37, left: 0.6 }, // left: the most of its height that may be left of it
-  { asset: "money_tower", blocks: 55, left: 0.35 },
-  { asset: "tower", blocks: 48, left: 0.5 },
-] as const)("the fall of the $asset", ({ asset, blocks, left }) => {
+  { asset: "brutalist", blocks: 37, left: 0.6, deep: 1 }, // left: the most of its height that may be left of it; deep: m its blocks may reach into the ground
+  { asset: "money_tower", blocks: 55, left: 0.35, deep: 1 },
+  { asset: "tower", blocks: 48, left: 0.5, deep: 1 },
+  { asset: "bank", blocks: 59, left: 0.4, deep: 3 },
+] as const)("the fall of the $asset", ({ asset, blocks, left, deep }) => {
   let model: Fractured;
   beforeAll(async () => {
     await RAPIER.init();
     model = await load(DESTRUCTIBLE[asset]!.model);
   });
   const play = (place = new THREE.Matrix4(), solids: THREE.Box3[] = []) => {
-    const fall = createFall(RAPIER, model.blocks, BUILDINGS.fall, place, solids);
+    const fall = createFall(RAPIER, model.blocks, { ...BUILDINGS.fall, ...DESTRUCTIBLE[asset]!.fall }, place, solids);
     while (!fall.done()) fall.update(1 / 59);
     fall.dispose();
     return fall;
@@ -46,7 +47,7 @@ describe.each([
     const { w, d, h } = ASSETS[asset];
     for (const less of [w - model.size.x, h - model.size.y, d - model.size.z]) {
       expect(less).toBeGreaterThan(-0.3);
-      expect(less).toBeLessThan(2.5);
+      expect(less).toBeLessThan(3.1); // the light on the mast of the bank
     }
   });
   test("it has its blocks and few draw calls", () => {
@@ -73,7 +74,7 @@ describe.each([
     const rubble = createRubble(model, false);
     rubble.show(fall.blocks);
     const box = new THREE.Box3().setFromObject(rubble.settle());
-    expect(box.min.y).toBeGreaterThan(-1);
+    expect(box.min.y).toBeGreaterThan(-deep);
     for (const b of fall.blocks) expect(box.containsPoint(b.position)).toBe(true);
     rubble.dispose();
   });

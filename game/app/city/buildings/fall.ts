@@ -19,6 +19,7 @@ export type FallStyle = {
   out: number; // how hard the blocks are thrown outwards, 1 as in the demo
   spin: number; // the same for how they turn
   grip: number; // friction between the blocks: high, and part of the building may stay up
+  room?: number; // share of its size every block gives up to the ones around it, for a building too wide to topple. 0: none
   timeLimit: number; // s: they stop where they are, still or not
 };
 
@@ -86,6 +87,7 @@ export function createFall(R: Rapier, blocks: readonly Block[], style: FallStyle
   world.timestep = STEP;
   const centre = new THREE.Vector3().setFromMatrixPosition(place);
   const turn = new THREE.Quaternion().setFromRotationMatrix(place);
+  const size = SHRINK * (1 - (style.room ?? 0));
 
   const fixed = (at: THREE.Vector3, half: THREE.Vector3, friction: number) =>
     world.createCollider(R.ColliderDesc.cuboid(half.x, half.y, half.z).setFriction(friction).setRestitution(0.02), world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(at.x, at.y, at.z)));
@@ -97,7 +99,7 @@ export function createFall(R: Rapier, blocks: readonly Block[], style: FallStyle
     const body = world.createRigidBody(
       R.RigidBodyDesc.dynamic().setTranslation(position.x, position.y, position.z).setRotation(turn).setLinearDamping(0.06).setAngularDamping(0.22).setCanSleep(true),
     );
-    const shape = R.ColliderDesc.convexHull(block.points.map((n) => n * SHRINK)) ?? R.ColliderDesc.cuboid(Math.max(0.1, block.half.x), Math.max(0.1, block.half.y), Math.max(0.1, block.half.z));
+    const shape = R.ColliderDesc.convexHull(block.points.map((n) => n * size)) ?? R.ColliderDesc.cuboid(Math.max(0.1, block.half.x), Math.max(0.1, block.half.y), Math.max(0.1, block.half.z));
     world.createCollider(shape.setDensity(420).setFriction(style.grip).setRestitution(0.03), body);
 
     // Outward blast, a pull down and a tumble. Seeded: the same building always comes down the same way.

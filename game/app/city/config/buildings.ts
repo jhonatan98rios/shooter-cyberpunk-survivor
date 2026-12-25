@@ -1,3 +1,4 @@
+import type { FallStyle } from "../buildings/fall";
 import type { AssetKey } from "../plan";
 
 // Buildings that can be brought down. Units: metres, seconds, m/s.
@@ -6,6 +7,7 @@ export type Destructible = {
   name: string; // on its health bar
   model: string; // the fractured version, same place and size as the whole one
   health: number; // a missile takes 320, a car that blows up 250: they all fall at the fourth missile
+  fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
 };
 
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
@@ -13,6 +15,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   brutalist: { name: "Tower", model: "/buildings/commercial_01/collapse.glb", health: 1200 },
   money_tower: { name: "Money Tower", model: "/buildings/money_tower/collapse.glb", health: 1200 },
   tower: { name: "Apartment Tower", model: "/buildings/tower/collapse.glb", health: 1200 },
+  bank: { name: "Bank", model: "/buildings/bank/collapse.glb", health: 1200, fall: { out: 1.5, grip: 0.02, room: 0.3 } }, // wide and low: it would stay standing
 };
 
 export const BUILDINGS = {

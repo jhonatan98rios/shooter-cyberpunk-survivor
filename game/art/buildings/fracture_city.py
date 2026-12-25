@@ -1,7 +1,11 @@
 """
 Breaks the buildings of the city into blocks: game/public/buildings/<name>/collapse.glb for every name in MODELS.
 
-Run INSIDE Blender (MCP or its text editor); it empties the open scene:
+Takes seconds in a Blender without a window:
+
+    blender -b --factory-startup -P art/buildings/fracture_city.py -- bank
+
+It also runs inside an open one (MCP or its text editor), but takes minutes there and empties the scene:
 
     exec(compile(open(P).read(), P, 'exec'), {'__file__': P, 'NAME': 'money_tower'})     # P: the path of this file
 
@@ -13,6 +17,7 @@ blocks.
 import json
 import os
 import shutil
+import sys
 import tempfile
 
 import bmesh
@@ -58,6 +63,28 @@ MODELS = {
             'seed_domain': [-13.8, 13.8, -13.3, 13.3, 0.0, 80.0],  # what is on the roof goes with the blocks under it
             'core_material_name': 'Concrete',
             'safe_bounds': [-13.6, 13.6, -13.1, 13.1, 0.15, 79.9],
+        },
+    },
+    'bank': {
+        'file': 'cyberpunk_bank_v2',
+        'title': 'Bank',
+        'drop': ['BK2_emit', 'BK2_glow'],
+        'thin': {'BK2_stone': 0.35, 'BK2_bronze': 0.35},
+        'fracture': {
+            'seed_count': 60,
+            'seeds_inside': True,
+            'rng_seed': 20261226,
+            'jitter_xyz': [1.0, 1.0, 0.9],
+            'seed_domain': [-28, 28, -21, 17, 0.0, 44.0],
+            'core_material_name': 'Concrete_Core',
+            'core_color': [0.16, 0.155, 0.15],
+            'safe_bounds': [  # plinth, hall, the two upper floors, the drum on the roof
+                [-29.7, 29.7, -20.7, 17.7, 0.15, 2.4],
+                [-25.6, 25.6, -13.7, 14.6, 2.7, 20.2],
+                [-19.9, 19.9, -9.5, 11.5, 20.7, 31.2],
+                [-12.7, 12.7, -6.2, 8.2, 31.7, 37.7],
+                [-4.3, 4.3, -3.3, 5.3, 38.1, 41.0],
+            ],
         },
     },
 }
@@ -130,6 +157,8 @@ def run(name):
             continue
         if o.name in model.get('thin', {}):
             drop_thin(o, model['thin'][o.name])
+        for shade in list(o.data.color_attributes):  # painted shadows: the cores have none and would be black
+            o.data.color_attributes.remove(shade)
         for slot in o.material_slots:
             for start, other in model.get('materials', {}).items():
                 if slot.material and slot.material.name.startswith(start):
@@ -161,4 +190,4 @@ def run(name):
         json.dump(data, f, indent=2)
 
 
-run(globals()['NAME'])
+run(globals().get('NAME') or sys.argv[-1])

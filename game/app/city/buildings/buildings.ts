@@ -148,7 +148,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
       const other = buildings.find((q) => q.placed === o);
       return new THREE.Box3(o.box.min, new THREE.Vector3(o.box.max.x, other?.rubble ? 4 : 200, o.box.max.z));
     });
-    b.fall = createFall(rapier!, b.model.blocks, BUILDINGS.fall, place, solids, LOT_Y);
+    b.fall = createFall(rapier!, b.model.blocks, { ...BUILDINGS.fall, ...b.type.fall }, place, solids, LOT_Y);
     b.rubble = createRubble(b.model, shadows);
     b.rubble.show(b.fall.blocks);
     world.add(b.rubble.group);
@@ -229,7 +229,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
       for (const { asset, type, root, fractured } of loaded) {
         models.push({ root, fractured });
         // A rehearsal nobody sees: the first run of the physics is several times slower than the next ones.
-        const rehearsal = createFall(rapier, fractured.blocks, BUILDINGS.fall);
+        const rehearsal = createFall(rapier, fractured.blocks, { ...BUILDINGS.fall, ...type.fall });
         for (let i = 0; i < 10; i++) rehearsal.update(1 / 60);
         rehearsal.dispose();
         lots.placed().forEach((placed, lot) => {

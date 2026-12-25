@@ -73,6 +73,8 @@ DEFAULT_CONFIG = {
     # None -> auto from source bounds (inset) and main Z range.
     # A list of such boxes for a building with a narrower top: a block gets a core in every box it reaches.
     'safe_bounds': None,
+    # Seeds only inside safe_bounds: for a building with steps, where seeds in the air next to it chip off slivers.
+    'seeds_inside': False,
 }
 
 CONFIG_PATH = os.environ.get('VORONOI_FRACTURE_CONFIG', '/tmp/voronoi_fracture_config.json')
@@ -196,9 +198,13 @@ rng = random.Random(int(cfg['rng_seed']))
 
 
 def rpoint():
-    return [rng.uniform(DOM_X[0], DOM_X[1]),
-            rng.uniform(DOM_Y[0], DOM_Y[1]),
-            rng.uniform(DOM_Z[0], DOM_Z[1])]
+    while True:
+        p = [rng.uniform(DOM_X[0], DOM_X[1]),
+             rng.uniform(DOM_Y[0], DOM_Y[1]),
+             rng.uniform(DOM_Z[0], DOM_Z[1])]
+        if not cfg.get('seeds_inside') or any(
+                b[0] <= p[0] <= b[1] and b[2] <= p[1] <= b[3] and b[4] <= p[2] <= b[5] for b in SAFE):
+            return p
 
 
 seeds = [rpoint() for _ in range(N_SEEDS)]
