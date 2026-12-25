@@ -137,6 +137,23 @@ MODELS = {
             ],
         },
     },
+    'building': {
+        'file': 'cyberpunk_building_v2',
+        'title': 'Building',
+        'drop': ['Lobby', 'Metal_', 'Neon_', 'Sidewalk', 'Sign_'],
+        'thin': {'Concrete_Dark_grp.001': 1.5, 'Concrete_Grey_grp.001': 0.35},
+        'materials': {'Concrete_': 'Concrete_Grey.001', 'Glass_': 'Glass_Dark.001'},
+        'plain': {'Concrete_Grey.001': [0.13, 0.13, 0.14], 'Glass_Dark.001': [0.012, 0.016, 0.024]},
+        'fracture': {
+            'seed_count': 24,
+            'seeds_inside': True,
+            'rng_seed': 20261229,
+            'jitter_xyz': [0.5, 0.5, 0.45],
+            'seed_domain': [-5.5, 5.5, -4.5, 4.5, -0.3, 16.6],
+            'core_material_name': 'Concrete_Grey.001',
+            'safe_bounds': [-5.5, 5.5, -4.5, 4.5, 0.3, 16.5],
+        },
+    },
 }
 
 
@@ -190,6 +207,16 @@ def to_boxes(o):
     bm.free()
 
 
+def apply_transform(o):
+    """Real sizes in the mesh itself: the check of the areas in fracture.py does not know the scale of an object."""
+    world = o.matrix_world.copy()
+    o.data.transform(world)
+    if world.determinant() < 0:
+        o.data.flip_normals()
+    o.parent = None
+    o.matrix_world.identity()
+
+
 def switch_off():
     for m in bpy.data.materials:
         for node in m.node_tree.nodes if m.node_tree else []:
@@ -218,6 +245,7 @@ def run(name):
         if o.name.startswith(drop) or o.data.name.startswith(drop):
             bpy.data.objects.remove(o, do_unlink=True)
             continue
+        apply_transform(o)
         if o.name in model.get('thin', {}):
             drop_thin(o, model['thin'][o.name])
         if o.name in model.get('boxes', []):

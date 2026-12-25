@@ -30,6 +30,7 @@ describe.each([
   { asset: "money_tower", blocks: 55, left: 0.35, deep: 1, less: 2.5 },
   { asset: "tower", blocks: 48, left: 0.5, deep: 1, less: 2.5 },
   { asset: "bank", blocks: 59, left: 0.45, deep: 4, less: 3.1 },
+  { asset: "building", blocks: 24, left: 0.6, deep: 2, less: 8 },
   { asset: "police", blocks: 36, left: 0.7, deep: 3, less: 7.1 },
   { asset: "soviet", blocks: 52, left: 0.65, deep: 3, less: 5.5 },
 ] as const)("the fall of the $asset", ({ asset, blocks, left, deep, less }) => {
