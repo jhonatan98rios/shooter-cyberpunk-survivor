@@ -48,6 +48,8 @@ import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
 import { createPatrols } from "./patrols";
+import { createEarnings } from "./earnings";
+import { profile } from "./profile";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
 import { offer, type Upgrade } from "./upgrades";
@@ -173,6 +175,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let deathT = 0; // s left until the death screen
   const showDeath = () => {
     deathT = 0;
+    showMoney();
+    payOut();
     hud.set({ dead: true, threat: director.threat() });
     input.release(); // the world stops
   };
@@ -209,6 +213,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
   const progression = createProgression();
+  const earnings = createEarnings();
+  const survived = () => director.threat().horde - 1; // hordes
+  const showMoney = () => {
+    const money = earnings.total(survived());
+    if (money !== hud.get().money) hud.set({ money });
+  };
+  const payOut = () => profile.earn(earnings.payOut(survived())); // the run is over
   const withWeapon = (s: PlayerStats): PlayerStats => ({ ...s, ...weaponAt(WEAPONS[weapon.ammo().weapon], s) }); // for the level-up menu
   let choices = 0; // cards he has yet to take, one per level
   const gainXp = (xp: number) => {
@@ -256,6 +267,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   };
   const onKill = (type: EnemyType) => {
     hud.set({ kills: hud.get().kills + 1 });
+    earnings.kill(type.xp);
     gainXp(type.xp);
   };
   const onCover = weapon.sparks;
@@ -276,6 +288,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const helicopter = createHelicopter({ world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
     hud.set({ kills: hud.get().kills + 1 });
+    earnings.kill(HELICOPTER.xp);
     gainXp(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
@@ -372,6 +385,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     showBuilding();
     showBoss();
     showCar(dt);
+    showMoney();
     if (deathT > 0 && (deathT -= dt) <= 0) showDeath();
   };
 
@@ -386,6 +400,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     stance.reset();
     weapon.reset();
     progression.reset();
+    earnings.reset();
     director.reset();
     squad.clear();
     helicopter.clear();
@@ -393,7 +408,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, dead: false, car: null, boss: null, building: null });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null });
     startPose();
   };
   const restart = () => {
@@ -582,6 +597,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     setResolution: gfx.setResolution,
     stats: () => ({ ...perf.sample(), ...gfx.stats() }),
     dispose() {
+      if (!player.alive) payOut(); // he left between his death and the death screen
       disposed = true;
       cancelAnimationFrame(raf);
       weapon.dispose();

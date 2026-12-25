@@ -38,6 +38,7 @@ export type HudState = {
   progress: Progress;
   threat: Threat; // updated once per second
   kills: number;
+  money: number; // $ made in this run
   // The level-up menu, open while not null. from, to: what the level gave (weapon numbers are those of the weapon in
   // the hands). choices: cards left to take, this one included. nextMaxHp: with the health card.
   upgrade: { level: number; choices: number; from: PlayerStats; to: PlayerStats; nextMaxHp: number; offers: Upgrade[] } | null;
@@ -63,6 +64,7 @@ export const initialHud = (): HudState => ({
   progress: createProgression().get(),
   threat: { stars: 1, horde: 1, time: 0, lastStarTime: 0 },
   kills: 0,
+  money: 0,
   upgrade: null,
   dead: false,
 });

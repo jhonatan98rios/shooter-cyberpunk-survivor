@@ -4,6 +4,7 @@ import { RENDER } from "../config/render";
 import { STARS } from "../config/threat";
 import { WEAPONS } from "../config/weapons";
 import type { Threat } from "../game/director";
+import { dollars } from "../game/earnings";
 import type { BuildingHud } from "../buildings/buildings";
 import type { BossHud, CarHud } from "../game/hud-store";
 import type { Progress } from "../game/progression";
@@ -128,9 +129,9 @@ export function BuildingBar({ building, raised, touch }: { building: BuildingHud
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-// Threat stars, horde, time and kills, at the top centre. low: leaves the top line free for the fps monitor.
+// Threat stars, horde, time, kills and money, at the top centre. low: leaves the top line free for the fps monitor.
 // touch: small, placed by TouchCorner.
-export function ThreatBar({ threat, kills, low = false, touch = false }: { threat: Threat; kills: number; low?: boolean; touch?: boolean }) {
+export function ThreatBar({ threat, kills, money, low = false, touch = false }: { threat: Threat; kills: number; money: number; low?: boolean; touch?: boolean }) {
   return (
     <div className={`pointer-events-none font-mono uppercase [text-shadow:0_0_6px_#000] ${touch ? "text-right" : `absolute left-1/2 z-10 -translate-x-1/2 text-center tracking-widest ${low ? "top-10" : "top-3"}`}`}>
       <div className={`whitespace-nowrap leading-none ${touch ? "text-xl" : "text-2xl"}`} aria-label={`${threat.stars} of ${STARS.length} stars`}>
@@ -141,7 +142,7 @@ export function ThreatBar({ threat, kills, low = false, touch = false }: { threa
         ))}
       </div>
       <div className={`mt-1 whitespace-nowrap text-white/80 ${touch ? "text-[10px] leading-none" : "text-[11px]"}`}>
-        Horde {threat.horde} · {clock(threat.time)} · {kills} kills
+        Horde {threat.horde} · {clock(threat.time)} · {kills} kills · <span className="text-emerald-300">{dollars(money)}</span>
       </div>
     </div>
   );
@@ -214,13 +215,16 @@ function StatusRow({ label, value, share, text, bar }: { label: string; value: s
   );
 }
 
-export function DeathScreen({ threat, level, kills, onRestart }: { threat: Threat; level: number; kills: number; onRestart: () => void }) {
+// money: made in this run. balance: all he has, this run included.
+export function DeathScreen({ threat, level, kills, money, balance, onRestart }: { threat: Threat; level: number; kills: number; money: number; balance: number; onRestart: () => void }) {
   const lines: [string, string][] = [
     ["Survived", clock(threat.time)],
     ...(threat.lastStarTime > 0 ? [[`At ${STARS.length} stars`, clock(threat.lastStarTime)] as [string, string]] : []),
     ["Horde", String(threat.horde)],
     ["Kills", String(kills)],
     ["Level", String(level)],
+    ["Earned", dollars(money)],
+    ["Balance", dollars(balance)],
   ];
   return (
     <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/70 text-center uppercase tracking-widest">

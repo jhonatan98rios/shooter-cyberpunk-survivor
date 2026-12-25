@@ -7,6 +7,7 @@ import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
 import { BossBar, AmmoCounter, BuildingBar, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
+import { useProfile } from "./hud/ShopMenu";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { UpgradeMenu } from "./hud/UpgradeMenu";
@@ -34,8 +35,9 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hp, maxHp, progress, upgrade, threat, kills, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off } = useSettings();
+  const { money: balance } = useProfile();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
   const playing = mode === "fps" && engaged && !dead;
@@ -111,12 +113,12 @@ export default function CityAvenue() {
             </>
           )}
           {touchPlay && <TouchStatus hp={hp} maxHp={maxHp} progress={progress} car={car} />}
-          {playing && !touch && <ThreatBar threat={threat} kills={kills} low={stats} />}
+          {playing && !touch && <ThreatBar threat={threat} kills={kills} money={money} low={stats} />}
           {playing && building && <BuildingBar building={building} raised={!!car} touch={touch} />}
           {playing && boss && <BossBar boss={boss} low={stats} touch={touch} />}
           {touchPlay && (
             <TouchCorner low={stats}>
-              <ThreatBar threat={threat} kills={kills} touch />
+              <ThreatBar threat={threat} kills={kills} money={money} touch />
               {!driving && <AmmoCounter ammo={ammo} touch />}
             </TouchCorner>
           )}
@@ -125,7 +127,7 @@ export default function CityAvenue() {
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} crouched={crouched} pedals={pedals} car={car} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
-          {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} onRestart={() => gameRef.current?.restart()} />}
+          {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} money={money} balance={balance} onRestart={() => gameRef.current?.restart()} />}
           {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} owned={ammo.owned} onPick={(u, slot) => gameRef.current?.takeUpgrade(u, slot)} />}
           {!engaged && !dead && !upgrade && <StartOverlay touch={touch} />}
         </>
