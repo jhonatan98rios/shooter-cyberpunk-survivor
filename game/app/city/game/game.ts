@@ -216,7 +216,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const progress = progression.get();
     if (levels > 0) {
       player.levelUp(progress.level);
-      weapon.refresh();
       choices += levels;
       hud.set({ maxHp: player.stats.maxHp });
     }

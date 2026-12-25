@@ -54,7 +54,7 @@ Health, damage, fire rate, speed and XP grow by about the same factor from tier 
 | 4 | 20 | 6/6/5/3/0 | 52 | 6 |
 | 5 | 25 | 5/6/6/5/3 | 70 | 8 |
 
-**Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 30. The goal becomes how long you last at five stars, and the death screen shows that time.
+**Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 
 ### Attack helicopter (five stars)
 
@@ -78,15 +78,15 @@ One enemy is about 7,000 triangles (the officer 12,500).
 
 XP is awarded on the kill, with no pickup. Going from level N to the next costs `4 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +20% maximum health. The table is without cards.
 
-| Attribute | Per level | Level 1 | Level 16 |
-|---|---|---|---|
-| Damage | +8% of the base | 20 | 44 |
-| Time between shots | -3%, minimum 0.32 s | 0.68 s | 0.43 s |
-| Reload | -3% | 1.35 s | 0.85 s |
-| Magazine | +1 | 12 | 27 |
-| Max HP | +8 | 150 | 270 |
-| Resistance | +2%, maximum 40% | 0% | 30% |
-| Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s |
+| Attribute | Per level | Level 1 | Level 16 | Level 50 (the last) |
+|---|---|---|---|---|
+| Damage (pistol) | +2% of the base, x2 at the last level | 20 | 26 | 40 |
+| Reload speed (pistol) | +2% of the base, x2 at the last level | 1.35 s | 1.03 s | 0.68 s |
+| Max HP | +8 | 150 | 270 | 542 |
+| Resistance | +2%, maximum 40% | 0% | 30% | 40% |
+| Movement speed | +1.5%, maximum +25% | 4.5 m/s | 5.5 m/s | 5.6 m/s |
+
+The magazine and the rate of fire never change with the level: they are limits of the weapon, not of who holds it. An expert aims for more damage and reloads faster.
 
 - Holding the trigger keeps firing.
 - Health regenerates after 3 s without damage, and a level-up fills it up.
@@ -99,17 +99,17 @@ Assumes the player lands 40% of the possible damage. "Needed" is the damage per 
 | Moment | Player damage/s | Needed damage/s |
 |---|---|---|
 | 1 star starts | 10 | 13 |
-| 2 stars | 14 | 25 |
-| 3 stars | 19 | 42 |
-| 4 stars | 22 | 91 |
-| 5 stars | 26 | 188 |
-| 5 stars, +1:30 | 33 | 249 |
-| 5 stars, +3:00 | 41 | 329 |
-| 5 stars, +4:30 | 47 | 436 |
+| 2 stars | 11 | 25 |
+| 3 stars | 12 | 42 |
+| 4 stars | 12 | 91 |
+| 5 stars | 13 | 188 |
+| 5 stars, +1:30 | 13 | 249 |
+| 5 stars, +3:00 | 14 | 329 |
+| 5 stars, +4:30 | 14 | 436 |
 
 ### Simulated runs
 
-> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star, the extra health and the weaker guns of 2026-12-24. Not repeated since.
+> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star, the extra health and the weaker guns of 2026-12-24, and before levels stopped raising the magazine and the rate of fire (2026-12-25). Not repeated since.
 
 Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
 

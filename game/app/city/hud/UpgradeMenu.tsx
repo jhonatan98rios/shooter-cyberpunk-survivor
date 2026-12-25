@@ -10,10 +10,8 @@ import type { Loadout } from "../weapons/loadout";
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const STAT_LINES: [string, (s: PlayerStats) => string][] = [
-  ["Damage", (s) => s.damage.toFixed(0)],
-  ["Shots / s", (s) => (1 / s.shotInterval).toFixed(1)],
+  ["Damage", (s) => s.damage.toFixed(1)],
   ["Reload", (s) => `${s.reloadTime.toFixed(2)} s`],
-  ["Magazine", (s) => String(s.magSize)],
   ["Health", (s) => String(s.maxHp)],
   ["Resistance", (s) => pct(s.armor)],
   ["Speed", (s) => pct(s.moveScale)],

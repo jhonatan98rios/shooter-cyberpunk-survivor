@@ -2,18 +2,16 @@
 // level 1 is exactly PLAYER and the weapon's own numbers. On top of that he picks one card per level (UPGRADES).
 
 export const LEVELING = {
-  maxLevel: 30,
+  maxLevel: 50,
+  // What he does with a weapon, as a multiple of level 1, reached in equal steps at the last level. The magazine and the
+  // rate of fire belong to the weapon: no level changes them.
+  atMaxLevel: { damage: 2, reloadSpeed: 2 },
   perLevel: {
-    damage: 0.08, // share of the base damage added
-    shotInterval: 0.97, // multiplies the time between shots
-    reloadTime: 0.97, // multiplies the reload time
-    magSize: 1 / 12, // share of the magazine added, whole rounds only: one per level for the pistol
     maxHp: 8,
     armor: 0.02, // share of the incoming damage removed
     move: 0.015, // share of the base speed added
   },
   limits: {
-    shotInterval: 0.47, // never below this share of the weapon's own time
     armor: 0.4,
     move: 0.25, // at most this share added
   },

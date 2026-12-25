@@ -39,7 +39,6 @@ export type Weapon = {
   cycle: (step: 1 | -1) => void;
   aim: (on: boolean) => void; // hold to aim down the sights
   reset: () => void; // back to the first weapon alone, full, nothing in progress (a new run)
-  refresh: () => void; // the attributes changed: tell the HUD
   ammo: () => AmmoState;
   lastHit: () => { point: THREE.Vector3; distance: number; object: THREE.Object3D } | null; // result of the latest shot (tests)
   prewarm: () => WarmItem[]; // what the first shot adds to the world, for the renderer's warm-up
@@ -47,7 +46,7 @@ export type Weapon = {
 };
 
 type Opts = {
-  stats: () => PlayerStats; // multiply the weapon's damage, rate of fire, reload and magazine
+  stats: () => PlayerStats; // multiply the weapon's damage and reload time
   camera: THREE.PerspectiveCamera;
   world: THREE.Scene; // receives tracers, bullet holes, sparks and the muzzle light
   hits: HitWorld; // what bullets can hit (filled by the caller once the city is built)
@@ -88,7 +87,7 @@ export function createWeapon(opts: Opts): Weapon {
   const stats = () => weaponAt(type, opts.stats());
   const mags = {} as Record<WeaponId, number>; // of the weapons he carries
   const fill = (k: WeaponId) => {
-    mags[k] = weaponAt(WEAPONS[k], opts.stats()).magSize;
+    mags[k] = WEAPONS[k].magSize;
   };
   fill(id);
   let cooldown = 0;
@@ -108,11 +107,11 @@ export function createWeapon(opts: Opts): Weapon {
   const up = new THREE.Vector3();
 
   const canAim = () => !type.dual;
-  const ammo = (): AmmoState => ({ weapon: id, owned, scoped: scopeShown, mag: mags[id], magSize: stats().magSize, reloading: reloadT >= 0, aiming: aimWanted && canAim() && reloadT < 0 });
+  const ammo = (): AmmoState => ({ weapon: id, owned, scoped: scopeShown, mag: mags[id], magSize: type.magSize, reloading: reloadT >= 0, aiming: aimWanted && canAim() && reloadT < 0 });
   const emit = () => onAmmo(ammo());
 
   function startReload(): boolean {
-    if (!active || reloadT >= 0 || mags[id] >= stats().magSize) return false;
+    if (!active || reloadT >= 0 || mags[id] >= type.magSize) return false;
     reloadT = 0;
     playClick();
     emit();
@@ -147,7 +146,7 @@ export function createWeapon(opts: Opts): Weapon {
       return false;
     }
     mags[id]--;
-    cooldown = stats().shotInterval;
+    cooldown = type.cooldown;
     playShot(type.sound);
 
     camera.updateMatrixWorld(true);
@@ -195,7 +194,7 @@ export function createWeapon(opts: Opts): Weapon {
       dip = Math.sin(Math.min(p, 1) * Math.PI);
       if (p >= 1) {
         reloadT = -1;
-        mags[id] = stats().magSize;
+        mags[id] = type.magSize;
         playClick();
         emit();
       }
@@ -288,7 +287,6 @@ export function createWeapon(opts: Opts): Weapon {
       reloadT = -1;
       if (active) emit();
     },
-    refresh: emit,
     ammo,
     lastHit: () => lastHit,
     prewarm: () => [tracers.prewarm(), impacts.prewarm(), ...rockets.prewarm(), ...explosions.prewarm()],
