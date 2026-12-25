@@ -73,20 +73,24 @@ export function withLevel(p: Profile, id: UpgradeId): Profile | null {
 // RAM, or RAM per second, at a level.
 export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : id === "ram" ? RAM.start : RAM.speed);
 
+// To try the shop without earning first: the balance never goes down. Set in next.config.ts, off in production.
+const topUp = (p: Profile): Profile => (process.env.TEST_MONEY === "1" ? { ...p, money: 999_999 } : p);
+
 let state: Profile | null = null;
 let kept = true; // the last change was saved. If not (private mode), it lasts until the page is closed
 const subs = new Set<() => void>();
 
 function read(): Profile {
   try {
-    return resolveProfile(window.localStorage.getItem(KEY));
+    return topUp(resolveProfile(window.localStorage.getItem(KEY)));
   } catch {
     kept = false;
-    return state ?? EMPTY_PROFILE;
+    return state ?? topUp(EMPTY_PROFILE);
   }
 }
 
-function save(next: Profile) {
+function save(changed: Profile) {
+  const next = topUp(changed);
   state = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
