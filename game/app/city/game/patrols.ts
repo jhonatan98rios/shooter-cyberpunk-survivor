@@ -16,7 +16,9 @@ import type { Exit } from "../enemies/squad";
 export type Patrols = {
   // A car with these tiers on board. False when there is no good place for it, or enough of them are around.
   send: (stars: number, crew: readonly number[], boost: Boost) => boolean;
-  update: (dt: number, driven: Car | null) => Drivers; // driven: the player's. Returns who drives what; call it before the fleet moves
+  // Returns who drives what; call it before the fleet moves. driven: the player's car. hacked: its driver has no say in
+  // it; the crew waits inside, and gets out when it is over and the car stands.
+  update: (dt: number, driven: Car | null, hacked?: (car: Car) => boolean) => Drivers;
   aboard: () => number[]; // people still in the cars, of each tier
   drives: (car: Car) => boolean; // the police are at the wheel of this one
   exploded: (car: Car) => void; // the ones still inside die with it
@@ -83,13 +85,17 @@ export function createPatrols({ fleet, rects, target, facing, getOut, onLost }: 
       patrols.push({ car, kind, pilot: new Pilot(from.lane), crew: [...crew], out: 0, boost, doorT: 0 });
       return true;
     },
-    update(dt, driven) {
+    update(dt, driven, hacked = () => false) {
       const drivers = new Map<Car, Pedals>();
       patrols = patrols.filter((p) => {
         const { car, pilot } = p;
         if (p.crew.length && !car.broken) {
+          if (hacked(car)) {
+            pilot.stop();
+            return true;
+          }
           drivers.set(car, pilot.update(car, target(), fleet.cars, dt));
-          if (pilot.phase === "stopped") unload(p, dt);
+          if (pilot.phase === "stopped" && Math.hypot(car.vx, car.vz) < P.stopSpeed) unload(p, dt);
           return true;
         }
         if (car === driven || !far(car) || isInView(car, target(), facing(), hideAngle, rects)) return true;

@@ -6,7 +6,8 @@ import type { HitResult } from "../core/hits";
 // Driving is an arcade model: the pedals act along the car, the front wheels turn it, and the part of the
 // velocity that points sideways dies out with the grip (less with the handbrake: it slides).
 
-export type Pedals = { throttle: number; steer: number; handbrake: boolean }; // throttle -1..1 (brake, then reverse), steer -1..1 (right)
+// throttle -1..1 (brake, then reverse), steer -1..1 (right). fullLock: the wheels turn as far at speed as standing still
+export type Pedals = { throttle: number; steer: number; handbrake: boolean; fullLock?: boolean };
 export type Pose = { x: number; z: number; yaw: number }; // yaw 0 faces +Z
 
 type P = { x: number; z: number };
@@ -96,7 +97,7 @@ export class Car {
 
   // One short step (motion.ts). pedals: null with nobody at the wheel.
   drive(dt: number, pedals: Pedals | null) {
-    const { throttle, steer, handbrake } = this.broken || !pedals ? PARKED : pedals;
+    const { throttle, steer, handbrake, fullLock } = this.broken || !pedals ? PARKED : pedals;
     const t = this.type;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -118,7 +119,7 @@ export class Car {
     this.vz = cos * v - sin * side;
 
     const fast = Math.min(1, Math.abs(v) / t.maxSpeed);
-    const limit = t.steer.atSpeed + (t.steer.max - t.steer.atSpeed) * (1 - fast) ** 2;
+    const limit = fullLock ? t.steer.max : t.steer.atSpeed + (t.steer.max - t.steer.atSpeed) * (1 - fast) ** 2;
     this.steer += (steer * limit - this.steer) * (1 - Math.exp(-t.steer.rate * dt));
     this.yaw -= (v / t.wheelbase) * Math.tan(this.steer) * (handbrake ? 1.5 : 1) * dt;
     this.yaw += this.yawRate * dt;

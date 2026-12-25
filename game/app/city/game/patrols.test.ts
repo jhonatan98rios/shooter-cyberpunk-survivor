@@ -54,6 +54,18 @@ describe("patrols", () => {
       expect(Math.hypot(post.x - g.target.x, post.z - g.target.z)).toBeGreaterThan(Math.hypot(car.x - g.target.x, car.z - g.target.z));
     }
   });
+  test("while it is hacked the police do not drive it, and the crew gets out once it is over and it stands", () => {
+    const g = setup();
+    g.patrols.send(2, [1, 2, 1], ONE);
+    g.run(1);
+    const [car] = g.cars;
+    for (let t = 0; t < 12; t += 1 / 60) expect(g.patrols.update(1 / 60, null, (c) => c === car).has(car)).toBe(false);
+    expect([g.out.length, g.patrols.drives(car)]).toEqual([0, true]);
+    g.run(0.5);
+    expect(g.out.length).toBe(0); // it still rolls
+    g.run(6);
+    expect(g.out.map((o) => o.tier)).toEqual([1, 2, 1]);
+  });
   test("the pickup comes from its star on", () => {
     const g = setup();
     g.patrols.send(PATROL.cars[1].fromStar, [1, 1, 1], ONE);

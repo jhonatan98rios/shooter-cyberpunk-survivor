@@ -29,6 +29,11 @@ export class Pilot {
     this.lane = lane;
   }
 
+  // He gives up the drive: the handbrake, and out once it stands.
+  stop() {
+    this.phase = "stopped";
+  }
+
   // What he does with the car now. others: every car around, his own may be among them.
   update(car: Car, target: Point, others: readonly Car[], dt: number): Pedals {
     if (this.phase === "drive") this.look(car, target, others, dt);
