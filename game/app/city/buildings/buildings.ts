@@ -170,7 +170,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
       fall.update(dt);
       b.dust!.fall(fall.time(), dt, fall.blocks);
       b.rubble!.show(fall.blocks);
-      const fast = fall.blocks.filter((q) => q.speed > BUILDINGS.crush.minSpeed && q.velocity.y < 0);
+      const fast = fall.blocks.filter((q) => q.speed > BUILDINGS.crush.minSpeed);
       if (fast.length) onFall({ hit: b.crushed, under: (x, z, r) => {
         const over = fast.find((q) => isUnder(q, x, z, r, local, inverse));
         if (!over) return null;

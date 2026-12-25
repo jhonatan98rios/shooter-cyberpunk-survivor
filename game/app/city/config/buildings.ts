@@ -22,8 +22,8 @@ export const BUILDINGS = {
   fall: { out: 0.6, spin: 0.8, grip: 0.2, timeLimit: 16 }, // little grip: with more of it the middle of the tower stays standing
   // Blocks that end up on a street are solid for a while, then sink until only `leftover` of them sticks out.
   street: { overlap: 1.5, clearAfter: 10, sinkTime: 2.5, leftover: 0.18 },
-  // Being under a block that comes down faster than minSpeed. Once per building.
-  crush: { minSpeed: 3, player: 0.7, car: 0.7, shove: 14 }, // shares of the maximum health; a car nobody drives is wrecked
+  // Being under a block that moves faster than minSpeed, falling or rolling. Once per building.
+  crush: { minSpeed: 1, player: 0.7, car: 0.7, shove: 14 }, // shares of the maximum health; a car nobody drives is wrecked
   shake: { size: 0.22, reach: 130, time: 3.5 }, // m; it fades to nothing at `reach` from the building
   smokeCards: { full: 190, simple: 110 }, // most at once; simple: the low and medium quality tiers
   smokeTint: [0.2, 0.185, 0.19],
