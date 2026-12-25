@@ -25,10 +25,12 @@ type Aim = { kind: "car"; target: Car } | { kind: "drone"; target: Drone };
 type Job = Aim & { ram: number };
 
 const NAMES = { car: "Car", drone: "Drone" };
-const RAM_OF = { car: CAR_HACK.ram, drone: DRONE_HACK.ram };
+const COST = { car: CAR_HACK.ram, drone: DRONE_HACK.ram };
+
+export type Loadout = { owned: readonly ItemId[]; ram: number; speed: number }; // speed: RAM loaded per second
 
 export type Hacks = {
-  begin: (owned: readonly ItemId[]) => void; // a new run, with what he has bought
+  begin: (loadout: Loadout) => void; // a new run, with what he has bought
   press: () => void; // the key: hacks what is under the crosshair
   update: (dt: number) => void; // once per frame, before the cars move
   drivers: () => Drivers; // the cars that a hack drives
@@ -116,21 +118,22 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
   }
 
   function clear() {
-    ram.reset();
+    ram.reset(ram.total(), ram.speed());
     circling.clear();
     fx.clear();
     aimed = null;
   }
 
   return {
-    begin(items) {
+    begin(loadout) {
       clear();
-      owned = items;
+      owned = loadout.owned;
+      ram.reset(loadout.ram, loadout.speed);
     },
     press() {
       aimed = look();
       if (!aimed) return;
-      const started = ram.start({ ...aimed, ram: RAM_OF[aimed.kind] });
+      const started = ram.start({ ...aimed, ram: COST[aimed.kind] });
       playHack(started ? "load" : "refused");
       if (started) aimed = null;
     },
@@ -157,7 +160,7 @@ export function createHacks({ world, camera, hits, fleet, drones, cover, onFoot,
         ? {
             ram: ram.total(),
             loads: ram.loads().map(({ job, share, left }) => ({ name: NAMES[job.kind], ram: job.ram, share, left })),
-            prompt: aimed && onFoot() ? { name: NAMES[aimed.kind], ram: RAM_OF[aimed.kind], ready: ram.free() >= RAM_OF[aimed.kind] } : null,
+            prompt: aimed && onFoot() ? { name: NAMES[aimed.kind], ram: COST[aimed.kind], ready: ram.free() >= COST[aimed.kind] } : null,
           }
         : null,
     clear,

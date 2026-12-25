@@ -13,6 +13,7 @@ export type Ram<J extends Job> = {
   has: (target: object) => boolean;
   free: () => number;
   total: () => number;
+  speed: () => number; // RAM per second
   reset: (total?: number, speed?: number) => void; // nothing loading; with this much RAM from now on
 };
 
@@ -43,6 +44,7 @@ export function createRam<J extends Job>(): Ram<J> {
     has,
     free,
     total: () => total,
+    speed: () => speed,
     reset(ram = RAM.start, rate = RAM.speed) {
       total = ram;
       speed = rate;

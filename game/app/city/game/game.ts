@@ -52,7 +52,7 @@ import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
 import { createPatrols } from "./patrols";
 import { createEarnings } from "./earnings";
-import { profile } from "./profile";
+import { profile, valueAt } from "./profile";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
 import { offer, type Upgrade } from "./upgrades";
@@ -427,7 +427,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     squad.clear();
     helicopter.clear();
     drones.clear();
-    hacks.begin(profile.get().owned);
+    const { owned, levels } = profile.get();
+    hacks.begin({ owned, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
     buildings.reset();
     choices = 0;
     queue = WEAPON_ORDER;

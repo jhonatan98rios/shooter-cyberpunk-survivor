@@ -19,6 +19,9 @@ export const CIRCLING = { speed: 12 } as const; // m/s: about one turn in 3 s, 9
 export type DroneHack = { ram: number };
 export const DRONE_HACK: DroneHack = { ram: 2 };
 
+// What each hack takes, by its item in the shop.
+export const RAM_OF = { carHack: CAR_HACK.ram, droneHack: DRONE_HACK.ram };
+
 // Marks on what is being hacked.
 export const HACK_FX = {
   color: [0.02, 0.6, 0.75], // brighter turns white

@@ -21,5 +21,25 @@ export const ITEMS = {
   },
 } as const satisfies Record<string, ShopItem>;
 
+// Bought level by level, each kept for good. On sale once he owns a hack: without one they do nothing.
+// value: RAM, or RAM loaded per second by each hack. Level 0 is RAM in config/hacks.ts.
+export type Upgrade = { name: string; description: string; levels: readonly { value: number; price: number }[] };
+
+export const UPGRADES = {
+  ram: {
+    name: "More RAM",
+    description: "More hacks at the same time. Each takes as long as before.",
+    levels: [{ value: 4, price: 400 }, { value: 5, price: 800 }, { value: 6, price: 1600 }],
+  },
+  speed: {
+    name: "Faster RAM",
+    description: "Every hack loads faster. It takes the same RAM.",
+    levels: [{ value: 1.25, price: 400 }, { value: 1.5, price: 800 }, { value: 2, price: 1600 }],
+  },
+} as const satisfies Record<string, Upgrade>;
+
+export type UpgradeId = keyof typeof UPGRADES;
+export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
+
 export type ItemId = keyof typeof ITEMS;
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[]; // in the order of the shop
