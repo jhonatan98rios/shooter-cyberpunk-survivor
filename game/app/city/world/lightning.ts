@@ -66,13 +66,13 @@ const fragmentShader = /* glsl */ `
     float d = length(vUv) + (back - 0.5) * 0.7 + (near - 0.5) * 0.5;
     float edge = (1.0 - smoothstep(0.1, 0.8, d)) * (1.0 - smoothstep(0.7, 1.0, length(vUv)));
     if (edge <= 0.0) discard;
-    float thick = near - 0.5 + length(vUv) * 0.16; // they close in around the light
+    float thick = near - 0.52 + length(vUv) * 0.2; // open in the middle, or some flashes would hardly show
     float gap = 1.0 - smoothstep(-0.02, 0.025, thick);
     float rim = smoothstep(-0.06, 0.0, thick) * (1.0 - smoothstep(0.0, 0.1, thick)); // light that creeps around the edge
     float core = exp(-d * d * 7.0);
     float shine = 0.2 + 0.8 * (1.0 - smoothstep(0.3, 0.65, back));
-    float light = gap * shine * (0.25 + core) + rim * 0.35 * (0.2 + core);
-    gl_FragColor = vec4(mix(color, vec3(1.0), core * 0.35 * gap) * light * edge * glow, 1.0);
+    float light = gap * shine * (0.25 + core * 0.7) + rim * 0.35 * (0.2 + core);
+    gl_FragColor = vec4(mix(color, vec3(1.0), core * 0.15 * gap) * light * edge * glow, 1.0);
   }
 `;
 
