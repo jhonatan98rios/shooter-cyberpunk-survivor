@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RENDER } from "../config/render";
 import { mulberry32 } from "../core/math";
+import { KERB_H, onKerb } from "../plan";
 
 // Rain, on the max quality tier only (the one with puddles). Sharp thin streaks in the ink-and-flat-colour style of
 // the game: a box of them travels with the camera and wraps around it, moved in the vertex shader, one draw call.
@@ -81,6 +82,47 @@ const streakFragment = /* glsl */ `
   }
 `;
 
+// Three little drops that jump up from where one hit the ground.
+const splashVertex = /* glsl */ `
+  attribute vec4 spot; // where, and how far through its life 0..1
+  uniform vec2 size;
+  varying vec3 vColor;
+  varying vec2 vAt;
+  varying float vK;
+  ${lightChunk}
+  #include <fog_pars_vertex>
+  void main() {
+    vAt = vec2(position.x * 2.0, position.y + 0.5);
+    vK = spot.w;
+    vColor = lit(spot.xyz) * smoothstep(0.8, 2.0, distance(cameraPosition, spot.xyz));
+    vec4 view = viewMatrix * vec4(spot.xyz + vec3(0.0, vAt.y * size.y, 0.0), 1.0);
+    view.x += position.x * size.x;
+    gl_Position = projectionMatrix * view;
+    #ifdef USE_FOG
+      vFogDepth = -view.z;
+    #endif
+  }
+`;
+
+const splashFragment = /* glsl */ `
+  uniform vec2 size;
+  varying vec3 vColor;
+  varying vec2 vAt;
+  varying float vK;
+  #include <fog_pars_fragment>
+  void main() {
+    float up = 4.0 * vK * (1.0 - vK);
+    float drop = 1.0;
+    for (int i = -1; i <= 1; i++) {
+      vec2 mid = vec2(float(i) * 0.75 * vK, 0.12 + up * (i == 0 ? 0.75 : 0.45));
+      drop = min(drop, length((vAt - mid) * vec2(0.5 * size.x / size.y, 1.0)));
+    }
+    if (drop > 0.12 * (1.2 - vK)) discard;
+    gl_FragColor = vec4(vColor, 1.0);
+    ${fogFade}
+  }
+`;
+
 export function createRain(camera: THREE.PerspectiveCamera, lights: readonly RainLight[], lines: () => number): Rain {
   const R = RENDER.rain;
   const rng = mulberry32(3307);
@@ -139,9 +181,33 @@ export function createRain(camera: THREE.PerspectiveCamera, lights: readonly Rai
   });
   addMesh(streakGeo, streakMat);
 
+  // Splashes keep their place on the ground, so they are placed one by one here. The street is flat apart from the
+  // kerbs; on lots, cars and roofs they are hidden inside or missing.
+  const S = R.splashes;
+  const spots = new Float32Array(S.count * 4).map((_, i) => (i % 4 === 3 ? rng() : 0));
+  const splashGeo = instances("spot", spots);
+  const spotAttribute = (splashGeo.getAttribute("spot") as THREE.InstancedBufferAttribute).setUsage(THREE.DynamicDrawUsage);
+  const splashMat = material(splashVertex, splashFragment, { size: { value: new THREE.Vector2(...S.size) } });
+  addMesh(splashGeo, splashMat);
+  for (let i = 0; i < spots.length; i += 4) spots[i + 1] = -10; // under the street until its first turn
+  const splash = (dt: number, at: THREE.Vector3) => {
+    for (let i = 0; i < spots.length; i += 4) {
+      spots[i + 3] += dt / S.life;
+      if (spots[i + 3] < 1) continue;
+      spots[i + 3] %= 1;
+      const angle = rng() * Math.PI * 2;
+      const r = Math.sqrt(rng()) * S.radius;
+      spots[i] = at.x + Math.cos(angle) * r;
+      spots[i + 2] = at.z + Math.sin(angle) * r;
+      spots[i + 1] = onKerb(spots[i], spots[i + 2]) ? KERB_H : 0;
+    }
+    spotAttribute.needsUpdate = true;
+  };
+
   return {
     group,
     update(dt, at) {
+      splash(dt, at);
       eye.copy(at);
       eye.y += R.lift;
       fallen.addScaledVector(velocity, dt);
@@ -157,6 +223,8 @@ export function createRain(camera: THREE.PerspectiveCamera, lights: readonly Rai
       quad.dispose();
       streakGeo.dispose();
       streakMat.dispose();
+      splashGeo.dispose();
+      splashMat.dispose();
     },
   };
 }
