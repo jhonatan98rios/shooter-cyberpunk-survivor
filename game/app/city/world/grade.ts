@@ -5,13 +5,14 @@ import { RENDER } from "../config/render";
 // Tints are converted back to sRGB values because the pass runs after the output conversion.
 // Final colour pass, runs after OutputPass so it works on display-space (sRGB, tone-mapped) colour.
 // Chromatic aberration (radial, grows toward the edges), split toning (cool shadows, warm
-// highlights), contrast and saturation, vignette, and a little film grain. Numbers in config/render.ts.
+// highlights), contrast and saturation, vignette, and a little film grain. During a dash also a blur towards the edges. Numbers in config/render.ts.
 
 const GradeShader = {
   name: "GradeShader",
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     time: { value: 0 },
+    blur: { value: 0 }, // share of the way to the centre each pixel is smeared over; 0 reads nothing more
     aberration: { value: RENDER.grade.aberration },
     shadowTint: { value: new THREE.Color(RENDER.grade.shadowTint).convertLinearToSRGB() },
     highlightTint: { value: new THREE.Color(RENDER.grade.highlightTint).convertLinearToSRGB() },
@@ -31,6 +32,7 @@ const GradeShader = {
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
     uniform float time;
+    uniform float blur;
     uniform float aberration;
     uniform vec3 shadowTint;
     uniform vec3 highlightTint;
@@ -60,6 +62,11 @@ const GradeShader = {
         texture2D(tDiffuse, vUv - off).b
       );
       #endif
+
+      if (blur > 0.0) {
+        for (int i = 1; i <= 6; i++) c += texture2D(tDiffuse, vUv - d * blur * float(i) / 6.0).rgb;
+        c /= 7.0;
+      }
 
       // Split toning, weighted by luminance.
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));

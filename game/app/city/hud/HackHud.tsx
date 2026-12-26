@@ -1,14 +1,40 @@
 import type { HackHud, HackPrompt } from "../hacks/hacks";
 
-// The hacks on screen: the RAM as blocks, a bar for each hack that loads, and what the one under the crosshair takes.
+// The implants on screen: the RAM as blocks, a bar for each hack that loads, what the one under the crosshair takes, and the
+// dash as it charges.
 
-export function RamPanel({ hack, touch }: { hack: HackHud; touch: boolean }) {
-  const used = hack.loads.reduce((n, l) => n + l.ram, 0);
+// dash: 0..1, 1 is ready; null: he has none
+export function ImplantPanel({ hack, dash, touch }: { hack: HackHud | null; dash: number | null; touch: boolean }) {
+  const dashRow = dash !== null && <DashRow charge={dash} touch={touch} />;
   return (
     <div
       className={`pointer-events-none absolute z-10 font-mono uppercase text-cyan-200 [text-shadow:0_0_6px_#000] ${touch ? "w-[7.5rem] text-[10px] leading-none" : "bottom-28 right-6 w-44 text-xs tracking-widest"}`}
       style={touch ? { left: "calc(env(safe-area-inset-left) + 62px)", top: "calc(env(safe-area-inset-top) + 92px)" } : undefined}
     >
+      {/* at the end that does not move when hacks load */}
+      {touch && dashRow}
+      {hack && <Ram hack={hack} touch={touch} />}
+      {!touch && dashRow}
+    </div>
+  );
+}
+
+function DashRow({ charge, touch }: { charge: number; touch: boolean }) {
+  const ready = charge === 1;
+  return (
+    <div className={`flex items-center gap-1.5 ${touch ? "mb-1.5" : "mt-1.5"} ${ready ? "" : "text-white/50"}`} role="img" aria-label={ready ? "Dash ready" : "Dash charging"}>
+      <span>Dash</span>
+      <div className="h-1.5 flex-1 overflow-hidden rounded-sm bg-black/60">
+        <div className={`h-full ${ready ? "bg-cyan-400" : "bg-white/50"}`} style={{ width: `${charge * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Ram({ hack, touch }: { hack: HackHud; touch: boolean }) {
+  const used = hack.loads.reduce((n, l) => n + l.ram, 0);
+  return (
+    <>
       <div className="flex items-center gap-1.5">
         <span>RAM</span>
         <div className="flex flex-1 gap-1" role="img" aria-label={`${hack.ram - used} of ${hack.ram} RAM free`}>
@@ -28,7 +54,7 @@ export function RamPanel({ hack, touch }: { hack: HackHud; touch: boolean }) {
           </div>
         </div>
       ))}
-    </div>
+    </>
   );
 }
 

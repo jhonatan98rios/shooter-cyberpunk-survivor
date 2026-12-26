@@ -252,14 +252,14 @@ export function DeathScreen({ threat, level, kills, money, balance, onRestart }:
   );
 }
 
-export function StartOverlay({ touch = false, hack = false, jump = false }: { touch?: boolean; hack?: boolean; jump?: boolean }) {
+export function StartOverlay({ touch = false, hack = false, jump = false, dash = false }: { touch?: boolean; hack?: boolean; jump?: boolean; dash?: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/40 text-center text-cyan-200 uppercase tracking-widest">
       <div>{touch ? "Tap to play" : "Click to play"}</div>
       <div className="text-xs normal-case tracking-normal text-white/70">
         {touch
-          ? `Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Crouch, ${jump ? "Jump, " : ""}${hack ? "Hack, " : ""}Steal car buttons · tap a weapon to change · ❚❚ pause`
-          : `WASD move · Shift run · C crouch · mouse look · hold click to shoot · right click aim · R reload · F steal car · ${hack ? "E hack · " : ""}Space ${jump ? "jump, " : ""}handbrake · 1-4 or wheel weapon · Esc pause`}
+          ? `Left side: move · right side: drag to look · Fire, Aim, Run, Reload, Crouch, ${jump ? "Jump, " : ""}${hack ? "Hack, " : ""}Steal car buttons · ${dash ? "Run twice: dash · " : ""}tap a weapon to change · ❚❚ pause`
+          : `WASD move · Shift run${dash ? ", twice dash" : ""} · C crouch · mouse look · hold click to shoot · right click aim · R reload · F steal car · ${hack ? "E hack · " : ""}Space ${jump ? "jump, " : ""}handbrake · 1-4 or wheel weapon · Esc pause`}
       </div>
     </div>
   );

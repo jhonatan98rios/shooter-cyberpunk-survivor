@@ -9,6 +9,7 @@ import { createInput, type Input, type MoveIntent } from "../player/input";
 import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createDash } from "../player/dash";
+import { playDash } from "../player/dash-sound";
 import { createJumpFx } from "../player/jump-fx";
 import { NOT_CARRIED, surf } from "../player/surf";
 import { createMovement } from "../player/movement";
@@ -30,7 +31,7 @@ import { ENEMIES } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
-import { HUD, PLAYER, TOUCH, JUMP_FX } from "../config/player";
+import { DASH_FX, HUD, PLAYER, TOUCH, JUMP_FX } from "../config/player";
 import { UPGRADES } from "../config/progression";
 import { RENDER } from "../config/render";
 import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
@@ -144,6 +145,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (hud.get().dash === null || !player.alive || driving.car() || hud.get().upgrade || !dash.start(camera.rotation.y)) return;
       if (stance.crouched()) stance.toggle();
       player.invulnerable = true;
+      playDash();
     },
     onHack: () => {
       if (!hud.get().upgrade) hacks.press();
@@ -206,6 +208,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const jumpFx = createJumpFx(scene);
   const dash = createDash();
   const showDash = () => {
+    if (gfx.setBlur) gfx.setBlur(dash.rush() * DASH_FX.blur);
+    else weapon.widen(dash.rush() * DASH_FX.fov);
     const charge = Math.floor(dash.charge() * 20) / 20; // not a new picture of the HUD every frame
     if (hud.get().dash !== null && hud.get().dash !== charge) hud.set({ dash: charge });
   };
@@ -504,6 +508,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       choices = 0;
       hud.set({ upgrade: null });
       driving.drop();
+      dash.reset();
+      gfx.setBlur?.(0);
       weapon.setActive(false);
       squad.clear();
       helicopter.clear();

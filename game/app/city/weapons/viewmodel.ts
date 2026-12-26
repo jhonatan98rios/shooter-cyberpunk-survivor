@@ -27,6 +27,7 @@ export type Viewmodel = {
   update: (dt: number, state: { aiming: boolean; dip: number }) => void;
   aimed: () => number; // 0 hip, 1 fully aimed
   carry: (by: Carried) => void; // he was carried: not his steps nor his hand, so the weapon does not bob or sway
+  widen: (degrees: number) => void; // a wider view than usual, until told otherwise; not while aiming
   land: (hard: number) => void; // he came down from a jump: the weapon dips. hard: 0..1
   fire: (muzzleWorld: THREE.Vector3) => void; // recoil and muzzle flash; writes the muzzle position
   lightBlast: (at: THREE.Vector3) => void; // an explosion lights the city
@@ -55,6 +56,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   const held = new Map<WeaponId, Held>();
   let id: WeaponId = "pistol";
   let nextGun = 0;
+  let wider = 0;
 
   const scene = new THREE.Scene();
   scene.environmentIntensity = 0.5;
@@ -197,7 +199,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       const kickAim = 1 - aimT * V.aimKickKeep;
       restPos.fromArray(type.restPos);
       base.lerpVectors(restPos, gear?.adsPos ?? restPos, aimT);
-      const fov = THREE.MathUtils.lerp(RENDER.camera.fovFps, type.aimFov, aimT);
+      const fov = THREE.MathUtils.lerp(RENDER.camera.fovFps + wider, type.aimFov, aimT);
       if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
@@ -249,6 +251,9 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       prevPos.x += by.x;
       prevPos.z += by.z;
       prevYaw += by.turn;
+    },
+    widen(degrees) {
+      wider = degrees;
     },
     land(hard) {
       landT = hard;
