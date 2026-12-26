@@ -184,6 +184,11 @@ export class Car {
     return y + size[1] / 2;
   }
 
+  // Its highest part: how high above its wheels, and where along the car, m.
+  get roof() {
+    return this.type.hitbox.map(({ size, y, z }) => ({ top: y + size[1] / 2, z })).reduce((a, b) => (b.top > a.top ? b : a));
+  }
+
   // The highest part over p that is not above `reach`, m above its wheels; null when there is none.
   topAt(p: P, reach: number): number | null {
     const l = this.toLocal(p);

@@ -18,6 +18,24 @@ export const PLAYER = {
   surf: { speed: 2, hitShare: 0.05 }, // on a car at this speed (m/s) or more, only this share of the shots that would hit him standing still do
   // The dash, bought in the shop. tap: s between the two presses of the run key. cooldown: s from one start to the next.
   dash: { distance: 6, time: 0.2, cooldown: 3, tap: 0.3 }, // m, s
+  // The grapple hook, bought in the shop. What it holds on to: the closest to the crosshair within `angle` rad, or the car
+  // under it unless somebody is within `angleOverCar`.
+  hook: {
+    range: 25, // m
+    nearest: 3, // m
+    angle: 0.09,
+    angleOverCar: 0.035,
+    speed: 30, // m/s
+    climb: 12, // m/s: up or down at least this fast
+    time: 1, // s, then the cable lets go
+    stuck: 0.15, // s without getting closer, the same
+    cooldown: 4, // s from one start to the next
+    keep: 8, // m/s of the pull he has left at the end
+    // a person: height of his feet as he hits and m he stops short; whoever is within `radius` m of the one he hits falls too
+    kick: { height: 1.5, gap: 1.1, damage: 60, radius: 2, push: 6 }, // m, m, health, m, m/s
+    under: 1, // m below a drone where his feet get to
+    leap: 8, // m/s up as he breaks it: out of reach of its explosion
+  },
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
   speedSmooth: 6, // 1/s: how fast the measured speed follows the real one

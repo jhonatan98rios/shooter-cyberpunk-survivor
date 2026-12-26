@@ -9,6 +9,9 @@ export type Jump = {
   feet: () => number; // m above the street
   reach: () => number; // m: he can get onto anything up to this height
   airborne: () => boolean;
+  hold: (y: number) => void; // in the air at this height: something else moves him
+  perch: () => void; // stands where he is held
+  fling: (vy: number) => void; // m/s, up from where he is
   reset: () => void; // on the street at once
 };
 
@@ -45,6 +48,19 @@ export function createJump(): Jump {
     feet: () => y,
     reach: () => y + (air ? airStep : step),
     airborne: () => air,
+    hold(height) {
+      y = Math.max(0, height);
+      vy = 0;
+      air = true;
+    },
+    perch() {
+      vy = 0;
+      air = false;
+    },
+    fling(up) {
+      vy = up;
+      air = true;
+    },
     reset() {
       y = vy = 0;
       air = false;

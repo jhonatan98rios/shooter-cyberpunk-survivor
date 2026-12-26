@@ -16,6 +16,9 @@ export type Movement = {
   update: (dt: number, intent: MoveIntent, dash?: { x: number; z: number } | null) => number; // dash: m he dashes now, in place of his own steps. Returns m/s he landed at, 0 if he did not
   carry: (by: Carried, dt: number) => void; // what he stands on took him along and turned his view. Every frame before update, 0 on the street; when he leaves it he keeps its speed
   jump: () => boolean; // false in the air
+  pull: (by: { x: number; y: number; z: number }, dt: number) => void; // m a cable takes him now, in place of update
+  perch: () => void; // he stands where the cable took him
+  fling: (up: number) => void; // m/s: thrown up from there
   airborne: () => boolean;
   feet: () => number; // m above the street: in the air, or on a car
   teleport: (x: number, z: number) => void;
@@ -115,6 +118,20 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       leap();
       return true;
     },
+    pull(by, dt) {
+      const { x, z } = camera.position;
+      jump.hold(jump.feet() + by.y); // first: over the bonnet of a car
+      glide(by.x, by.z);
+      camera.position.y = jump.feet() + eyeHeight();
+      if (dt <= 0) return;
+      const v = Math.hypot(by.x, by.z) / dt;
+      const k = v > 0 ? Math.min(1, PLAYER.hook.keep / v) / dt : 0;
+      Object.assign(vel, { x: by.x * k, z: by.z * k });
+      ride.x = ride.z = 0;
+      speed += (Math.hypot(camera.position.x - x, camera.position.z - z) / dt - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
+    },
+    perch: jump.perch,
+    fling: jump.fling,
     airborne: jump.airborne,
     feet: jump.feet,
     teleport(x, z) {
