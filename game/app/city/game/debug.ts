@@ -57,6 +57,7 @@ export type AvenueDebug = {
   gainXp: (xp: number) => void;
   odds: () => Chance<WeaponId>[]; // of each weapon to be on the next level-up card
   director: Director;
+  strike: () => void; // lightning in the clouds now (max tier)
   step: (seconds: number) => void; // plays that much time at once, in steps of 1/30 s
 };
 

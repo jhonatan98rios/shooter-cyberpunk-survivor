@@ -48,8 +48,10 @@ import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createHaze } from "../world/haze";
+import { createLightning } from "../world/lightning";
 import { createPuddles } from "../world/puddles";
 import { createRain } from "../world/rain";
+import { createStorm } from "../world/storm";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
 import { createDrones } from "../air/drones";
@@ -576,6 +578,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       camera.far = RENDER.camera.far;
       camera.updateProjectionMatrix();
       gfx.setShadowsLive(false);
+      lightning?.clear();
       const dir = camera.getWorldDirection(new THREE.Vector3());
       controls.target.copy(camera.position).addScaledVector(dir, 20);
       controls.enabled = true;
@@ -601,6 +604,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
   const rain = quality.rain ? createRain(camera, pools.lights, () => dom.height) : null;
   if (rain) scene.add(rain.group);
+  const storm = quality.rain ? createStorm() : null;
+  const lightning = storm ? createLightning() : null;
+  if (lightning) scene.add(lightning.mesh);
   const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
 
   let cityShadow = false; // the static shadow map has to be drawn again
@@ -668,7 +674,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -702,6 +708,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     puddles?.update(now / 1000);
     haze?.update(now / 1000);
     rain?.update(dt, camera.position);
+    if (storm && lightning && state.mode === "fps") {
+      const played = paused ? 0 : dt;
+      const { flash } = storm.update(played);
+      if (flash) lightning.flash(flash, camera);
+      lightning.update(played, camera.position);
+    }
     if (warmed) {
       lots.cull(camera);
       if (cityShadow) {
@@ -766,6 +778,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       puddles?.dispose();
       haze?.dispose();
       rain?.dispose();
+      lightning?.dispose();
       disposeObject(street);
       scene.remove(street);
       lighting.dispose();
