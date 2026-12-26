@@ -51,6 +51,13 @@ export const RENDER = {
 
   ground: { size: 3000, color: 0x14151c, y: -0.05 },
   bloom: { strength: 0.6, radius: 0.6, threshold: 1.2 },
+  // Halos around the lamps and low coloured mist (world/haze.ts). Strengths are light added at the brightest point:
+  // keep them low, enemies have to stay easy to see. How far it reaches is in config/quality.ts.
+  haze: {
+    lamp: { color: 0xffa860, radius: 4, strength: 0.5 },
+    mist: { radius: 12, height: 4, lampStrength: 0.16, neonStrength: 0.28, ledStrength: 0.2, maxLightHeight: 5 }, // m
+    directGain: 1.8, // for tiers without post-processing: there the light is added to the finished picture
+  },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
     tint: 0xb8c4ff, // reflection tint (display of linear colour, slightly cool)

@@ -47,6 +47,7 @@ import { disposeObject } from "../core/three-utils";
 import { addLighting } from "../world/lighting";
 import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
+import { createHaze } from "../world/haze";
 import { createPuddles } from "../world/puddles";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
@@ -594,6 +595,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   scene.environmentIntensity = RENDER.environmentIntensity;
   const neon = buildNeon();
   scene.add(neon.group);
+  const haze = quality.haze > 0 ? createHaze({ lamps: street.userData.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
+  if (haze) scene.add(haze.mesh);
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
   const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
 
@@ -694,11 +697,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     } else controls.update();
     pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
     puddles?.update(now / 1000);
+    haze?.update(now / 1000);
     if (warmed) {
       lots.cull(camera);
       if (cityShadow) {
         cityShadow = false;
         for (const p of neon.points) p.off = !lots.stands(p.lot);
+        haze?.refresh();
         lots.showAll();
         gfx.redrawShadows();
       }
@@ -751,6 +756,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       draco.dispose();
       lots.dispose();
       puddles?.dispose();
+      haze?.dispose();
       disposeObject(street);
       scene.remove(street);
       lighting.dispose();

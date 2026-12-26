@@ -11,6 +11,7 @@ export const NEON = [0xff2a8a, 0x2ad4ff, 0x8a4dff, 0xff7a2a, 0x2aff9a, 0xff3355]
 
 export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; color: number; gain?: number };
 export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in LOTS. off: that building is gone
+export type LedRun = { x: number; z: number; color: number }; // middle of one stretch of the median's LED line
 
 // One InstancedMesh of glowing boxes. gain > 1 pushes the colour into bloom range.
 export function glowBoxes(items: Glow[], geo: THREE.BufferGeometry): THREE.InstancedMesh {
@@ -37,10 +38,11 @@ export function glowBoxes(items: Glow[], geo: THREE.BufferGeometry): THREE.Insta
 }
 
 // Coloured bounce lights per building, plus LED underglow along the median and kerbs.
-export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
+export function buildNeon(): { group: THREE.Group; points: NeonPoint[]; leds: LedRun[] } {
   const group = new THREE.Group();
   const items: Glow[] = [];
   const points: NeonPoint[] = [];
+  const leds: LedRun[] = [];
   const rnd = mulberry32(20771);
   const pick = () => NEON[Math.floor(rnd() * NEON.length)];
 
@@ -68,6 +70,7 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
       for (let x = x0; x < x1 - 1; x += runLen, n++) {
         const len = Math.min(runLen, x1 - x);
         const color = n % 2 ? NEON[1] : NEON[0];
+        leds.push({ x: x + len / 2, z: a.z, color });
         for (const s of [-1, 1]) {
           items.push({ x: x + len / 2, y: KERB_H + 0.04, z: a.z + s * (MEDIAN_HALF + 0.08), sx: len - 1, sy: 0.08, sz: 0.1, color, gain: 2.6 });
         }
@@ -107,8 +110,12 @@ export function buildNeon(): { group: THREE.Group; points: NeonPoint[] } {
     }
   }
 
+  for (const x of [-SIDE_X, SIDE_X]) {
+    for (let k = 0; k < 5; k++) leds.push({ x, z: BUILD_LINE + (k + 0.5) * (side / 5), color: NEON[k % 2] }); // the runs of the first line above
+  }
+
   group.add(glowBoxes(items, new THREE.BoxGeometry(1, 1, 1)));
-  return { group, points };
+  return { group, points, leds };
 }
 
 // A tiny room of coloured light panels, baked to an environment map: gives wet asphalt and glass a
