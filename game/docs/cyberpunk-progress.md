@@ -59,6 +59,11 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - The plan is in `implants.md`. Levels in `UPGRADES` (`config/economy.ts`), applied in `statsAt` (`player/stats.ts`). Only RAM needs a hack to be on sale (`needsHack`).
 - Checked in the browser: bought to the last level, then 20% resistance and a 1.04 s pistol reload (1.35 s without) in the run, and the same numbers in the level-up menu.
 
+### Implants, phase 2: dash (2026-12-26)
+
+- `player/dash.ts`, `player/double-tap.ts`; `movement.update` takes the metres of the dash in place of his own steps.
+- Checked in the browser: 6 m, once every 3 s, off a car roof, stopped by the buildings on both sides of the avenue, with the button. The key is only covered by `input.test.ts`: the test browser cannot lock the pointer. With ten officers around him: 0 hits in 1 s of dashes, 22 in the other 19 s.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
