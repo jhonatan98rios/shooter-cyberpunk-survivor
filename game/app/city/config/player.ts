@@ -36,6 +36,15 @@ export const PLAYER = {
     under: 1, // m below a drone where his feet get to
     leap: 8, // m/s up as he breaks it: out of reach of its explosion
   },
+  // The falcon eyes, bought in the shop. Aim pressed twice turns his view onto the enemy closest to the crosshair.
+  eyes: {
+    tap: 0.3, // s between the two presses at most
+    angle: 0.26, // rad off the crosshair (15 degrees)
+    range: 60, // m
+    airRange: 75, // m, for the helicopter
+    time: 0.12, // s the turn takes
+    cooldown: 6, // s from one start to the next
+  },
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
   speedSmooth: 6, // 1/s: how fast the measured speed follows the real one

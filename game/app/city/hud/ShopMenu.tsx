@@ -97,6 +97,8 @@ function effect(id: "ram" | "speed", value: number, { car, drone }: Picked) {
   return along.map((o) => (id === "ram" ? `${Math.floor(value / RAM_OF[o])} × ${ITEMS[o].name}` : `${ITEMS[o].name} ${(RAM_OF[o] / value).toFixed(1)} s`)).join(id === "ram" ? " or " : ", ");
 }
 
+const EYES_DO = ["nothing", "enemies stand out while you aim", "aim twice: straight to the body", "aim twice: straight to the head, or the tail rotor"]; // by value
+
 function UpgradeCard({ id, profile: { money, picked, levels } }: { id: UpgradeId; profile: Profile }) {
   const { name, description, levels: all } = UPGRADES[id];
   const level = levels[id];
@@ -106,6 +108,7 @@ function UpgradeCard({ id, profile: { money, picked, levels } }: { id: UpgradeId
     const v = valueAt(id, l);
     if (id === "armor") return `${Math.round(v * 100)}% less damage`;
     if (id === "hands") return `${Math.round((v - 1) * 100)}% faster`;
+    if (id === "eyes") return EYES_DO[v];
     return `${id === "ram" ? `${v} RAM` : `x${v}`}: ${effect(id, v, picked)}`;
   };
   return (

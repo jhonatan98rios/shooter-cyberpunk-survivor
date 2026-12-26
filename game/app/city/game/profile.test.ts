@@ -50,11 +50,11 @@ describe("buying", () => {
 
   test("RAM needs a hack, armor and hands do not", () => {
     const can = UPGRADE_IDS.filter((id) => withLevel(has({ money: 1e6 }), id));
-    expect(can).toEqual(["armor", "hands"]);
+    expect(can).toEqual(["armor", "hands", "eyes"]);
   });
 
   test("one saved before there were armor and hands keeps its RAM", () => {
-    expect(resolveProfile('{"owned":["carHack"],"levels":{"ram":2,"speed":1}}').levels).toEqual({ ram: 2, speed: 1, armor: 0, hands: 0 });
+    expect(resolveProfile('{"owned":["carHack"],"levels":{"ram":2,"speed":1}}').levels).toEqual({ ram: 2, speed: 1, armor: 0, hands: 0, eyes: 0 });
   });
 
   test("levels are bought in order up to the last one", () => {
@@ -80,7 +80,7 @@ describe("buying", () => {
 describe("the tabs of the shop", () => {
   test("hacks, RAM and the jump each have their own", () => {
     expect(onTab(["carHack"], "hacks")).toEqual({ items: ["carHack", "carLonger", "carExplosive", "droneHack"], upgrades: [] });
-    expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed", "armor", "hands"] });
+    expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed", "armor", "hands", "eyes"] });
     expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump", "dash"], upgrades: [] });
   });
   test("the hook shows up with the super jump", () => {
@@ -96,7 +96,7 @@ describe("the tabs of the shop", () => {
     });
   });
   test("RAM is not shown without a hack", () => {
-    expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands"]);
+    expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands", "eyes"]);
   });
   test("everything on sale is on one tab", () => {
     const owned = ["carHack", "droneHack"] as const;

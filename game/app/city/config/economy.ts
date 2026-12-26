@@ -39,9 +39,11 @@ export const ITEMS = {
   dash: { name: "Dash", description: "Press run twice (Shift, or the Run button) to dash 6 m ahead. Nothing hurts you on the way. Ready again after 3 s.", price: 700 },
 } as const satisfies Record<string, ShopItem>;
 
+// In this world animals are almost legends: some implants carry their names.
 // Passive implants, bought level by level, each kept for good.
 // needsHack: on sale once he owns a hack, as without one it does nothing.
-// value: RAM; RAM loaded per second by each hack; share of the damage removed; how many times as fast he reloads.
+// value: RAM; RAM loaded per second by each hack; share of the damage removed; how many times as fast he reloads; what the
+// eyes can do (EYES).
 // Level 0 is in valueAt (game/profile.ts).
 export type Upgrade = { name: string; description: string; needsHack?: boolean; levels: readonly { value: number; price: number }[] };
 
@@ -59,7 +61,7 @@ export const UPGRADES = {
     levels: [{ value: 1.25, price: 400 }, { value: 1.5, price: 800 }, { value: 2, price: 1600 }],
   },
   armor: {
-    name: "Subdermal armor",
+    name: "Dragon Skin",
     description: "Every hit hurts less. Adds to the resistance your levels give.",
     levels: [{ value: 0.07, price: 400 }, { value: 0.14, price: 800 }, { value: 0.2, price: 1600 }],
   },
@@ -68,7 +70,15 @@ export const UPGRADES = {
     description: "Every weapon reloads faster. Adds to the speed your levels give.",
     levels: [{ value: 1.1, price: 400 }, { value: 1.2, price: 800 }, { value: 1.3, price: 1600 }],
   },
+  eyes: {
+    name: "Falcon eyed",
+    description: "Enemies stand out while you aim. Later, aim twice in a row to turn straight to the one closest to the crosshair. Ready again after 6 s.",
+    levels: [{ value: 1, price: 400 }, { value: 2, price: 800 }, { value: 3, price: 1600 }],
+  },
 } as const satisfies Record<string, Upgrade>;
+
+// From which value of `eyes` on he has each: enemies stand out; the turn to the body; to the weak spot.
+export const EYES = { highlight: 1, body: 2, weak: 3 } as const;
 
 export type UpgradeId = keyof typeof UPGRADES;
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];

@@ -82,7 +82,7 @@ export function withLevel(p: Profile, id: UpgradeId): Profile | null {
   return { ...p, money: p.money - next.price, levels: { ...p.levels, [id]: p.levels[id] + 1 } };
 }
 
-const BASE: Record<UpgradeId, number> = { ram: RAM.start, speed: RAM.speed, armor: 0, hands: 1 }; // before the first level
+const BASE: Record<UpgradeId, number> = { ram: RAM.start, speed: RAM.speed, armor: 0, hands: 1, eyes: 0 }; // before the first level
 
 // What an upgrade gives at a level (config/economy.ts tells in what unit).
 export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : BASE[id]);
