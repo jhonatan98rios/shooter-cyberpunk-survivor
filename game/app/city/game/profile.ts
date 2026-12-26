@@ -1,5 +1,5 @@
 import { ITEM_IDS, ITEMS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
-import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId } from "../config/hacks";
+import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId, type HackId } from "../config/hacks";
 
 // What the player keeps between runs: his money, what he bought, the level of each upgrade and the hacks he takes along. Kept in localStorage, with the same store shape
 // as settings.ts, for useSyncExternalStore.
@@ -12,6 +12,7 @@ const KEY = "cyberpsycho-profile";
 export const EMPTY_PROFILE: Profile = { money: 0, owned: [], levels: { ram: 0, speed: 0 }, picked: { car: null, drone: null } };
 
 const needsOf = (id: ItemId): string | undefined => (ITEMS[id] as ShopItem).needs;
+export const isHack = (id: ItemId): id is HackId => id in RAM_OF; // else it works by itself and takes no RAM
 const isCar = (id: ItemId): id is CarHackId => id in CAR_HACKS;
 const isDrone = (id: ItemId): id is DroneHackId => id in DRONE_HACKS;
 
@@ -34,7 +35,7 @@ export function resolveProfile(saved: string | null): Profile {
   const levels = { ram: level("ram"), speed: level("speed") };
   // The version he picked, or the basic one: not in the first profiles.
   const saidPicked: unknown[] = p.picked && typeof p.picked === "object" ? Object.values(p.picked) : [];
-  const pick = <T extends ItemId>(kind: (id: ItemId) => id is T): T | null => {
+  const pick = <T extends HackId>(kind: (id: ItemId) => id is T): T | null => {
     const mine = has.filter(kind);
     return mine.find((id) => saidPicked.includes(id) && RAM_OF[id] <= valueAt("ram", levels.ram)) ?? mine[0] ?? null;
   };
@@ -61,14 +62,14 @@ export function withItem(p: Profile, id: ItemId): Profile | null {
 
 // He takes this version into the next run; null when he does not own it or has too little RAM for it.
 export function withPick(p: Profile, id: ItemId): Profile | null {
-  if (!p.owned.includes(id) || RAM_OF[id] > valueAt("ram", p.levels.ram)) return null;
+  if (!p.owned.includes(id) || !isHack(id) || RAM_OF[id] > valueAt("ram", p.levels.ram)) return null;
   return { ...p, picked: isCar(id) ? { ...p.picked, car: id } : isDrone(id) ? { ...p.picked, drone: id } : p.picked };
 }
 
 // The next level; null at the last one, without a hack, or when he cannot pay for it.
 export function withLevel(p: Profile, id: UpgradeId): Profile | null {
   const next = UPGRADES[id].levels[p.levels[id]];
-  if (!next || !p.owned.length || p.money < next.price) return null;
+  if (!next || !p.owned.some(isHack) || p.money < next.price) return null;
   return { ...p, money: p.money - next.price, levels: { ...p.levels, [id]: p.levels[id] + 1 } };
 }
 

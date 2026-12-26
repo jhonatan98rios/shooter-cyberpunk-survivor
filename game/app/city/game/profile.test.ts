@@ -38,6 +38,15 @@ describe("buying", () => {
     expect(withItem(has({ money: PRICE * 5, owned: ["carHack"] }), "carHack")).toBeNull();
   });
 
+  test("the super jump is no hack: it is not picked and RAM is not sold for it", () => {
+    const p = withItem(has({ money: 1e6 }), "superJump")!;
+    expect(p.owned).toEqual(["superJump"]);
+    expect(p.picked).toEqual({ car: null, drone: null });
+    expect(withPick(p, "superJump")).toBeNull();
+    expect(withLevel(p, "ram")).toBeNull();
+    expect(resolveProfile(JSON.stringify(p))).toEqual(p);
+  });
+
   test("levels are bought in order up to the last one, and only with a hack", () => {
     for (const id of ["ram", "speed"] as const) {
       const { levels } = UPGRADES[id];
@@ -62,9 +71,9 @@ describe("buying", () => {
 describe("the version of a hack", () => {
   const RICH = has({ money: 1e6, owned: ["carHack", "droneHack"], picked: { car: "carHack", drone: "droneHack" } });
   test("is not in the shop until he owns the basic one", () => {
-    expect(inShop([])).toEqual(["carHack", "droneHack"]);
-    expect(inShop(["carHack"])).toEqual(["carHack", "carLonger", "carExplosive", "droneHack"]);
-    expect(inShop(["droneHack"])).toEqual(["carHack", "droneHack", "droneKamikaze", "droneAlly"]);
+    expect(inShop([])).toEqual(["carHack", "droneHack", "superJump"]);
+    expect(inShop(["carHack"])).toEqual(["carHack", "carLonger", "carExplosive", "droneHack", "superJump"]);
+    expect(inShop(["droneHack"])).toEqual(["carHack", "droneHack", "droneKamikaze", "droneAlly", "superJump"]);
   });
   test("cannot be bought without the basic one", () => {
     expect(withItem(has({ money: 1e6 }), "carExplosive")).toBeNull();

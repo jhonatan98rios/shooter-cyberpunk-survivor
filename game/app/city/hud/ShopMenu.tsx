@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
 import { RAM_OF } from "../config/hacks";
 import { dollars } from "../game/earnings";
-import { EMPTY_PROFILE, inShop, profile, valueAt, type Picked, type Profile } from "../game/profile";
+import { EMPTY_PROFILE, inShop, isHack, profile, valueAt, type Picked, type Profile } from "../game/profile";
 
 // The shop: a button that opens the panel. Used by the main menu and by the death screen, never during a run.
 
@@ -39,7 +39,7 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
           {inShop(p.owned).map((id) => (
             <Item key={id} id={id} profile={p} />
           ))}
-          {p.owned.length > 0 && UPGRADE_IDS.map((id) => <UpgradeCard key={id} id={id} profile={p} />)}
+          {p.owned.some(isHack) && UPGRADE_IDS.map((id) => <UpgradeCard key={id} id={id} profile={p} />)}
         </ul>
         <div className="mt-4 flex justify-end text-sm font-semibold tracking-wide uppercase">
           <button type="button" onClick={onClose} className="rounded-md border border-white/30 px-4 py-2 hover:bg-white/10">
@@ -100,18 +100,19 @@ function Item({ id, profile: { money, owned, levels, picked } }: { id: ItemId; p
   const { name, description, price, needs }: ShopItem = ITEMS[id];
   const has = owned.includes(id);
   const along = picked.car === id || picked.drone === id;
-  const short = RAM_OF[id] - valueAt("ram", levels.ram); // RAM missing to take it along
+  const ram = isHack(id) ? RAM_OF[id] : null;
+  const short = ram === null ? 0 : ram - valueAt("ram", levels.ram); // RAM missing to take it along
   return (
-    <li className={`rounded-md border p-3 ${along ? "border-emerald-400/70" : "border-white/25"} ${needs ? "ml-4" : ""}`}>
+    <li className={`rounded-md border p-3 ${along || (has && ram === null) ? "border-emerald-400/70" : "border-white/25"} ${needs ? "ml-4" : ""}`}>
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="font-semibold tracking-wide uppercase">
-          {name} <span className="text-sm text-cyan-300">{RAM_OF[id]} RAM</span>
+          {name} {ram !== null && <span className="text-sm text-cyan-300">{ram} RAM</span>}
         </h3>
         <span className="font-mono text-emerald-300">{has ? "Owned" : dollars(price)}</span>
       </div>
       <p className="mt-1 text-sm text-white/70">{description}</p>
       {!has && short > 0 && <p className="mt-1 text-sm text-amber-300">Needs {short} more RAM to be used</p>}
-      {has ? (
+      {has && ram === null ? null : has ? (
         <button
           type="button"
           disabled={along || short > 0}

@@ -34,7 +34,8 @@ export const DRONE_HACKS = {
 } as const satisfies Record<string, DroneHack>;
 export type DroneHackId = keyof typeof DRONE_HACKS;
 
-export const RAM_OF: Record<CarHackId | DroneHackId, number> = {
+export type HackId = CarHackId | DroneHackId;
+export const RAM_OF: Record<HackId, number> = {
   carHack: CAR_HACKS.carHack.ram,
   carLonger: CAR_HACKS.carLonger.ram,
   carExplosive: CAR_HACKS.carExplosive.ram,
