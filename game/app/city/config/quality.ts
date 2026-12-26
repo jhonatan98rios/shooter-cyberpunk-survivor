@@ -6,7 +6,7 @@
 // `max` is the full look. `high` keeps the lit materials but draws the city once per frame (no mirror, no ink
 // outline, no live shadows). `medium` is built up from `low`, for phones: the same cheap materials and few draw
 // calls, plus what costs little per pixel (a few coloured lights, the colour grade inside the materials).
-// `low` is for the weakest phones: no real lights besides the sky and its glow, no post-processing.
+// `low` is for the weakest phones: no real lights besides the sky fill and the key light, no post-processing.
 
 export type QualityName = "max" | "high" | "medium" | "low";
 
