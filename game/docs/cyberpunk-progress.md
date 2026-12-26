@@ -64,6 +64,11 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - `player/dash.ts`, `player/double-tap.ts`; `movement.update` takes the metres of the dash in place of his own steps.
 - Checked in the browser: 6 m, once every 3 s, off a car roof, stopped by the buildings on both sides of the avenue, with the button. The key is only covered by `input.test.ts`: the test browser cannot lock the pointer. With ten officers around him: 0 hits in 1 s of dashes, 22 in the other 19 s.
 
+### Implants, phase 3: grapple hook (2026-12-26)
+
+- `player/grapple.ts` (pull, tested against fences, cars and slow frames), `player/hook.ts`, `player/hook-fx.ts`; `pull`, `perch` and `fling` in `player/movement.ts`.
+- Checked in the browser: a parked car, a hacked car circling at 11.6 m/s (no slipping after), a drone (no damage from its explosion), a ganger (dies), an officer and a soldier (fall), no target, a dash that cuts the cable, death and restart, the Grab button at 740x360.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
