@@ -119,10 +119,23 @@ export const TOUCH = {
   runStopsOnAim: true, // turning aim on turns run off
   runStopsOnRelease: true, // lifting the stick finger turns run off
   fireVibrate: 12, // ms of vibration per shot where the phone supports it, 0 for none
-  button: 60, // px, reload / aim / run / crouch buttons
-  fireButton: 88, // px
+  button: 60, // px, every button but the ones below
+  fireButton: 108, // px
   gasButton: 88, // px
   reverseButton: 72, // px
+} as const;
+
+// Centres of the round buttons on foot: px from the right and from the bottom of the safe area. They stand in an arc around
+// Fire with room between them, so a thumb that goes from Aim to Fire does not land on a neighbour.
+export const TOUCH_PADS = {
+  fire: [78, 74],
+  run: [190, 60],
+  reload: [159, 155],
+  aim: [78, 184],
+  crouch: [159, 229],
+  jump: [78, 256],
+  steal: [237, 155], // also Exit, in a car
+  hack: [237, 229],
 } as const;
 
 export const HUD = {

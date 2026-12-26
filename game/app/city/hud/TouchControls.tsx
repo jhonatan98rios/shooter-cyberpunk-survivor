@@ -1,5 +1,5 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from "react";
-import { TOUCH } from "../config/player";
+import { TOUCH, TOUCH_PADS } from "../config/player";
 import type { CarHud } from "../game/hud-store";
 import type { HookHud } from "../player/hook";
 import type { Stick } from "../player/stick";
@@ -28,6 +28,16 @@ export function drawStick(stick: Readonly<Stick> | null, base: HTMLDivElement | 
   knob.style.opacity = held ? "1" : "0.35";
 }
 
+// Button corners from the bottom right, safe areas included (notch, home bar).
+const at = (right: number, bottom: number, size: number): CSSProperties => ({
+  width: size,
+  height: size,
+  right: `calc(env(safe-area-inset-right) + ${right}px)`,
+  bottom: `calc(env(safe-area-inset-bottom) + ${bottom}px)`,
+});
+
+const pad = (id: keyof typeof TOUCH_PADS, size: number = TOUCH.button) => at(TOUCH_PADS[id][0] - size / 2, TOUCH_PADS[id][1] - size / 2, size);
+
 type Props = {
   input: () => TouchInput | null | undefined; // read when a button is pressed
   toggles: Toggles;
@@ -43,15 +53,6 @@ type Props = {
 };
 
 export function TouchControls({ input, toggles, crouched, pedals, car, hack, jump, hook, canHack, baseRef, knobRef }: Props) {
-  // Button corners from the bottom right, safe areas included (notch, home bar).
-  const at = (right: number, bottom: number, size: number): CSSProperties => ({
-    width: size,
-    height: size,
-    right: `calc(env(safe-area-inset-right) + ${right}px)`,
-    bottom: `calc(env(safe-area-inset-bottom) + ${bottom}px)`,
-  });
-  const F = TOUCH.fireButton;
-  const B = TOUCH.button;
   return (
     <>
       <div ref={baseRef} className="pointer-events-none absolute left-0 top-0 z-10 rounded-full border-2 border-cyan-300/60 bg-black/25" style={{ width: R * 2, height: R * 2, opacity: 0 }} />
@@ -65,25 +66,23 @@ export function TouchControls({ input, toggles, crouched, pedals, car, hack, jum
       </Pad>
       {/* left of Reload, over the weapon bar */}
       {(car?.driving || car?.canEnter) && (
-        <Pad style={at(28 + F + 4 + B + 18, 36 + F - 4, B)} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
+        <Pad style={pad("steal")} onDown={() => input()?.interact()} className="border-amber-300/80 bg-amber-500/40">
           {car.driving ? "Exit" : "Steal"}
         </Pad>
       )}
       {/* over Steal */}
       {hack && !car?.driving && (
-        <Pad style={at(28 + F + 4 + B + 18, 36 + F - 4 + B + 14, B)} onDown={() => input()?.hack()} on={canHack} className={canHack ? "" : "opacity-60"}>
+        <Pad style={pad("hack")} onDown={() => input()?.hack()} on={canHack} className={canHack ? "" : "opacity-60"}>
           Hack
         </Pad>
       )}
-      {car?.driving ? <DrivePads input={input} pedals={pedals} at={at} /> : <WeaponPads input={input} toggles={toggles} crouched={crouched} jump={jump} hook={hook} at={at} />}
+      {car?.driving ? <DrivePads input={input} pedals={pedals} /> : <WeaponPads input={input} toggles={toggles} crouched={crouched} jump={jump} hook={hook} />}
     </>
   );
 }
 
-type At = { at: (right: number, bottom: number, size: number) => CSSProperties };
-
 // Held, not tapped. The stick only steers while these are shown.
-function DrivePads({ input, pedals, at }: Pick<Props, "input" | "pedals"> & At) {
+function DrivePads({ input, pedals }: Pick<Props, "input" | "pedals">) {
   const G = TOUCH.gasButton;
   return (
     <>
@@ -97,29 +96,27 @@ function DrivePads({ input, pedals, at }: Pick<Props, "input" | "pedals"> & At) 
   );
 }
 
-function WeaponPads({ input, toggles, crouched, jump, hook, at }: Pick<Props, "input" | "toggles" | "crouched" | "jump" | "hook"> & At) {
-  const F = TOUCH.fireButton;
-  const B = TOUCH.button;
+function WeaponPads({ input, toggles, crouched, jump, hook }: Pick<Props, "input" | "toggles" | "crouched" | "jump" | "hook">) {
   return (
     <>
-      <Pad style={at(28, 36, F)} onDown={(e) => input()?.firePress(e.pointerId, e.clientX, e.clientY)} className="border-rose-400/80 bg-rose-600/40 text-sm">
+      <Pad style={pad("fire", TOUCH.fireButton)} onDown={(e) => input()?.firePress(e.pointerId, e.clientX, e.clientY)} className="border-rose-400/80 bg-rose-600/40 text-base">
         Fire
       </Pad>
-      <Pad style={at(28 + F + 18, 30, B)} onDown={() => input()?.toggleRun()} on={toggles.run}>
+      <Pad style={pad("run")} onDown={() => input()?.toggleRun()} on={toggles.run}>
         Run
       </Pad>
-      <Pad style={at(28 + (F - B) / 2, 36 + F + 18, B)} onDown={() => input()?.toggleAim()} on={toggles.aim}>
+      <Pad style={pad("aim")} onDown={() => input()?.toggleAim()} on={toggles.aim}>
         Aim
       </Pad>
-      <Pad style={at(28 + F + 4, 36 + F - 4, B)} onDown={() => input()?.reload()}>
+      <Pad style={pad("reload")} onDown={() => input()?.reload()}>
         Reload
       </Pad>
-      <Pad style={at(28 + F + 4, 36 + F - 4 + B + 14, B)} onDown={() => input()?.crouch()} on={crouched}>
+      <Pad style={pad("crouch")} onDown={() => input()?.crouch()} on={crouched}>
         Crouch
       </Pad>
       {/* over Aim */}
       {jump && (
-        <Pad style={at(28 + (F - B) / 2, 36 + F + 18 + B + 12, B)} onDown={() => input()?.jump()} on={!!hook?.aimed}>
+        <Pad style={pad("jump")} onDown={() => input()?.jump()} on={!!hook?.aimed}>
           {hook?.air ? "Grab" : "Jump"}
         </Pad>
       )}

@@ -1,4 +1,4 @@
-import { TOUCH } from "../config/player";
+import { TOUCH, TOUCH_PADS } from "../config/player";
 import { WEAPON_LIMIT, WEAPONS, type WeaponId } from "../config/weapons";
 import type { Loadout } from "../weapons/loadout";
 
@@ -6,7 +6,7 @@ import type { Loadout } from "../weapons/loadout";
 // On touch it is small, at the very bottom and beside the Run button: a thumb that lands to move must not
 // change the weapon.
 const TOUCH_PLACE = {
-  right: `calc(env(safe-area-inset-right) + ${28 + TOUCH.fireButton + 18 + TOUCH.button + 12}px)`, // left of Run (TouchControls.tsx)
+  right: `calc(env(safe-area-inset-right) + ${TOUCH_PADS.run[0] + TOUCH.button / 2 + 12}px)`, // left of Run (TouchControls.tsx)
   bottom: "calc(env(safe-area-inset-bottom) + 6px)",
 };
 

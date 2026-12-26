@@ -61,10 +61,10 @@ export function TouchCorner({ low, children }: { low: boolean; children: ReactNo
   );
 }
 
-// touch: small, placed by TouchCorner.
+// touch: small, placed by TouchCorner, left of the Jump button (TOUCH_PADS).
 export function AmmoCounter({ ammo, touch = false }: { ammo: AmmoState; touch?: boolean }) {
   return (
-    <div className={`pointer-events-none text-right font-mono uppercase tracking-widest ${touch ? "leading-none [text-shadow:0_0_6px_#000]" : "absolute bottom-6 right-6 z-10"}`}>
+    <div className={`pointer-events-none text-right font-mono uppercase tracking-widest ${touch ? "mr-[6.5rem] leading-none [text-shadow:0_0_6px_#000]" : "absolute bottom-6 right-6 z-10"}`}>
       <div className={`${touch ? "text-lg leading-none" : "text-4xl"} font-bold ${ammo.mag === 0 ? "text-rose-400" : "text-cyan-300"}`}>
         {ammo.mag}
         <span className={`${touch ? "text-xs" : "text-xl"} text-white/60`}> / ∞</span>
