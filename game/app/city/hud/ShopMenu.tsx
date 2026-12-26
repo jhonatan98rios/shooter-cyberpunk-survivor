@@ -29,8 +29,21 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<ShopTab>("hacks");
   const { items, upgrades } = onTab(p.owned, tab);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 text-white">
-      <div role="dialog" aria-modal="true" aria-label="Shop" className="flex h-full max-h-[36rem] w-full max-w-md flex-col rounded-lg border border-cyan-400/60 bg-[#0b0a1a] p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Shop"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-black/80 p-2 text-white sm:flex-row sm:gap-3"
+    >
+      {/* outside the panel, at its top right corner; over it where the screen has no room beside it */}
+      <div className="flex w-full max-w-md justify-end sm:order-last sm:h-full sm:max-h-[36rem] sm:w-auto sm:items-start">
+        <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 items-center justify-center rounded-md border border-white/40 bg-black/60 text-xl leading-none hover:bg-white/10">
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+      {/* as wide as the button: keeps the panel in the middle */}
+      <div className="hidden w-11 shrink-0 sm:order-first sm:block" />
+      <div className="flex max-h-[36rem] min-h-0 w-full max-w-md flex-1 flex-col rounded-lg sm:h-full border border-cyan-400/60 bg-[#0b0a1a] p-4">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="text-lg font-bold tracking-widest text-cyan-300 uppercase">Shop</h2>
           <span className="font-mono text-lg font-bold text-emerald-300" aria-label="Balance">
@@ -49,11 +62,6 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
             ))}
           </ul>
           {tab === "passive" && !upgrades.includes("ram") && <p className="mt-3 text-sm text-white/70">RAM upgrades are sold here once you own a hack.</p>}
-        </div>
-        <div className="mt-3 flex justify-end text-sm font-semibold tracking-wide uppercase">
-          <button type="button" onClick={onClose} className="rounded-md border border-white/30 px-4 py-2 hover:bg-white/10">
-            Close
-          </button>
         </div>
       </div>
     </div>
