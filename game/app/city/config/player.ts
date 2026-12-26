@@ -6,11 +6,30 @@ export const PLAYER = {
   eyeHeight: 1.7, // m
   crouch: { eyeHeight: 0.95, speed: 0.5, rate: 12 }, // eye height in m, share of the walking speed, and how fast he goes down and up (1/s)
   radius: 0.4, // m, collision circle
+  // The super jump, bought in the shop. It clears a car even at a walk: 1.4 s in the air.
+  jump: {
+    height: 4, // m
+    gravity: 16, // m/s²
+    control: 2.5, // 1/s: how fast he can change his way in the air
+    step: 0.6, // m he steps up on his feet: from the bonnet of a car to its roof
+    airStep: 0.2, // the same while in the air
+  },
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
   speedSmooth: 6, // 1/s: how fast the measured speed follows the real one
   chestDrop: 0.35, // m below the eye: where enemies aim
   start: { x: -30, z: 15, yaw: -Math.PI / 2 }, // south sidewalk, looking east along the avenue
+} as const;
+
+// Sparks of the super jump.
+export const JUMP_FX = {
+  color: [0.05, 1.4, 1.8],
+  count: 14, // sparks at take-off, and at the hardest landing
+  burst: { life: [0.2, 0.45], size: [0.04, 0.12], rise: [0.2, 1], drift: 4 },
+  trail: { life: [0.25, 0.5], size: [0.08, 0.2], rise: [-0.6, 0], drift: 0.4 },
+  trailEvery: 0.03, // s
+  fullSpeed: 11, // m/s: a landing this fast has all the sparks, the loudest thud and the deepest dip of the weapon
+  dip: { drop: 0.09, decay: 7 }, // m, 1/s: the weapon in his hands as he lands
 } as const;
 
 // KeyboardEvent.code values.
@@ -24,6 +43,7 @@ export const KEYS = {
   hack: "KeyE", // what is under the crosshair, with a hack from the shop
   interact: "KeyF", // get into a car, get out
   crouch: "KeyC", // on and off. Not Ctrl: Ctrl+W closes the tab
+  jump: "Space", // on foot, with the super jump from the shop
   handbrake: ["Space"],
   slots: ["Digit1", "Digit2", "Digit3", "Digit4"],
 } as const;

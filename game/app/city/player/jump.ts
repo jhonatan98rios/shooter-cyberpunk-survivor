@@ -1,0 +1,53 @@
+import { PLAYER } from "../config/player";
+
+// How high his feet are: the super jump, the fall, and standing on whatever is under him (a car). Pure: movement.ts
+// says what is there. Numbers: PLAYER.jump in config/player.ts.
+
+export type Jump = {
+  start: () => boolean; // false in the air: there is no second jump
+  update: (dt: number, floor: number) => number; // floor: m, what is under him. Returns the speed he landed at (m/s), 0 if he did not
+  feet: () => number; // m above the street
+  reach: () => number; // m: he can get onto anything up to this height
+  airborne: () => boolean;
+  reset: () => void; // on the street at once
+};
+
+export function createJump(): Jump {
+  const { height, gravity, step, airStep } = PLAYER.jump;
+  let y = 0;
+  let vy = 0; // m/s, up
+  let air = false;
+  return {
+    start() {
+      if (air) return false;
+      air = true;
+      vy = Math.sqrt(2 * gravity * height);
+      return true;
+    },
+    update(dt, floor) {
+      if (!air) {
+        if (floor >= y) {
+          y = floor;
+          return 0;
+        }
+        air = true; // nothing under him any more
+        vy = 0;
+      }
+      y += vy * dt - (gravity * dt * dt) / 2;
+      vy -= gravity * dt;
+      if (vy > 0 || y > floor) return 0;
+      const speed = -vy;
+      y = floor;
+      vy = 0;
+      air = false;
+      return speed;
+    },
+    feet: () => y,
+    reach: () => y + (air ? airStep : step),
+    airborne: () => air,
+    reset() {
+      y = vy = 0;
+      air = false;
+    },
+  };
+}

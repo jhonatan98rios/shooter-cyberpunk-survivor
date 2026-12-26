@@ -178,6 +178,24 @@ export class Car {
     return { x: this.x + l.x * cos + l.z * sin, z: this.z - l.x * sin + l.z * cos };
   }
 
+  // m above its wheels of the bonnet, the lowest part one can stand on.
+  get hullTop() {
+    const { size, y } = this.type.hitbox[0];
+    return y + size[1] / 2;
+  }
+
+  // The highest part over p that is not above `reach`, m above its wheels; null when there is none.
+  topAt(p: P, reach: number): number | null {
+    const l = this.toLocal(p);
+    let top: number | null = null;
+    for (const { size, y, z } of this.type.hitbox) {
+      const at = y + size[1] / 2;
+      if (at > reach || Math.abs(l.x) > size[0] / 2 || Math.abs(l.z - z) > size[2] / 2) continue;
+      top = Math.max(top ?? 0, at);
+    }
+    return top;
+  }
+
   // m from the bodywork to a point on the ground, 0 inside.
   distanceTo(p: P): number {
     const l = this.toLocal(p);
