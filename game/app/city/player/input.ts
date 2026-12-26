@@ -12,6 +12,7 @@ export type InputEvents = {
   onAim: (on: boolean) => void; // right button down / up
   onReload: () => void;
   onCrouch: () => void; // down, or up again
+  onJump: () => void;
   onInteract: () => void; // get into a car, get out
   onHack: () => void; // what is under the crosshair
   onSlot: (index: number) => void; // a number key: weapon slot, from 0
@@ -42,6 +43,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     keys.add(e.code);
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
     if (e.code === KEYS.crouch && !e.repeat && controls.isLocked) events.onCrouch();
+    if (e.code === KEYS.jump && !e.repeat && controls.isLocked) events.onJump();
     if (e.code === KEYS.interact && !e.repeat && controls.isLocked) events.onInteract();
     if (e.code === KEYS.hack && !e.repeat && controls.isLocked) events.onHack();
     const slot = (KEYS.slots as readonly string[]).indexOf(e.code);

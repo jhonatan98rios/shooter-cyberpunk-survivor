@@ -31,6 +31,7 @@ export type TouchInput = Input & {
   reload: () => void;
   interact: () => void;
   hack: () => void;
+  jump: () => void;
   toggleAim: () => void;
   toggleRun: () => void;
   crouch: () => void; // turns run off
@@ -200,6 +201,9 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
     },
     hack() {
       if (engaged) events.onHack();
+    },
+    jump() {
+      if (engaged) events.onJump();
     },
     toggleAim() {
       if (engaged) setAim(!tg.aim);

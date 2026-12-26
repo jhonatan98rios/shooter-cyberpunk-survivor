@@ -35,6 +35,7 @@ export type HudState = {
   boss: BossHud | null;
   building: BuildingHud | null; // the one he has just hit
   hack: HackHud | null; // null when he has no hack
+  canJump: boolean; // he bought the super jump
   hp: number;
   maxHp: number;
   progress: Progress;
@@ -62,6 +63,7 @@ export const initialHud = (): HudState => ({
   boss: null,
   building: null,
   hack: null,
+  canJump: false,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),

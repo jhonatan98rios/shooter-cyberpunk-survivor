@@ -5,7 +5,7 @@ import type { Stick } from "../player/stick";
 import type { PedalsHeld, Toggles, TouchInput } from "../player/touch";
 
 // On-screen controls for touch play: the floating move stick (drawn where the finger landed) and the
-// fire / reload / aim / run / crouch (and hack) buttons at the bottom right, and a pause button at the top left (there is
+// fire / reload / aim / run / crouch (and hack, jump) buttons at the bottom right, and a pause button at the top left (there is
 // no Esc on a phone). In a car, gas and reverse take the place of the weapon buttons. The stick is moved by drawStick every frame
 // through refs, without React renders.
 
@@ -34,12 +34,13 @@ type Props = {
   pedals: PedalsHeld;
   car: CarHud | null;
   hack: boolean; // he has one
+  jump: boolean; // he has the super jump
   canHack: boolean; // something is under the crosshair
   baseRef: RefObject<HTMLDivElement | null>;
   knobRef: RefObject<HTMLDivElement | null>;
 };
 
-export function TouchControls({ input, toggles, crouched, pedals, car, hack, canHack, baseRef, knobRef }: Props) {
+export function TouchControls({ input, toggles, crouched, pedals, car, hack, jump, canHack, baseRef, knobRef }: Props) {
   // Button corners from the bottom right, safe areas included (notch, home bar).
   const at = (right: number, bottom: number, size: number): CSSProperties => ({
     width: size,
@@ -72,7 +73,7 @@ export function TouchControls({ input, toggles, crouched, pedals, car, hack, can
           Hack
         </Pad>
       )}
-      {car?.driving ? <DrivePads input={input} pedals={pedals} at={at} /> : <WeaponPads input={input} toggles={toggles} crouched={crouched} at={at} />}
+      {car?.driving ? <DrivePads input={input} pedals={pedals} at={at} /> : <WeaponPads input={input} toggles={toggles} crouched={crouched} jump={jump} at={at} />}
     </>
   );
 }
@@ -94,7 +95,7 @@ function DrivePads({ input, pedals, at }: Pick<Props, "input" | "pedals"> & At) 
   );
 }
 
-function WeaponPads({ input, toggles, crouched, at }: Pick<Props, "input" | "toggles" | "crouched"> & At) {
+function WeaponPads({ input, toggles, crouched, jump, at }: Pick<Props, "input" | "toggles" | "crouched" | "jump"> & At) {
   const F = TOUCH.fireButton;
   const B = TOUCH.button;
   return (
@@ -114,6 +115,12 @@ function WeaponPads({ input, toggles, crouched, at }: Pick<Props, "input" | "tog
       <Pad style={at(28 + F + 4, 36 + F - 4 + B + 14, B)} onDown={() => input()?.crouch()} on={crouched}>
         Crouch
       </Pad>
+      {/* over Aim */}
+      {jump && (
+        <Pad style={at(28 + (F - B) / 2, 36 + F + 18 + B + 12, B)} onDown={() => input()?.jump()}>
+          Jump
+        </Pad>
+      )}
     </>
   );
 }

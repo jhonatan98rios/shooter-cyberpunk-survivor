@@ -8,6 +8,7 @@ import { buildEnvironment, buildNeon, createLightPools } from "../neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
 import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
+import { createJumpFx } from "../player/jump-fx";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
 import { createStance } from "../player/stance";
@@ -27,7 +28,7 @@ import { ENEMIES } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
-import { HUD, PLAYER, TOUCH } from "../config/player";
+import { HUD, PLAYER, TOUCH, JUMP_FX } from "../config/player";
 import { UPGRADES } from "../config/progression";
 import { RENDER } from "../config/render";
 import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
@@ -132,6 +133,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (driving.car()) driving.leave();
       else driving.enter();
     },
+    onJump: () => {
+      if (!hud.get().canJump || !player.alive || driving.car() || hud.get().upgrade || !movement.jump()) return;
+      if (stance.crouched()) stance.toggle();
+      jumpFx.takeOff(feet());
+    },
     onHack: () => {
       if (!hud.get().upgrade) hacks.press();
     },
@@ -189,7 +195,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // What the cars stop. The one he drives does not count: it is what enemies shoot at.
   const cover: Cover = (from, to) => inTheWay(from, to);
   const stance = createStance(cover, (crouched) => hud.set({ crouched }));
-  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r) => fleet.pushOut(p, r), stance.eyeHeight);
+  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r, reach) => fleet.pushOut(p, r, 0, reach), stance.eyeHeight, (p, reach) => fleet.floor(p, reach));
+  const jumpFx = createJumpFx(scene);
+  const footing = new THREE.Vector3();
+  const feet = () => footing.set(camera.position.x, movement.feet() + 0.05, camera.position.z);
   const weapon = createWeapon({
     stats: () => player.stats,
     camera,
@@ -377,13 +386,21 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const police = patrols.update(Math.min(dt, 0.05), car, hacks.drives);
     hacks.update(Math.min(dt, 0.05));
     const drivers = new Map([...police, ...hacks.drivers()]);
+    let rising = false;
     if (car) driving.update(dt, input.intent(), drivers);
     else {
       fleet.update(dt, drivers); // the car he has just left still rolls
       const intent = player.alive ? input.intent() : STILL;
       stance.update(Math.min(dt, 0.05), intent.run, { x: camera.position.x, z: camera.position.z, dir: player.facing(look) });
-      movement.update(dt, { ...intent, run: intent.run && !stance.crouched() });
+      const before = movement.feet();
+      const landed = movement.update(dt, { ...intent, run: intent.run && !stance.crouched() });
+      if (landed) {
+        jumpFx.land(feet(), landed);
+        weapon.land(Math.min(1, landed / JUMP_FX.fullSpeed));
+      }
+      rising = movement.airborne() && movement.feet() > before;
     }
+    jumpFx.update(Math.min(dt, 0.05), rising ? feet() : null);
     player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
     weapon.update(dt);
     // through a scope the same hand movement turns the view less, as much as the picture is larger
@@ -427,13 +444,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     squad.clear();
     helicopter.clear();
     drones.clear();
-    const { picked, levels } = profile.get();
+    jumpFx.clear();
+    const { picked, levels, owned } = profile.get();
     hacks.begin({ ...picked, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
     buildings.reset();
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null, hack: hacks.hud() });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null, hack: hacks.hud(), canJump: owned.includes("superJump") });
     startPose();
   };
   const restart = () => {
@@ -634,6 +652,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       helicopter.dispose();
       drones.dispose();
       hacks.dispose();
+      jumpFx.dispose();
       buildings.dispose();
       closeAudio();
       input.dispose();

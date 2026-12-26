@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { JUMP_FX } from "../config/player";
 import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RENDER } from "../config/render";
 import { EXPLOSION_FX as X } from "../config/explosions";
@@ -24,6 +25,7 @@ export type Viewmodel = {
   // dip: 0..1 how far down the reload has pulled the weapon. aiming: right button held and allowed.
   update: (dt: number, state: { aiming: boolean; dip: number }) => void;
   aimed: () => number; // 0 hip, 1 fully aimed
+  land: (hard: number) => void; // he came down from a jump: the weapon dips. hard: 0..1
   fire: (muzzleWorld: THREE.Vector3) => void; // recoil and muzzle flash; writes the muzzle position
   lightBlast: (at: THREE.Vector3) => void; // an explosion lights the city
   dispose: () => void;
@@ -88,6 +90,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   let blastT = 0;
   let drawT = 1;
   let bobT = 0;
+  let landT = 0; // 0..1, how far the landing still pushes the weapon down
   let swayX = 0;
   let swayY = 0;
   let clock = 0;
@@ -201,11 +204,12 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       bobT += dt * (V.bobRate + speed * V.bobRateSpeed);
       const bob = Math.min(speed / V.bobSpeedFull, V.bobSpeedMax) * hip;
       const draw = 1 - easeInOut(drawT);
+      landT *= Math.exp(-JUMP_FX.dip.decay * dt);
       const breathe = Math.sin(clock * V.breatheRate) * V.breatheSize;
 
       rig.position.set(
         base.x + Math.sin(bobT) * V.bobSide * bob - swayX * V.swayMove * hip + dip * V.dipSide,
-        base.y + Math.abs(Math.cos(bobT)) * V.bobLift * bob + swayY * V.swayMove * hip + breathe - dip * V.dipDrop - draw * V.drawDrop,
+        base.y + Math.abs(Math.cos(bobT)) * V.bobLift * bob + swayY * V.swayMove * hip + breathe - dip * V.dipDrop - draw * V.drawDrop - landT * JUMP_FX.dip.drop * hip,
         base.z,
       );
       rig.rotation.set(
@@ -238,6 +242,9 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       flashLight.intensity = f * F.handsLight;
       blastT = Math.max(0, blastT - dt);
       worldLight.intensity = Math.max(f * F.worldLight, (blastT / X.lightTime) * X.light);
+    },
+    land(hard) {
+      landT = hard;
     },
     fire(muzzleWorld) {
       const F = WEAPONS[id].flash;
