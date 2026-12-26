@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
 import type { Target } from "../core/target";
-import { statsAt, type PlayerStats } from "./stats";
+import { NO_IMPLANTS, statsAt, type PlayerStats } from "./stats";
 
 // The player's body: health, damage and death. The camera is its eye. Input, movement and the
 // weapon are separate (input.ts, movement.ts, weapon.ts). Numbers are in config/player.ts.
@@ -19,6 +19,7 @@ export type Ride = { position: THREE.Vector3; takeDamage: (amount: number) => vo
 export class Player implements Target {
   stats: PlayerStats = statsAt(1);
   healthCards = 0; // health upgrades taken in this run
+  implants = NO_IMPLANTS;
   hp = this.stats.maxHp;
   alive = true;
   evasion = 0;
@@ -91,21 +92,23 @@ export class Player implements Target {
   // New attributes for a new level, and all his health back.
   levelUp(level: number) {
     this.level = level;
-    this.stats = statsAt(level, this.healthCards);
+    this.stats = statsAt(level, this.healthCards, this.implants);
     this.heal(this.stats.maxHp);
   }
 
   // The health card: a higher maximum, and the difference as health.
   addHealthCard() {
     const before = this.stats.maxHp;
-    this.stats = statsAt(this.level, ++this.healthCards);
+    this.stats = statsAt(this.level, ++this.healthCards, this.implants);
     this.heal(this.stats.maxHp - before);
   }
 
-  reset() {
+  // A new run, with these implants.
+  reset(implants = NO_IMPLANTS) {
     this.level = 1;
     this.healthCards = 0;
-    this.stats = statsAt(1);
+    this.implants = implants;
+    this.stats = statsAt(1, 0, implants);
     this.hp = this.stats.maxHp;
     this.alive = true;
     this.surfing = false;

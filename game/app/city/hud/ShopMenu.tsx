@@ -48,7 +48,7 @@ function ShopPanel({ onClose }: { onClose: () => void }) {
               <UpgradeCard key={id} id={id} profile={p} />
             ))}
           </ul>
-          {items.length + upgrades.length === 0 && <p className="text-sm text-white/70">RAM upgrades are sold here once you own a hack.</p>}
+          {tab === "passive" && !upgrades.includes("ram") && <p className="mt-3 text-sm text-white/70">RAM upgrades are sold here once you own a hack.</p>}
         </div>
         <div className="mt-3 flex justify-end text-sm font-semibold tracking-wide uppercase">
           <button type="button" onClick={onClose} className="rounded-md border border-white/30 px-4 py-2 hover:bg-white/10">
@@ -92,7 +92,7 @@ function Tabs({ tab, onTab }: { tab: ShopTab; onTab: (t: ShopTab) => void }) {
 }
 
 // What he can load side by side with this much RAM, or how long each hack takes to load.
-function effect(id: UpgradeId, value: number, { car, drone }: Picked) {
+function effect(id: "ram" | "speed", value: number, { car, drone }: Picked) {
   const along = [car, drone].filter((h) => h !== null);
   return along.map((o) => (id === "ram" ? `${Math.floor(value / RAM_OF[o])} × ${ITEMS[o].name}` : `${ITEMS[o].name} ${(RAM_OF[o] / value).toFixed(1)} s`)).join(id === "ram" ? " or " : ", ");
 }
@@ -104,6 +104,8 @@ function UpgradeCard({ id, profile: { money, picked, levels } }: { id: UpgradeId
   const missing = next ? next.price - money : 0;
   const line = (l: number) => {
     const v = valueAt(id, l);
+    if (id === "armor") return `${Math.round(v * 100)}% less damage`;
+    if (id === "hands") return `${Math.round((v - 1) * 100)}% faster`;
     return `${id === "ram" ? `${v} RAM` : `x${v}`}: ${effect(id, v, picked)}`;
   };
   return (

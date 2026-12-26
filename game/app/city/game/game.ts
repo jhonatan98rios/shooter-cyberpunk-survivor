@@ -261,8 +261,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hud.set({
       upgrade: {
         level, choices,
-        from: withWeapon(statsAt(level - choices, cards)), to: withWeapon(player.stats),
-        nextMaxHp: statsAt(level, cards + 1).maxHp,
+        from: withWeapon(statsAt(level - choices, cards, player.implants)), to: withWeapon(player.stats),
+        nextMaxHp: statsAt(level, cards + 1, player.implants).maxHp,
         offers: offer(draw(weaponDraw())),
       },
     });
@@ -443,7 +443,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     fleet.reset();
     shotT = 0;
     deathT = 0;
-    player.reset();
+    const { picked, levels, owned } = profile.get();
+    player.reset({ armor: valueAt("armor", levels.armor), hands: valueAt("hands", levels.hands) });
     stance.reset();
     weapon.reset();
     progression.reset();
@@ -453,7 +454,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     helicopter.clear();
     drones.clear();
     jumpFx.clear();
-    const { picked, levels, owned } = profile.get();
     hacks.begin({ ...picked, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
     buildings.reset();
     choices = 0;

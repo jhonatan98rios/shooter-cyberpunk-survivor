@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { UPGRADES } from "../config/economy";
 import { PLAYER } from "../config/player";
 import { LEVELING } from "../config/progression";
 import { WEAPONS } from "../config/weapons";
-import { statsAt, weaponAt } from "./stats";
+import { NO_IMPLANTS, statsAt, weaponAt } from "./stats";
 
 describe("statsAt", () => {
   test("level 1 is the base player, and every weapon as it is in the config", () => {
@@ -29,5 +30,21 @@ describe("statsAt", () => {
     const s = statsAt(LEVELING.maxLevel);
     expect(s.armor).toBe(LEVELING.limits.armor);
     expect(s.moveScale).toBe(1 + LEVELING.limits.move);
+  });
+});
+
+describe("the passive implants", () => {
+  const armor = UPGRADES.armor.levels.at(-1)!.value;
+  const hands = UPGRADES.hands.levels.at(-1)!.value;
+  test("each changes only its own number", () => {
+    const base = statsAt(1);
+    expect(statsAt(1, 0, NO_IMPLANTS)).toEqual(base);
+    expect(statsAt(1, 0, { ...NO_IMPLANTS, armor })).toEqual({ ...base, armor });
+    expect(statsAt(1, 0, { ...NO_IMPLANTS, hands })).toEqual({ ...base, reloadTime: 1 / hands });
+  });
+  test("they multiply with the levels, and never stop all the damage", () => {
+    const last = statsAt(LEVELING.maxLevel, 0, { armor, hands });
+    expect(last.armor).toBeCloseTo(0.52);
+    expect(last.reloadTime).toBeCloseTo(1 / (LEVELING.atMaxLevel.reloadSpeed * hands));
   });
 });

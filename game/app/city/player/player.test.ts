@@ -130,6 +130,17 @@ describe("Player", () => {
     p.update(0.05, 0);
     expect(p.hitShare).toBe(1);
   });
+  test("the armor implant holds through levels and health cards, until a run without it", () => {
+    const { p } = make();
+    p.reset({ armor: 0.2, hands: 1.3 });
+    p.takeDamage(100);
+    expect(p.hp).toBeCloseTo(PLAYER.hp - 80);
+    p.levelUp(3);
+    p.addHealthCard();
+    expect(p.stats).toEqual(statsAt(3, 1, { armor: 0.2, hands: 1.3 }));
+    p.reset();
+    expect(p.stats).toEqual(statsAt(1));
+  });
   test("the dead do not heal", () => {
     const { p } = make();
     p.takeDamage(PLAYER.hp);

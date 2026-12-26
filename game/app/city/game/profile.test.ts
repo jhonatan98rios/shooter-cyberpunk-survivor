@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { SHOP_TAB_IDS, ITEMS, UPGRADES } from "../config/economy";
+import { SHOP_TAB_IDS, ITEMS, UPGRADE_IDS, UPGRADES } from "../config/economy";
 import { EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
+const LV = (l: Partial<typeof EMPTY_PROFILE.levels>) => ({ ...EMPTY_PROFILE.levels, ...l });
 const PRICE = ITEMS.carHack.price;
 // with the basic version of what he owns picked, unless it says otherwise
 const has = (p: Partial<typeof EMPTY_PROFILE>): typeof EMPTY_PROFILE => ({ ...EMPTY_PROFILE, picked: { car: p.owned?.includes("carHack") ? "carHack" : null, drone: null }, ...p });
@@ -12,7 +13,7 @@ describe("resolveProfile", () => {
   });
 
   test("reads back what was saved", () => {
-    const p = has({ money: 120, owned: ["carHack"], levels: { ram: 2, speed: 1 } });
+    const p = has({ money: 120, owned: ["carHack"], levels: LV({ ram: 2, speed: 1 }) });
     expect(resolveProfile(JSON.stringify(p))).toEqual(p);
   });
 
@@ -20,7 +21,7 @@ describe("resolveProfile", () => {
     for (const saved of ["{oops", "null", "[]", "7"]) expect(resolveProfile(saved)).toEqual(EMPTY_PROFILE);
     expect(resolveProfile(JSON.stringify({ money: -5, owned: "carHack" }))).toEqual(EMPTY_PROFILE);
     expect(resolveProfile(JSON.stringify({ money: "900", owned: ["jetpack", "carHack", "carHack"] }))).toEqual(has({ owned: ["carHack"] }));
-    expect(resolveProfile(JSON.stringify({ levels: { ram: 99, speed: "2" } })).levels).toEqual({ ram: UPGRADES.ram.levels.length, speed: 0 });
+    expect(resolveProfile(JSON.stringify({ levels: { ram: 99, speed: "2" } })).levels).toEqual(LV({ ram: UPGRADES.ram.levels.length }));
   });
 
   test("one saved before there were levels still loads", () => {
@@ -47,10 +48,18 @@ describe("buying", () => {
     expect(resolveProfile(JSON.stringify(p))).toEqual(p);
   });
 
-  test("levels are bought in order up to the last one, and only with a hack", () => {
-    for (const id of ["ram", "speed"] as const) {
+  test("RAM needs a hack, armor and hands do not", () => {
+    const can = UPGRADE_IDS.filter((id) => withLevel(has({ money: 1e6 }), id));
+    expect(can).toEqual(["armor", "hands"]);
+  });
+
+  test("one saved before there were armor and hands keeps its RAM", () => {
+    expect(resolveProfile('{"owned":["carHack"],"levels":{"ram":2,"speed":1}}').levels).toEqual({ ram: 2, speed: 1, armor: 0, hands: 0 });
+  });
+
+  test("levels are bought in order up to the last one", () => {
+    for (const id of UPGRADE_IDS) {
       const { levels } = UPGRADES[id];
-      expect(withLevel(has({ money: 1e6 }), id)).toBeNull();
       expect(withLevel(has({ money: levels[0].price - 1, owned: ["carHack"] }), id)).toBeNull();
       let p = has({ money: 1e6, owned: ["carHack"] });
       let paid = 0;
@@ -71,11 +80,11 @@ describe("buying", () => {
 describe("the tabs of the shop", () => {
   test("hacks, RAM and the jump each have their own", () => {
     expect(onTab(["carHack"], "hacks")).toEqual({ items: ["carHack", "carLonger", "carExplosive", "droneHack"], upgrades: [] });
-    expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed"] });
+    expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed", "armor", "hands"] });
     expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump"], upgrades: [] });
   });
   test("RAM is not shown without a hack", () => {
-    expect(onTab(["superJump"], "passive").upgrades).toEqual([]);
+    expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands"]);
   });
   test("everything on sale is on one tab", () => {
     const owned = ["carHack", "droneHack"] as const;
@@ -99,15 +108,15 @@ describe("the version of a hack", () => {
     expect(poor.owned).toContain("carExplosive");
     expect(poor.picked.car).toBe("carHack");
     expect(withPick(poor, "carExplosive")).toBeNull();
-    expect(withPick({ ...poor, levels: { ram: 1, speed: 3 } }, "carExplosive")).toBeNull();
-    const able = { ...poor, levels: { ram: 2, speed: 0 } };
+    expect(withPick({ ...poor, levels: LV({ ram: 1, speed: 3 }) }, "carExplosive")).toBeNull();
+    const able = { ...poor, levels: LV({ ram: 2 }) };
     expect(withPick(able, "carExplosive")!.picked).toEqual({ car: "carExplosive", drone: "droneHack" });
     expect(withItem(RICH, "droneKamikaze")!.picked).toEqual({ car: "carHack", drone: "droneKamikaze" }); // 3 RAM: fits
     expect(withPick(RICH, "carLonger")).toBeNull(); // not bought
   });
   test("is read back, and falls back to the basic one", () => {
     const saved = { ...RICH, owned: ["carHack", "carExplosive", "droneHack"], picked: { car: "carExplosive", drone: "droneAlly" } };
-    expect(resolveProfile(JSON.stringify({ ...saved, levels: { ram: 2, speed: 0 } })).picked).toEqual({ car: "carExplosive", drone: "droneHack" });
+    expect(resolveProfile(JSON.stringify({ ...saved, levels: LV({ ram: 2 }) })).picked).toEqual({ car: "carExplosive", drone: "droneHack" });
     expect(resolveProfile(JSON.stringify(saved)).picked.car).toBe("carHack"); // too little RAM
     expect(resolveProfile('{"money":1,"owned":["carHack"]}').picked).toEqual({ car: "carHack", drone: null });
     expect(resolveProfile('{"owned":["carExplosive"]}').owned).toEqual([]);

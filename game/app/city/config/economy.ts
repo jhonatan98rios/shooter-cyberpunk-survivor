@@ -32,20 +32,34 @@ export const ITEMS = {
   superJump: { name: "Super jump", description: "Jump 4 m high (Space), over cars and people, or onto a car.", price: 600 },
 } as const satisfies Record<string, ShopItem>;
 
-// Passive implants, bought level by level, each kept for good. On sale once he owns a hack: without one they do nothing.
-// value: RAM, or RAM loaded per second by each hack. Level 0 is RAM in config/hacks.ts.
-export type Upgrade = { name: string; description: string; levels: readonly { value: number; price: number }[] };
+// Passive implants, bought level by level, each kept for good.
+// needsHack: on sale once he owns a hack, as without one it does nothing.
+// value: RAM; RAM loaded per second by each hack; share of the damage removed; how many times as fast he reloads.
+// Level 0 is in valueAt (game/profile.ts).
+export type Upgrade = { name: string; description: string; needsHack?: boolean; levels: readonly { value: number; price: number }[] };
 
 export const UPGRADES = {
   ram: {
     name: "More RAM",
+    needsHack: true,
     description: "More hacks at the same time. Each takes as long as before.",
     levels: [{ value: 4, price: 400 }, { value: 5, price: 800 }, { value: 6, price: 1600 }],
   },
   speed: {
     name: "Faster RAM",
+    needsHack: true,
     description: "Every hack loads faster. It takes the same RAM.",
     levels: [{ value: 1.25, price: 400 }, { value: 1.5, price: 800 }, { value: 2, price: 1600 }],
+  },
+  armor: {
+    name: "Subdermal armor",
+    description: "Every hit hurts less. Adds to the resistance your levels give.",
+    levels: [{ value: 0.07, price: 400 }, { value: 0.14, price: 800 }, { value: 0.2, price: 1600 }],
+  },
+  hands: {
+    name: "Smart hands",
+    description: "Every weapon reloads faster. Adds to the speed your levels give.",
+    levels: [{ value: 1.1, price: 400 }, { value: 1.2, price: 800 }, { value: 1.3, price: 1600 }],
   },
 } as const satisfies Record<string, Upgrade>;
 

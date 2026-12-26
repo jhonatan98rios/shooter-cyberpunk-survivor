@@ -14,16 +14,21 @@ export type PlayerStats = {
   moveScale: number; // multiplies walk and run speed
 };
 
+// The passive implants he bought in the shop. armor: share of the damage removed. hands: how many times as fast he reloads.
+export type Implants = { armor: number; hands: number };
+export const NO_IMPLANTS: Implants = { armor: 0, hands: 1 };
+
 // healthCards: how many health upgrades he took.
-export function statsAt(level: number, healthCards = 0): PlayerStats {
+export function statsAt(level: number, healthCards = 0, implants = NO_IMPLANTS): PlayerStats {
   const n = Math.max(0, level - 1);
   const { atMaxLevel: M, perLevel: P, limits: L, maxLevel } = LEVELING;
   const grown = n / (maxLevel - 1); // 0 at level 1, 1 at the last one
+  const armor = Math.min(L.armor, P.armor * n);
   return {
     damage: 1 + (M.damage - 1) * grown,
-    reloadTime: 1 / (1 + (M.reloadSpeed - 1) * grown),
+    reloadTime: 1 / ((1 + (M.reloadSpeed - 1) * grown) * implants.hands),
     maxHp: Math.round((PLAYER.hp + P.maxHp * n) * (1 + UPGRADES.health * healthCards)),
-    armor: Math.min(L.armor, P.armor * n),
+    armor: armor + (1 - armor) * implants.armor, // the implant takes its share of what the levels let through
     moveScale: 1 + Math.min(L.move, P.move * n),
   };
 }

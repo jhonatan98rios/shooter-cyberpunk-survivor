@@ -1,4 +1,4 @@
-import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type UpgradeId } from "../config/economy";
+import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type Upgrade, type UpgradeId } from "../config/economy";
 import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId, type HackId } from "../config/hacks";
 
 // What the player keeps between runs: his money, what he bought, the level of each upgrade and the hacks he takes along. Kept in localStorage, with the same store shape
@@ -9,7 +9,8 @@ export type Picked = { car: CarHackId | null; drone: DroneHackId | null }; // th
 export type Profile = { money: number; owned: readonly ItemId[]; levels: Levels; picked: Picked };
 
 const KEY = "cyberpsycho-profile";
-export const EMPTY_PROFILE: Profile = { money: 0, owned: [], levels: { ram: 0, speed: 0 }, picked: { car: null, drone: null } };
+const levelsFrom = (level: (id: UpgradeId) => number) => Object.fromEntries(UPGRADE_IDS.map((id) => [id, level(id)])) as Levels;
+export const EMPTY_PROFILE: Profile = { money: 0, owned: [], levels: levelsFrom(() => 0), picked: { car: null, drone: null } };
 
 const needsOf = (id: ItemId): string | undefined => (ITEMS[id] as ShopItem).needs;
 export const isHack = (id: ItemId): id is HackId => id in RAM_OF; // else it works by itself and takes no RAM
@@ -32,7 +33,7 @@ export function resolveProfile(saved: string | null): Profile {
     return typeof n === "number" && n > 0 ? Math.min(Math.floor(n), UPGRADES[id].levels.length) : 0;
   };
   const has = Array.isArray(owned) ? ITEM_IDS.filter((id) => owned.includes(id) && (!needsOf(id) || owned.includes(needsOf(id)))) : [];
-  const levels = { ram: level("ram"), speed: level("speed") };
+  const levels = levelsFrom(level);
   // The version he picked, or the basic one: not in the first profiles.
   const saidPicked: unknown[] = p.picked && typeof p.picked === "object" ? Object.values(p.picked) : [];
   const pick = <T extends HackId>(kind: (id: ItemId) => id is T): T | null => {
@@ -52,10 +53,12 @@ export const withMoney = (p: Profile, amount: number): Profile => ({ ...p, money
 // What the shop shows: a version stays hidden until he owns the hack it belongs to.
 export const inShop = (owned: readonly ItemId[]): ItemId[] => ITEM_IDS.filter((id) => !needsOf(id) || owned.some((o) => o === needsOf(id)));
 
+const onSale = (id: UpgradeId, owned: readonly ItemId[]) => !(UPGRADES[id] as Upgrade).needsHack || owned.some(isHack);
+
 // The same, one tab at a time. What is not a hack is an active implant; the RAM stays hidden until he owns a hack.
 export const onTab = (owned: readonly ItemId[], tab: ShopTab): { items: ItemId[]; upgrades: UpgradeId[] } => ({
   items: tab === "passive" ? [] : inShop(owned).filter((id) => isHack(id) === (tab === "hacks")),
-  upgrades: tab === "passive" && owned.some(isHack) ? UPGRADE_IDS : [],
+  upgrades: tab === "passive" ? UPGRADE_IDS.filter((id) => onSale(id, owned)) : [],
 });
 
 // Null when he has it already, cannot pay for it or lacks the one it needs. He takes it along if his RAM is enough.
@@ -72,15 +75,17 @@ export function withPick(p: Profile, id: ItemId): Profile | null {
   return { ...p, picked: isCar(id) ? { ...p.picked, car: id } : isDrone(id) ? { ...p.picked, drone: id } : p.picked };
 }
 
-// The next level; null at the last one, without a hack, or when he cannot pay for it.
+// The next level; null at the last one, when it needs a hack and he has none, or when he cannot pay for it.
 export function withLevel(p: Profile, id: UpgradeId): Profile | null {
   const next = UPGRADES[id].levels[p.levels[id]];
-  if (!next || !p.owned.some(isHack) || p.money < next.price) return null;
+  if (!next || !onSale(id, p.owned) || p.money < next.price) return null;
   return { ...p, money: p.money - next.price, levels: { ...p.levels, [id]: p.levels[id] + 1 } };
 }
 
-// RAM, or RAM per second, at a level.
-export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : id === "ram" ? RAM.start : RAM.speed);
+const BASE: Record<UpgradeId, number> = { ram: RAM.start, speed: RAM.speed, armor: 0, hands: 1 }; // before the first level
+
+// What an upgrade gives at a level (config/economy.ts tells in what unit).
+export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : BASE[id]);
 
 // To try the shop without earning first: the balance never goes down. Set in next.config.ts, off in production.
 const topUp = (p: Profile): Profile => (process.env.TEST_MONEY === "1" ? { ...p, money: 999_999 } : p);
@@ -130,7 +135,7 @@ export const profile = {
     if (next) save(next);
     return !!next;
   },
-  // False at the last level, without a hack, or when he cannot pay for it.
+  // False at the last level, when it needs a hack and he has none, or when he cannot pay for it.
   upgrade(id: UpgradeId): boolean {
     const next = withLevel(latest(), id);
     if (next) save(next);
