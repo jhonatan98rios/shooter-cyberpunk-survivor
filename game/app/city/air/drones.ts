@@ -22,7 +22,7 @@ import { DronePilot, nearestFoe } from "./drone-pilot";
 // The combat drones in the scene: models, hitboxes, light, gun, fall and blast. air/drone-pilot.ts decides what each
 // one does, the director when they come. Numbers: config/drones.ts.
 
-export type Drone = { readonly pilot: DronePilot };
+export type Drone = { readonly pilot: DronePilot; readonly box: THREE.Object3D }; // box: its hitbox
 
 export type Drones = {
   load: (loader: GLTFLoader) => Promise<void>;
@@ -216,7 +216,8 @@ export function createDrones({ world, hits, rects, cover, onCover, target, peopl
       const at = place();
       for (let i = 0; i < count; i++) {
         const pilot = new DronePilot({ x: at.x + rand(-2, 2), z: at.z + rand(-2, 2) }, boost);
-        const m: Member = { pilot, view: idle.pop() ?? makeView(), sees: false, sightT: rand(0, D.sightEvery), puffT: 0, foe: null, foeSeen: false };
+        const view = idle.pop() ?? makeView();
+        const m: Member = { pilot, view, box: view.box, sees: false, sightT: rand(0, D.sightEvery), puffT: 0, foe: null, foeSeen: false };
         hits.addHitbox(m.view.box, { part: "body", applyDamage: (amount) => hurt(m, amount) });
         world.add(m.view.root);
         members.push(m);

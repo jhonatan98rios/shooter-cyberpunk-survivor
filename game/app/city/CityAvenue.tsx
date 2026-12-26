@@ -36,7 +36,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off } = useSettings();
   const { money: balance } = useProfile();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
@@ -106,7 +106,7 @@ export default function CityAvenue() {
               {!touch && <AmmoCounter ammo={ammo} />}
             </>
           )}
-          {(hack || dash !== null) && !dead && (!touch || playing) && <ImplantPanel hack={hack} dash={dash} touch={touch} />}
+          {(hack || dash !== null || hook) && !dead && (!touch || playing) && <ImplantPanel hack={hack} dash={dash} hook={hook?.charge ?? null} touch={touch} />}
           {hack?.prompt && playing && <HackPromptLine prompt={hack.prompt} touch={touch} />}
           {!touch && (
             <>
@@ -127,12 +127,12 @@ export default function CityAvenue() {
           )}
           {!dead && !driving && !upgrade && (!touch || playing) && <WeaponBar current={ammo.weapon} owned={ammo.owned} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {touchPlay && (
-            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} crouched={crouched} pedals={pedals} car={car} hack={!!hack} jump={canJump} canHack={!!hack?.prompt?.ready} baseRef={stickBaseRef} knobRef={stickKnobRef} />
+            <TouchControls input={() => gameRef.current?.touch} toggles={toggles} crouched={crouched} pedals={pedals} car={car} hack={!!hack} jump={canJump} hook={hook} canHack={!!hack?.prompt?.ready} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} money={money} balance={balance} onRestart={() => gameRef.current?.restart()} />}
           {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} owned={ammo.owned} onPick={(u, slot) => gameRef.current?.takeUpgrade(u, slot)} />}
-          {!engaged && !dead && !upgrade && <StartOverlay touch={touch} hack={!!hack} jump={canJump} dash={dash !== null} />}
+          {!engaged && !dead && !upgrade && <StartOverlay touch={touch} hack={!!hack} jump={canJump} dash={dash !== null} hook={!!hook} />}
         </>
       )}
       {!touchPlay && !upgrade && (

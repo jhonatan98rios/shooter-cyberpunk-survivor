@@ -83,6 +83,9 @@ describe("the tabs of the shop", () => {
     expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed", "armor", "hands"] });
     expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump", "dash"], upgrades: [] });
   });
+  test("the hook shows up with the super jump", () => {
+    expect(onTab(["superJump"], "active").items).toEqual(["superJump", "dash", "hook"]);
+  });
   test("RAM is not shown without a hack", () => {
     expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands"]);
   });

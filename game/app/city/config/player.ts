@@ -62,6 +62,14 @@ export const DASH_FX = {
   fov: 9, // degrees
 } as const;
 
+// The grapple hook.
+export const HOOK_FX = {
+  color: [1.8, 0.75, 0.05], // amber: cyan is for hacks
+  width: 0.03, // m, of the cable
+  hand: [-0.22, -0.2, -0.5], // m, where it starts, in camera space
+  mark: 0.035, // m of radius per m of distance
+} as const;
+
 // KeyboardEvent.code values.
 export const KEYS = {
   forward: ["KeyW", "ArrowUp"],
@@ -73,7 +81,7 @@ export const KEYS = {
   hack: "KeyE", // what is under the crosshair, with a hack from the shop
   interact: "KeyF", // get into a car, get out
   crouch: "KeyC", // on and off. Not Ctrl: Ctrl+W closes the tab
-  jump: "Space", // on foot, with the super jump from the shop
+  jump: "Space", // on foot, with the super jump from the shop; in the air the grapple hook
   handbrake: ["Space"],
   slots: ["Digit1", "Digit2", "Digit3", "Digit4"],
 } as const;

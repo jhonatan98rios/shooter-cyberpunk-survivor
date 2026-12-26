@@ -4,6 +4,7 @@ import type { PedalsHeld, Toggles } from "../player/touch";
 import type { PlayerStats } from "../player/stats";
 import type { Upgrade } from "./upgrades";
 import type { HackHud } from "../hacks/hacks";
+import type { HookHud } from "../player/hook";
 import type { BuildingHud } from "../buildings/buildings";
 import type { AmmoState } from "../weapons/weapon";
 import type { Threat } from "./director";
@@ -37,6 +38,7 @@ export type HudState = {
   hack: HackHud | null; // null when he has no hack
   canJump: boolean; // he bought the super jump
   dash: number | null; // 0..1, 1 is ready; null when he has not bought it
+  hook: HookHud | null; // null when he has not bought the grapple hook
   hp: number;
   maxHp: number;
   progress: Progress;
@@ -66,6 +68,7 @@ export const initialHud = (): HudState => ({
   hack: null,
   canJump: false,
   dash: null,
+  hook: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,
   progress: createProgression().get(),
