@@ -52,6 +52,7 @@ import { createLightning } from "../world/lightning";
 import { createPuddles } from "../world/puddles";
 import { createRain } from "../world/rain";
 import { createStorm } from "../world/storm";
+import { createRainSound, playThunder } from "../world/weather-sounds";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
 import { createDrones } from "../air/drones";
@@ -607,6 +608,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const storm = quality.rain ? createStorm() : null;
   const lightning = storm ? createLightning() : null;
   if (lightning) scene.add(lightning.mesh);
+  const rainSound = rain ? createRainSound() : null;
   const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
 
   let cityShadow = false; // the static shadow map has to be drawn again
@@ -710,7 +712,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     rain?.update(dt, camera.position);
     if (storm && lightning && state.mode === "fps") {
       const played = paused ? 0 : dt;
-      const { flash } = storm.update(played);
+      const { flash, thunder } = storm.update(played);
+      if (thunder) playThunder(thunder);
+      if (!paused) rainSound?.play();
       if (flash) lightning.flash(flash, camera);
       lightning.update(played, camera.position);
     }
@@ -779,6 +783,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       haze?.dispose();
       rain?.dispose();
       lightning?.dispose();
+      rainSound?.dispose();
       disposeObject(street);
       scene.remove(street);
       lighting.dispose();

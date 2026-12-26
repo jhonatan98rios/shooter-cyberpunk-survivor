@@ -92,6 +92,7 @@ export const RENDER = {
       rise: 0.12, // s
       fade: 0.45, // s until a third is left
     },
+    sound: { thunder: 1.5, rain: 0.018 }, // volumes. rain: low, footsteps and shots come first
   },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {

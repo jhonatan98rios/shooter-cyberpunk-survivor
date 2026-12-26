@@ -31,6 +31,48 @@ export function noiseSource(audio: AudioContext, duration: number, tau: number):
   return src;
 }
 
+// A sound that goes on: two seconds of white noise in a loop. `build` connects it to `out`. It starts with the first
+// `hold`, and fades out by itself half a second after the last one.
+export function loopNoise(build: (audio: AudioContext, src: AudioBufferSourceNode, out: GainNode) => void) {
+  let src: AudioBufferSourceNode | null = null;
+  let out: GainNode | null = null;
+  let held = -Infinity;
+  return {
+    hold(gain: number) {
+      try {
+        ctx ??= new AudioContext();
+        if (ctx.state === "suspended") void ctx.resume();
+        const t = ctx.currentTime;
+        if (!src || !out) {
+          out = ctx.createGain();
+          out.gain.value = 0;
+          out.connect(ctx.destination);
+          src = noiseSource(ctx, 2, Infinity);
+          src.loop = true;
+          build(ctx, src, out);
+          src.start(t);
+        }
+        if (t - held < 0.1) return; // no need to say it every frame
+        held = t;
+        out.gain.cancelScheduledValues(t);
+        out.gain.setTargetAtTime(gain, t, 0.4);
+        out.gain.setTargetAtTime(0, t + 0.5, 0.15);
+      } catch {
+        // no audio available
+      }
+    },
+    stop() {
+      try {
+        src?.stop();
+      } catch {
+        // it never started
+      }
+      out?.disconnect();
+      src = out = null;
+    },
+  };
+}
+
 export function closeAudio() {
   void ctx?.close();
   ctx = null;
