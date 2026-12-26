@@ -4,8 +4,8 @@ Four new implants for the shop, by phase. A phase is built only when its owner s
 
 | Phase | Tab | Implant | Price | State |
 |---|---|---|---|---|
-| 1 | Passive | Subdermal armor, 3 levels | $400 / $800 / $1600 | Approved |
-| 1 | Passive | Smart hands, 3 levels | $400 / $800 / $1600 | Approved |
+| 1 | Passive | Subdermal armor, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
+| 1 | Passive | Smart hands, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
 | 2 | Active | Dash | $700 | Waiting for a yes |
 | 3 | Active | Grapple hook, needs the super jump | $900 | Waiting for a yes |
 

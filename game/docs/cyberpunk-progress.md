@@ -54,6 +54,11 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 
 - Hacks, passive implants (RAM) and active implants (super jump). `SHOP_TABS` in `config/economy.ts`, `onTab` in `game/profile.ts`.
 
+### Implants, phase 1: Subdermal armor and Smart hands (2026-12-26)
+
+- The plan is in `implants.md`. Levels in `UPGRADES` (`config/economy.ts`), applied in `statsAt` (`player/stats.ts`). Only RAM needs a hack to be on sale (`needsHack`).
+- Checked in the browser: bought to the last level, then 20% resistance and a 1.04 s pistol reload (1.35 s without) in the run, and the same numbers in the level-up menu.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
