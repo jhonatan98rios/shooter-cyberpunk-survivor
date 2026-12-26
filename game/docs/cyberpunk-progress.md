@@ -54,7 +54,7 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 
 - Hacks, passive implants (RAM) and active implants (super jump). `SHOP_TABS` in `config/economy.ts`, `onTab` in `game/profile.ts`.
 
-### Implants, phase 1: Dragon Skin and Smart hands (2026-12-26)
+### Implants, phase 1: Pangolin Skin and Smart hands (2026-12-26)
 
 - The plan is in `implants.md`. Levels in `UPGRADES` (`config/economy.ts`), applied in `statsAt` (`player/stats.ts`). Only RAM needs a hack to be on sale (`needsHack`).
 - Checked in the browser: bought to the last level, then 20% resistance and a 1.04 s pistol reload (1.35 s without) in the run, and the same numbers in the level-up menu.

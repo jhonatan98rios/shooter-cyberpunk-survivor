@@ -61,7 +61,7 @@ export const UPGRADES = {
     levels: [{ value: 1.25, price: 400 }, { value: 1.5, price: 800 }, { value: 2, price: 1600 }],
   },
   armor: {
-    name: "Dragon Skin",
+    name: "Pangolin Skin",
     description: "Every hit hurts less. Adds to the resistance your levels give.",
     levels: [{ value: 0.07, price: 400 }, { value: 0.14, price: 800 }, { value: 0.2, price: 1600 }],
   },

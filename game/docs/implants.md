@@ -4,7 +4,7 @@ Four new implants for the shop, by phase. A phase is built only when its owner s
 
 | Phase | Tab | Implant | Price | State |
 |---|---|---|---|---|
-| 1 | Passive | Dragon Skin, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
+| 1 | Passive | Pangolin Skin, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
 | 1 | Passive | Smart hands, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
 | 2 | Active | Dash | $700 | Built (2026-12-26) |
 | 3 | Active | Grapple hook, needs the super jump | $900 | Built (2026-12-26) |
@@ -14,7 +14,7 @@ What is bought always works: there are no slots to fill. The new passives are al
 
 ## Phase 1: passives
 
-- Dragon Skin: 7%, 14%, 20% less damage. Smart hands: reloads 10%, 20%, 30% faster.
+- Pangolin Skin: 7%, 14%, 20% less damage. Smart hands: reloads 10%, 20%, 30% faster.
 - They multiply with what the levels of a run give. At level 50, 40% armour and the last implant remove 52% of the damage.
 
 ## Phase 2: dash
