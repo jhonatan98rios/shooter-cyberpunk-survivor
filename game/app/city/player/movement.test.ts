@@ -6,7 +6,7 @@ import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
 import { circle } from "../hacks/car-hacks";
 import { PLAYER } from "../config/player";
 import { createMovement } from "./movement";
-import { surf } from "./surf";
+import { NOT_CARRIED, surf } from "./surf";
 
 const DT = 0.05; // the longest step movement takes
 const WALK = DT * PLAYER.walkSpeed;
@@ -177,8 +177,7 @@ describe("surfing on a car", () => {
       for (let t = 0; t < s; t += F) {
         const carried = !m.airborne() && car.topAt(camera.position, m.feet() + 0.05) !== null ? surf(car, camera.position) : null;
         moveCars(F, [car], [], new Map([[car, pedals === "circle" ? circle(car) : { throttle: 1, steer: 0, handbrake: false }]]));
-        const by = carried?.() ?? { x: 0, z: 0 };
-        m.carry(by.x, by.z, F);
+        m.carry(carried?.() ?? NOT_CARRIED, F);
         m.update(F, STILL);
       }
     };
@@ -191,14 +190,18 @@ describe("surfing on a car", () => {
         const { car, camera, m, go } = setup(type);
         const roof = m.feet();
         expect(roof).toBeGreaterThan(1.2);
+        camera.rotation.y = 1; // he looks to the side
+        camera.rotation.x = -0.2;
         const before = car.toLocal(camera.position);
+        const { yaw } = car;
         go(3, way);
         const after = car.toLocal(camera.position);
         expect(Math.hypot(car.x, car.z) + Math.abs(car.yaw)).toBeGreaterThan(4);
         expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(0.01);
         expect(m.feet()).toBe(roof);
         expect(m.speed()).toBeGreaterThan(5); // as hard to hit as a runner
-        expect(camera.rotation.y).toBe(0); // the aim stays where it is
+        expect(Math.cos(camera.rotation.y - 1 - (car.yaw - yaw))).toBeCloseTo(1, 6); // the view turns with the car
+        expect([camera.rotation.x, camera.rotation.z]).toEqual([-0.2, 0]); // and stays level
       }
   });
   test("a jump keeps the speed of the car, so he can come down on it again", () => {

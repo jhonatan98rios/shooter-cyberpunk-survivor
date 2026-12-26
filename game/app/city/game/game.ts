@@ -9,7 +9,7 @@ import { createInput, type Input, type MoveIntent } from "../player/input";
 import type { Stick } from "../player/stick";
 import { createTouchInput, type TouchInput } from "../player/touch";
 import { createJumpFx } from "../player/jump-fx";
-import { surf } from "../player/surf";
+import { NOT_CARRIED, surf } from "../player/surf";
 import { createMovement } from "../player/movement";
 import { Player } from "../player/player";
 import { createStance } from "../player/stance";
@@ -393,9 +393,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const board = movement.airborne() ? null : fleet.under(camera.position, movement.feet() + 0.05);
       const carried = board && surf(board, camera.position);
       fleet.update(dt, drivers); // the car he has just left still rolls
-      const by = carried?.() ?? { x: 0, z: 0 };
-      movement.carry(by.x, by.z, Math.min(dt, 0.05));
-      weapon.carry(by.x, by.z);
+      const by = carried?.() ?? NOT_CARRIED;
+      movement.carry(by, Math.min(dt, 0.05));
+      weapon.carry(by);
       const intent = player.alive ? input.intent() : STILL;
       stance.update(Math.min(dt, 0.05), intent.run, { x: camera.position.x, z: camera.position.z, dir: player.facing(look) });
       const before = movement.feet();

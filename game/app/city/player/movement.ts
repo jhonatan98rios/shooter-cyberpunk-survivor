@@ -4,6 +4,7 @@ import { resolveCircle, type Rect } from "../core/collision";
 import { Pushback } from "../core/pushback";
 import type { MoveIntent } from "./input";
 import { createJump } from "./jump";
+import type { Carried } from "./surf";
 
 // Walking and the super jump (jump.ts): move intent in, camera position out. Collision is a circle against
 // the rectangles of buildings and fences (core/collision.ts). Speeds are in config/player.ts.
@@ -13,7 +14,7 @@ import { createJump } from "./jump";
 export type Movement = {
   enter: (x: number, z: number, yaw: number) => void;
   update: (dt: number, intent: MoveIntent) => number; // m/s he landed at, 0 if he did not
-  carry: (dx: number, dz: number, dt: number) => void; // m: what he stands on took him along. Every frame before update, 0 on the street; when he leaves it he keeps its speed
+  carry: (by: Carried, dt: number) => void; // what he stands on took him along and turned his view. Every frame before update, 0 on the street; when he leaves it he keeps its speed
   jump: () => boolean; // false in the air
   airborne: () => boolean;
   feet: () => number; // m above the street: in the air, or on a car
@@ -89,11 +90,12 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       if (dt > 0) speed += (Math.hypot((camera.position.x - x) / dt + ride.x, (camera.position.z - z) / dt + ride.z) - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
       return landed;
     },
-    carry(dx, dz, dt) {
-      camera.position.x += dx;
-      camera.position.z += dz;
+    carry(by, dt) {
+      camera.position.x += by.x;
+      camera.position.z += by.z;
+      camera.rotation.y += by.turn; // yaw comes first in its order (YXZ): the view stays level
       clampSolid();
-      if (dt > 0) Object.assign(ride, { x: dx / dt, z: dz / dt });
+      if (dt > 0) Object.assign(ride, { x: by.x / dt, z: by.z / dt });
     },
     jump() {
       if (!jump.start()) return false;

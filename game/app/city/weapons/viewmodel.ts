@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Carried } from "../player/surf";
 import { JUMP_FX } from "../config/player";
 import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RENDER } from "../config/render";
@@ -25,7 +26,7 @@ export type Viewmodel = {
   // dip: 0..1 how far down the reload has pulled the weapon. aiming: right button held and allowed.
   update: (dt: number, state: { aiming: boolean; dip: number }) => void;
   aimed: () => number; // 0 hip, 1 fully aimed
-  carry: (dx: number, dz: number) => void; // m he was carried: not steps, so the weapon does not bob
+  carry: (by: Carried) => void; // he was carried: not his steps nor his hand, so the weapon does not bob or sway
   land: (hard: number) => void; // he came down from a jump: the weapon dips. hard: 0..1
   fire: (muzzleWorld: THREE.Vector3) => void; // recoil and muzzle flash; writes the muzzle position
   lightBlast: (at: THREE.Vector3) => void; // an explosion lights the city
@@ -244,9 +245,10 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       blastT = Math.max(0, blastT - dt);
       worldLight.intensity = Math.max(f * F.worldLight, (blastT / X.lightTime) * X.light);
     },
-    carry(dx, dz) {
-      prevPos.x += dx;
-      prevPos.z += dz;
+    carry(by) {
+      prevPos.x += by.x;
+      prevPos.z += by.z;
+      prevYaw += by.turn;
     },
     land(hard) {
       landT = hard;
