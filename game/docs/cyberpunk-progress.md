@@ -50,6 +50,10 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - `player/surf.ts` and `carry` in `player/movement.ts`. Checked in the browser on three hacked cars: a full circle at 12 m/s without slipping.
 - 2026-12-26: the view turns with the car, and 5% of the shots hit him while it moves (`hitShare` in `core/target.ts`: officers, drones and the helicopter). Checked in the browser with ten officers around the car: 3 hits in 18 s surfing, 22 in 12 s standing on a parked one. With the LMG and no aiming, 0 to 2 of 17 to 36 bullets per ride hit somebody.
 
+### Extra: tabs in the shop (2026-12-26)
+
+- Hacks, passive implants (RAM) and active implants (super jump). `SHOP_TABS` in `config/economy.ts`, `onTab` in `game/profile.ts`.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
