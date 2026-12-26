@@ -7,7 +7,7 @@ import { toLambert } from "../core/simple-materials";
 //
 //   always           parts that share a material become one mesh (nothing changes on screen)
 //   far              a mesh with many small solids (air conditioners, stains, shelves) also gets a version without
-//                    them, for buildings some way off. In `userData.far`; lots.ts swaps them by distance
+//                    them, for buildings some way off. Read it with `farOf`; lots.ts swaps them by distance
 //   simple           Lambert materials; every opaque part whose glow has no texture goes into one of two
 //                    meshes with vertex colours: "lit" and "glow". Small tiling textures become their average
 //                    colour. Only windows and signs (glow textures) and glass stay separate.
@@ -18,6 +18,12 @@ const LOD_MIN_TRIANGLES = 500; // a mesh smaller than this has no far version
 const LOD_MAX_KEEP = 0.75; // nor one that keeps more than this share of its triangles
 const GLOW_BASE = 0.3; // share of a glowing part's own colour added to its glow
 
+// Not in `userData`: Object3D.clone copies that through JSON, and lots.ts clones a model once per lot. Turning
+// these geometries into text every time took more than half of the load.
+const farGeometries = new WeakMap<THREE.Object3D, THREE.BufferGeometry>();
+
+export const farOf = (mesh: THREE.Object3D): THREE.BufferGeometry | null => farGeometries.get(mesh) ?? null;
+
 export type OptimizeOptions = { simple: boolean; far: boolean };
 
 export function optimizeModel(root: THREE.Object3D, { simple, far }: OptimizeOptions): THREE.Group {
@@ -27,7 +33,8 @@ export function optimizeModel(root: THREE.Object3D, { simple, far }: OptimizeOpt
     for (const m of meshes) {
       const e = m.material as THREE.MeshStandardMaterial;
       const glows = !e.emissive || e.emissive.getHex() !== 0; // unlit material: the merged glow mesh
-      m.userData.far = farGeometry(m.geometry, glows ? FAR_MIN_SIZE_GLOW : FAR_MIN_SIZE);
+      const geometry = farGeometry(m.geometry, glows ? FAR_MIN_SIZE_GLOW : FAR_MIN_SIZE);
+      if (geometry) farGeometries.set(m, geometry);
     }
   }
   const out = new THREE.Group();

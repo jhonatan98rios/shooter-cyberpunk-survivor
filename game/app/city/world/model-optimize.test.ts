@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { farGeometry, optimizeModel, solidsOf } from "./model-optimize";
+import { farGeometry, farOf, optimizeModel, solidsOf } from "./model-optimize";
 
 const box = (size: number, x: number, m: THREE.Material) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), m);
@@ -66,4 +66,16 @@ test("the far version drops the small solids, and exists only when that saves en
   expect(triangles(farGeometry(g, 2)!)).toBe(12);
   expect(farGeometry(g, 0.5)).toBeNull(); // nothing to drop
   expect(farGeometry(new THREE.BoxGeometry(1, 1, 1), 0.5)).toBeNull(); // too small to matter
+});
+
+test("the far version stays out of userData, which every clone would copy through JSON", () => {
+  const m = new THREE.MeshStandardMaterial();
+  const root = new THREE.Group();
+  root.add(box(5, 0, m));
+  for (let i = 0; i < 50; i++) root.add(box(1, 10 + i * 2, m));
+  const [far] = meshes(optimizeModel(root, { simple: false, far: true }));
+  expect(triangles(farOf(far)!)).toBe(12);
+  expect(far.userData).toEqual({});
+  const [plain] = meshes(optimizeModel(root, { simple: false, far: false }));
+  expect(farOf(plain)).toBeNull();
 });

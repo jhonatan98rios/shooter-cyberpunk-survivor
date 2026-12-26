@@ -6,7 +6,7 @@ import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";
 import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
-import { optimizeModel, solidsOf } from "./model-optimize";
+import { farOf, optimizeModel, solidsOf } from "./model-optimize";
 
 // Loads the building GLBs and puts one on every lot of the plan.
 //
@@ -316,7 +316,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
           mesh.onAfterRender = () => {
             mesh.count = count; // the shadow map and raycasts see every instance
           };
-          const farGeo = src.userData.far as THREE.BufferGeometry | null | undefined;
+          const farGeo = farOf(src);
           if (farGeo) {
             // only for the eye: bullets and the shadow map use the full mesh
             part.far = new THREE.InstancedMesh(farGeo, src.material, count);
