@@ -80,13 +80,13 @@ export const RENDER = {
     first: [12, 25], // s of play before the first one
     every: [25, 60], // s
     delay: [1, 4], // s from the light to its thunder, near and far
-    spread: 0.7, // rad to each side of where the player looks
+    spread: 0.45, // rad to each side of where the player looks
     height: [0.3, 0.65], // rad above the horizon
     size: [0.8, 1.3],
     tilt: 0.25, // rad
     light: {
       color: 0x7f86ff,
-      strength: 0.55, // weaker than the neon, which starts to bloom at 1.2
+      strength: 0.45, // weaker than the neon, which starts to bloom at 1.2
       size: [230, 130], // m, half the card
       distance: 440, // m: within the view distance of the max tier, past the buildings the fog leaves visible
       rise: 0.12, // s

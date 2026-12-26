@@ -25,8 +25,8 @@ function cloudTexture() {
         const a = grid[low + ix] + (grid[low + next] - grid[low + ix]) * fx;
         const b = grid[high + ix] + (grid[high + next] - grid[high + ix]) * fx;
         const n = a + (b - a) * fy;
-        // the large shapes as they are, the small ones folded: round heaps with sharp creases between them
-        sums[y * TILE + x] += weight * (cells <= 8 ? n : 1 - Math.abs(n * 2 - 1));
+        // the large shapes as they are, the small ones folded: round puffs with sharp creases between them
+        sums[y * TILE + x] += weight * (cells <= 8 ? n : Math.abs(n * 2 - 1));
       }
     }
   }
@@ -59,16 +59,19 @@ const fragmentShader = /* glsl */ `
   uniform float glow;
   varying vec2 vUv;
   void main() {
-    float d = length(vUv);
-    float edge = 1.0 - smoothstep(0.35, 1.0, d); // nothing reaches the border of the card
-    if (edge <= 0.0) discard;
-    vec2 at = vUv * vec2(0.36, 0.3) + offset;
+    vec2 at = vUv * vec2(0.42, 0.3) + offset;
+    float back = texture2D(clouds, at * 1.6 + 0.37).r; // thinner clouds far behind, which the light shines through
     float near = texture2D(clouds, at).r; // the clouds in front: they stay black
-    float back = texture2D(clouds, at * 1.7 + 0.37).r; // thinner ones behind them, which the light shines through
-    float gap = 1.0 - smoothstep(0.47, 0.53, near);
-    float rim = smoothstep(0.42, 0.5, near) * (1.0 - smoothstep(0.5, 0.58, near)); // light that creeps around the edge
-    float core = exp(-d * d * 9.0);
-    float light = gap * (0.25 + 0.75 * (1.0 - smoothstep(0.35, 0.7, back))) * (0.3 + core) + rim * 0.45 * (0.35 + core);
+    // the light ends where the clouds get thicker, not on a circle: a round patch would read as a moon
+    float d = length(vUv) + (back - 0.5) * 0.7 + (near - 0.5) * 0.5;
+    float edge = (1.0 - smoothstep(0.1, 0.8, d)) * (1.0 - smoothstep(0.7, 1.0, length(vUv)));
+    if (edge <= 0.0) discard;
+    float thick = near - 0.5 + length(vUv) * 0.16; // they close in around the light
+    float gap = 1.0 - smoothstep(-0.02, 0.025, thick);
+    float rim = smoothstep(-0.06, 0.0, thick) * (1.0 - smoothstep(0.0, 0.1, thick)); // light that creeps around the edge
+    float core = exp(-d * d * 7.0);
+    float shine = 0.2 + 0.8 * (1.0 - smoothstep(0.3, 0.65, back));
+    float light = gap * shine * (0.25 + core) + rim * 0.35 * (0.2 + core);
     gl_FragColor = vec4(mix(color, vec3(1.0), core * 0.35 * gap) * light * edge * glow, 1.0);
   }
 `;
