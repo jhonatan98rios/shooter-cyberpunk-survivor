@@ -17,6 +17,10 @@ describe("quality tiers", () => {
     expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].puddles)).toEqual(["max"]);
   });
 
+  test("only max has rain: the lighter tiers have no puddles for it, and nothing to spare", () => {
+    expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].rain)).toEqual(["max"]);
+  });
+
   test("the fog hides everything by the view distance, so nothing pops in", () => {
     for (const q of Object.values(QUALITY_TIERS)) {
       const left = Math.exp(-((q.fogDensity * q.viewDistance) ** 2)); // share of a surface's own colour

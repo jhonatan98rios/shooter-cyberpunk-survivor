@@ -26,6 +26,7 @@ export type Quality = {
   muzzleLight: boolean; // the player's shots light the street
   simpleMaterials: boolean; // Lambert instead of PBR, no environment map, building parts merged by colour
   lampShafts: boolean; // the see-through light cones under the lamps
+  rain: boolean; // rain (world/rain.ts) and its rings in the puddles
   haze: number; // m: halos around the lamps and mist on the street are drawn this far (world/haze.ts), 0 = none
   lodDistance: number; // m: buildings past it are drawn without their small details
   ambient: number; // multiplies the sky light: makes up for the lights a tier does not have
@@ -37,22 +38,22 @@ export type Quality = {
 export const QUALITY_TIERS: Record<QualityName, Quality> = {
   max: {
     name: "max", msaaSamples: 4, post: "full", shadows: "live", shadowMap: 4096, outline: true, puddles: true,
-    lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, haze: 220, lodDistance: Infinity, ambient: 1, lampGlow: 1,
+    lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: true, haze: 220, lodDistance: Infinity, ambient: 1, lampGlow: 1,
     viewDistance: 500, fogDensity: 0.0042,
   },
   high: {
     name: "high", msaaSamples: 0, post: "lite", shadows: "static", shadowMap: 2048, outline: false, puddles: false,
-    lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, haze: 160, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
+    lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: false, haze: 160, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
     viewDistance: 250, fogDensity: 0.008,
   },
   medium: {
     name: "medium", msaaSamples: 0, post: "inline", shadows: "off", shadowMap: 0, outline: false, puddles: false,
-    lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, haze: 90, lodDistance: 60, ambient: 5, lampGlow: 5,
+    lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, rain: false, haze: 90, lodDistance: 60, ambient: 5, lampGlow: 5,
     viewDistance: 200, fogDensity: 0.01,
   },
   low: {
     name: "low", msaaSamples: 0, post: "none", shadows: "off", shadowMap: 0, outline: false, puddles: false,
-    lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, haze: 0, lodDistance: 40, ambient: 6, lampGlow: 3.5,
+    lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, rain: false, haze: 0, lodDistance: 40, ambient: 6, lampGlow: 3.5,
     viewDistance: 150, fogDensity: 0.0133,
   },
 };
@@ -66,6 +67,7 @@ export const EFFECTS = {
   lights: { lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false },
   puddles: { puddles: false },
   haze: { haze: 0 },
+  rain: { rain: false },
   pbr: { simpleMaterials: true },
   shadows: { shadows: "off", shadowMap: 0 },
 } satisfies Record<string, Partial<Quality>>;
