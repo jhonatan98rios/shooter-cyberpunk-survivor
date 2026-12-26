@@ -1,4 +1,3 @@
-import { EVASION_MAX } from "../config/enemies";
 import type { HitResult } from "../core/hits";
 import { randIn } from "../core/math";
 import { Pushback } from "../core/pushback";
@@ -170,8 +169,8 @@ export class Enemy {
   }
 }
 
-// Chance that one shot hits: falls with distance, and with the target's evasion (0..1, core/target.ts).
-export function hitChance(type: EnemyType, dist: number, evasion = 0): number {
+// Chance that one shot hits: falls with distance, and with the target's hitShare (0..1, core/target.ts).
+export function hitChance(type: EnemyType, dist: number, share = 1): number {
   const c = type.hitChance;
-  return Math.min(c.max, Math.max(c.min, c.base - dist * c.perMetre)) * (1 - EVASION_MAX * evasion);
+  return Math.min(c.max, Math.max(c.min, c.base - dist * c.perMetre)) * share;
 }

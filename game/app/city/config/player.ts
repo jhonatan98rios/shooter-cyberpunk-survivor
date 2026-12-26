@@ -15,6 +15,7 @@ export const PLAYER = {
     airStep: 0.2, // the same while in the air
     stick: 0.25, // m the ground may drop without him leaving it: a car he stands on going down a kerb
   },
+  surf: { speed: 2, hitShare: 0.05 }, // on a car at this speed (m/s) or more, only this share of the shots that would hit him standing still do
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
   speedSmooth: 6, // 1/s: how fast the measured speed follows the real one

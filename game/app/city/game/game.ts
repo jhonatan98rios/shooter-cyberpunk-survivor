@@ -388,11 +388,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     hacks.update(Math.min(dt, 0.05));
     const drivers = new Map([...police, ...hacks.drivers()]);
     let rising = false;
+    let surfing = false;
     if (car) driving.update(dt, input.intent(), drivers);
     else {
       const board = movement.airborne() ? null : fleet.under(camera.position, movement.feet() + 0.05);
       const carried = board && surf(board, camera.position);
       fleet.update(dt, drivers); // the car he has just left still rolls
+      surfing = !!board && Math.hypot(board.vx, board.vz) >= PLAYER.surf.speed;
       const by = carried?.() ?? NOT_CARRIED;
       movement.carry(by, Math.min(dt, 0.05));
       weapon.carry(by);
@@ -407,7 +409,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       rising = movement.airborne() && movement.feet() > before;
     }
     jumpFx.update(Math.min(dt, 0.05), rising ? feet() : null);
-    player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed());
+    player.update(Math.min(dt, 0.05), car ? Math.abs(car.speed) : movement.speed(), surfing);
     weapon.update(dt);
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);

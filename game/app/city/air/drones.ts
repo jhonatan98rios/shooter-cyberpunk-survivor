@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRONES as D } from "../config/drones";
 import type { DroneHack } from "../config/hacks";
-import { EVASION_MAX, OFFICER } from "../config/enemies";
+import { OFFICER } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
 import type { HitResult, HitWorld } from "../core/hits";
@@ -144,7 +144,7 @@ export function createDrones({ world, hits, rects, cover, onCover, target, peopl
     const foe = m.pilot.state === "ally" ? m.foe : null;
     if (foe) foe.getWorldPosition(chest);
     else target.chest(chest);
-    let landed = Math.random() < (foe ? D.ally.hitChance : G.hitChance * (1 - EVASION_MAX * target.evasion));
+    let landed = Math.random() < (foe ? D.ally.hitChance : G.hitChance * target.hitShare);
     if (!landed) {
       chest.x += rand(-G.miss, G.miss);
       chest.z += rand(-G.miss, G.miss);

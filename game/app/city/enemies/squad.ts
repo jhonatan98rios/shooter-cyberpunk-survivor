@@ -200,7 +200,7 @@ export function createSquad(opts: Opts): Squad {
     const wall = ray.intersectObjects(hits.solid, true)[0];
     if (wall && wall.distance < len - 0.3) return false; // no line of sight
 
-    let landed = m.enemy.rng() < hitChance(type, dist, target.evasion);
+    let landed = m.enemy.rng() < hitChance(type, dist, target.hitShare);
     const end = tmpEnd;
     if (landed) end.copy(aim);
     else {

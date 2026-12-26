@@ -2,7 +2,6 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HELICOPTER as H } from "../config/helicopter";
-import { EVASION_MAX } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
 import type { Cover } from "../cover/probe";
@@ -118,7 +117,7 @@ export function createHelicopter({ world, hits, rects, cover, onCover, target, e
       const G = H.gun;
       spot(G.muzzle, from);
       target.chest(chest);
-      let landed = Math.random() < G.hitChance * (1 - EVASION_MAX * target.evasion);
+      let landed = Math.random() < G.hitChance * target.hitShare;
       if (!landed) {
         // past him, into the ground
         chest.x += rand(-G.miss, G.miss);

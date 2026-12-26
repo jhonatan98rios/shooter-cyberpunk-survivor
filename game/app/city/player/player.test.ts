@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
+import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
 import { Player } from "./player";
 import { statsAt } from "./stats";
@@ -117,6 +118,17 @@ describe("Player", () => {
     expect(p.evasion).toBe(0.5);
     p.update(0.05, PLAYER.runSpeed * 1.25);
     expect(p.evasion).toBe(1);
+  });
+  test("running halves the shots that hit him, surfing on a car leaves almost none", () => {
+    const { p } = make();
+    expect(p.hitShare).toBe(1);
+    p.update(0.05, PLAYER.runSpeed);
+    expect(p.hitShare).toBe(1 - EVASION_MAX);
+    p.update(0.05, PLAYER.runSpeed, true);
+    expect(p.hitShare).toBe(PLAYER.surf.hitShare);
+    expect(p.hitShare).toBeLessThan(0.1);
+    p.update(0.05, 0);
+    expect(p.hitShare).toBe(1);
   });
   test("the dead do not heal", () => {
     const { p } = make();

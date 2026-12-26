@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
 import type { Target } from "../core/target";
 import { statsAt, type PlayerStats } from "./stats";
@@ -21,6 +22,7 @@ export class Player implements Target {
   hp = this.stats.maxHp;
   alive = true;
   evasion = 0;
+  private surfing = false;
   ride: Ride | null = null;
   private level = 1;
   private sinceHit = Infinity; // s
@@ -34,6 +36,10 @@ export class Player implements Target {
 
   get position() {
     return this.ride?.position ?? this.camera.position;
+  }
+
+  get hitShare() {
+    return this.surfing ? PLAYER.surf.hitShare : 1 - EVASION_MAX * this.evasion;
   }
 
   takeDamage(amount: number) {
@@ -68,8 +74,9 @@ export class Player implements Target {
   }
 
   // Health comes back on its own when nobody has hit him for a while.
-  // speed (m/s) makes him harder to hit.
-  update(dt: number, speed = 0) {
+  // speed (m/s) makes him harder to hit, surfing on a moving car much more.
+  update(dt: number, speed = 0, surfing = false) {
+    this.surfing = surfing;
     this.evasion = Math.min(1, speed / PLAYER.runSpeed);
     this.sinceHit += dt;
     if (this.sinceHit >= PLAYER.regen.delay) this.heal(this.stats.maxHp * PLAYER.regen.rate * dt);
@@ -101,6 +108,7 @@ export class Player implements Target {
     this.stats = statsAt(1);
     this.hp = this.stats.maxHp;
     this.alive = true;
+    this.surfing = false;
     this.sinceHit = Infinity;
     this.ride = null;
   }

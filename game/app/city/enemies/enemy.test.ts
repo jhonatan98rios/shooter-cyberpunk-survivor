@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { EVASION_MAX, OFFICER } from "../config/enemies";
+import { OFFICER } from "../config/enemies";
 import { mulberry32 } from "../core/math";
 import { Enemy, hitChance } from "./enemy";
 
@@ -238,10 +238,9 @@ describe("hitChance", () => {
   test("never goes under min", () => {
     expect(hitChance(OFFICER, 1000)).toBe(c.min);
   });
-  test("a running target is hit less often, at any distance", () => {
+  test("a target that is hard to hit is hit less often, at any distance", () => {
     for (const d of [0, 20, 1000]) {
-      expect(hitChance(OFFICER, d, 1)).toBeCloseTo(hitChance(OFFICER, d) * (1 - EVASION_MAX));
-      expect(hitChance(OFFICER, d, 0.5)).toBeLessThan(hitChance(OFFICER, d));
+      expect(hitChance(OFFICER, d, 0.05)).toBeCloseTo(hitChance(OFFICER, d) * 0.05);
     }
   });
 });
