@@ -33,6 +33,7 @@ export type Weapon = {
   sparks: (at: THREE.Vector3, normal: THREE.Vector3) => void; // somebody else's bullet hit metal
   clearMarks: (gone: (at: THREE.Vector3) => boolean) => void; // bullet holes on something that is not there any more
   explode: (at: THREE.Vector3, kind: Explosion) => void; // something else blew up, same as a missile does
+  carry: (dx: number, dz: number) => void; // m a car under his feet took him along
   land: (hard: number) => void; // he came down from a jump, 0..1
   reload: () => boolean;
   give: (id: WeaponId, slot?: number) => boolean; // a new weapon, full and in his hands: in the first free slot, or in place of the one in `slot`
@@ -271,6 +272,7 @@ export function createWeapon(opts: Opts): Weapon {
     },
     sparks: impacts.addSparks,
     clearMarks: impacts.clearDecals,
+    carry: viewmodel.carry,
     land: viewmodel.land,
     explode: (at, kind) => explosions.explode(at, kind),
     reload: startReload,

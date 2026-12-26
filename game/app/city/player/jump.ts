@@ -13,7 +13,7 @@ export type Jump = {
 };
 
 export function createJump(): Jump {
-  const { height, gravity, step, airStep } = PLAYER.jump;
+  const { height, gravity, step, airStep, stick } = PLAYER.jump;
   let y = 0;
   let vy = 0; // m/s, up
   let air = false;
@@ -26,7 +26,7 @@ export function createJump(): Jump {
     },
     update(dt, floor) {
       if (!air) {
-        if (floor >= y) {
+        if (floor >= y - stick) {
           y = floor;
           return 0;
         }

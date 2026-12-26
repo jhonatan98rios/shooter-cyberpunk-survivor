@@ -13,6 +13,7 @@ import { createJump } from "./jump";
 export type Movement = {
   enter: (x: number, z: number, yaw: number) => void;
   update: (dt: number, intent: MoveIntent) => number; // m/s he landed at, 0 if he did not
+  carry: (dx: number, dz: number, dt: number) => void; // m: what he stands on took him along. Every frame before update, 0 on the street; when he leaves it he keeps its speed
   jump: () => boolean; // false in the air
   airborne: () => boolean;
   feet: () => number; // m above the street: in the air, or on a car
@@ -33,8 +34,15 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
   const push = new Pushback();
   const jump = createJump();
   const vel = { x: 0, z: 0 }; // m/s of his own steps: in the air it only changes slowly
+  const ride = { x: 0, z: 0 }; // m/s of what he stands on
+  // Into the air: what he stood on gives him its speed.
+  const leap = () => {
+    vel.x += ride.x;
+    vel.z += ride.z;
+    ride.x = ride.z = 0;
+  };
   const stop = () => {
-    speed = vel.x = vel.z = 0;
+    speed = ride.x = ride.z = vel.x = vel.z = 0;
     push.stop();
     jump.reset();
   };
@@ -56,6 +64,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     update(dt, intent) {
       const { x, z } = camera.position;
       dt = Math.min(dt, 0.05);
+      const stood = !jump.airborne();
       const top = (intent.run ? PLAYER.runSpeed : PLAYER.walkSpeed) * speedScale();
       const { forward: f, strafe: s } = intent;
       const want = { x: 0, z: 0 };
@@ -76,10 +85,21 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       clampSolid();
       const landed = jump.update(dt, floor(camera.position, jump.reach()));
       camera.position.y = jump.feet() + eyeHeight();
-      if (dt > 0) speed += (Math.hypot(camera.position.x - x, camera.position.z - z) / dt - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
+      if (stood && jump.airborne()) leap(); // he walked off it, or it went away
+      if (dt > 0) speed += (Math.hypot((camera.position.x - x) / dt + ride.x, (camera.position.z - z) / dt + ride.z) - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
       return landed;
     },
-    jump: jump.start,
+    carry(dx, dz, dt) {
+      camera.position.x += dx;
+      camera.position.z += dz;
+      clampSolid();
+      if (dt > 0) Object.assign(ride, { x: dx / dt, z: dz / dt });
+    },
+    jump() {
+      if (!jump.start()) return false;
+      leap();
+      return true;
+    },
     airborne: jump.airborne,
     feet: jump.feet,
     teleport(x, z) {

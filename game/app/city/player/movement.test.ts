@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { Car } from "../cars/car";
+import { moveCars } from "../cars/motion";
 import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
+import { circle } from "../hacks/car-hacks";
 import { PLAYER } from "../config/player";
 import { createMovement } from "./movement";
+import { surf } from "./surf";
 
 const DT = 0.05; // the longest step movement takes
 const WALK = DT * PLAYER.walkSpeed;
@@ -154,5 +157,59 @@ describe("Movement with the super jump", () => {
     m.enter(0, 0, 0);
     expect([camera.position.y, m.airborne()]).toEqual([PLAYER.eyeHeight, false]);
     expect(J.height).toBeGreaterThan(POLICE_RANGER.hitbox[1].y + 1); // over the highest car
+  });
+});
+
+describe("surfing on a car", () => {
+  const F = 1 / 60;
+  const STILL = { forward: 0, strafe: 0, run: false };
+  // He stands on the roof; each step the car drives and then he moves, like in the game
+  const setup = (type = PANAMERA) => {
+    const car = new Car(type, { x: 0, z: 0, yaw: 0 });
+    const camera = new THREE.PerspectiveCamera();
+    const m = createMovement(camera, [], undefined, (p, r, reach) => car.hullTop > reach && car.pushOut(p, r), undefined, (p, reach) => car.topAt(p, reach) ?? 0);
+    m.enter(0, 6, 0);
+    m.jump();
+    for (let i = 0; i < 30; i++) m.update(F, STILL);
+    m.nudge(0, -6);
+    for (let i = 0; i < 90; i++) m.update(F, STILL);
+    const go = (s: number, pedals: "ahead" | "circle") => {
+      for (let t = 0; t < s; t += F) {
+        const carried = !m.airborne() && car.topAt(camera.position, m.feet() + 0.05) !== null ? surf(car, camera.position) : null;
+        moveCars(F, [car], [], new Map([[car, pedals === "circle" ? circle(car) : { throttle: 1, steer: 0, handbrake: false }]]));
+        const by = carried?.() ?? { x: 0, z: 0 };
+        m.carry(by.x, by.z, F);
+        m.update(F, STILL);
+      }
+    };
+    return { car, camera, m, go };
+  };
+
+  test("he keeps his place while the car speeds up and while it circles, hacked", () => {
+    for (const type of [PANAMERA, POLICE_CAR, POLICE_RANGER])
+      for (const way of ["ahead", "circle"] as const) {
+        const { car, camera, m, go } = setup(type);
+        const roof = m.feet();
+        expect(roof).toBeGreaterThan(1.2);
+        const before = car.toLocal(camera.position);
+        go(3, way);
+        const after = car.toLocal(camera.position);
+        expect(Math.hypot(car.x, car.z) + Math.abs(car.yaw)).toBeGreaterThan(4);
+        expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(0.01);
+        expect(m.feet()).toBe(roof);
+        expect(m.speed()).toBeGreaterThan(5); // as hard to hit as a runner
+        expect(camera.rotation.y).toBe(0); // the aim stays where it is
+      }
+  });
+  test("a jump keeps the speed of the car, so he can come down on it again", () => {
+    const { car, m, go } = setup();
+    go(1.5, "ahead");
+    const z = m.position()[1];
+    const { speed } = car;
+    expect(speed).toBeGreaterThan(6);
+    m.jump();
+    go(0.3, "ahead");
+    expect(m.airborne()).toBe(true);
+    expect(m.position()[1] - z).toBeGreaterThan(speed * 0.3 * 0.6);
   });
 });

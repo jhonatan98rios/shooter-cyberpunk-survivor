@@ -30,6 +30,7 @@ export type Fleet = {
   update: (dt: number, drivers?: Drivers) => void;
   nearest: (p: { x: number; z: number }) => Car | null; // the car the player could get into from here
   pushOut: (p: { x: number; z: number }, radius: number, slide?: number, reach?: number) => boolean; // keeps a person out of the cars (see Car.pushOut), but not out of one whose bonnet he can step or land on: up to `reach` m high
+  under: (p: { x: number; z: number }, reach: number) => Car | null; // the car he stands on or falls onto there
   floor: (p: { x: number; z: number }, reach: number) => number; // m, the car he stands on or falls onto there; 0: the street
   block: (p: { x: number; z: number }, radius: number) => void; // the same, but only out of the cars standing still
   runOver: (p: { x: number; z: number }, radius: number, dt: number) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt
@@ -63,6 +64,19 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
   const cars: Car[] = [];
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
   const heightOf = (car: Car) => heights.get(car) ?? 0;
+  // The highest bodywork over p that is not above `reach` m; the street when there is none.
+  const highest = (p: { x: number; z: number }, reach: number) => {
+    const best: { car: Car | null; top: number } = { car: null, top: 0 };
+    for (const car of cars) {
+      if (Math.hypot(p.x - car.x, p.z - car.z) > VIEW_RADIUS) continue;
+      const ground = heightOf(car);
+      const top = car.topAt(p, reach - ground);
+      if (top === null || ground + top <= best.top) continue;
+      best.car = car;
+      best.top = ground + top;
+    }
+    return best;
+  };
   const kinds = new Map<CarType, Kind>();
   const hitboxes = new Map<Car, THREE.Mesh>();
   const solids = [rects, poles];
@@ -234,15 +248,8 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
       for (const car of cars) if (heightOf(car) + car.hullTop > reach) hit = car.pushOut(p, radius, slide) || hit;
       return hit;
     },
-    floor(p, reach) {
-      let top = 0;
-      for (const car of cars) {
-        if (Math.hypot(p.x - car.x, p.z - car.z) > VIEW_RADIUS) continue;
-        const ground = heightOf(car);
-        top = Math.max(top, ground + (car.topAt(p, reach - ground) ?? -ground));
-      }
-      return top;
-    },
+    under: (p, reach) => highest(p, reach).car,
+    floor: (p, reach) => highest(p, reach).top,
     block(p, radius) {
       for (const car of cars) if (!car.moving) car.pushOut(p, radius);
     },

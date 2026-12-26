@@ -13,6 +13,7 @@ export const PLAYER = {
     control: 2.5, // 1/s: how fast he can change his way in the air
     step: 0.6, // m he steps up on his feet: from the bonnet of a car to its roof
     airStep: 0.2, // the same while in the air
+    stick: 0.25, // m the ground may drop without him leaving it: a car he stands on going down a kerb
   },
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
