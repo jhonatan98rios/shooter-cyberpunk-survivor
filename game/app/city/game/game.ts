@@ -49,6 +49,7 @@ import { createLots } from "../world/lots";
 import { createRenderer, type RenderStats } from "../world/renderer";
 import { createHaze } from "../world/haze";
 import { createPuddles } from "../world/puddles";
+import { createRain } from "../world/rain";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
 import { createDrones } from "../air/drones";
@@ -598,6 +599,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const haze = quality.haze > 0 ? createHaze({ lamps: street.userData.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
   if (haze) scene.add(haze.mesh);
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
+  const rain = quality.rain ? createRain(camera, pools.lights, () => dom.height) : null;
+  if (rain) scene.add(rain.group);
   const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
 
   let cityShadow = false; // the static shadow map has to be drawn again
@@ -698,6 +701,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
     puddles?.update(now / 1000);
     haze?.update(now / 1000);
+    rain?.update(dt, camera.position);
     if (warmed) {
       lots.cull(camera);
       if (cityShadow) {
@@ -710,7 +714,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       fleet.draw(camera);
       const shake = state.mode === "fps" && !paused ? buildings.shake(camera.position, shaken) : null;
       if (shake) camera.position.add(shake);
-      gfx.render(puddles ? () => puddles.drawMirror(gfx.renderer, scene, camera) : undefined);
+      gfx.render(puddles ? () => {
+        if (rain) rain.group.visible = false;
+        puddles.drawMirror(gfx.renderer, scene, camera);
+        if (rain) rain.group.visible = true;
+      } : undefined);
       if (shake) camera.position.sub(shake);
       perf.frame(now - lastFrame, performance.now() - now);
     }
@@ -757,6 +765,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       lots.dispose();
       puddles?.dispose();
       haze?.dispose();
+      rain?.dispose();
       disposeObject(street);
       scene.remove(street);
       lighting.dispose();

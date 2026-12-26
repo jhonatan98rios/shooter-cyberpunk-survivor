@@ -58,6 +58,19 @@ export const RENDER = {
     mist: { radius: 12, height: 4, lampStrength: 0.16, neonStrength: 0.28, ledStrength: 0.2, maxLightHeight: 5 }, // m
     directGain: 1.8, // for tiers without post-processing: there the light is added to the finished picture
   },
+  // Rain (world/rain.ts), only on the max tier. The drops are sickly grey-green: the rain of a nuclear winter is toxic.
+  rain: {
+    count: 2600, // streaks in the box
+    box: [34, 18, 34], // m, travels with the camera
+    lift: 4, // m: middle of the box above the eye
+    velocity: [2.6, -17, 1.2], // m/s: falls a little across, in the wind
+    length: 0.5, // m
+    width: 0.007, // m
+    color: 0xa4b89c,
+    strength: 0.16, // light a streak adds away from any lamp: low, enemies have to stay easy to see
+    lightStrength: 0.5, // more of it next to a lamp or a neon light, in its colour
+    lightReach: 7, // m
+  },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
     tint: 0xb8c4ff, // reflection tint (display of linear colour, slightly cool)
