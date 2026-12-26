@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { SHOP_TAB_IDS, ITEMS, UPGRADE_IDS, UPGRADES } from "../config/economy";
+import { ITEM_IDS, ITEMS, SHOP_TAB_IDS, UPGRADE_IDS, UPGRADES, type ShopItem } from "../config/economy";
 import { EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const LV = (l: Partial<typeof EMPTY_PROFILE.levels>) => ({ ...EMPTY_PROFILE.levels, ...l });
@@ -84,7 +84,16 @@ describe("the tabs of the shop", () => {
     expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump", "dash"], upgrades: [] });
   });
   test("the hook shows up with the super jump", () => {
-    expect(onTab(["superJump"], "active").items).toEqual(["superJump", "dash", "hook"]);
+    expect(onTab(["superJump"], "active").items).toEqual(["superJump", "hook", "dash"]);
+    expect(onTab(["dash"], "active").items).toEqual(["superJump", "dash"]);
+    expect(withItem(has({ money: 1e6, owned: ["dash"] }), "hook")).toBeNull();
+  });
+  test("what needs another item is listed under it", () => {
+    ITEM_IDS.forEach((id, i) => {
+      const needs = (ITEMS[id] as ShopItem).needs;
+      const above = ITEM_IDS.slice(0, i).filter((o) => !(ITEMS[o] as ShopItem).needs).at(-1);
+      if (needs) expect(above as string).toBe(needs);
+    });
   });
   test("RAM is not shown without a hack", () => {
     expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands"]);

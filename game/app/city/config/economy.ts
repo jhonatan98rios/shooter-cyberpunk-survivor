@@ -30,13 +30,13 @@ export const ITEMS = {
   droneKamikaze: { name: "Drone: Kamikaze", description: "The drone throws itself at the nearest enemy and explodes.", price: 1000, needs: "droneHack" },
   droneAlly: { name: "Drone: Ally", description: "The drone shoots at your enemies for 3 s, then throws itself at the nearest one.", price: 2000, needs: "droneHack" },
   superJump: { name: "Super jump", description: "Jump 4 m high (Space), over cars and people, or onto a car.", price: 600 },
-  dash: { name: "Dash", description: "Press run twice (Shift, or the Run button) to dash 6 m ahead. Nothing hurts you on the way. Ready again after 3 s.", price: 700 },
   hook: {
     name: "Grapple hook",
     description: "Press jump again in the air to hook what you aim at, up to 25 m away: kick an enemy down, land on a car, or break a drone. Ready again after 4 s.",
     price: 900,
     needs: "superJump",
   },
+  dash: { name: "Dash", description: "Press run twice (Shift, or the Run button) to dash 6 m ahead. Nothing hurts you on the way. Ready again after 3 s.", price: 700 },
 } as const satisfies Record<string, ShopItem>;
 
 // Passive implants, bought level by level, each kept for good.
@@ -74,4 +74,4 @@ export type UpgradeId = keyof typeof UPGRADES;
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 
 export type ItemId = keyof typeof ITEMS;
-export const ITEM_IDS = Object.keys(ITEMS) as ItemId[]; // in the order of the shop
+export const ITEM_IDS = Object.keys(ITEMS) as ItemId[]; // in the order of the shop: what needs another item comes right after it
