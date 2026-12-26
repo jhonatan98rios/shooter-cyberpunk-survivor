@@ -1,0 +1,50 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import * as THREE from "three";
+import { createInput, type Input } from "./input";
+
+// No DOM in bun: window, document and the canvas are plain EventTargets, with what PointerLockControls reads.
+const g = globalThis as Record<string, unknown>;
+const before = g.window;
+let win: EventTarget;
+let doc: EventTarget & { pointerLockElement: unknown };
+let input: Input;
+let dashes: number;
+
+beforeEach(() => {
+  g.window = win = new EventTarget();
+  doc = Object.assign(new EventTarget(), { pointerLockElement: null as unknown, exitPointerLock: () => {} });
+  const dom = Object.assign(new EventTarget(), { ownerDocument: doc, style: {} });
+  dashes = 0;
+  const none = () => {};
+  input = createInput(new THREE.PerspectiveCamera(), dom as unknown as HTMLElement, {
+    onEngageChange: none, onTrigger: none, onAim: none, onReload: none, onCrouch: none, onJump: none, onInteract: none, onHack: none, onSlot: none, onCycle: none,
+    onDash: () => dashes++,
+  });
+  input.setActive(true);
+  doc.pointerLockElement = dom;
+  doc.dispatchEvent(new Event("pointerlockchange"));
+});
+afterEach(() => {
+  input.dispose();
+  g.window = before;
+});
+
+const key = (type: "keydown" | "keyup", code: string, at: number, repeat = false) => {
+  const e = Object.assign(new Event(type), { code, repeat });
+  Object.defineProperty(e, "timeStamp", { value: at });
+  win.dispatchEvent(e);
+};
+
+test("Shift twice in a row dashes; once, held down, or slowly it only runs", () => {
+  expect(input.engaged()).toBe(true);
+  key("keydown", "ShiftLeft", 0);
+  key("keydown", "ShiftLeft", 100, true); // the keyboard repeats a held key
+  expect(input.intent().run).toBe(true);
+  key("keyup", "ShiftLeft", 600);
+  key("keydown", "ShiftLeft", 1000);
+  key("keyup", "ShiftLeft", 1050);
+  expect(dashes).toBe(0);
+  key("keydown", "ShiftLeft", 1200);
+  expect(dashes).toBe(1);
+  expect(input.intent().run).toBe(true);
+});

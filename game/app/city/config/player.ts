@@ -40,7 +40,7 @@ export const JUMP_FX = {
 export const DASH_FX = {
   rise: 0.04, // s to its full strength
   fade: 0.18, // s to nothing, after the end
-  blur: 0.07, // share of the way to the centre each pixel is smeared over
+  blur: 0.05, // share of the way to the centre each pixel is smeared over
   fov: 9, // degrees
 } as const;
 
