@@ -70,6 +70,7 @@ export const RENDER = {
     strength: 0.16, // light a streak adds away from any lamp: low, enemies have to stay easy to see
     lightStrength: 0.5, // more of it next to a lamp or a neon light, in its colour
     lightReach: 7, // m
+    rings: { strength: 0.1, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {

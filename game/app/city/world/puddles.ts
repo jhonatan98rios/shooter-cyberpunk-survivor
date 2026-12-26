@@ -33,6 +33,9 @@ const PuddleShader = {
     distortion: { value: RENDER.puddles.distortion },
     fadeStart: { value: RENDER.puddles.fadeStart },
     fadeEnd: { value: RENDER.puddles.fadeEnd },
+    ringFade: { value: RENDER.rain.rings.fade },
+    ringTilt: { value: RENDER.rain.rings.tilt },
+    ringColor: { value: new THREE.Color(RENDER.rain.color).multiplyScalar(RENDER.rain.rings.strength) },
   },
   vertexShader: /* glsl */ `
     uniform mat4 textureMatrix;
@@ -62,6 +65,9 @@ const PuddleShader = {
     uniform float distortion;
     uniform float fadeStart;
     uniform float fadeEnd;
+    uniform float ringFade;
+    uniform float ringTilt;
+    uniform vec3 ringColor;
     varying vec4 vUv;
     varying vec3 vWorld;
 
@@ -86,6 +92,23 @@ const PuddleShader = {
       return v;
     }
 
+    #ifdef RAIN
+    // Rings of falling drops: every cell of a grid has one at a time, at a new place each time.
+    // xy: how the water tilts, z: height of the ring there.
+    vec3 rings(vec2 p, float cell, float rate) {
+      vec2 id = floor(p / cell);
+      float turn = time * rate + hash(id);
+      float k = fract(turn);
+      vec2 mid = vec2(hash(id + floor(turn) * 0.37), hash(id + floor(turn) * 0.73 + 9.0)) * 0.4 + 0.3;
+      vec2 d = (fract(p / cell) - mid) * cell;
+      float r = length(d);
+      float w = cell * 0.045;
+      float ring = 1.0 - smoothstep(w * 0.4, w, abs(r - k * cell * 0.3));
+      ring *= (1.0 - k) * (1.0 - k);
+      return vec3(d / max(r, 0.001) * ring, ring);
+    }
+    #endif
+
     void main() {
       vec2 p = vWorld.xz;
       float puddle = smoothstep(threshold, threshold + 0.05, fbm(p * scale));
@@ -106,12 +129,21 @@ const PuddleShader = {
       // Slow ripples nudge the lookup into the mirror image.
       vec2 rip = vec2(noise(p * 5.0 + time * 0.5), noise(p * 5.0 + 17.0 - time * 0.4)) - 0.5;
       vec4 uv = vUv;
+      #ifdef RAIN
+        vec3 drops = rings(p, 0.45, 1.7) + rings(p + 0.21, 0.7, 1.3);
+        drops *= 1.0 - smoothstep(ringFade * 0.4, ringFade, dist); // too small to draw further away
+        rip += drops.xy * ringTilt;
+      #endif
       uv.xy += rip * distortion * uv.w;
       vec3 refl = texture2DProj(tDiffuse, uv).rgb;
 
       float cosT = clamp(toCam.y / dist, 0.0, 1.0);
       float fresnel = mix(0.4, 1.0, pow(1.0 - cosT, 3.0));
-      gl_FragColor = vec4(refl * color * fresnel, a);
+      vec3 water = refl * color * fresnel;
+      #ifdef RAIN
+        water += (water * 1.5 + ringColor) * drops.z;
+      #endif
+      gl_FragColor = vec4(water, a);
       // these two do nothing when a post-processing chain does the work later
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -131,7 +163,8 @@ export type Puddles = {
 const Z0 = -CROSS_LEN;
 const Z1 = AV2_Z + AV_HALF;
 
-export function createPuddles(): Puddles {
+// rain: drops draw rings in the water
+export function createPuddles(rain: boolean): Puddles {
   const P = RENDER.puddles;
   const geo = new THREE.PlaneGeometry(2 * (SIDE_X + AV_HALF), Z1 - Z0);
   const mesh = new Reflector(geo, {
@@ -152,6 +185,7 @@ export function createPuddles(): Puddles {
   mesh.renderOrder = -1; // before the additive lamp glows lying on the road
   mesh.raycast = () => {}; // not solid: bullets pass through to the asphalt
   const m = mesh.material as THREE.ShaderMaterial;
+  if (rain) m.defines.RAIN = "";
   m.transparent = true;
   m.depthWrite = false;
   m.polygonOffset = true; // sits 1.5 cm above the asphalt: keep it from z-fighting at distance

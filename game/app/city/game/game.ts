@@ -589,7 +589,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   scene.add(street);
   hits.addSolid(street);
   poles.push(...(street.userData.poles as Rect[]));
-  const puddles = quality.puddles ? createPuddles() : null;
+  const puddles = quality.puddles ? createPuddles(quality.rain) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
   else scene.environment = buildEnvironment(gfx.renderer);
