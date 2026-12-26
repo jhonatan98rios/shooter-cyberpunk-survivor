@@ -65,7 +65,7 @@ export const DASH_FX = {
 // The grapple hook.
 export const HOOK_FX = {
   color: [1.8, 0.75, 0.05], // amber: cyan is for hacks
-  width: 0.03, // m, of the cable
+  width: 0.012, // m, of the cable
   hand: [-0.22, -0.2, -0.5], // m, where it starts, in camera space
   mark: 0.035, // m of radius per m of distance
 } as const;
