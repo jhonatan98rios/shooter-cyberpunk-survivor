@@ -71,6 +71,14 @@ export const DASH_FX = {
   fov: 9, // degrees
 } as const;
 
+// What the falcon eyes do to the picture while he aims.
+export const EYES_FX = {
+  color: [0.75, 0.06, 0.03], // light added to every enemy. Red: world/grade.ts leaves that colour alone
+  rate: 10, // 1/s, how fast it comes and goes
+  dim: 0.45, // share of the light the rest loses, on the tiers with a last pass over the picture
+  grey: 0.75, // share of its colour the rest loses, the same
+} as const;
+
 // The grapple hook.
 export const HOOK_FX = {
   color: [1.8, 0.75, 0.05], // amber: cyan is for hacks

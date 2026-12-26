@@ -5,6 +5,7 @@ import { HELICOPTER as H } from "../config/helicopter";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
 import type { Cover } from "../cover/probe";
+import { createHighlight, materialsOf, type Highlight } from "../core/highlight";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand } from "../core/math";
 import { simplifyMaterials } from "../core/simple-materials";
@@ -15,6 +16,7 @@ import { hasLineOfSight } from "../enemies/nav";
 import type { Explosion } from "../fx/explosions";
 import { createPuffs, type PuffStyle } from "../fx/puffs";
 import { createTracers } from "../fx/tracers";
+import type { Mark } from "../player/optics";
 import { Pilot, type PilotEvents, type Prey } from "./pilot";
 
 // The attack helicopter in the scene: its model, hitboxes, searchlight, gun, rockets and its end. air/pilot.ts decides
@@ -25,6 +27,8 @@ export type Helicopter = {
   send: (boost: Boost) => boolean; // one comes; false when there is one already or the model is not there
   update: (dt: number) => void;
   pilot: () => Pilot | null; // the one in the air
+  marks: () => Mark[]; // where to aim at it, the tail rotor first; none unless it flies
+  highlight: (k: number) => void; // 0..1: how much it shines
   clear: () => void;
   prewarm: () => WarmItem[]; // empty until loaded
   dispose: () => void;
@@ -39,6 +43,7 @@ type Opts = {
   target: Target;
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   onCrash: () => void; // shot down, and on the ground now
+  shine: THREE.Color; // of the highlight
   simpleMaterials: boolean;
   liveShadows: boolean;
 };
@@ -51,7 +56,7 @@ const FLAME: PuffStyle = { life: [0.4, 0.8], size: [0.35, 0.9], rise: [1.5, 3.5]
 const SMOKE_COLOR = new THREE.Color(0.06, 0.06, 0.08);
 const FLAME_COLOR = new THREE.Color(4, 1.3, 0.3);
 
-export function createHelicopter({ world, hits, rects, cover, onCover, target, explode, onCrash, simpleMaterials, liveShadows }: Opts): Helicopter {
+export function createHelicopter({ world, hits, rects, cover, onCover, target, explode, onCrash, shine: shineColor, simpleMaterials, liveShadows }: Opts): Helicopter {
   const root = new THREE.Group();
   root.rotation.order = "YXZ";
   let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
@@ -63,6 +68,13 @@ export function createHelicopter({ world, hits, rects, cover, onCover, target, e
   const body = new THREE.Mesh(mergeGeometries(H.body.map(box)), hitMat);
   const tail = new THREE.Mesh(box(H.tail), hitMat);
   root.add(body, tail);
+  const cabinAt = new THREE.Object3D();
+  cabinAt.position.set(...H.cabin);
+  const tailAt = new THREE.Object3D();
+  tailAt.position.set(...H.tail.at);
+  root.add(cabinAt, tailAt);
+  const marks: Mark[] = [{ at: tailAt, box: tail, weak: true, behind: [body] }, { at: cabinAt, box: body }];
+  let highlight: Highlight = () => {};
 
   // The searchlight: a see-through cone from the nose to the player, red while it aims at him.
   const beamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: H.light.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -305,6 +317,7 @@ export function createHelicopter({ world, hits, rects, cover, onCover, target, e
         if (o instanceof THREE.Mesh) o.castShadow = liveShadows;
       });
       rotors = { main: scene.getObjectByName("Rotor_Main"), tail: scene.getObjectByName("Rotor_Tail") };
+      highlight = createHighlight(materialsOf(scene), shineColor);
       root.add(scene);
       world.add(beam);
       loaded = true;
@@ -344,6 +357,8 @@ export function createHelicopter({ world, hits, rects, cover, onCover, target, e
       beat(dt);
     },
     pilot: () => pilot,
+    marks: () => (pilot?.state === "flying" ? marks : []),
+    highlight: (k) => highlight(k),
     clear,
     prewarm: () => (loaded ? [{ object: root.clone() }, { object: new THREE.Mesh(beam.geometry, beamMat) }, tracers.prewarm(), { object: new THREE.Mesh(slugGeo, slugMat) }, { object: new THREE.Mesh(ringGeo, markMat) }] : []),
     dispose() {

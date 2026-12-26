@@ -25,10 +25,13 @@ type LimpBone = { bone: THREE.Object3D; swing: number; rest: THREE.Quaternion; f
 
 const turn = new THREE.Quaternion();
 
+const CHEST = 0.77; // its height as a share of the head's
+
 export class EnemyView {
   readonly root = new THREE.Group(); // feet on the ground, front toward +Z
   readonly body: THREE.Mesh; // hitboxes: invisible, registered by the squad in the HitWorld
   readonly head: THREE.Mesh;
+  readonly chest = new THREE.Object3D(); // only a place, to aim at
   anim = ""; // name of the clip playing
   private type: EnemyType;
   private source: SkinnedSource;
@@ -41,6 +44,8 @@ export class EnemyView {
   private muzzleLocal: THREE.Vector3;
   private limp: LimpBone[] = [];
   private falling = false;
+  private dead = false;
+  private skins: { mesh: THREE.Mesh; alive: THREE.Material }[] = [];
 
   constructor(source: SkinnedSource, type: EnemyType, shared: SharedAssets) {
     this.type = type;
@@ -52,6 +57,7 @@ export class EnemyView {
     this.model.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         o.material = source.materials.get(o.material) ?? o.material;
+        this.skins.push({ mesh: o, alive: o.material });
         o.castShadow = !shared.blob;
       }
     });
@@ -67,7 +73,8 @@ export class EnemyView {
     this.body.position.y = type.hitbox.body.y;
     this.head = new THREE.Mesh(shared.headGeo, shared.hitMat);
     this.head.position.y = type.hitbox.head.y;
-    this.root.add(this.body, this.head);
+    this.chest.position.y = type.hitbox.head.y * CHEST;
+    this.root.add(this.body, this.head, this.chest);
 
     this.flash = new THREE.Sprite(shared.flashMat);
     this.flash.position.copy(this.muzzleLocal).z += type.flash.forward;
@@ -105,6 +112,13 @@ export class EnemyView {
       const flail = l.swing * FLAIL * Math.sin(fall * Math.PI * 3) * (1 - fall);
       l.bone.quaternion.slerpQuaternions(l.from, l.to, fall).multiply(turn.setFromAxisAngle(l.axis, flail));
     }
+  }
+
+  // His colours alive, or the ones of a body.
+  setDead(dead: boolean) {
+    if (dead === this.dead) return;
+    this.dead = dead;
+    for (const { mesh, alive } of this.skins) mesh.material = (dead && this.source.dead.get(alive)) || alive;
   }
 
   play(key: ClipKey, strafing = false) {
@@ -155,6 +169,7 @@ export class EnemyView {
     this.mixer.stopAllAction();
     for (const l of this.limp) l.bone.quaternion.copy(l.rest);
     this.falling = false;
+    this.setDead(false);
     this.anim = "";
     this.flashT = 0;
     this.flash.visible = false;

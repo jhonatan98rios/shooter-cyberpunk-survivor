@@ -5,6 +5,7 @@ import type { DroneHack } from "../config/hacks";
 import { OFFICER } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
+import { createHighlight, materialsOf, type Highlight } from "../core/highlight";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand } from "../core/math";
 import { simplifyMaterials } from "../core/simple-materials";
@@ -30,6 +31,7 @@ export type Drones = {
   update: (dt: number, turns: number) => void; // turns: how many may shoot at the same time
   flying: () => Drone[]; // the enemies: not shot down, not hacked
   hack: (drone: Drone, hack: DroneHack) => void; // it is the player's now, and he gets the kill
+  highlight: (k: number) => void; // 0..1: how much they shine
   shooting: () => number; // how many hold a turn now
   clear: () => void;
   prewarm: () => WarmItem[]; // empty until loaded
@@ -46,6 +48,7 @@ type Opts = {
   people: () => THREE.Object3D[]; // the hitboxes of the enemies on foot, for the hacked ones
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   onKill: () => void; // the player brought one down
+  shine: THREE.Color; // of the highlight
   simpleMaterials: boolean;
   liveShadows: boolean;
 };
@@ -57,8 +60,9 @@ type Member = Drone & { view: View; sees: boolean; sightT: number; puffT: number
 const SMOKE: PuffStyle = { life: [0.5, 0.9], size: [0.1, 0.4], rise: [0.4, 1], drift: 0.4 };
 const SMOKE_COLOR = new THREE.Color(0.09, 0.09, 0.11);
 
-export function createDrones({ world, hits, rects, cover, onCover, target, people, explode, onKill, simpleMaterials, liveShadows }: Opts): Drones {
+export function createDrones({ world, hits, rects, cover, onCover, target, people, explode, onKill, shine, simpleMaterials, liveShadows }: Opts): Drones {
   let model: THREE.Group | null = null;
+  let highlight: Highlight = () => {};
   let members: Member[] = [];
   const idle: View[] = []; // of the fallen, for the next ones
   const views: View[] = []; // all there are
@@ -209,8 +213,10 @@ export function createDrones({ world, hits, rects, cover, onCover, target, peopl
     async load(loader) {
       const { scene } = await loader.loadAsync(D.model);
       if (simpleMaterials) simplifyMaterials(scene);
+      highlight = createHighlight(materialsOf(scene), shine);
       model = scene;
     },
+    highlight: (k) => highlight(k),
     send(count, boost) {
       if (!model) return;
       const at = place();

@@ -15,6 +15,8 @@ export const HELICOPTER = {
   ],
   tail: { size: [1.2, 2.4, 1.9], at: [0.1, 1.2, -6.8] }, // the weak spot: fin and tail rotor
 
+  cabin: [0, 0.2, 2.6], // where the falcon eyes aim at when not at the tail
+
   // When it comes (game/director.ts)
   first: 20, // s after the last star
   every: [60, 90], // s from the moment one crashes to the next, random between

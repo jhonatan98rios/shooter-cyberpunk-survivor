@@ -3,6 +3,7 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { noiseSource, playSound } from "../core/audio";
 import type { Rect } from "../core/collision";
 import type { Cover } from "../cover/probe";
+import { createHighlight, type Highlight } from "../core/highlight";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand, randIn } from "../core/math";
 import type { Target } from "../core/target";
@@ -27,6 +28,8 @@ export type Squad = {
   spawn: (type: EnemyType, boost?: Boost, from?: Exit) => void; // one more, out of the target's sight or getting out of a car (nothing until loaded)
   alive: () => number[]; // how many of each of the types
   bodies: () => THREE.Object3D[]; // the hitboxes of the living, for whoever aims at them
+  standing: () => { body: THREE.Object3D; head: THREE.Object3D; chest: THREE.Object3D }[]; // whoever is on his feet: both hitboxes, and the place of his chest
+  highlight: (k: number) => void; // 0..1: how much the living shine
   crush: (under: (x: number, z: number, radius: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
@@ -53,6 +56,7 @@ type Opts = {
   // full street would keep the weak enemies of the first stars forever.
   relief?: (type: EnemyType) => { type: EnemyType; boost: Boost } | null;
   onKill?: (type: EnemyType) => void; // the player killed one
+  shine: THREE.Color; // of the highlight
   blobShadow?: boolean; // a dark spot under the feet, where there is no real shadow
 };
 
@@ -65,7 +69,7 @@ function blobShadow(): THREE.Mesh {
 }
 
 // What all enemies of one type share.
-type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers; idle: EnemyView[] }; // idle: views of the dead, waiting for the next spawn
+type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers; idle: EnemyView[]; highlight: Highlight }; // idle: views of the dead, waiting for the next spawn
 type Member = { enemy: Enemy; view: EnemyView; kit: Kit; line: Reposition | null }; // line: keeps him from shooting into the car he is behind
 
 export function createSquad(opts: Opts): Squad {
@@ -81,8 +85,9 @@ export function createSquad(opts: Opts): Squad {
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const flashMap = glowTexture();
   const blob = opts.blobShadow ? blobShadow() : null;
-  const createKit = (type: EnemyType, model: SkinnedModel): Kit => ({
-    source: sourceFor(model, type),
+  const createKit = (type: EnemyType, model: SkinnedModel, source = sourceFor(model, type)): Kit => ({
+    source,
+    highlight: createHighlight(source.materials.values(), opts.shine),
     shared: {
       bodyGeo: new THREE.BoxGeometry(...type.hitbox.body.size),
       headGeo: new THREE.SphereGeometry(type.hitbox.head.radius, 8, 6),
@@ -148,6 +153,7 @@ export function createSquad(opts: Opts): Squad {
     const r = m.enemy.takeDamage(amount, part);
     if (r?.killed) {
       m.view.hideFlash();
+      m.view.setDead(true);
       removeHitboxes(m); // bullets pass through a body on the ground
       if (credit) opts.onKill?.(m.enemy.type);
     }
@@ -320,6 +326,8 @@ export function createSquad(opts: Opts): Squad {
       });
     },
     bodies: () => members.filter((m) => m && !m.enemy.dead).map((m) => m!.view.body),
+    standing: () => members.filter((m) => m && !m.enemy.dead && !m.enemy.down).map((m) => ({ body: m!.view.body, head: m!.view.head, chest: m!.view.chest })),
+    highlight: (k) => kits.forEach((kit) => kit.highlight(k)),
     snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, down: e.down, anim: view.anim })),
     dispose() {
       squad.clear();
@@ -330,6 +338,7 @@ export function createSquad(opts: Opts): Squad {
         shared.headGeo.dispose();
         shared.flashMat.dispose();
         source.materials.forEach((m) => m.dispose());
+        source.dead.forEach((m) => m.dispose());
       }
       hitMat.dispose();
       flashMap.dispose();

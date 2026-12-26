@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { EYES_FX } from "../config/player";
 import { RENDER } from "../config/render";
 
 // Tints are converted back to sRGB values because the pass runs after the output conversion.
@@ -13,6 +14,7 @@ const GradeShader = {
     tDiffuse: { value: null as THREE.Texture | null },
     time: { value: 0 },
     blur: { value: 0 }, // share of the way to the centre each pixel is smeared over; 0 reads nothing more
+    focus: { value: 0 }, // 0..1: everything that is not red goes dark and grey (the falcon eyes)
     aberration: { value: RENDER.grade.aberration },
     shadowTint: { value: new THREE.Color(RENDER.grade.shadowTint).convertLinearToSRGB() },
     highlightTint: { value: new THREE.Color(RENDER.grade.highlightTint).convertLinearToSRGB() },
@@ -33,6 +35,7 @@ const GradeShader = {
     uniform sampler2D tDiffuse;
     uniform float time;
     uniform float blur;
+    uniform float focus;
     uniform float aberration;
     uniform vec3 shadowTint;
     uniform vec3 highlightTint;
@@ -78,6 +81,11 @@ const GradeShader = {
       float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l2), c, saturation);
 
+      if (focus > 0.0) {
+        float rest = focus * (1.0 - smoothstep(0.12, 0.35, c.r - max(c.g, c.b)));
+        c = mix(c, vec3(l2), rest * FOCUS_GREY) * (1.0 - rest * FOCUS_DIM);
+      }
+
       // Vignette.
       c *= 1.0 - vignette * smoothstep(0.15, 0.75, r2 * 2.0);
 
@@ -119,5 +127,5 @@ export function installInlineGrade() {
 
 // lite: no aberration (two texture reads less per pixel) and no grain.
 export function createGradePass(lite = false): ShaderPass {
-  return new ShaderPass({ ...GradeShader, defines: lite ? { LITE: "" } : {} });
+  return new ShaderPass({ ...GradeShader, defines: { FOCUS_DIM: EYES_FX.dim.toFixed(3), FOCUS_GREY: EYES_FX.grey.toFixed(3), ...(lite ? { LITE: "" } : {}) } });
 }

@@ -7,18 +7,21 @@ const g = globalThis as Record<string, unknown>;
 const before = g.window;
 let win: EventTarget;
 let doc: EventTarget & { pointerLockElement: unknown };
+let dom: EventTarget;
 let input: Input;
 let dashes: number;
+let aims: string[];
 
 beforeEach(() => {
   g.window = win = new EventTarget();
   doc = Object.assign(new EventTarget(), { pointerLockElement: null as unknown, exitPointerLock: () => {} });
-  const dom = Object.assign(new EventTarget(), { ownerDocument: doc, style: {} });
+  dom = Object.assign(new EventTarget(), { ownerDocument: doc, style: {} });
   dashes = 0;
+  aims = [];
   const none = () => {};
   input = createInput(new THREE.PerspectiveCamera(), dom as unknown as HTMLElement, {
-    onEngageChange: none, onTrigger: none, onAim: none, onReload: none, onCrouch: none, onJump: none, onInteract: none, onHack: none, onSlot: none, onCycle: none,
-    onDash: () => dashes++,
+    onEngageChange: none, onTrigger: none, onAim: (on) => aims.push(on ? "on" : "off"), onReload: none, onCrouch: none, onJump: none, onInteract: none, onHack: none, onSlot: none, onCycle: none,
+    onAimTwice: () => !!aims.push("twice"), onDash: () => dashes++,
   });
   input.setActive(true);
   doc.pointerLockElement = dom;
@@ -47,4 +50,17 @@ test("Shift twice in a row dashes; once, held down, or slowly it only runs", () 
   key("keydown", "ShiftLeft", 1200);
   expect(dashes).toBe(1);
   expect(input.intent().run).toBe(true);
+});
+
+test("the right button twice in a row is told after the second press, which still aims", () => {
+  const mouse = (target: EventTarget, type: string, at: number) => {
+    const e = Object.assign(new Event(type), { button: 2 });
+    Object.defineProperty(e, "timeStamp", { value: at });
+    target.dispatchEvent(e);
+  };
+  for (const at of [0, 1000, 1200]) {
+    mouse(dom, "mousedown", at);
+    if (at < 1200) mouse(win, "mouseup", at + 50);
+  }
+  expect(aims).toEqual(["on", "off", "on", "off", "on", "twice"]);
 });

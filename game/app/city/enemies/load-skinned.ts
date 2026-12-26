@@ -22,6 +22,7 @@ export type SkinnedSource = {
   scene: THREE.Group;
   clips: Map<string, THREE.AnimationClip>;
   materials: Map<THREE.Material, THREE.Material>; // the model's material -> this type's copy of it
+  dead: Map<THREE.Material, THREE.Material>; // that copy -> the one he has once dead, which no highlight touches
   scale: number; // GLB units to metres, from the type's height
   lift: number; // m: raises the model so its feet stand on y = 0
 };
@@ -92,5 +93,6 @@ export function sourceFor(model: SkinnedModel, type: EnemyType): SkinnedSource {
     materials.set(o.material, m);
   });
   const scale = type.height / model.height;
-  return { scene: model.scene, clips: model.clips, materials, scale, lift: -model.minY * scale };
+  const dead = new Map([...materials.values()].map((m) => [m, m.clone()]));
+  return { scene: model.scene, clips: model.clips, materials, dead, scale, lift: -model.minY * scale };
 }

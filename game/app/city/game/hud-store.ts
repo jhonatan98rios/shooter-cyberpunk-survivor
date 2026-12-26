@@ -38,6 +38,7 @@ export type HudState = {
   hack: HackHud | null; // null when he has no hack
   canJump: boolean; // he bought the super jump
   dash: number | null; // 0..1, 1 is ready; null when he has not bought it
+  eyes: number | null; // the same for the turn of the falcon eyes
   hook: HookHud | null; // null when he has not bought the grapple hook
   hp: number;
   maxHp: number;
@@ -68,6 +69,7 @@ export const initialHud = (): HudState => ({
   hack: null,
   canJump: false,
   dash: null,
+  eyes: null,
   hook: null,
   hp: PLAYER.hp,
   maxHp: PLAYER.hp,

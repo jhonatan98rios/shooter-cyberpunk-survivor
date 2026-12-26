@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { TOUCH } from "../config/player";
+import { PLAYER, TOUCH } from "../config/player";
 import { createTouchInput, type PedalsHeld, type Toggles, type TouchInput } from "./touch";
 
 // No DOM in bun: window and document are plain EventTargets, pointer events are Events with the
@@ -22,6 +22,7 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
   return Object.assign(e, { pointerId, clientX, clientY });
 };
 
+let eyes = false; // he has the implant that uses aim pressed twice
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
@@ -36,6 +37,7 @@ const make = () => {
     onInteract: () => {},
     onHack: () => log.hack++,
     onJump: () => log.jump++,
+    onAimTwice: () => eyes,
     onDash: () => log.dash++,
     onSlot: () => {},
     onCycle: () => {},
@@ -70,6 +72,20 @@ describe("touch input", () => {
     expect(input.engaged()).toBe(true);
     expect(input.stick.id).toBe(-1);
     expect(log.engaged).toEqual([true]);
+  });
+  test("aim twice in a row ends up aiming, but only with the implant", () => {
+    for (eyes of [true, false])
+      for (const before of [false, true]) {
+        const input = make();
+        down(1, 100, 500);
+        if (before) input.toggleAim();
+        const waited = performance.now() + PLAYER.eyes.tap * 1000 + 5;
+        while (before && performance.now() < waited);
+        input.toggleAim();
+        input.toggleAim();
+        expect(input.toggles().aim).toBe(eyes || before);
+        input.release();
+      }
   });
   test("the start tap is reported when that finger lifts, and only then", () => {
     make();

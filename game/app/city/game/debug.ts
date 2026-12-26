@@ -50,6 +50,8 @@ export type AvenueDebug = {
   drones: Drones; // drones.send(3, { health: 1, damage: 1 }) brings a group now
   hacks: Hacks; // hacks.begin(["carHack"]) gives it without the shop, hacks.press() is the key
   dash: () => void; // run pressed twice
+  aim: (on: boolean) => void; // the aim button
+  aimTwice: () => boolean; // pressed twice: the falcon eyes
   jump: () => void; // the jump key: in the air the grapple hook
   player: () => { hp: number; dead: boolean; stats: PlayerStats } & Progress;
   gainXp: (xp: number) => void;

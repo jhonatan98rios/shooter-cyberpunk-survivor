@@ -11,6 +11,7 @@ export type InputEvents = {
   onEngageChange: (engaged: boolean) => void;
   onTrigger: (down: boolean) => void; // left button. Pressed only while engaged; released at any time
   onAim: (on: boolean) => void; // right button down / up
+  onAimTwice: () => boolean; // it was pressed twice in a row, after the onAim of the second press. True: he has something that uses it
   onReload: () => void;
   onCrouch: () => void; // down, or up again
   onJump: () => void;
@@ -39,6 +40,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
   const keys = new Set<string>();
   let active = false;
   const runTwice = createDoubleTap(PLAYER.dash.tap);
+  const aimTwice = createDoubleTap(PLAYER.eyes.tap);
   const held = (codes: readonly string[]) => codes.some((c) => keys.has(c));
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -64,7 +66,10 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
   const onMouseDown = (e: MouseEvent) => {
     if (!active || !controls.isLocked) return;
     if (e.button === MOUSE.fire) events.onTrigger(true);
-    else if (e.button === MOUSE.aim) events.onAim(true);
+    else if (e.button === MOUSE.aim) {
+      events.onAim(true);
+      if (aimTwice(e.timeStamp)) events.onAimTwice();
+    }
   };
   const onMouseUp = (e: MouseEvent) => {
     if (e.button === MOUSE.fire) events.onTrigger(false);

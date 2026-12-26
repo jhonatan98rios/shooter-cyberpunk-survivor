@@ -1,14 +1,15 @@
 import type { HackHud, HackPrompt } from "../hacks/hacks";
 
 // The implants on screen: the RAM as blocks, a bar for each hack that loads, what the one under the crosshair takes, and the
-// dash and the hook as they charge.
+// dash, the hook and the eyes as they charge.
 
-// dash, hook: 0..1, 1 is ready; null: he has none
-export function ImplantPanel({ hack, dash, hook, touch }: { hack: HackHud | null; dash: number | null; hook: number | null; touch: boolean }) {
+// dash, hook, eyes: 0..1, 1 is ready; null: he has none
+export function ImplantPanel({ hack, dash, hook, eyes, touch }: { hack: HackHud | null; dash: number | null; hook: number | null; eyes: number | null; touch: boolean }) {
   const rows = (
     <>
       {dash !== null && <ChargeRow name="Dash" charge={dash} touch={touch} />}
       {hook !== null && <ChargeRow name="Hook" charge={hook} touch={touch} />}
+      {eyes !== null && <ChargeRow name="Eyes" charge={eyes} touch={touch} />}
     </>
   );
   return (

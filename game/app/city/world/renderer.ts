@@ -30,6 +30,7 @@ export type Renderer = {
   warmup: (items: WarmItem[], viewScene: THREE.Scene) => Promise<void>;
   setResolution: (r: ResolutionName) => void; // takes effect at once
   setBlur: ((amount: number) => void) | null; // a blur towards the edges, 0 for none (world/grade.ts); null on the tiers without a last pass
+  setFocus: (k: number) => void; // 0..1: everything that is not red goes dark and grey; nothing on the tiers without a last pass
   stats: () => RenderStats;
   // beforeDraw: extra renders that belong to the frame (the puddle mirror)
   render: (beforeDraw?: () => void) => void;
@@ -145,6 +146,9 @@ export function createRenderer(container: HTMLElement, scene: THREE.Scene, camer
           chain.grade.uniforms.blur.value = amount;
         }
       : null,
+    setFocus(k) {
+      if (chain) chain.grade.uniforms.focus.value = k;
+    },
     setResolution(r) {
       resolution = r;
       resize();

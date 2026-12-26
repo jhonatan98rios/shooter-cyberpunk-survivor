@@ -33,7 +33,7 @@ export type TouchInput = Input & {
   interact: () => void;
   hack: () => void;
   jump: () => void;
-  toggleAim: () => void;
+  toggleAim: () => void; // twice, with an implant that uses it: he ends up aiming
   toggleRun: () => void; // twice: the dash, and running stays as it was
   crouch: () => void; // turns run off
   toggles: () => Toggles;
@@ -53,6 +53,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
   const pedals: Record<Pedal, number> = { gas: -1, reverse: -1 }; // the finger holding each one
   const tg: Toggles = { aim: false, run: false };
   const runTwice = createDoubleTap(PLAYER.dash.tap);
+  const aimTwice = createDoubleTap(PLAYER.eyes.tap);
 
   const emitToggles = () => events.onToggles({ ...tg });
   const setAim = (on: boolean) => {
@@ -208,7 +209,8 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
       if (engaged) events.onJump();
     },
     toggleAim() {
-      if (engaged) setAim(!tg.aim);
+      if (!engaged) return;
+      setAim((aimTwice(performance.now()) && events.onAimTwice()) || !tg.aim);
     },
     toggleRun() {
       if (!engaged) return;
