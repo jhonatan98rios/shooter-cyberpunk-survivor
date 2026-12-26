@@ -3,7 +3,7 @@ import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
 import type { HitWorld } from "../core/hits";
 
-// Night lighting (numbers in config/render.ts). Cool moon key, dim sky fill, four coloured accents
+// Night lighting (numbers in config/render.ts). Cool key light (city glow on the clouds), dim sky fill, four coloured accents
 // at the two crossings, then everything else is neon, lamps and an environment map of coloured panels
 // (see neon.ts). Also the big dark ground plane under everything, which bullets can hit.
 

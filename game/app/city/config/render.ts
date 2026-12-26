@@ -1,4 +1,5 @@
-// Renderer, camera, lights and post-processing. Night scene: cool moon key, dim sky fill, then
+// Renderer, camera, lights and post-processing. Night scene under a sky that is always covered (nuclear winter: no sun,
+// no moon). A cool key light stands for the glow of the city on the clouds, plus a dim sky fill, then
 // everything else is neon, lamps and an environment map of coloured panels (see neon.ts).
 import { AV2_Z } from "../plan";
 
@@ -15,7 +16,7 @@ export const RENDER = {
 
   // simpleSky: for the low and medium quality tiers, where it is nearly the only light and the violet would tint everything
   hemisphere: { sky: 0x5a4fa8, simpleSky: 0x7a70a0, ground: 0x14122a, intensity: 0.4 },
-  sun: {
+  sun: { // three.js habit for the directional light: in the world of the game it is the glow of the clouds
     color: 0x7f8cff,
     intensity: 0.7,
     // Light and target are both centred on z = zCentre (the middle of the map) so the direction stays
