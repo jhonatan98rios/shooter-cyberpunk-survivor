@@ -25,7 +25,7 @@ const ptr = (type: string, pointerId: number, clientX: number, clientY: number) 
 let made: TouchInput[] = [];
 let dom: EventTarget;
 let camera: THREE.PerspectiveCamera;
-let log: { fire: boolean[]; reload: number; hack: number; jump: number; crouch: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
+let log: { fire: boolean[]; reload: number; hack: number; jump: number; dash: number; crouch: number; aim: boolean[]; engaged: boolean[]; startTaps: number; toggles: Toggles[]; pedals: PedalsHeld[] };
 const make = () => {
   const input = createTouchInput(camera, dom as HTMLElement, {
     onEngageChange: (on) => log.engaged.push(on),
@@ -36,6 +36,7 @@ const make = () => {
     onInteract: () => {},
     onHack: () => log.hack++,
     onJump: () => log.jump++,
+    onDash: () => log.dash++,
     onSlot: () => {},
     onCycle: () => {},
     onStartTap: () => log.startTaps++,
@@ -54,7 +55,7 @@ beforeEach(() => {
   dom = new EventTarget();
   camera = new THREE.PerspectiveCamera();
   camera.rotation.set(0, 0, 0, "YXZ");
-  log = { fire: [], reload: 0, hack: 0, jump: 0, crouch: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
+  log = { fire: [], reload: 0, hack: 0, jump: 0, dash: 0, crouch: 0, aim: [], engaged: [], startTaps: 0, toggles: [], pedals: [] };
 });
 
 afterEach(() => {
@@ -269,5 +270,21 @@ describe("touch driving", () => {
     input.pedalPress("gas", 2);
     expect(input.intent().forward).toBe(0);
     expect(log.pedals).toEqual([]);
+  });
+});
+
+describe("the Run button pressed twice", () => {
+  test("dashes and leaves running as it was", () => {
+    const input = make();
+    input.toggleRun();
+    input.toggleRun();
+    expect(log.dash).toBe(0); // not playing yet
+    input.engage();
+    input.toggleRun();
+    expect(input.toggles().run).toBe(true);
+    expect(log.dash).toBe(0);
+    input.toggleRun();
+    expect(input.toggles().run).toBe(false);
+    expect(log.dash).toBe(1);
   });
 });

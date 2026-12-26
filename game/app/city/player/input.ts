@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { PointerLockControls } from "three/examples/jsm/controls/PointerLockControls.js";
-import { KEYS, MOUSE, WHEEL_PAUSE } from "../config/player";
+import { KEYS, MOUSE, PLAYER, WHEEL_PAUSE } from "../config/player";
+import { createDoubleTap } from "./double-tap";
 
 // Keyboard, mouse and pointer lock for first person. Bindings are in config/player.ts. It does
 // nothing until `setActive(true)`. Mouse look is done by PointerLockControls on the camera.
@@ -13,6 +14,7 @@ export type InputEvents = {
   onReload: () => void;
   onCrouch: () => void; // down, or up again
   onJump: () => void;
+  onDash: () => void; // run pressed twice
   onInteract: () => void; // get into a car, get out
   onHack: () => void; // what is under the crosshair
   onSlot: (index: number) => void; // a number key: weapon slot, from 0
@@ -36,6 +38,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
   const controls = new PointerLockControls(camera, dom);
   const keys = new Set<string>();
   let active = false;
+  const runTwice = createDoubleTap(PLAYER.dash.tap);
   const held = (codes: readonly string[]) => codes.some((c) => keys.has(c));
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -44,6 +47,7 @@ export function createInput(camera: THREE.Camera, dom: HTMLElement, events: Inpu
     if (e.code === KEYS.reload && !e.repeat) events.onReload();
     if (e.code === KEYS.crouch && !e.repeat && controls.isLocked) events.onCrouch();
     if (e.code === KEYS.jump && !e.repeat && controls.isLocked) events.onJump();
+    if ((KEYS.run as readonly string[]).includes(e.code) && !e.repeat && controls.isLocked && runTwice(e.timeStamp)) events.onDash();
     if (e.code === KEYS.interact && !e.repeat && controls.isLocked) events.onInteract();
     if (e.code === KEYS.hack && !e.repeat && controls.isLocked) events.onHack();
     const slot = (KEYS.slots as readonly string[]).indexOf(e.code);

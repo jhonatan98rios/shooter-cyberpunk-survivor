@@ -16,6 +16,8 @@ export const PLAYER = {
     stick: 0.25, // m the ground may drop without him leaving it: a car he stands on going down a kerb
   },
   surf: { speed: 2, hitShare: 0.05 }, // on a car at this speed (m/s) or more, only this share of the shots that would hit him standing still do
+  // The dash, bought in the shop. tap: s between the two presses of the run key. cooldown: s from one start to the next.
+  dash: { distance: 6, time: 0.2, cooldown: 3, tap: 0.3 }, // m, s
   walkSpeed: 4.5, // m/s
   runSpeed: 8, // m/s. At this speed or more he is hardest to hit
   speedSmooth: 6, // 1/s: how fast the measured speed follows the real one
@@ -34,13 +36,21 @@ export const JUMP_FX = {
   dip: { drop: 0.09, decay: 7 }, // m, 1/s: the weapon in his hands as he lands
 } as const;
 
+// What the dash does to the picture: a light blur towards the edges, or a wider view where the tier has no last pass over the picture.
+export const DASH_FX = {
+  rise: 0.04, // s to its full strength
+  fade: 0.18, // s to nothing, after the end
+  blur: 0.07, // share of the way to the centre each pixel is smeared over
+  fov: 9, // degrees
+} as const;
+
 // KeyboardEvent.code values.
 export const KEYS = {
   forward: ["KeyW", "ArrowUp"],
   back: ["KeyS", "ArrowDown"],
   left: ["KeyA", "ArrowLeft"],
   right: ["KeyD", "ArrowRight"],
-  run: ["ShiftLeft", "ShiftRight"],
+  run: ["ShiftLeft", "ShiftRight"], // twice: the dash, with the implant from the shop
   reload: "KeyR",
   hack: "KeyE", // what is under the crosshair, with a hack from the shop
   interact: "KeyF", // get into a car, get out

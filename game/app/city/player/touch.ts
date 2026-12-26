@@ -1,5 +1,6 @@
 import type * as THREE from "three";
-import { TOUCH } from "../config/player";
+import { PLAYER, TOUCH } from "../config/player";
+import { createDoubleTap } from "./double-tap";
 import type { Input, InputEvents, MoveIntent } from "./input";
 import { createStick, look, stickEnd, stickMove, stickStart, type Stick } from "./stick";
 
@@ -33,7 +34,7 @@ export type TouchInput = Input & {
   hack: () => void;
   jump: () => void;
   toggleAim: () => void;
-  toggleRun: () => void;
+  toggleRun: () => void; // twice: the dash, and running stays as it was
   crouch: () => void; // turns run off
   toggles: () => Toggles;
 };
@@ -51,6 +52,7 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
   let driving = false;
   const pedals: Record<Pedal, number> = { gas: -1, reverse: -1 }; // the finger holding each one
   const tg: Toggles = { aim: false, run: false };
+  const runTwice = createDoubleTap(PLAYER.dash.tap);
 
   const emitToggles = () => events.onToggles({ ...tg });
   const setAim = (on: boolean) => {
@@ -209,7 +211,9 @@ export function createTouchInput(camera: THREE.Camera, dom: HTMLElement, events:
       if (engaged) setAim(!tg.aim);
     },
     toggleRun() {
-      if (engaged) setRun(!tg.run);
+      if (!engaged) return;
+      setRun(!tg.run);
+      if (runTwice(performance.now())) events.onDash();
     },
     crouch() {
       if (!engaged) return;

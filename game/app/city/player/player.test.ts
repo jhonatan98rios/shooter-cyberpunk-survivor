@@ -141,6 +141,17 @@ describe("Player", () => {
     p.reset();
     expect(p.stats).toEqual(statsAt(1));
   });
+  test("nothing hurts him while he is invulnerable, and everything after", () => {
+    const { p } = make();
+    p.invulnerable = true;
+    p.takeDamage(50);
+    p.hurt(50);
+    p.crush(0.7);
+    expect(p.hp).toBe(PLAYER.hp);
+    p.invulnerable = false;
+    p.takeDamage(50);
+    expect(p.hp).toBe(PLAYER.hp - 50);
+  });
   test("the dead do not heal", () => {
     const { p } = make();
     p.takeDamage(PLAYER.hp);

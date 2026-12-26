@@ -13,7 +13,7 @@ import type { Carried } from "./surf";
 
 export type Movement = {
   enter: (x: number, z: number, yaw: number) => void;
-  update: (dt: number, intent: MoveIntent) => number; // m/s he landed at, 0 if he did not
+  update: (dt: number, intent: MoveIntent, dash?: { x: number; z: number } | null) => number; // dash: m he dashes now, in place of his own steps. Returns m/s he landed at, 0 if he did not
   carry: (by: Carried, dt: number) => void; // what he stands on took him along and turned his view. Every frame before update, 0 on the street; when he leaves it he keeps its speed
   jump: () => boolean; // false in the air
   airborne: () => boolean;
@@ -56,13 +56,23 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     }
   };
 
+  // In small steps, so that he does not come out on the other side of a fence.
+  const glide = (dx: number, dz: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
+    for (let i = 0; i < n; i++) {
+      camera.position.x += dx / n;
+      camera.position.z += dz / n;
+      clampSolid();
+    }
+  };
+
   return {
     enter(x, z, yaw) {
       camera.rotation.set(0, yaw, 0, "YXZ");
       stop();
       camera.position.set(x, eyeHeight(), z);
     },
-    update(dt, intent) {
+    update(dt, intent, dash) {
       const { x, z } = camera.position;
       dt = Math.min(dt, 0.05);
       const stood = !jump.airborne();
@@ -80,8 +90,11 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       const turn = jump.airborne() ? 1 - Math.exp(-PLAYER.jump.control * dt) : 1;
       vel.x += (want.x - vel.x) * turn;
       vel.z += (want.z - vel.z) * turn;
-      camera.position.x += vel.x * dt;
-      camera.position.z += vel.z * dt;
+      if (dash) glide(dash.x, dash.z);
+      else {
+        camera.position.x += vel.x * dt;
+        camera.position.z += vel.z * dt;
+      }
       push.step(camera.position, PLAYER.radius, rects, dt);
       clampSolid();
       const landed = jump.update(dt, floor(camera.position, jump.reach()));
@@ -109,14 +122,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       camera.position.set(x, eyeHeight(), z);
       clampSolid();
     },
-    nudge(dx, dz) {
-      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25)); // small steps, like real frames
-      for (let i = 0; i < n; i++) {
-        camera.position.x += dx / n;
-        camera.position.z += dz / n;
-        clampSolid();
-      }
-    },
+    nudge: glide,
     shove: (vx, vz) => push.add(vx, vz),
     position: () => [camera.position.x, camera.position.z],
     speed: () => speed,

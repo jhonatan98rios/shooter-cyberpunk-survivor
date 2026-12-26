@@ -81,7 +81,7 @@ describe("the tabs of the shop", () => {
   test("hacks, RAM and the jump each have their own", () => {
     expect(onTab(["carHack"], "hacks")).toEqual({ items: ["carHack", "carLonger", "carExplosive", "droneHack"], upgrades: [] });
     expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed", "armor", "hands"] });
-    expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump"], upgrades: [] });
+    expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump", "dash"], upgrades: [] });
   });
   test("RAM is not shown without a hack", () => {
     expect(onTab(["superJump"], "passive").upgrades).toEqual(["armor", "hands"]);
@@ -95,9 +95,9 @@ describe("the tabs of the shop", () => {
 describe("the version of a hack", () => {
   const RICH = has({ money: 1e6, owned: ["carHack", "droneHack"], picked: { car: "carHack", drone: "droneHack" } });
   test("is not in the shop until he owns the basic one", () => {
-    expect(inShop([])).toEqual(["carHack", "droneHack", "superJump"]);
-    expect(inShop(["carHack"])).toEqual(["carHack", "carLonger", "carExplosive", "droneHack", "superJump"]);
-    expect(inShop(["droneHack"])).toEqual(["carHack", "droneHack", "droneKamikaze", "droneAlly", "superJump"]);
+    expect(inShop([])).toEqual(["carHack", "droneHack", "superJump", "dash"]);
+    expect(inShop(["carHack"])).toEqual(["carHack", "carLonger", "carExplosive", "droneHack", "superJump", "dash"]);
+    expect(inShop(["droneHack"])).toEqual(["carHack", "droneHack", "droneKamikaze", "droneAlly", "superJump", "dash"]);
   });
   test("cannot be bought without the basic one", () => {
     expect(withItem(has({ money: 1e6 }), "carExplosive")).toBeNull();

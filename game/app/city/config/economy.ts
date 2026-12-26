@@ -30,6 +30,7 @@ export const ITEMS = {
   droneKamikaze: { name: "Drone: Kamikaze", description: "The drone throws itself at the nearest enemy and explodes.", price: 1000, needs: "droneHack" },
   droneAlly: { name: "Drone: Ally", description: "The drone shoots at your enemies for 3 s, then throws itself at the nearest one.", price: 2000, needs: "droneHack" },
   superJump: { name: "Super jump", description: "Jump 4 m high (Space), over cars and people, or onto a car.", price: 600 },
+  dash: { name: "Dash", description: "Press run twice (Shift, or the Run button) to dash 6 m ahead. Nothing hurts you on the way. Ready again after 3 s.", price: 700 },
 } as const satisfies Record<string, ShopItem>;
 
 // Passive implants, bought level by level, each kept for good.

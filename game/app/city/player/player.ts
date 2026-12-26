@@ -23,6 +23,7 @@ export class Player implements Target {
   hp = this.stats.maxHp;
   alive = true;
   evasion = 0;
+  invulnerable = false; // in a dash
   private surfing = false;
   ride: Ride | null = null;
   private level = 1;
@@ -65,6 +66,7 @@ export class Player implements Target {
   }
 
   private lose(taken: number) {
+    if (this.invulnerable) return;
     this.sinceHit = 0;
     this.hp = Math.max(0, this.hp - taken);
     this.events.onDamage(this.hp, taken);
@@ -112,6 +114,7 @@ export class Player implements Target {
     this.hp = this.stats.maxHp;
     this.alive = true;
     this.surfing = false;
+    this.invulnerable = false;
     this.sinceHit = Infinity;
     this.ride = null;
   }
