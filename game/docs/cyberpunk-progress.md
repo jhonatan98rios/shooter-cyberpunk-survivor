@@ -40,6 +40,11 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - `CAR_HACKS` and `DRONE_HACKS` in `config/hacks.ts`. The profile keeps the picked ones; a version is picked when bought if the RAM is enough.
 - Checked: Longer 4 s, Explosive 3 s and breaks the car, Kamikaze and Ally hurt enemies, picking blocked without RAM.
 
+### Extra: super jump (2026-12-25)
+
+- Asked for after the plan. A plain jump was dropped: it would clear nothing. `player/jump.ts` (pure, tested), `fleet.floor` and the `reach` of `fleet.pushOut` for landing on cars, `player/jump-fx.ts`. Shop item `superJump`, the first one that is not a hack (`isHack` in `game/profile.ts`).
+- Checked in the browser: with and without the item, key and button, standing on a car, the car leaving, damage in the air (20 hits in 20 s), death in the air, not in a car.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
