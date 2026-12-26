@@ -5,6 +5,11 @@ export const PAY = {
   horde: 50, // $ for each horde survived
 } as const;
 
+// Passive implants only change numbers; active ones change how he plays.
+export const SHOP_TABS = { hacks: "Hacks", passive: "Passive implants", active: "Active implants" } as const;
+export type ShopTab = keyof typeof SHOP_TABS;
+export const SHOP_TAB_IDS = Object.keys(SHOP_TABS) as ShopTab[];
+
 // needs: the item he must own first
 export type ShopItem = { name: string; description: string; price: number; needs?: string };
 
@@ -27,7 +32,7 @@ export const ITEMS = {
   superJump: { name: "Super jump", description: "Jump 4 m high (Space), over cars and people, or onto a car.", price: 600 },
 } as const satisfies Record<string, ShopItem>;
 
-// Bought level by level, each kept for good. On sale once he owns a hack: without one they do nothing.
+// Passive implants, bought level by level, each kept for good. On sale once he owns a hack: without one they do nothing.
 // value: RAM, or RAM loaded per second by each hack. Level 0 is RAM in config/hacks.ts.
 export type Upgrade = { name: string; description: string; levels: readonly { value: number; price: number }[] };
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
+import { ITEMS, SHOP_TAB_IDS, SHOP_TABS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type UpgradeId } from "../config/economy";
 import { RAM_OF } from "../config/hacks";
 import { dollars } from "../game/earnings";
-import { EMPTY_PROFILE, inShop, isHack, profile, valueAt, type Picked, type Profile } from "../game/profile";
+import { EMPTY_PROFILE, isHack, onTab, profile, valueAt, type Picked, type Profile } from "../game/profile";
 
 // The shop: a button that opens the panel. Used by the main menu and by the death screen, never during a run.
 
@@ -26,27 +26,67 @@ export function ShopButton({ className }: { className: string }) {
 
 function ShopPanel({ onClose }: { onClose: () => void }) {
   const p = useProfile();
+  const [tab, setTab] = useState<ShopTab>("hacks");
+  const { items, upgrades } = onTab(p.owned, tab);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 text-white">
-      <div role="dialog" aria-modal="true" aria-label="Shop" className="max-h-full w-full max-w-md touch-pan-y overflow-y-auto rounded-lg border border-cyan-400/60 bg-[#0b0a1a] p-4">
+      <div role="dialog" aria-modal="true" aria-label="Shop" className="flex h-full max-h-[36rem] w-full max-w-md flex-col rounded-lg border border-cyan-400/60 bg-[#0b0a1a] p-4">
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="text-lg font-bold tracking-widest text-cyan-300 uppercase">Shop</h2>
           <span className="font-mono text-lg font-bold text-emerald-300" aria-label="Balance">
             {dollars(p.money)}
           </span>
         </div>
-        <ul className="flex flex-col gap-2">
-          {inShop(p.owned).map((id) => (
-            <Item key={id} id={id} profile={p} />
-          ))}
-          {p.owned.some(isHack) && UPGRADE_IDS.map((id) => <UpgradeCard key={id} id={id} profile={p} />)}
-        </ul>
-        <div className="mt-4 flex justify-end text-sm font-semibold tracking-wide uppercase">
+        <Tabs tab={tab} onTab={setTab} />
+        {/* key: each tab starts at its top */}
+        <div key={tab} role="tabpanel" id="shop-panel" aria-labelledby={`shop-tab-${tab}`} tabIndex={0} className="min-h-0 flex-1 touch-pan-y overflow-y-auto">
+          <ul className="flex flex-col gap-2">
+            {items.map((id) => (
+              <Item key={id} id={id} profile={p} />
+            ))}
+            {upgrades.map((id) => (
+              <UpgradeCard key={id} id={id} profile={p} />
+            ))}
+          </ul>
+          {items.length + upgrades.length === 0 && <p className="text-sm text-white/70">RAM upgrades are sold here once you own a hack.</p>}
+        </div>
+        <div className="mt-3 flex justify-end text-sm font-semibold tracking-wide uppercase">
           <button type="button" onClick={onClose} className="rounded-md border border-white/30 px-4 py-2 hover:bg-white/10">
             Close
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function Tabs({ tab, onTab }: { tab: ShopTab; onTab: (t: ShopTab) => void }) {
+  // the arrows move between tabs, as Tab only reaches the open one
+  const onKey = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = SHOP_TAB_IDS[(SHOP_TAB_IDS.indexOf(tab) + step + SHOP_TAB_IDS.length) % SHOP_TAB_IDS.length];
+    onTab(next);
+    document.getElementById(`shop-tab-${next}`)?.focus();
+  };
+  return (
+    <div role="tablist" aria-label="Sections of the shop" onKeyDown={onKey} className="mb-3 grid grid-cols-3 border-b border-white/20">
+      {SHOP_TAB_IDS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          id={`shop-tab-${id}`}
+          aria-selected={id === tab}
+          aria-controls="shop-panel"
+          tabIndex={id === tab ? 0 : -1}
+          onClick={() => onTab(id)}
+          className={`-mb-px border-b-2 px-1 py-2 text-xs font-semibold tracking-wide uppercase ${id === tab ? "border-cyan-300 text-cyan-200" : "border-transparent text-white/60 hover:text-white"}`}
+        >
+          {SHOP_TABS[id]}
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { ITEMS, UPGRADES } from "../config/economy";
-import { EMPTY_PROFILE, inShop, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
+import { SHOP_TAB_IDS, ITEMS, UPGRADES } from "../config/economy";
+import { EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const PRICE = ITEMS.carHack.price;
 // with the basic version of what he owns picked, unless it says otherwise
@@ -65,6 +65,21 @@ describe("buying", () => {
       }
       expect(withLevel(p, id)).toBeNull();
     }
+  });
+});
+
+describe("the tabs of the shop", () => {
+  test("hacks, RAM and the jump each have their own", () => {
+    expect(onTab(["carHack"], "hacks")).toEqual({ items: ["carHack", "carLonger", "carExplosive", "droneHack"], upgrades: [] });
+    expect(onTab(["carHack"], "passive")).toEqual({ items: [], upgrades: ["ram", "speed"] });
+    expect(onTab(["carHack"], "active")).toEqual({ items: ["superJump"], upgrades: [] });
+  });
+  test("RAM is not shown without a hack", () => {
+    expect(onTab(["superJump"], "passive").upgrades).toEqual([]);
+  });
+  test("everything on sale is on one tab", () => {
+    const owned = ["carHack", "droneHack"] as const;
+    expect(SHOP_TAB_IDS.flatMap((t) => onTab(owned, t).items).sort()).toEqual(inShop(owned).sort());
   });
 });
 

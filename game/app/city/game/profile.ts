@@ -1,4 +1,4 @@
-import { ITEM_IDS, ITEMS, UPGRADES, type ItemId, type ShopItem, type UpgradeId } from "../config/economy";
+import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type UpgradeId } from "../config/economy";
 import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId, type HackId } from "../config/hacks";
 
 // What the player keeps between runs: his money, what he bought, the level of each upgrade and the hacks he takes along. Kept in localStorage, with the same store shape
@@ -51,6 +51,12 @@ export const withMoney = (p: Profile, amount: number): Profile => ({ ...p, money
 
 // What the shop shows: a version stays hidden until he owns the hack it belongs to.
 export const inShop = (owned: readonly ItemId[]): ItemId[] => ITEM_IDS.filter((id) => !needsOf(id) || owned.some((o) => o === needsOf(id)));
+
+// The same, one tab at a time. What is not a hack is an active implant; the RAM stays hidden until he owns a hack.
+export const onTab = (owned: readonly ItemId[], tab: ShopTab): { items: ItemId[]; upgrades: UpgradeId[] } => ({
+  items: tab === "passive" ? [] : inShop(owned).filter((id) => isHack(id) === (tab === "hacks")),
+  upgrades: tab === "passive" && owned.some(isHack) ? UPGRADE_IDS : [],
+});
 
 // Null when he has it already, cannot pay for it or lacks the one it needs. He takes it along if his RAM is enough.
 export function withItem(p: Profile, id: ItemId): Profile | null {
