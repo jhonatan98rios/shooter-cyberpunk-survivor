@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Preload } from "./city/hud/Preload";
 import { SettingsButton } from "./city/hud/SettingsMenu";
 import { ShopButton } from "./city/hud/ShopMenu";
 
@@ -29,6 +30,7 @@ export default function Home() {
       </Link>
 
       <SettingsButton className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`} />
+      <Preload />
     </main>
   );
 }

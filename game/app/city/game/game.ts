@@ -61,6 +61,7 @@ import { createEarnings } from "./earnings";
 import { profile, valueAt } from "./profile";
 import { createProgression } from "./progression";
 import { createPerf, type PerfSample } from "./perf";
+import { DRACO_PATH } from "./preload";
 import { offer, type Upgrade } from "./upgrades";
 import type { HudStore, Mode } from "./hud-store";
 
@@ -627,7 +628,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   });
 
   const draco = new DRACOLoader();
-  draco.setDecoderPath("/draco/gltf/");
+  draco.setDecoderPath(DRACO_PATH);
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
 
