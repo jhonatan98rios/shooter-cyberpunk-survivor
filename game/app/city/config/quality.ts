@@ -26,7 +26,7 @@ export type Quality = {
   muzzleLight: boolean; // the player's shots light the street
   simpleMaterials: boolean; // Lambert instead of PBR, no environment map, building parts merged by colour
   lampShafts: boolean; // the see-through light cones under the lamps
-  rain: boolean; // rain (world/rain.ts) and its rings in the puddles
+  rain: boolean; // rain (world/rain.ts), its rings in the puddles, lightning in the clouds (world/lightning.ts)
   haze: number; // m: halos around the lamps and mist on the street are drawn this far (world/haze.ts), 0 = none
   lodDistance: number; // m: buildings past it are drawn without their small details
   ambient: number; // multiplies the sky light: makes up for the lights a tier does not have

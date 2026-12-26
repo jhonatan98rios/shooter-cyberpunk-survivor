@@ -74,6 +74,17 @@ export const RENDER = {
     splashes: { count: 220, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
     rings: { strength: 0.14, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
+  // Lightning inside the clouds (world/storm.ts, world/lightning.ts), with the rain on the max tier. It lights a patch of
+  // sky from behind the clouds and nothing in the city: only the puddles mirror it.
+  storm: {
+    first: [12, 25], // s of play before the first one
+    every: [25, 60], // s
+    delay: [1, 4], // s from the light to its thunder, near and far
+    spread: 0.7, // rad to each side of where the player looks
+    height: [0.3, 0.65], // rad above the horizon
+    size: [0.8, 1.3],
+    tilt: 0.25, // rad
+  },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
     tint: 0xb8c4ff, // reflection tint (display of linear colour, slightly cool)
