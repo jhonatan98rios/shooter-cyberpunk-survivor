@@ -275,8 +275,8 @@ Numbers in `config/cover.ts` and `PLAYER.crouch`.
 `player/jump.ts` (pure) and `player/movement.ts`. Numbers in `PLAYER.jump`. There is no jump without it: it is bought in the shop ($600), works by itself and takes no RAM.
 
 - `Space` or the Jump button, on foot: always 4 m high, 1.4 s in the air, about 6 m far at a walk and 11 m running. In the air he can change his way only slowly. No second jump, no damage from a fall.
-- He passes over cars and people, and can land and stand on a car. One that drives takes him along (`player/surf.ts`, pure): he keeps his place on it, his aim does not turn with it, its speed makes him harder to hit, and a jump keeps that speed. Walls and fences stop him at any height, so nobody leaves the streets.
-- Enemies aim at where he is, also in the air, and hit him as often as on the ground.
+- He passes over cars and people, and can land and stand on a car. One that drives takes him along (`player/surf.ts`, pure): he keeps his place on it, his view turns with it (a circling car sweeps his gun around), and a jump keeps its speed. While it moves at 2 m/s or more, only 5% of the shots that would hit him standing still do (`PLAYER.surf`); explosions still hurt him. Walls and fences stop him at any height, so nobody leaves the streets.
+- Enemies aim at where he is, also in the air, and hit him as often as on the ground: the protection of surfing ends when he leaves the car.
 - An enemy with a car within 1.5 m of him in his line of fire holds his fire and moves to the nearest place around that car with a clear line (`enemies/reposition.ts`, one per enemy, owned by the squad). With no such place he walks at the player. A car farther away is the player's cover: he keeps shooting at it.
 - The player's own bullets still damage the car he hides behind. Explosions go through cars.
 - Enemies do not flank a player who stays in cover yet (`docs/improvements.md`, section 14).

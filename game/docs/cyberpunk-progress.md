@@ -48,6 +48,7 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 ### Extra: surfing on cars (2026-12-25)
 
 - `player/surf.ts` and `carry` in `player/movement.ts`. Checked in the browser on three hacked cars: a full circle at 12 m/s without slipping.
+- 2026-12-26: the view turns with the car, and 5% of the shots hit him while it moves (`hitShare` in `core/target.ts`: officers, drones and the helicopter). Checked in the browser with ten officers around the car: 3 hits in 18 s surfing, 22 in 12 s standing on a parked one. With the LMG and no aiming, 0 to 2 of 17 to 36 bullets per ride hit somebody.
 
 ## Not done
 
