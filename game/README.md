@@ -89,6 +89,7 @@ CyberpunkPsychoSurvivor/
 ├── AGENTS.md                  Rules for AI agents working in this repo
 ├── docs/
 │   ├── bestiary.md            Enemy classes, hordes, stars and levels
+│   ├── implants.md            Plan for the armour, hands, dash and hook implants, by phase
 │   ├── cyberpunk-features.md  Plan for money, shop, hacks and drones, by phase
 │   ├── cyberpunk-progress.md  Where that plan stands
 │   └── improvements.md        Code improvements backlog (analysis only, not scheduled)
