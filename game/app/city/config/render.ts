@@ -60,18 +60,18 @@ export const RENDER = {
   },
   // Rain (world/rain.ts), only on the max tier. The drops are sickly grey-green: the rain of a nuclear winter is toxic.
   rain: {
-    count: 2600, // streaks in the box
+    count: 5000, // streaks in the box
     box: [34, 18, 34], // m, travels with the camera
     lift: 4, // m: middle of the box above the eye
     velocity: [2.6, -17, 1.2], // m/s: falls a little across, in the wind
     length: 0.5, // m
-    width: 0.007, // m
+    width: 0.009, // m
     color: 0xa4b89c,
-    strength: 0.16, // light a streak adds away from any lamp: low, enemies have to stay easy to see
+    strength: 0.24, // light a streak adds away from any lamp: low, enemies have to stay easy to see
     lightStrength: 0.5, // more of it next to a lamp or a neon light, in its colour
     lightReach: 7, // m
     splashes: { count: 220, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
-    rings: { strength: 0.1, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
+    rings: { strength: 0.14, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
