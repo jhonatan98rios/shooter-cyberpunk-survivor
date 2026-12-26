@@ -54,7 +54,7 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 
 - Hacks, passive implants (RAM) and active implants (super jump). `SHOP_TABS` in `config/economy.ts`, `onTab` in `game/profile.ts`.
 
-### Implants, phase 1: Subdermal armor and Smart hands (2026-12-26)
+### Implants, phase 1: Dragon Skin and Smart hands (2026-12-26)
 
 - The plan is in `implants.md`. Levels in `UPGRADES` (`config/economy.ts`), applied in `statsAt` (`player/stats.ts`). Only RAM needs a hack to be on sale (`needsHack`).
 - Checked in the browser: bought to the last level, then 20% resistance and a 1.04 s pistol reload (1.35 s without) in the run, and the same numbers in the level-up menu.
@@ -68,6 +68,11 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 
 - `player/grapple.ts` (pull, tested against fences, cars and slow frames), `player/hook.ts`, `player/hook-fx.ts`; `pull`, `perch` and `fling` in `player/movement.ts`.
 - Checked in the browser: a parked car, a hacked car circling at 11.6 m/s (no slipping after), a drone (no damage from its explosion), a ganger (dies), an officer and a soldier (fall), no target, a dash that cuts the cable, death and restart, the Grab button at 740x360.
+
+### Implants, phase 4: Falcon eyed (2026-12-26)
+
+- `player/lock.ts` (choice and turn, tested), `player/optics.ts`, `core/highlight.ts`, the `focus` of `world/grade.ts`.
+- Checked in the browser: chest and head (double damage), a head over a car, somebody hidden by a car, a drone, the cabin and the tail rotor of the helicopter (cabin when the rotor is hidden), nobody there, recharging, the glow on `low`, `high` and `max`, the panel at 740x360.
 
 ## Not done
 
