@@ -45,6 +45,10 @@ Where the work on [cyberpunk-features.md](cyberpunk-features.md) stands. Branch:
 - Asked for after the plan. A plain jump was dropped: it would clear nothing. `player/jump.ts` (pure, tested), `fleet.floor` and the `reach` of `fleet.pushOut` for landing on cars, `player/jump-fx.ts`. Shop item `superJump`, the first one that is not a hack (`isHack` in `game/profile.ts`).
 - Checked in the browser: with and without the item, key and button, standing on a car, the car leaving, damage in the air (20 hits in 20 s), death in the air, not in a car.
 
+### Extra: surfing on cars (2026-12-25)
+
+- `player/surf.ts` and `carry` in `player/movement.ts`. Checked in the browser on three hacked cars: a full circle at 12 m/s without slipping.
+
 ## Not done
 
 - Balance of all numbers: it needs somebody playing from 3 to 5 stars. Look first at two or three hacks in parallel at x2 speed, and at Explosive against two basic hacks.
