@@ -65,11 +65,14 @@ const streakVertex = /* glsl */ `
   }
 `;
 
-// Shared by everything that only adds light: it cannot turn into fog, so it fades.
-const fogFade = /* glsl */ `
+// Shared by everything that only adds light: it cannot turn into fog, so it fades. Then the colours of the picture, on
+// the tiers that draw straight to the screen; the others do that in a pass of their own, and these lines do nothing.
+const finish = /* glsl */ `
   #ifdef USE_FOG
     gl_FragColor.rgb *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
   #endif
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 `;
 
 const streakFragment = /* glsl */ `
@@ -78,7 +81,7 @@ const streakFragment = /* glsl */ `
   #include <fog_pars_fragment>
   void main() {
     gl_FragColor = vec4(vColor * (1.0 - vAlong), 1.0); // brightest at the drop, the tail runs out
-    ${fogFade}
+    ${finish}
   }
 `;
 
@@ -119,7 +122,7 @@ const splashFragment = /* glsl */ `
     }
     if (drop > 0.12 * (1.2 - vK)) discard;
     gl_FragColor = vec4(vColor, 1.0);
-    ${fogFade}
+    ${finish}
   }
 `;
 

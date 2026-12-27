@@ -73,6 +73,9 @@ const fragmentShader = /* glsl */ `
     float shine = 0.2 + 0.8 * (1.0 - smoothstep(0.3, 0.65, back));
     float light = gap * shine * (0.25 + core * 0.7) + rim * 0.35 * (0.2 + core);
     gl_FragColor = vec4(mix(color, vec3(1.0), core * 0.15 * gap) * light * edge * glow, 1.0);
+    // the colours of the picture, on the tiers without a pass for it
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
