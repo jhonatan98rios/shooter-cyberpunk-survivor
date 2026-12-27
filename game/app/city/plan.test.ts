@@ -69,6 +69,22 @@ describe("FENCES", () => {
     });
     expect(clashes).toEqual([]);
   });
+  // What is drawn of a fence between two buildings: set back from the line, and joined to both.
+  const blocks = FENCES.filter((f) => f.drawn.length === 1 && (f.drawn[0].x !== f.x || f.drawn[0].z !== f.z));
+  test("most are drawn as blocks between two buildings, and reach into exactly those two", () => {
+    expect(blocks.length).toBeGreaterThan(FENCES.length / 2);
+    for (const f of blocks) expect(LOTS.filter((l) => overlap(fenceBox(f.drawn[0]), footprint(l), 0.01)).length).toBe(2);
+  });
+  test("no lone pillar: a fence shorter than 2.5 m is never drawn on the line, except at a street corner", () => {
+    const lone = FENCES.filter((f) => Math.max(f.sx, f.sz) < 2.5 && f.drawn[0].x === f.x && f.drawn[0].z === f.z);
+    // the other arm of the corner: a fence of the next street that touches this one
+    for (const f of lone) expect(FENCES.some((o) => o !== f && overlap(fenceBox(f), fenceBox(o), -0.05))).toBe(true);
+  });
+  test("nothing drawn of a fence touches asphalt or a sidewalk", () => {
+    const clashes: string[] = [];
+    FENCES.forEach((f, i) => f.drawn.forEach((d) => ROADS.forEach((r, k) => { if (overlap(fenceBox(d), r)) clashes.push(`fence${i}/road${k}`); })));
+    expect(clashes).toEqual([]);
+  });
 });
 
 const fenceBox = (f: { x: number; z: number; sx: number; sz: number }): Rect => ({ x0: f.x - f.sx / 2, x1: f.x + f.sx / 2, z0: f.z - f.sz / 2, z1: f.z + f.sz / 2 });

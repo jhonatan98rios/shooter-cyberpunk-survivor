@@ -91,18 +91,22 @@ export type AssetKey =
 
 // `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
 // vertices are all below this local Y are cut at load time.
-export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; trimBelow?: number; dropRods?: string }> = {
-  money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
-  tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4 },
-  brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6 },
-  building: { file: "cyberpunk_building_v2", w: 16, d: 14, h: 24.7 },
-  construction: { file: "building_under_construction", w: 35.6, d: 22, h: 19.7 },
-  fastfood: { file: "future_fastfood", w: 19.8, d: 14.1, h: 11.9 },
-  grocery: { file: "cyberpunk_grocery_v2", w: 27, d: 17, h: 10 },
-  neon_mall: { file: "neon_grocery", w: 49.9, d: 30.6, h: 26 },
-  soviet: { file: "soviet_u_block_optimized", w: 85.3, d: 29.8, h: 39.7 },
-  bank: { file: "cyberpunk_bank_v2", w: 60.4, d: 44.7, h: 56 },
-  police: { file: "future_police_station", w: 46.6, d: 25.2, h: 35.1 },
+// `wall`: where the walls really stand near the ground, as metres inside the footprint (steps, canopies and signs
+// reach further out). The side walls are `side` in, and start `front` behind the front edge; the back wall is `back` in.
+// Measured on the GLBs between 0.6 and 5 m up, both sides alike: the larger number. Only fences use it.
+export type Wall = { front: number; side: number; back: number };
+export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; trimBelow?: number; dropRods?: string }> = {
+  money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, wall: { front: 2.5, side: 0.5, back: 0.4 }, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
+  tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4, wall: { front: 2, side: 1.6, back: 1.1 } },
+  brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6, wall: { front: 1, side: 0.7, back: 0 } },
+  building: { file: "cyberpunk_building_v2", w: 16, d: 14, h: 24.7, wall: { front: 2.5, side: 2.3, back: 2.3 } },
+  construction: { file: "building_under_construction", w: 35.6, d: 22, h: 19.7, wall: { front: 9.5, side: 8.3, back: 1.8 } },
+  fastfood: { file: "future_fastfood", w: 19.8, d: 14.1, h: 11.9, wall: { front: 2, side: 1, back: 0.6 } },
+  grocery: { file: "cyberpunk_grocery_v2", w: 27, d: 17, h: 10, wall: { front: 7, side: 5.6, back: 1.1 } },
+  neon_mall: { file: "neon_grocery", w: 49.9, d: 30.6, h: 26, wall: { front: 8, side: 2.4, back: 1.6 } },
+  soviet: { file: "soviet_u_block_optimized", w: 85.3, d: 29.8, h: 39.7, wall: { front: 3.5, side: 0.7, back: 2.6 } },
+  bank: { file: "cyberpunk_bank_v2", w: 60.4, d: 44.7, h: 56, wall: { front: 5.5, side: 5.3, back: 3 } },
+  police: { file: "future_police_station", w: 46.6, d: 25.2, h: 35.1, wall: { front: 4, side: 1.2, back: 1.2 } },
 };
 
 // ---- Lot sequences ---------------------------------------------------------------------------
@@ -476,26 +480,71 @@ export function nearestRoad(x: number, z: number): { axis: "x" | "z"; centre: nu
 // the player walk onto the bare lot ground behind. Each gap gets a solid fence on the building line, so the
 // first row of buildings plus fences seals the streets off from the back. Nothing else keeps him in (plan.test.ts
 // checks that it is tight).
+//
+// A fence between two buildings is not drawn on the line, where it would be a lone pillar: the walls beside it stand
+// further back and further apart than the footprints (`Wall`). It is drawn as a block that starts where both have a
+// wall, reaches into them, and is deep enough to look like masonry when one of them falls.
 export const FENCE_T = 0.6;
 export const FENCE_H = 7;
-export type Fence = { x: number; z: number; sx: number; sz: number }; // centre and full size, footprint only
+export const FENCE_DEPTH = 7; //  of a block between two buildings
+const FENCE_BITE = 0.3; //        how far a block goes into the walls beside it
+const CORNER_GAP = 2; //          a wider gap at a corner of the ring is a plain wall on the line
+export type FenceBox = { x: number; z: number; sx: number; sz: number }; // centre and full size, footprint only
+export type Fence = FenceBox & { drawn: FenceBox[] }; // the box itself is what stops people and cars
 
 function buildFences(): Fence[] {
   const out: Fence[] = [];
   const MIN = 0.05;
+  type Body = { a0: number; a1: number; front: number; inset: number }; // extent along the run, and its walls seen from it
   for (const r of RUNS) {
-    const off = r.line + (r.out * FENCE_T) / 2; // fences sit on the lot side of the building line
-    const seg = (from: number, to: number) => {
-      if (to - from <= MIN) return;
+    const box = (from: number, to: number, near: number, deep: number): FenceBox => {
       const mid = (from + to) / 2;
-      out.push(r.axis === "x" ? { x: mid, z: off, sx: to - from, sz: FENCE_T } : { x: off, z: mid, sx: FENCE_T, sz: to - from });
+      const off = r.line + r.out * (near + deep / 2); // on the lot side of the building line
+      return r.axis === "x" ? { x: mid, z: off, sx: to - from, sz: deep } : { x: off, z: mid, sx: deep, sz: to - from };
+    };
+    // What stands along the line: the run's own lots, and corner lots of an avenue, which show their side here.
+    const inside = r.line + (r.out * FENCE_T) / 2;
+    const bodies = LOTS.flatMap((l): Body[] => {
+      const f = footprint(l);
+      const [n0, n1, a0, a1] = r.axis === "x" ? [f.z0, f.z1, f.x0, f.x1] : [f.x0, f.x1, f.z0, f.z1];
+      if (inside < n0 || inside > n1 || a1 <= r.a0 || a0 >= r.a1) return [];
+      const wall = ASSETS[l.asset].wall;
+      return [{ a0, a1, ...(r.lots.includes(l) ? { front: wall.front, inset: wall.side } : { front: wall.side + FENCE_BITE, inset: wall.back }) }];
+    }).sort((a, b) => a.a0 - b.a0);
+    const between = (from: number, to: number, before: Body, after: Body) =>
+      box(from - before.inset - FENCE_BITE, to + after.inset + FENCE_BITE, Math.max(before.front, after.front), FENCE_DEPTH);
+    const seg = (from: number, to: number, drawn: FenceBox[] | null) => {
+      if (to - from <= MIN) return;
+      const line = box(from, to, 0, FENCE_T);
+      out.push({ ...line, drawn: drawn ?? [line] });
+    };
+    // The gap at an inner corner of the ring, where the first lot of the next street stands round the corner and
+    // shows its side: an L, one arm behind the front of each of the two. `end` is the end of the run, `dir` points out of it.
+    const corner = (end: number, dir: -1 | 1, edge: number, own?: Body): FenceBox[] | null => {
+      const [n, a] = [r.line - r.out * MIN, end + dir * MIN];
+      const [x, z] = r.axis === "x" ? [a, n] : [n, a];
+      const other = LOTS.find((l) => {
+        const f = footprint(l);
+        return x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1;
+      });
+      if (!other || !own || Math.abs(end - edge) > CORNER_GAP) return null;
+      const wall = ASSETS[other.asset].wall;
+      const side = wall.side + FENCE_BITE;
+      const front = end + dir * wall.front; // of the building round the corner
+      const arm = (p: number, q: number, near: number, deep: number) => box(Math.min(p, q), Math.max(p, q), near, deep);
+      return [
+        arm(front + dir * FENCE_BITE, edge - dir * (own.inset + FENCE_BITE), own.front, FENCE_DEPTH),
+        arm(front + dir * FENCE_DEPTH, front, -side, side + own.front + FENCE_BITE),
+      ];
     };
     let cursor = r.a0;
-    for (const l of [...r.lots].sort((a, b) => a.c - b.c)) {
-      seg(cursor, l.c - l.w / 2);
-      cursor = l.c + l.w / 2;
+    let last: Body | undefined;
+    for (const b of bodies) {
+      seg(cursor, b.a0, last ? [between(cursor, b.a0, last, b)] : corner(r.a0, -1, b.a0, b));
+      cursor = Math.max(cursor, b.a1);
+      last = b;
     }
-    seg(cursor, r.a1);
+    seg(cursor, r.a1, corner(r.a1, 1, cursor, last));
   }
   return out;
 }

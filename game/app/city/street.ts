@@ -315,10 +315,10 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   // ---- Fences: dark panels with a neon cap, closing the gaps between buildings ----
   const fencePanels: Box[] = [];
   const fenceCaps: Glow[] = [];
-  FENCES.forEach((f, i) => {
+  FENCES.forEach(({ drawn }, i) => drawn.forEach((f) => {
     fencePanels.push({ x: f.x, y: FENCE_H / 2, z: f.z, sx: f.sx, sy: FENCE_H, sz: f.sz });
     fenceCaps.push({ x: f.x, y: FENCE_H + 0.1, z: f.z, sx: f.sx + 0.1, sy: 0.2, sz: f.sz + 0.1, color: NEON[(i + 1) % 3 === 0 ? 0 : (i % 2) + 1], gain: 3 });
-  });
+  }));
   const fencePanelMesh = instanced(box, mat(C.fence, 0.7, 0.4), fencePanels);
   fencePanelMesh.castShadow = true;
   g.add(fencePanelMesh);
