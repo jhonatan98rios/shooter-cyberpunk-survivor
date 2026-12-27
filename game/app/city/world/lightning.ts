@@ -84,8 +84,10 @@ export type Lightning = {
   dispose: () => void;
 };
 
-export function createLightning(): Lightning {
+// viewDistance: Quality.viewDistance. The card stands just within it and is sized to look the same from any distance.
+export function createLightning(viewDistance: number): Lightning {
   const L = RENDER.storm.light;
+  const distance = L.distance * viewDistance;
   const geo = new THREE.PlaneGeometry(2, 2);
   const map = cloudTexture();
   const mat = new THREE.ShaderMaterial({
@@ -114,7 +116,7 @@ export function createLightning(): Lightning {
       mesh.position.set(0, 0, 0);
       mesh.lookAt(-toward.x, -toward.y, -toward.z);
       mesh.rotateZ(f.tilt);
-      mesh.scale.set(L.size[0] * f.size, L.size[1] * f.size, 1);
+      mesh.scale.set(L.size[0] * distance * f.size, L.size[1] * distance * f.size, 1);
       mat.uniforms.offset.value.set(...f.cloud);
       age = 0;
     },
@@ -126,7 +128,7 @@ export function createLightning(): Lightning {
       if (age > L.rise && glow < 0.01) age = Infinity;
       mesh.visible = age !== Infinity;
       mat.uniforms.glow.value = glow * L.strength;
-      mesh.position.copy(eye).addScaledVector(toward, L.distance); // as far away wherever he goes
+      mesh.position.copy(eye).addScaledVector(toward, distance); // as far away wherever he goes
     },
     clear() {
       age = Infinity;

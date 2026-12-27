@@ -606,7 +606,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const rain = quality.rain > 0 ? createRain(camera, pools.lights, quality.rain, () => dom.height) : null;
   if (rain) scene.add(rain.group);
   const storm = quality.rain > 0 ? createStorm() : null;
-  const lightning = storm ? createLightning() : null;
+  const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
   const rainSound = rain ? createRainSound() : null;
   const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);

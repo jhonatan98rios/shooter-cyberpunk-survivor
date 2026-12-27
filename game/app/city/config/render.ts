@@ -74,7 +74,7 @@ export const RENDER = {
     splashes: { perStreak: 0.044, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
     rings: { strength: 0.14, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
-  // Lightning inside the clouds (world/storm.ts, world/lightning.ts), with the rain on the max tier. It lights a patch of
+  // Lightning inside the clouds (world/storm.ts, world/lightning.ts), wherever it rains (config/quality.ts). It lights a patch of
   // sky from behind the clouds and nothing in the city: only the puddles mirror it.
   storm: {
     first: [12, 25], // s of play before the first one
@@ -87,8 +87,8 @@ export const RENDER = {
     light: {
       color: 0x7f86ff,
       strength: 0.45, // weaker than the neon, which starts to bloom at 1.2
-      size: [230, 130], // m, half the card
-      distance: 440, // m: within the view distance of the max tier, past the buildings the fog leaves visible
+      size: [0.52, 0.3], // half the card, as a share of how far away it is
+      distance: 0.88, // share of the view distance: past the buildings the fog leaves visible
       rise: 0.12, // s
       fade: 0.45, // s until a third is left
     },
