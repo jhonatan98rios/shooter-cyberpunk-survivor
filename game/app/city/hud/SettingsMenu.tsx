@@ -11,10 +11,10 @@ import { SERVER_SETTINGS, settings } from "../game/settings";
 export const useSettings = () => useSyncExternalStore(settings.subscribe, settings.get, () => SERVER_SETTINGS);
 
 const QUALITY_HINT: Record<QualityName, string> = {
-  low: "For the weakest phones. No shadows, lights or reflections, short view distance.",
-  medium: "For phones. Adds neon light and richer colours.",
+  low: "For the weakest phones. No shadows, lights, reflections or rain, short view distance.",
+  medium: "For phones. Adds neon light, rain and richer colours.",
   high: "For fast phones and laptops. Adds glow, shadows and detailed materials.",
-  max: "Everything on, with rain and puddles with real reflections. For a computer with a graphics card.",
+  max: "Everything on, with the heaviest rain and puddles with real reflections. For a computer with a graphics card.",
 };
 
 export function SettingsButton({ className, onRestart }: { className: string; onRestart?: () => void }) {
