@@ -87,24 +87,20 @@ const BASE: Record<UpgradeId, number> = { ram: RAM.start, speed: RAM.speed, armo
 // What an upgrade gives at a level (config/economy.ts tells in what unit).
 export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : BASE[id]);
 
-// To try the shop without earning first: the balance never goes down. Set in next.config.ts, off in production.
-const topUp = (p: Profile): Profile => (process.env.TEST_MONEY === "1" ? { ...p, money: 999_999 } : p);
-
 let state: Profile | null = null;
 let kept = true; // the last change was saved. If not (private mode), it lasts until the page is closed
 const subs = new Set<() => void>();
 
 function read(): Profile {
   try {
-    return topUp(resolveProfile(window.localStorage.getItem(KEY)));
+    return resolveProfile(window.localStorage.getItem(KEY));
   } catch {
     kept = false;
-    return state ?? topUp(EMPTY_PROFILE);
+    return state ?? EMPTY_PROFILE;
   }
 }
 
-function save(changed: Profile) {
-  const next = topUp(changed);
+function save(next: Profile) {
   state = next;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
