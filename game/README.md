@@ -177,7 +177,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cyberpunk_bank_v2.glb` | 60.4 × 56 × 44.7 | Civic landmark |
 | `soviet_u_block_optimized.glb` | 85.3 × 39.7 × 29.8 | Perimeter block, courtyard opens to the front (Draco) |
 | `cyberpunk_tower.glb` | 31.2 × 86.4 × 29.7 | Tower |
-| `cyberpunk_money_tower_v2.glb` | 29.7 × 148 × 22.3 | Downtown skyscraper. The ground slab is merged into its `Props` mesh, so the city cuts it at load (`trimBelow`) |
+| `cyberpunk_money_tower_v2.glb` | 29.7 × 148 × 22.3 | Downtown skyscraper. The ground slab is merged into its `Props` mesh, so the city cuts it at load (`trimBelow`). The entrance (`SM_MoneyTower_Door`) is made by `art/buildings/money_tower_door.py` |
 | `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower |
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
