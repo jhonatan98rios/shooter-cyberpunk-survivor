@@ -36,7 +36,7 @@ MODELS = {
     'money_tower': {
         'file': 'cyberpunk_money_tower_v2',
         'title': 'Money tower',
-        'drop': ['SM_MoneyTower_Signs'],
+        'drop': ['SM_MoneyTower_Signs', 'SM_MoneyTower_Door'],
         'thin': {'SM_MoneyTower_Props': 0.35},
         'fracture': {
             'seed_count': 54,
