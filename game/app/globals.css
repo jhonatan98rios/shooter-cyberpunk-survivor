@@ -44,3 +44,108 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* The main menu (page.tsx): a dark panel on the left, over the city. */
+.menu-panel,
+.menu-column {
+  position: absolute;
+  inset-block: 0;
+  left: env(safe-area-inset-left);
+  margin-left: clamp(0px, 3vw, 3rem);
+  width: min(26rem, 100%);
+}
+
+.menu-panel {
+  background: linear-gradient(rgb(8 5 24 / 0.72), rgb(8 5 24 / 0.86));
+  border-inline: 1px solid rgb(34 211 238 / 0.18);
+  backdrop-filter: blur(10px);
+}
+
+.menu-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 6dvh, 3.5rem);
+  padding: 1rem 1.75rem;
+}
+
+.menu-title {
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(1.4rem, 7dvh, 3.4rem);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #67e8f9;
+  transform: skewY(-5deg);
+  text-shadow: 2px 0 rgb(255 42 138 / 0.85);
+}
+
+.menu-title span:nth-child(2) {
+  color: #ff4d9d;
+  text-shadow: 2px 0 rgb(34 211 238 / 0.7);
+}
+
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 2.4dvh, 1.25rem);
+}
+
+/* A slanted plate with its lower right corner cut. The plate is the outline, ::before is the dark inside of it. */
+.menu-item {
+  --cut: 1.6rem;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  padding: clamp(0.55rem, 2dvh, 1.1rem) 1.25rem;
+  text-align: left;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: #e0f7ff;
+  background: rgb(103 232 249 / 0.75);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  transform: skewY(-5deg);
+  transition: background-color 120ms, color 120ms;
+  cursor: pointer;
+}
+
+.menu-item::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: #0a0a20;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  transition: opacity 120ms;
+}
+
+.menu-item-main,
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none; /* the filled plate shows the focus */
+  color: #05060c;
+  font-weight: 700;
+  background: #22d3ee;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: #ff4d9d;
+}
+
+.menu-item-main::before,
+.menu-item:hover::before,
+.menu-item:focus-visible::before {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-item,
+  .menu-item::before {
+    transition: none;
+  }
+}

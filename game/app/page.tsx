@@ -1,36 +1,31 @@
 import Link from "next/link";
-import { Preload } from "./city/hud/Preload";
+import { MenuBackdrop } from "./city/hud/MenuBackdrop";
 import { SettingsButton } from "./city/hud/SettingsMenu";
 import { ShopButton } from "./city/hud/ShopMenu";
 
-const buttonBase =
-  "w-64 rounded-lg border border-cyan-400/60 px-6 py-3 text-center text-lg font-semibold tracking-wide uppercase transition";
-
 export default function Home() {
   return (
-    <main className="flex h-dvh w-screen flex-col items-center justify-center gap-6 bg-[#05060c] text-white">
-      <h1 className="mb-6 text-3xl font-bold tracking-widest text-cyan-300 uppercase">
-        Cyberpunk Psycho Survivor
-      </h1>
-
-      <Link
-        href="/city?mode=fps"
-        className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`}
-      >
-        Play
-      </Link>
-
-      <ShopButton className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`} />
-
-      <Link
-        href="/simulation"
-        className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`}
-      >
-        Simulator
-      </Link>
-
-      <SettingsButton className={`${buttonBase} bg-cyan-500/10 hover:bg-cyan-400/20`} />
-      <Preload />
+    <main className="relative h-dvh w-screen overflow-hidden bg-[#05060c] text-white">
+      <MenuBackdrop />
+      {/* the panel is a layer of its own: a blur around the buttons would trap the full-screen settings inside it */}
+      <div aria-hidden="true" className="menu-panel" />
+      <div className="menu-column">
+        <h1 className="menu-title">
+          <span>Cyberpunk</span>
+          <span>Psycho</span>
+          <span>Survivor</span>
+        </h1>
+        <nav aria-label="Main menu" className="menu-list">
+          <Link href="/city?mode=fps" className="menu-item menu-item-main">
+            Play
+          </Link>
+          <ShopButton className="menu-item" />
+          <Link href="/simulation" className="menu-item">
+            Simulator
+          </Link>
+          <SettingsButton className="menu-item" />
+        </nav>
+      </div>
     </main>
   );
 }
