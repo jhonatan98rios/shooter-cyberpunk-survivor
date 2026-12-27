@@ -1,8 +1,8 @@
 // Money: what a run pays and what the shop sells. A first guess, to tune by playing (docs/cyberpunk-features.md).
 
 export const PAY = {
-  perXp: 5, // $ for each XP a kill gives, so a new enemy needs no price of its own
-  horde: 50, // $ for each horde survived
+  perXp: 1, // $ for each XP a kill gives, so a new enemy needs no price of its own
+  horde: 10, // $ for each horde survived
 } as const;
 
 // Passive implants only change numbers; active ones change how he plays.

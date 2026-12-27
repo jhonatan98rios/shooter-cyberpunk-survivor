@@ -46,9 +46,9 @@ play a run -> die -> money is banked -> shop -> buy a hack -> next run starts wi
 
 | What | Value |
 |---|---|
-| Kill | $5 per XP the enemy gives: ganger $5, officer $10, riot $25, tactical $50, soldier $100, helicopter $300 |
-| Horde survived | $50 |
-| Car hack | $500, meant to take one or two runs |
+| Kill | $1 per XP the enemy gives: ganger $1, officer $2, riot $5, tactical $10, soldier $20, helicopter $60 |
+| Horde survived | $10 |
+| Car hack | $500, meant to take a few runs (a good one pays about $200) |
 | Drone hack | $800. On sale from phase 4, when there are drones |
 
 Kills pay through XP, so a new enemy needs no price of its own.
