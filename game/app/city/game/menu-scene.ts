@@ -110,7 +110,8 @@ export function createMenuScene(container: HTMLElement, { quality: name, resolut
     if (audible) rainSound?.play();
     if (storm && lightning) {
       const { flash, thunder } = storm.update(dt);
-      if (flash) lightning.flash(flash, camera);
+      const { turn, spread } = MENU.storm.gap;
+      if (flash) lightning.flash({ ...flash, turn: turn + flash.turn * spread }, camera); // elsewhere the towers hide it
       if (thunder && audible) playThunder(thunder);
       lightning.update(dt, camera.position);
     }
