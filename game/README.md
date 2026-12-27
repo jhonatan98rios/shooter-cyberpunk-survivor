@@ -211,7 +211,7 @@ Notes:
 
 ## 7. Prototype 2: first-person avenue (`/city`)
 
-Opened from the **Play** button on the home menu (`/city?mode=fps`). Two parallel avenues (A1 at z = 0, A2 at z = 160), joined at both ends by side avenues (x = -440 and 440) through 90 degree bends, so the avenues are one closed ring; three connector streets between them (x = -220, 0, 220), a dead-end stub north of A1 at x = 0 (the only dead end), and 132 lots filled with the GLBs above. There are no invisible walls: buildings and the fences between them close the map (`plan.test.ts` checks that it is tight). Kerbs, medians and lane lines are round in the bends; buildings, fences and collision keep the square corner.
+Opened from the **Play** button on the home menu (`/city?mode=fps`). Two parallel avenues (A1 at z = 0, A2 at z = 160), joined at both ends by side avenues (x = -440 and 440) through 90 degree bends, so the avenues are one closed ring; three connector streets between them (x = -220, 0, 220), a dead-end stub north of A1 at x = 0 (the only dead end), and 132 lots filled with the GLBs above. There are no invisible walls: buildings and the fences between them close the map (`plan.test.ts` checks that it is tight). A fence between two buildings is drawn further back, where their walls are (`drawn` in `plan.ts`), but stops people on the building line, like the buildings beside it. A new or changed model needs its `wall` measures in `ASSETS`. Kerbs, medians and lane lines are round in the bends; buildings, fences and collision keep the square corner.
 
 ### Weapons
 
