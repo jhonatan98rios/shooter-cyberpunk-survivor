@@ -62,8 +62,7 @@ export const RENDER = {
   },
   // Rain (world/rain.ts), only on the max tier. The drops are sickly grey-green: the rain of a nuclear winter is toxic.
   rain: {
-    count: 5000, // streaks in the box
-    box: [34, 18, 34], // m, travels with the camera
+    box: [34, 18, 34], // m, travels with the camera. How many streaks are in it: config/quality.ts
     lift: 4, // m: middle of the box above the eye
     velocity: [2.6, -17, 1.2], // m/s: falls a little across, in the wind
     length: 0.5, // m
@@ -72,7 +71,7 @@ export const RENDER = {
     strength: 0.24, // light a streak adds away from any lamp: low, enemies have to stay easy to see
     lightStrength: 0.5, // more of it next to a lamp or a neon light, in its colour
     lightReach: 7, // m
-    splashes: { count: 220, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
+    splashes: { perStreak: 0.044, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
     rings: { strength: 0.14, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
   // Lightning inside the clouds (world/storm.ts, world/lightning.ts), with the rain on the max tier. It lights a patch of

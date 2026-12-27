@@ -6,7 +6,7 @@ describe("quality tiers", () => {
     const tiers = QUALITY_NAMES.map((n) => QUALITY_TIERS[n]); // cheapest first
     for (let i = 1; i < tiers.length; i++) {
       const [a, b] = [tiers[i - 1], tiers[i]];
-      for (const k of ["msaaSamples", "shadowMap", "lightSpots", "lightPoints", "accents", "viewDistance", "lodDistance", "haze"] as const) {
+      for (const k of ["msaaSamples", "shadowMap", "lightSpots", "lightPoints", "accents", "viewDistance", "lodDistance", "haze", "rain"] as const) {
         expect(a[k]).toBeLessThanOrEqual(b[k]);
       }
       expect(Number(a.outline)).toBeLessThanOrEqual(Number(b.outline));
@@ -17,8 +17,8 @@ describe("quality tiers", () => {
     expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].puddles)).toEqual(["max"]);
   });
 
-  test("only max has rain: the lighter tiers have no puddles for it, and nothing to spare", () => {
-    expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].rain)).toEqual(["max"]);
+  test("it rains on every tier but low, which has nothing to spare", () => {
+    expect(QUALITY_NAMES.filter((n) => QUALITY_TIERS[n].rain > 0)).toEqual(["medium", "high", "max"]);
   });
 
   test("the fog hides everything by the view distance, so nothing pops in", () => {

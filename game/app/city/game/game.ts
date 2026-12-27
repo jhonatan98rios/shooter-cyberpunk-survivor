@@ -593,7 +593,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   scene.add(street);
   hits.addSolid(street);
   poles.push(...(street.userData.poles as Rect[]));
-  const puddles = quality.puddles ? createPuddles(quality.rain) : null;
+  const puddles = quality.puddles ? createPuddles(quality.rain > 0) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
   else scene.environment = buildEnvironment(gfx.renderer);
@@ -603,9 +603,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const haze = quality.haze > 0 ? createHaze({ lamps: street.userData.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
   if (haze) scene.add(haze.mesh);
   const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
-  const rain = quality.rain ? createRain(camera, pools.lights, () => dom.height) : null;
+  const rain = quality.rain > 0 ? createRain(camera, pools.lights, quality.rain, () => dom.height) : null;
   if (rain) scene.add(rain.group);
-  const storm = quality.rain ? createStorm() : null;
+  const storm = quality.rain > 0 ? createStorm() : null;
   const lightning = storm ? createLightning() : null;
   if (lightning) scene.add(lightning.mesh);
   const rainSound = rain ? createRainSound() : null;

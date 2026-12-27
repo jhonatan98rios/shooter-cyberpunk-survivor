@@ -3,7 +3,7 @@ import { RENDER } from "../config/render";
 import { mulberry32 } from "../core/math";
 import { KERB_H, onKerb } from "../plan";
 
-// Rain, on the max quality tier only (the one with puddles). Sharp thin streaks in the ink-and-flat-colour style of
+// Rain, on every quality tier but the lowest. Sharp thin streaks in the ink-and-flat-colour style of
 // the game: a box of them travels with the camera and wraps around it, moved in the vertex shader, one draw call.
 // Lamps and neon close by colour the drops. It only looks wet: it never hurts and never blocks anything.
 // Numbers in config/render.ts (RENDER.rain).
@@ -123,7 +123,8 @@ const splashFragment = /* glsl */ `
   }
 `;
 
-export function createRain(camera: THREE.PerspectiveCamera, lights: readonly RainLight[], lines: () => number): Rain {
+// streaks: Quality.rain. lines: of the picture, top to bottom
+export function createRain(camera: THREE.PerspectiveCamera, lights: readonly RainLight[], streaks: number, lines: () => number): Rain {
   const R = RENDER.rain;
   const rng = mulberry32(3307);
   const group = new THREE.Group();
@@ -168,7 +169,7 @@ export function createRain(camera: THREE.PerspectiveCamera, lights: readonly Rai
   const box = new THREE.Vector3(...R.box);
   const fallen = new THREE.Vector3();
   const eye = new THREE.Vector3();
-  const seeds = new Float32Array(R.count * 4).map((_, i) => (i % 4 === 3 ? 0.4 + rng() * 0.6 : rng()));
+  const seeds = new Float32Array(streaks * 4).map((_, i) => (i % 4 === 3 ? 0.4 + rng() * 0.6 : rng()));
   const streakGeo = instances("seed", seeds);
   const streakMat = material(streakVertex, streakFragment, {
     eye: { value: eye },
@@ -184,7 +185,7 @@ export function createRain(camera: THREE.PerspectiveCamera, lights: readonly Rai
   // Splashes keep their place on the ground, so they are placed one by one here. The street is flat apart from the
   // kerbs; on lots, cars and roofs they are hidden inside or missing.
   const S = R.splashes;
-  const spots = new Float32Array(S.count * 4).map((_, i) => (i % 4 === 3 ? rng() : 0));
+  const spots = new Float32Array(Math.round(streaks * S.perStreak) * 4).map((_, i) => (i % 4 === 3 ? rng() : 0));
   const splashGeo = instances("spot", spots);
   const spotAttribute = (splashGeo.getAttribute("spot") as THREE.InstancedBufferAttribute).setUsage(THREE.DynamicDrawUsage);
   const splashMat = material(splashVertex, splashFragment, { size: { value: new THREE.Vector2(...S.size) } });
