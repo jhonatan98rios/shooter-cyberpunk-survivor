@@ -109,7 +109,7 @@ function trimBelow(root: THREE.Object3D, y: number) {
 // Removes the loose LED rods from the mesh called `name`: thin vertical tubes (under 0.3 m across, 4-40 m
 // tall) that hang on a facade at some height and start and end at nothing. A mesh is a soup of separate
 // solids, which are told apart first; full-height frame lines (taller than 40 m)
-// and horizontal strips are kept. Geometry is replaced, never edited in place.
+// and horizontal strips are kept, and so are posts that stand on the ground. Geometry is replaced, never edited in place.
 function dropLooseRods(root: THREE.Object3D, name: string) {
   root.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || o.name !== name) return;
@@ -117,8 +117,9 @@ function dropLooseRods(root: THREE.Object3D, name: string) {
     const idx = g.index ? Array.from(g.index.array) : Array.from({ length: g.getAttribute("position").count }, (_, i) => i);
     const { find, box } = solidsOf(g);
     const rod = (r: number) => {
-      const s = box.get(r)!.getSize(new THREE.Vector3());
-      return s.x < 0.3 && s.z < 0.3 && s.y > 4 && s.y < 40;
+      const b = box.get(r)!;
+      const s = b.getSize(new THREE.Vector3());
+      return b.min.y > 0.5 && s.x < 0.3 && s.z < 0.3 && s.y > 4 && s.y < 40;
     };
     const keep: number[] = [];
     for (let t = 0; t < idx.length; t += 3) if (!rod(find(idx[t]))) keep.push(idx[t], idx[t + 1], idx[t + 2]);
