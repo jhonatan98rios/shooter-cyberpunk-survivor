@@ -178,7 +178,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `soviet_u_block_optimized.glb` | 85.3 × 39.7 × 29.8 | Perimeter block, courtyard opens to the front (Draco) |
 | `cyberpunk_tower.glb` | 31.2 × 86.4 × 29.7 | Tower |
 | `cyberpunk_money_tower_v2.glb` | 29.7 × 148 × 22.3 | Downtown skyscraper. The ground slab is merged into its `Props` mesh, so the city cuts it at load (`trimBelow`). The entrance (`SM_MoneyTower_Door`) is made by `art/buildings/money_tower_door.py` |
-| `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower |
+| `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower. The entrance (`Tower_Door`) is made by `art/buildings/brutalist_door.py` |
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
