@@ -4,6 +4,7 @@ import { glowBoxes, NEON, type Glow, type LampHead } from "./neon";
 import { LAMP, MARKINGS, STREET_COLORS as C } from "./config/world";
 import { rectFromCentre } from "./core/collision";
 import { radialTexture, shaftTexture } from "./core/textures";
+import { layPavement, pavementMaterial } from "./world/pavement";
 import {
   AVENUE_ASPHALT,
   AVENUES,
@@ -115,7 +116,7 @@ function mergeSlabs(group: THREE.Group) {
 export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): THREE.Group {
   const g = new THREE.Group();
   const asphaltM = mat(C.asphalt, C.asphaltRoughness); // dry asphalt: matte. Wet shine comes only from the puddles (world/puddles.ts)
-  const sidewalkM = mat(C.sidewalk, 0.9);
+  const sidewalkM = pavementMaterial(C.sidewalk, 0.9);
   const lotM = mat(C.lot, 0.95);
 
   // ---- Asphalt, sidewalks, median and lot ground: the rectangles come from plan.ts ----
@@ -131,6 +132,7 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   LOT_GROUNDS.forEach((r) => slab(g, lotM, r.x0, r.x1, r.z0, r.z1, LOT_Y));
 
   mergeSlabs(g);
+  for (const o of g.children as THREE.Mesh[]) if (o.material === sidewalkM) layPavement(o.geometry);
 
   // ---- Markings ----
   const white: Box[] = [];

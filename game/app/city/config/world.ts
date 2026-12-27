@@ -14,6 +14,20 @@ export const STREET_COLORS = {
   fence: 0x30343f,
 } as const;
 
+// Slabs on the sidewalks and medians (world/pavement.ts). Shades: 0 = nothing, 1 = black.
+export const PAVEMENT = {
+  slab: 2, // m, side of a slab: the 6 m sidewalks are three wide
+  slabs: 4, // a side, until the pattern repeats
+  tones: [1, 0.96, 0.92, 0.88], // close together: a slab must not read as something lying on the ground
+  joint: { width: 0.025, shade: 0.4 }, // m
+  cracked: [6], // slabs with a crack, 0-15. Few: a mark that stands out shows the repeat
+  crack: { width: 0.015, shade: 0.4 }, // m
+  stained: [1, 11],
+  stain: { radius: 0.32, shade: 0.06 }, // m
+  anisotropy: 4,
+  seed: 4127,
+};
+
 export const LAMP = {
   poleHeight: 9, // m
   spacing: 32, // m along the avenue
