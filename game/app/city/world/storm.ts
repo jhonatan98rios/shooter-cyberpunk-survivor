@@ -15,10 +15,13 @@ export type Flash = {
 
 export type StormEvents = { flash: Flash | null; thunder: Flash | null };
 
+export type StormTiming = { first: readonly [number, number]; every: readonly [number, number] }; // s
+
 // update: call it with the time played, so a pause holds the storm too.
-export function createStorm(rng: () => number = Math.random) {
+// timing: the main menu has its own, with more lightning (config/menu.ts).
+export function createStorm(rng: () => number = Math.random, timing: StormTiming = RENDER.storm) {
   const S = RENDER.storm;
-  let wait = randIn(S.first, rng);
+  let wait = randIn(timing.first, rng);
   let rolling: { in: number; from: Flash }[] = [];
 
   const strike = (): Flash => {
@@ -41,7 +44,7 @@ export function createStorm(rng: () => number = Math.random) {
       for (const r of rolling) if ((r.in -= dt) <= 0) events.thunder = r.from;
       rolling = rolling.filter((r) => r.in > 0);
       if ((wait -= dt) <= 0) {
-        wait = randIn(S.every, rng);
+        wait = randIn(timing.every, rng);
         events.flash = strike();
       }
       return events;

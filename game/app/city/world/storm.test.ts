@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { MENU } from "../config/menu";
 import { RENDER } from "../config/render";
 import { mulberry32 } from "../core/math";
 import { createStorm } from "./storm";
@@ -27,6 +28,17 @@ describe("createStorm", () => {
       const gap = flashes[i].t - flashes[i - 1].t;
       expect(gap).toBeGreaterThan(S.every[0] - 0.1);
       expect(gap).toBeLessThan(S.every[1] + 0.1);
+    }
+  });
+
+  test("another timing changes how often it flashes", () => {
+    const storm = createStorm(mulberry32(5), MENU.storm);
+    const at: number[] = [];
+    for (let t = 0; t < 600; t += DT) if (storm.update(DT).flash) at.push(t);
+    expect(at[0]).toBeLessThan(MENU.storm.first[1] + 0.1);
+    for (let i = 1; i < at.length; i++) {
+      expect(at[i] - at[i - 1]).toBeGreaterThan(MENU.storm.every[0] - 0.1);
+      expect(at[i] - at[i - 1]).toBeLessThan(MENU.storm.every[1] + 0.1);
     }
   });
 
