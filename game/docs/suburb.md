@@ -38,6 +38,15 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 | House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | Approved, not in the game |
 | House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | Approved, not in the game |
 | Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | For review, not in the game |
+| Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | Approved, not in the game |
 
-Not started: graffiti, skips, garbage, old cars, other houses, broken versions.
+### Broken versions
+
+`art/buildings/fracture_suburb.py` makes `public/buildings/<id>/collapse.glb` for each of them (`house_01`, `house_02`, `house_03`, `market_01`, `workshop_01`), in a Blender without a window. The game does not load them yet.
+
+- The buildings are hollow, so they break into flat plates of wall and slab, 56 to 83 for each, not into solid blocks as those of downtown.
+- Only walls, slabs, pillars and flat windows and doors stay, and the car of the workshop. One material with vertex colours.
+- `suburb-models.test.ts` drops them with the physics of the game. All but house 01 need a `grip` of 0.15 in their `FallStyle`.
+- The origin is the middle of the walls. The whole models have their front there: move them back by half their depth when they are exported.
+
+Not started: textures and export of the whole models, graffiti, skips, garbage, old cars, other houses.

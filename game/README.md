@@ -61,6 +61,7 @@ Destructible buildings are made in **Blender** and split with **Voronoi cell fra
 
 1. An intact building is exported as `intact.glb`.
 2. The `voronoi-fracture` skill (`.claude/skills/voronoi-fracture/`) splits it into irregular convex blocks. Each large block gets a solid concrete inner core so broken faces look solid. Output is `collapse.glb` (static, no animation) plus `metadata.json` with per-block dimensions and convex-hull collider hints.
+   The houses of the suburb are hollow and break into flat plates instead (`art/buildings/fracture_suburb.py`, see `docs/suburb.md`); the output has the same format.
 3. At runtime the Three.js scene shows the intact model. On trigger, each block becomes a dynamic Rapier rigid body with a convex-hull collider, and gravity plus an outward blast impulse collapse it.
 
 The metadata contract is `game/public/buildings/commercial_01/metadata.json`. It uses Blender Z-up for `dimensions` and glTF Y-up for `*_gltf_yup` fields.
