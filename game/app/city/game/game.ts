@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { shapeOf } from "../maps/lot";
 import type { CityMap } from "../maps/types";
 import { buildEnvironment, createLightPools } from "../world/neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
@@ -124,9 +125,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   // First person: collision rectangles are filled once the buildings are placed.
   const houseRects = map.houses.map((h): Rect => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h }));
+  const lotRects = map.openLots ? map.lots.map(shapeOf) : undefined; // else the footprints, once they are placed
   const rects: Rect[] = [
     ...map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
     ...houseRects,
+    ...(lotRects ?? []).flat(),
   ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
@@ -613,11 +616,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
   const rainSound = rain ? createRainSound() : null;
-  const lots = createLots(scene, map.lots, hits, rects, quality, RENDER.puddles.mirrorRange);
+  const lots = createLots(scene, map.lots, hits, lotRects ? [] : rects, quality, RENDER.puddles.mirrorRange);
 
   let cityShadow = false; // the static shadow map has to be drawn again
   const buildings = createBuildings({
-    world: scene, hits, rects, map, lots, quality,
+    world: scene, hits, rects, map, lots, open: lotRects, quality,
     houses: street.houses && { rects: houseRects, draw: street.houses },
     person: () => camera.position,
     onCharge: playBlast,

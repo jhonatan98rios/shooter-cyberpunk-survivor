@@ -8,6 +8,7 @@ export type Breakable = {
   health: number;
   fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
   shake?: number; // how much of BUILDINGS.shake, 1 if missing
+  rubble?: number; // m, what is left to stand on of one with a roof, BUILDINGS.onRoof.rubble if missing
 };
 export type Destructible = Breakable & { model: string }; // the fractured version, same place and size as the whole one
 
@@ -32,7 +33,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   neon_mall: { name: "Neon Mall", model: "/buildings/neon_mall/collapse.glb", health: HEALTH, fall: CAVES_IN },
   construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: HEALTH, fall: CAVES_IN },
   fastfood: { name: "Fast Food", model: "/buildings/fastfood/collapse.glb", health: HEALTH, fall: GOES_FLAT },
-  grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: HEALTH, fall: GOES_FLAT },
+  grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: HEALTH, fall: GOES_FLAT, rubble: 2.4 },
 };
 
 // The plain houses of a map with roofs to stand on (maps/types.ts House). A missile for a house, three for the mansion.

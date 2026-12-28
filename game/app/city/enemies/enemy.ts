@@ -106,8 +106,8 @@ export class Enemy {
   }
 
   // The super jump: up from here and down exactly there, over whatever is lower than its two ends.
-  leap({ to, top }: Leap) {
-    const peak = Math.max(this.feet, top) + OVER;
+  leap({ to, top, over = 0 }: Leap) {
+    const peak = Math.max(this.feet, top, over && over + OVER) + OVER; // a ledge is close to one end, where he is lower
     this.vy = Math.sqrt(2 * GRAVITY * (peak - this.feet));
     this.jump = { to, top, from: { x: this.x, z: this.z }, feet: this.feet, t: 0, time: this.vy / GRAVITY + Math.sqrt((2 * (peak - top)) / GRAVITY) };
     this.air = true;

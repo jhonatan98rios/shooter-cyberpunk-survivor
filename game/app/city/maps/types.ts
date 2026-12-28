@@ -14,6 +14,7 @@ import type { Lot } from "./lot";
 
 export type CityMap = {
   lots: readonly Lot[]; // the buildings
+  openLots?: boolean; // people get as far as their walls and onto their flat roofs (ASSETS.solids); without, no farther than the footprint
   fences: readonly { x: number; z: number; sx: number; sz: number }[]; // the other walls nobody gets through: middle and size
   houses: readonly House[]; // plain blocks with a flat roof the player can stand on; the map draws them in buildStreet
   nav: Nav; // the roads: who drives or flies follows them

@@ -37,7 +37,8 @@ export function think(nav: Nav, e: Enemy, target: TargetPoint, targetAlive: bool
   const above = targetAlive && !!roofs?.prey();
   const high = e.feet > STEP_UP; // he is on a roof himself
   e.repathT -= dt;
-  const step = above && t.leap > 0 && !(high && los && dist <= t.stopDist) ? climb(e, roofs!) : null;
+  const stays = high && los && dist <= t.stopDist;
+  const step = t.leap === 0 || stays ? null : above ? climb(e, roofs!) : (high && targetAlive && roofs?.down(e, e.feet, t.radius)) || null;
   const below = above && !high && !step; // he stays there
   if (!step) e.way = null;
   else e.post = null;

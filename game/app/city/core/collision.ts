@@ -1,8 +1,9 @@
 // 2D collision on the ground plane: circles (people) against axis-aligned rectangles (buildings,
 // fences). Shared by the player and the enemies. No physics engine needed.
 
-// top: m, a flat roof somebody can stand on. None: it is in the way at any height.
-export type Rect = { x0: number; x1: number; z0: number; z1: number; top?: number };
+// top: m, a flat roof somebody can stand on. None: it is in the way at any height. ledge: the edge of a roof or something on
+// it, which nobody makes his way over (enemies/roofs.ts).
+export type Rect = { x0: number; x1: number; z0: number; z1: number; top?: number; ledge?: true };
 
 export function rectFromCentre(x: number, z: number, sx: number, sz: number): Rect {
   return { x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2 };

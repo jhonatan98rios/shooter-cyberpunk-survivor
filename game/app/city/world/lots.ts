@@ -140,14 +140,14 @@ function dropLooseRods(root: THREE.Object3D, name: string) {
 const FACE_ROT: Record<Side, number> = { N: 0, S: Math.PI, E: -Math.PI / 2, W: Math.PI / 2 };
 
 // The holder is a scratch copy: it only gives the world matrix of every part and the lot's box.
-function placeLot(source: THREE.Group, centre: number, line: number, side: Side): { holder: THREE.Group; box: THREE.Box3; place: THREE.Matrix4 } {
+function placeLot(source: THREE.Group, centre: number, line: number, side: Side, ground: number): { holder: THREE.Group; box: THREE.Box3; place: THREE.Matrix4 } {
   const holder = new THREE.Group();
   const inner = source.clone(true);
   inner.rotation.y = FACE_ROT[side];
   holder.add(inner);
   holder.updateMatrixWorld(true);
   const b = new THREE.Box3().setFromObject(holder);
-  const y = LOT_Y - b.min.y;
+  const y = ground - b.min.y;
   if (side === "N" || side === "S") {
     const cx = (b.min.x + b.max.x) / 2;
     const pz = side === "N" ? line - b.max.z : line - b.min.z;
@@ -279,7 +279,7 @@ export function createLots(scene: THREE.Scene, lots: readonly Lot[], hits: HitWo
       for (const lot of lots) {
         const src = sources.get(lot.asset);
         if (!src) throw new Error(`asset not loaded: ${lot.asset}`);
-        const { holder, box, place } = placeLot(src, lot.c, lot.line, lot.side);
+        const { holder, box, place } = placeLot(src, lot.c, lot.line, lot.side, lot.y ?? LOT_Y);
         const slots = lotsOfAsset.get(lot.asset) ?? [];
         lotsOfAsset.set(lot.asset, slots);
         const own = meshesOf(holder);

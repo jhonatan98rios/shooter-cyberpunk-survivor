@@ -7,7 +7,7 @@ import { resolveCircle, type Rect } from "../core/collision";
 // roof is climbed from an entry: a free spot in front of one of its walls. Roofs change when a house comes down, so
 // their heights are read live. Pure: no scene access, so it is unit tested. Units: metres.
 
-export type Leap = { to: Point; top: number }; // where he comes down, and how high that is
+export type Leap = { to: Point; top: number; over?: number }; // where he comes down, and how high that is; over: m, the highest thing in between
 export type Step = { goal: Point; leap: Leap | null }; // walk to `goal`; there, jump. No leap: he is on the right roof
 
 type Entry = { roof: number; from: Point; to: Point };
@@ -17,7 +17,9 @@ const R = {
   gap: 5.6, // m: the widest he jumps
   edge: 0.6, // m inside the edge where he takes off
   land: 0.9, // m inside the edge where he comes down
+  behind: 1.5, // the same behind a ledge: he comes down over it
   runUp: 2.2, // m in front of a wall
+  shoulder: 0.3, // m to each side of a jump that must be clear of a ledge
   body: 0.5, // m, radius that must fit where he takes off
   detour: 0.6, // going down and up again somewhere else has to be this much shorter than staying up. A clear gain, or he would change his mind once he is down
   climb: 8, // m: what the jump up from the street counts as in that
@@ -34,6 +36,8 @@ export type Roofs = {
   // The next step towards the target's roof for somebody with his feet this high who can jump `leap` m up; null when there is no way, or
   // the best one starts by going down to the street.
   step: (p: Point, feet: number, radius: number, leap: number) => Step | null;
+  // The way down to the street from a roof with a ledge around it, which he cannot just walk off; null from any other.
+  down: (p: Point, feet: number, radius: number) => Step | null;
 };
 
 const clamp = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
@@ -42,10 +46,10 @@ const middle = (r: Rect): Point => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2
 const gapBetween = (a: Rect, b: Rect) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1));
 
 // Where to jump from a to b for somebody at p: straight across where they face each other, else from corner to corner.
-export function hop(a: Rect, b: Rect, p: Point): { from: Point; to: Point } {
+export function hop(a: Rect, b: Rect, p: Point, land = R.land): { from: Point; to: Point } {
   const axis = (a0: number, a1: number, b0: number, b1: number, at: number): [number, number] => {
-    if (b0 >= a1) return [a1 - R.edge, clamp(b0 + R.land, b0, b1)];
-    if (b1 <= a0) return [a0 + R.edge, clamp(b1 - R.land, b0, b1)];
+    if (b0 >= a1) return [a1 - R.edge, clamp(b0 + land, b0, b1)];
+    if (b1 <= a0) return [a0 + R.edge, clamp(b1 - land, b0, b1)];
     const shared = clamp(at, Math.max(a0, b0) + R.edge, Math.min(a1, b1) - R.edge);
     return [shared, shared];
   };
@@ -55,7 +59,13 @@ export function hop(a: Rect, b: Rect, p: Point): { from: Point; to: Point } {
 }
 
 export function createRoofs(rects: Rect[], nav: Nav): Roofs {
-  const roofs = rects.filter((r) => r.top !== undefined);
+  const roofs = rects.filter((r) => r.top !== undefined && !r.ledge);
+  const ledges = rects.filter((r) => r.ledge);
+  const leapTo = (from: Point, to: Point, top: number): Leap => {
+    const over = ledges.reduce((high, l) => (l.top! > high && !hasLineOfSight(from, to, [l], R.shoulder) ? l.top! : high), 0);
+    return over ? { to, top, over } : { to, top };
+  };
+  const fenced = roofs.map((r) => ledges.some((l) => gapBetween(r, l) < 0.01));
   const near = roofs.map((a) => roofs.flatMap((b, j) => (a !== b && gapBetween(a, b) <= R.gap ? [j] : [])));
   const fields = new Map<number, Field>(); // by leap
   let prey: Rect | null = null;
@@ -156,11 +166,20 @@ export function createRoofs(rects: Rect[], nav: Nav): Roofs {
         if (!f.down.has(i)) f.down.set(i, !!entry(middle(on), leap, f, f.cost[i] * R.detour - R.climb));
         if (f.next[i] < 0 || f.down.get(i)) return null;
         const to = roofs[f.next[i]];
-        const { from, to: land } = hop(on, to, p);
-        return { goal: from, leap: { to: land, top: topOf(to) } };
+        const { from, to: spot } = hop(on, to, p, fenced[f.next[i]] ? R.behind : R.land);
+        return { goal: from, leap: leapTo(from, spot, topOf(to)) };
       }
       const best = entry(p, leap, f, Infinity);
-      return best && { goal: best.from, leap: { to: best.to, top: topOf(roofs[best.roof]) } };
+      return best && { goal: best.from, leap: leapTo(best.from, best.to, topOf(roofs[best.roof])) };
+    },
+    down(p, feet, radius) {
+      const on = under(p, feet, radius);
+      const i = on ? roofs.indexOf(on) : -1;
+      if (!fenced[i] || topOf(on!) < feet - R.footing) return null;
+      const ways = (entries ??= findEntries()).filter((e) => e.roof === i);
+      if (!ways.length) return null;
+      const best = ways.reduce((a, b) => (flat(p, b.to) < flat(p, a.to) ? b : a));
+      return { goal: best.to, leap: leapTo(best.to, best.from, 0) };
     },
   };
 }
