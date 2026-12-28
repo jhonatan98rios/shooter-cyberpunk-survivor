@@ -149,7 +149,8 @@ def kit(NAME):
 
     # ---- mesh helpers: one object per part ----
     def add(name, bm, mat, smooth=False):
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        # a face with no neighbour already looks the right way, and Blender would only guess
+        bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if any(len(e.link_faces) > 1 for e in f.edges)])
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me); bm.free()
         if smooth:

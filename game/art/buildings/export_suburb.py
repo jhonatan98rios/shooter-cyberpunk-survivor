@@ -1,0 +1,221 @@
+"""
+Exports the whole buildings of the suburb for the game: game/public/3D/suburb/<id>.glb.
+
+One at a time, in a Blender without a window, and then its textures become WebP:
+
+    blender -b --factory-startup -P art/buildings/export_suburb.py -- House01
+    python3 art/textures_to_webp.py public/3D/suburb/house_01.glb
+
+The look of suburb_houses.py is procedural, so it is baked. A model is two meshes, two draw calls for all the houses of a kind:
+
+  Body      walls, slabs, windows, signs. One material: colour with soft shadows in the corners, roughness and metal, and
+            glow: its lamps, and the light they throw on the walls around them
+  Details   grilles, frames, pipes, cables: vertex colours and no texture. The game leaves the short ones out from afar
+            (app/city/world/model-optimize.ts), which is the light version of a house
+
+The middle of the walls is at the origin, as in the broken versions (fracture_suburb.py), and the ground is y = 0. The walls
+reach SKIRT below it: the houses stand as high as the sidewalk, on ground that is lower.
+"""
+
+import json
+import os
+import sys
+import tempfile
+
+import bpy
+import numpy as np
+
+GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SOURCE = os.path.join(GAME, 'art/buildings/suburb_houses.py')
+H = {'__name__': 'suburb_houses'}
+exec(compile(open(SOURCE).read(), SOURCE, 'exec'), H)
+
+SKIRT = 0.2                                  # m
+SIZE = {'colour': 2048, 'glow': 1024, 'surface': 512}  # px
+AO = {'distance': 0.9, 'least': 0.45}        # m; light left in the deepest corner
+GLOW_MAX = 3.5                               # the strongest lamp; the studio has much stronger ones
+LIGHT = 1.0                                  # of what the lamps throw on the walls
+THIN = {'frame', 'iron', 'pvc', 'cable', 'metal', 'rust'}  # materials of the details ...
+KEEP = {'Shelves', 'Shutter_frames', 'Freezer_lid', 'Car_engine', 'Car_hubs', 'Rack', 'Till', 'Tools', 'Compressor_motor'}  # ... but for these
+GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props'}  # what reaches the ground of the lot
+IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01'}
+
+
+def principled(m):
+    return next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+
+
+def output(m):
+    return next(n for n in m.node_tree.nodes if n.type == 'OUTPUT_MATERIAL')
+
+
+def join(objects, name):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    o.name = o.data.name = name
+    return o
+
+
+def bake(body, size, wire, kind='EMIT', samples=16, **options):
+    """Pixels of one bake, linear, (size, size, 3). wire(material): sets what it gives out."""
+    image = bpy.data.images.new('bake', size, size, float_buffer=True, is_data=True)
+    for m in body.data.materials:
+        tree = m.node_tree
+        if wire:
+            wire(m)
+        node = next((n for n in tree.nodes if n.name == 'Bake'), None) or tree.nodes.new('ShaderNodeTexImage')
+        node.name, node.image = 'Bake', image
+        tree.nodes.active = node
+    bpy.context.scene.cycles.samples = samples
+    bpy.ops.object.select_all(action='DESELECT')
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.bake(type=kind, margin=max(3, size // 256), use_clear=True, **options)
+    px = np.empty(size * size * 4, np.float32)
+    image.pixels.foreach_get(px)
+    return px.reshape(size, size, 4)[..., :3].copy()
+
+
+def emission(m):
+    """The node that gives out light in the bakes that only look something up."""
+    tree = m.node_tree
+    node = tree.nodes.get('Out')
+    if not node:
+        node = tree.nodes.new('ShaderNodeEmission')
+        node.name = 'Out'
+    tree.links.new(node.outputs[0], output(m).inputs['Surface'])
+    for l in list(node.inputs[0].links):
+        tree.links.remove(l)
+    return node
+
+
+def colour(m):
+    tree, node, base = m.node_tree, emission(m), principled(m).inputs['Base Color']
+    ao = tree.nodes.new('ShaderNodeAmbientOcclusion')
+    ao.samples, ao.inputs['Distance'].default_value = 8, AO['distance']
+    ramp = tree.nodes.new('ShaderNodeMapRange')
+    ramp.inputs['To Min'].default_value = AO['least']
+    tree.links.new(ao.outputs['AO'], ramp.inputs['Value'])
+    mix = tree.nodes.new('ShaderNodeVectorMath')
+    mix.operation = 'SCALE'
+    if base.links:
+        tree.links.new(base.links[0].from_socket, mix.inputs[0])
+    else:
+        mix.inputs[0].default_value = base.default_value[:3]
+    tree.links.new(ramp.outputs[0], mix.inputs['Scale'])
+    tree.links.new(mix.outputs[0], node.inputs[0])
+
+
+def surface(m):
+    p = principled(m)
+    emission(m).inputs[0].default_value = (0, p.inputs['Roughness'].default_value, p.inputs['Metallic'].default_value, 1)
+
+
+def lamps(m):
+    p = principled(m)
+    k = min(GLOW_MAX, p.inputs['Emission Strength'].default_value) / GLOW_MAX
+    emission(m).inputs[0].default_value = (*(c * k for c in p.inputs['Emission Color'].default_value[:3]), 1)
+
+
+def studio(m):
+    m.node_tree.links.new(principled(m).outputs[0], output(m).inputs['Surface'])
+
+
+def srgb(x):
+    x = np.clip(x, 0, 1)
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(x, 1 / 2.4) - 0.055)
+
+
+def picture(name, px, data=False):
+    size = px.shape[0]
+    image = bpy.data.images.new(name, size, size, is_data=data)
+    image.pixels.foreach_set(np.dstack([px if data else srgb(px), np.ones((size, size), np.float32)]).astype(np.float32).ravel())
+    image.filepath_raw, image.file_format = os.path.join(tempfile.mkdtemp(), name + '.png'), 'PNG'
+    image.save()
+    return image
+
+
+def run(name):
+    own = H['build'](name)
+    scene = bpy.context.scene
+    depth = {'wide': H['D'], 'narrow': H['ND']}.get(H['HOUSES'][name].get('shape', 'wide'), H['MD'])
+    scene.render.engine = 'CYCLES'
+    scene.cycles.device, scene.cycles.use_denoising = 'CPU', False
+    scene.world = bpy.data.worlds.new('Night')
+    scene.world.use_nodes = True
+    next(n for n in scene.world.node_tree.nodes if n.type == 'BACKGROUND').inputs[1].default_value = 0
+
+    kind = lambda o: o.data.materials[0].name.split('_', 1)[1]
+    thin = [o for o in own if kind(o) in THIN and o.name not in KEEP]
+    for o in own:
+        if o.name in GROUNDED:
+            for v in o.data.vertices:
+                if v.co.z < 0.02:
+                    v.co.z = -SKIRT
+    for o in thin:
+        base = principled(o.data.materials[0]).inputs['Base Color'].default_value
+        col = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+        for d in col.data:
+            d.color = base
+    details = join(thin, 'Details')
+    body = join([o for o in scene.collection.objects if o.type == 'MESH' and o is not details], 'Body')
+
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.0015, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    base = bake(body, SIZE['colour'], colour)
+    rough = bake(body, SIZE['surface'], surface, samples=1)
+    glow = bake(body, SIZE['glow'], lamps, samples=4)
+    light = bake(body, SIZE['glow'], studio, 'DIFFUSE', 96, pass_filter={'DIRECT', 'INDIRECT', 'COLOR'})
+    glow = np.clip(glow + light * LIGHT / GLOW_MAX, 0, 1)
+
+    m = bpy.data.materials.new('Suburb_Body')
+    m.use_nodes = True
+    tree, p = m.node_tree, principled(m)
+
+    def texture(image):
+        node = tree.nodes.new('ShaderNodeTexImage')
+        node.image = image
+        return node.outputs[0]
+    tree.links.new(texture(picture('colour', base)), p.inputs['Base Color'])
+    tree.links.new(texture(picture('glow', glow)), p.inputs['Emission Color'])
+    p.inputs['Emission Strength'].default_value = GLOW_MAX
+    split = tree.nodes.new('ShaderNodeSeparateColor')
+    tree.links.new(texture(picture('surface', rough, True)), split.inputs[0])
+    tree.links.new(split.outputs[1], p.inputs['Roughness'])
+    tree.links.new(split.outputs[2], p.inputs['Metallic'])
+    d = bpy.data.materials.new('Suburb_Details')
+    d.use_nodes = True
+    q = principled(d)
+    q.inputs['Roughness'].default_value, q.inputs['Metallic'].default_value = 0.55, 0.2
+    node = d.node_tree.nodes.new('ShaderNodeVertexColor')
+    node.layer_name = 'Col'
+    d.node_tree.links.new(node.outputs[0], q.inputs['Base Color'])
+
+    for o, mat in ((body, m), (details, d)):
+        o.data.materials.clear()
+        o.data.materials.append(mat)
+        for f in o.data.polygons:
+            f.material_index = 0
+        mat.use_backface_culling = False
+        for v in o.data.vertices:
+            v.co.y -= depth / 2
+    while details.data.uv_layers:
+        details.data.uv_layers.remove(details.data.uv_layers[0])
+    target = os.path.join(GAME, 'public/3D/suburb', IDS[name] + '.glb')
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_active_scene=True, export_animations=False, export_cameras=False,
+                              export_lights=False, export_yup=True, export_vertex_color='MATERIAL', export_tangents=False)
+    box = [[f([v.co[i] for o in (body, details) for v in o.data.vertices]) for i in range(3)] for f in (min, max)]
+    tris = {o.name: sum(len(f.vertices) - 2 for f in o.data.polygons) for o in (body, details)}
+    print('EXPORT_OK', name, json.dumps({'min': [round(x, 2) for x in box[0]], 'max': [round(x, 2) for x in box[1]], 'triangles': tris, 'KB': os.path.getsize(target) // 1024}))
+
+
+run(sys.argv[-1])
