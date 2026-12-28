@@ -14,6 +14,7 @@ const MODELS = [
   { id: "house_01", size: [13, 3.75, 9], grip: 0.02 },
   { id: "house_02", size: [13, 6.8, 9], grip: 0.15 },
   { id: "house_03", size: [4.75, 9.9, 14.95], grip: 0.15 },
+  { id: "market_01", size: [8, 6.8, 10.2], grip: 0.15 },
 ] as const;
 
 describe.each(MODELS)("the pieces of $id", ({ id, size, grip }) => {
