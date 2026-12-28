@@ -109,7 +109,7 @@ CyberpunkPsychoSurvivor/
 │   │   └── city/              Route `/city`: a closed ring of avenues, three connector streets across it, 132 building lots
 │   │       ├── page.tsx
 │   │       ├── CityAvenue.tsx The /city page: HUD around the game, and the development toolbar (desktop only)
-│   │       ├── maps/          types.ts (what a map is: `CityMap`), lot.ts (a place for one building). One folder per map, which nothing but the page, the menu and the preload names. downtown/: index.ts (the map), plan.ts (street dimensions, lot sequences, fences, roads, start, camera presets: pure), street.ts (asphalt, kerbs, median, markings, crosswalks, lamps, signals), neon.ts (light of the signs, LED lines), parking.ts (where cars stand: pure), puddles.ts (where they may lie), lights.ts (key light, coloured lights)
+│   │       ├── maps/          types.ts (what a map is: `CityMap`), index.ts and names.ts (the maps `?map=` can choose), lot.ts (a place for one building), build.ts (small builders for any street). One folder per map, which nothing but index.ts, the menu and the preload names. suburb/: a sketch (plan.ts, street.ts, index.ts). downtown/: index.ts (the map), plan.ts (street dimensions, lot sequences, fences, roads, start, camera presets: pure), street.ts (asphalt, kerbs, median, markings, crosswalks, lamps, signals), neon.ts (light of the signs, LED lines), parking.ts (where cars stand: pure), puddles.ts (where they may lie), lights.ts (key light, coloured lights)
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
 │   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
@@ -291,6 +291,15 @@ Numbers in `config/cover.ts` and `PLAYER.crouch`.
 
 People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on the ground or is behind a wall or a car does not count. Ready again after 6 s, shown on the HUD; with nobody there nothing is spent.
 
+### The suburb (sketch)
+
+`/city?map=suburb&mode=fps`. Not in the menu. One flat street, 300 m long, with 86 plain blocks in two rows on each side, for trying out how it feels to run over roofs. The models come later.
+
+- Houses are 3 to 5 m high, 1.5 to 5 m apart. From the street the super jump gets him onto the ones up to 4 m; the higher ones only from another roof. Without it a house is a wall, and the map is flat. The grapple hook does not hold on to houses.
+- Steps of up to 0.6 m between roofs need no jump. No damage from a fall.
+- No cars, and nobody comes (`CityMap.peaceful`): enemies still see and walk in two dimensions, so they cannot deal with roofs yet.
+- Houses take no damage.
+
 ### Grapple hook
 
 `player/hook.ts` and `player/grapple.ts` (pure). Numbers in `PLAYER.hook` and `HOOK_FX`. Bought in the shop ($900), needs the super jump.
@@ -304,7 +313,7 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 `player/jump.ts` (pure) and `player/movement.ts`. Numbers in `PLAYER.jump`. There is no jump without it: it is bought in the shop ($600), works by itself and takes no RAM.
 
 - `Space` or the Jump button, on foot: always 4 m high, 1.4 s in the air, about 6 m far at a walk and 11 m running. In the air he can change his way only slowly. No second jump, no damage from a fall.
-- He passes over cars and people, and can land and stand on a car. One that drives takes him along (`player/surf.ts`, pure): he keeps his place on it, his view turns with it (a circling car sweeps his gun around), and a jump keeps its speed. While it moves at 2 m/s or more, only 5% of the shots that would hit him standing still do (`PLAYER.surf`); explosions still hurt him. Walls and fences stop him at any height, so nobody leaves the streets.
+- He passes over cars and people, and can land and stand on a car. One that drives takes him along (`player/surf.ts`, pure): he keeps his place on it, his view turns with it (a circling car sweeps his gun around), and a jump keeps its speed. While it moves at 2 m/s or more, only 5% of the shots that would hit him standing still do (`PLAYER.surf`); explosions still hurt him. Walls and fences stop him at any height, so nobody leaves the streets downtown. Only a wall with a roof (`Rect.top` in `core/collision.ts`, the houses of the suburb) lets him on once he can reach it.
 - Enemies aim at where he is, also in the air, and hit him as often as on the ground: the protection of surfing ends when he leaves the car.
 - An enemy with a car within 1.5 m of him in his line of fire holds his fire and moves to the nearest place around that car with a clear line (`enemies/reposition.ts`, one per enemy, owned by the squad). With no such place he walks at the player. A car farther away is the player's cover: he keeps shooting at it.
 - The player's own bullets still damage the car he hides behind. Explosions go through cars.
