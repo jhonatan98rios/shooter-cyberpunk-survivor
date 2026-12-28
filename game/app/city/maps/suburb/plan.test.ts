@@ -3,20 +3,19 @@ import { rectFromCentre, resolveCircle, type Rect } from "../../core/collision";
 import { PLAYER } from "../../config/player";
 import { hasLineOfSight } from "../../enemies/nav";
 import { footprint, shapeOf } from "../lot";
-import { BLOCK_X, EAST, EDGE_Z, END_X, FENCES, FOOT_NAV, FRONT_X, FRONTS, HOUSE_LINE, HOUSING_BLOCK, LANE_HALF, LANES, LOTS, MANSION, NAV, onKerb, RING, SIDES, START, STREET_Z, WEST } from "./plan";
+import { BLOCK_X, EAST, EDGE_Z, END_X, FENCES, FOOT_NAV, FRONT_X, FRONTS, HOUSE_LINE, HOUSING_BLOCK, LANE_HALF, LANES, LOTS, NAV, onKerb, RING, SIDES, START, STREET_Z, WEST } from "./plan";
 
-const ALL = MANSION.map((h): Rect => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h }));
 const SHAPES = LOTS.map(shapeOf);
-const SOLIDS = [...ALL, ...SHAPES.flat(), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
+const SOLIDS = [...SHAPES.flat(), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
 const ROOFS = SOLIDS.filter((r) => r.top !== undefined && !r.ledge);
 
 // m between two of them, 0 when they touch
 const gap = (a: Rect, b: Rect) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1));
 
 describe("the suburb", () => {
-  test("has one market, one workshop and one grocery among its houses", () => {
+  test("has one market, one workshop, one grocery and one mansion among its houses", () => {
     const count = (asset: string) => LOTS.filter((l) => l.asset === asset).length;
-    for (const shop of ["market_01", "workshop_01", "grocery", "soviet"]) expect(count(shop)).toBe(1);
+    for (const shop of ["market_01", "workshop_01", "grocery", "soviet", "mansion_01"]) expect(count(shop)).toBe(1);
     expect(count("house_01")).toBeGreaterThan(25);
     expect(count("house_02")).toBeGreaterThan(25);
     expect(count("house_03")).toBeGreaterThan(8);
@@ -27,7 +26,7 @@ describe("the suburb", () => {
     for (const shop of ["market_01", "workshop_01", "grocery"]) expect(FRONTS.some((f) => LOTS[f.lot].asset === shop && f.bright)).toBe(true);
   });
   test("everything stands inside the walls", () => {
-    for (const r of [...ALL, ...SHAPES.flat()]) {
+    for (const r of SHAPES.flat()) {
       expect(r.x0).toBeGreaterThan(WEST + 1);
       expect(r.x1).toBeLessThan(EAST - 1);
       expect(Math.max(Math.abs(r.z0), Math.abs(r.z1))).toBeLessThan(EDGE_Z - 1);
@@ -40,7 +39,7 @@ describe("the suburb", () => {
       ...LANES.map((x) => rectFromCentre(x, 0, 2 * LANE_HALF, 2 * STREET_Z)),
     ];
     const out = SHAPES.map((rects, i) => (LOTS[i].side === "E" ? rects : rects.filter((r) => !(r.ledge && r.top! < 2)))); // but for what the shops put out on the sidewalk
-    for (const f of free) for (const r of [...ALL, ...out.flat()]) expect(Math.min(f.x1, r.x1) - Math.max(f.x0, r.x0) > 1e-6 && Math.min(f.z1, r.z1) - Math.max(f.z0, r.z0) > 1e-6).toBe(false);
+    for (const f of free) for (const r of out.flat()) expect(Math.min(f.x1, r.x1) - Math.max(f.x0, r.x0) > 1e-6 && Math.min(f.z1, r.z1) - Math.max(f.z0, r.z0) > 1e-6).toBe(false);
   });
   test("what the shops put out stays on the sidewalk", () => {
     for (const r of SHAPES.flat().filter((q) => q.ledge && q.top! < 2)) for (const s of SIDES) expect(r.z1 < s * STREET_Z - RING.outer.z + STREET_Z || r.z0 > s * STREET_Z + RING.outer.z - STREET_Z).toBe(true);
@@ -50,15 +49,14 @@ describe("the suburb", () => {
     for (const street of [0, 1]) for (const side of [0, 1]) fronts(street, side).reduce((a, b) => (expect(b.x0 - a.x1).toBeLessThan(5.1), b));
   });
   test("there is room to walk between any two buildings", () => {
-    const own = [ALL, ...SHAPES]; // the wings of the big house touch it
-    const tight = own.flatMap((a, i) => own.slice(i + 1).flatMap((b) => a.flatMap((p) => b.flatMap((q) => (gap(p, q) > 2 * PLAYER.radius ? [] : [[p, q]])))));
+    const tight = SHAPES.flatMap((a, i) => SHAPES.slice(i + 1).flatMap((b) => a.flatMap((p) => b.flatMap((q) => (gap(p, q) > 2 * PLAYER.radius ? [] : [[p, q]])))));
     expect(tight).toEqual([]);
   });
   test("both streets look at the housing block in the east and at houses in the west", () => {
     for (const s of SIDES) {
       const facing = (r: Rect) => r.z0 <= s * STREET_Z - 1 && r.z1 >= s * STREET_Z + 1;
       expect(facing(footprint(LOTS[HOUSING_BLOCK]))).toBe(true);
-      expect([...ALL, ...SHAPES.flat()].some((r) => r.x1 < -END_X && facing(r))).toBe(true);
+      expect(SHAPES.flat().some((r) => r.x1 < -END_X && facing(r))).toBe(true);
     }
   });
   test("cars can drive all the way around, and the lanes join the two streets", () => {
@@ -102,6 +100,10 @@ describe("the walls of a building with a model", () => {
         for (const r of shapeOf(l)) expect(r.x0 >= f.x0 - 0.1 && r.x1 <= f.x1 + 0.1 && r.z0 >= f.z0 - 0.1 && r.z1 <= f.z1 + 0.1 && r.x1 > r.x0 && r.z1 > r.z0).toBe(true);
       }
     }
+  });
+  test("the gate of the mansion stands open, and its yard has room", () => {
+    const [yard] = SHAPES[LOTS.findIndex((l) => l.asset === "mansion_01")].filter((r) => !r.ledge && r.top! < 4);
+    expect(hasLineOfSight({ x: -END_X, z: 0 }, { x: yard.x0 + 4.5, z: 0 }, SOLIDS, 1)).toBe(true);
   });
   test("the yard of the housing block is open to the street", () => {
     expect(resolveCircle({ x: FRONT_X + 5, z: 0 }, 1, SOLIDS)).toBe(false);

@@ -16,7 +16,8 @@ export type AssetKey =
   | "house_02"
   | "house_03"
   | "market_01"
-  | "workshop_01";
+  | "workshop_01"
+  | "mansion_01";
 
 // `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
 // vertices are all below this local Y are cut at load time.
@@ -82,5 +83,26 @@ export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: n
     { x: [1.3, 3.3], d: [8.4, 10.5], top: 8.85, ledge: true },
     { x: [-3.15, -1.45], d: [0.08, 2.12], top: 1.15, ledge: true }, // the broken car
     { x: [-0.6, 2.6], d: [1.02, 2.12], top: 1.05, ledge: true }, // tires and the compressor
+  ] },
+  mansion_01: { file: "suburb/mansion_01", w: 30.94, d: 28.98, h: 13.8, wall: { front: 0.53, side: 0.47, back: 0.45 }, solids: [
+    { x: [-15, 3], d: [10.53, 28.53], top: 6.55 }, // the roof around the third floor, in four parts
+    { x: [3, 13], d: [10.53, 19.03], top: 6.55 },
+    { x: [13, 15], d: [10.53, 28.53], top: 6.55 },
+    { x: [3, 13], d: [27.03, 28.53], top: 6.55 },
+    { x: [-15, -7], d: [0.53, 10.53], top: 3.5 }, // the wings, with the yard between them: the way up is over one of them
+    { x: [7, 15], d: [0.53, 10.53], top: 3.5 },
+    { x: [3, 13], d: [19.03, 27.03], top: 9.6 }, // the third floor
+    { x: [-4.2, 4.2], d: [7.93, 10.53], top: 3.55, ledge: true }, // the balcony, and the portal under it
+    { x: [-7, -4.2], d: [0.53, 0.83], top: 2.68, ledge: true }, // the wall to the street, the posts of the gate and its leaves
+    { x: [4.2, 7], d: [0.53, 0.83], top: 2.68, ledge: true },
+    { x: [-4.2, -3.4], d: [0.25, 1.05], top: 2.9, ledge: true },
+    { x: [3.4, 4.2], d: [0.25, 1.05], top: 2.9, ledge: true },
+    { x: [-3.55, -3.45], d: [1.05, 4.3], top: 2.6, ledge: true },
+    { x: [3.45, 3.55], d: [1.05, 4.3], top: 2.6, ledge: true },
+    { x: [-13.6, -4.6], d: [22.13, 27.13], top: 7.17, ledge: true }, // the pool
+    { x: [0.95, 2.25], d: [27.13, 28.13], top: 8.3, ledge: true }, // the barbecue
+    { x: [13.3, 14.7], d: [20.53, 22.93], top: 7.8, ledge: true }, // the generator
+    { x: [-14.8, -11.2], d: [10.8, 11.2], top: 7.5, ledge: true }, // the sandbags of the lookout
+    { x: [8, 12.8], d: [24.83, 26.63], top: 11.6, ledge: true }, // the water tanks
   ] },
 };

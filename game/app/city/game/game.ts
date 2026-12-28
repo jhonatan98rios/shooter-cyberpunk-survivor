@@ -124,11 +124,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   moveCamera("aerial");
 
   // First person: collision rectangles are filled once the buildings are placed.
-  const houseRects = map.houses.map((h): Rect => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h }));
   const lotRects = map.openLots ? map.lots.map(shapeOf) : undefined; // else the footprints, once they are placed
   const rects: Rect[] = [
     ...map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
-    ...houseRects,
     ...(lotRects ?? []).flat(),
   ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
@@ -621,7 +619,6 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let cityShadow = false; // the static shadow map has to be drawn again
   const buildings = createBuildings({
     world: scene, hits, rects, map, lots, open: lotRects, quality,
-    houses: street.houses && { rects: houseRects, draw: street.houses },
     person: () => camera.position,
     onCharge: playBlast,
     onShadow: () => {
@@ -649,7 +646,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         car.takeDamage(car === driven ? car.type.health * BUILDINGS.crush.car : car.hp);
       }
       if (driven || !player.alive || dash.active() || hit.has(player)) return;
-      const feet = street.houses ? movement.feet() : 0;
+      const feet = map.openLots ? movement.feet() : 0;
       if (feet > BUILDINGS.onRoof.rubble + 0.3 && !roofUnder(camera.position, PLAYER.radius, rects, feet + 0.01)) return; // still falling with it
       const push = under(camera.position.x, camera.position.z, PLAYER.radius, feet);
       if (!push) return;

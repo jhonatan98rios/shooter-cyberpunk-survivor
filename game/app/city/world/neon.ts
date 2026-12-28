@@ -9,7 +9,7 @@ import { mulberry32 } from "../core/math";
 export const NEON = [0xff2a8a, 0x2ad4ff, 0x8a4dff, 0xff7a2a, 0x2aff9a, 0xff3355];
 
 export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; color: number; gain?: number };
-export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in the map's lots and then its houses, -1: nobody's. off: that building is gone
+export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in the map's lots, -1: nobody's. off: that building is gone
 export type LedRun = { x: number; z: number; color: number }; // middle of one stretch of the median's LED line
 
 // One InstancedMesh of glowing boxes. gain > 1 pushes the colour into bloom range.

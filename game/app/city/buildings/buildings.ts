@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { BUILDINGS, DESTRUCTIBLE, HOUSES, type Breakable } from "../config/buildings";
+import { BUILDINGS, DESTRUCTIBLE, type Breakable } from "../config/buildings";
 import type { Car } from "../cars/car";
 import { crashDamage } from "../cars/crash";
 import type { Quality } from "../config/quality";
@@ -11,13 +11,12 @@ import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createSmoke } from "../fx/smoke";
 import { LOT_Y } from "../config/world";
 import { footprint as lotFootprint } from "../maps/lot";
-import type { CityMap, House, Houses } from "../maps/types";
+import type { CityMap } from "../maps/types";
 import { dressModel, type Lots, type Placed } from "../world/lots";
 import { blastDamage, isAt, isOnStreet, isRammed, isUnder, reach } from "./building";
 import { createDust, type Dust } from "./dust";
 import { createFall, type Fall, type FallingBlock, type Rapier } from "./fall";
 import { createRubble, prepareFractured, type Fractured, type Rubble } from "./fractured";
-import { houseModel } from "./house-model";
 
 // The buildings that can be brought down (config/buildings.ts): their health, the fall and the ruin that is left.
 //
@@ -28,7 +27,7 @@ import { houseModel } from "./house-model";
 //   ruin      nothing moves. Blocks on a street stay solid for a while and then sink into the ground
 //
 // The lot itself stays closed to people all the time, so the edge of the map and the enemies' roads do not change.
-// The plain houses of a map (maps/types.ts House) come down the same way. People stand on their roofs, so there is
+// On a map with open lots (maps/types.ts CityMap) people stand on the roofs, so there is
 // onCollapse for whoever is up there, and what is left of the house is a low roof to walk on.
 
 type State = "whole" | "waiting" | "charged" | "falling" | "ruin";
@@ -46,10 +45,9 @@ const roofOf = (rects: readonly Rect[]): Roof | null => {
 };
 
 type Building = {
-  lot: number; // its number: the lots of the map and then its houses
+  lot: number;
   type: Breakable;
-  model: Fractured | null; // of a house: made when it is needed, they all differ
-  house: { plan: House; at: number } | null; // at: its place in the houses of the map
+  model: Fractured;
   roof: Roof | null; // people can stand on it
   placed: Pick<Placed, "box" | "place">;
   hp: number;
@@ -87,8 +85,7 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld;
   rects: Rect[]; // footprints: solid blocks are added while they lie on a street
-  map: Pick<CityMap, "lots" | "houses" | "nav" | "sidewalk">;
-  houses?: { rects: Rect[]; draw: Houses }; // for the houses of the map, in the same order: their footprints in `rects`, and the drawn ones
+  map: Pick<CityMap, "lots" | "nav" | "sidewalk">;
   lots: Lots; // of this map
   open?: readonly (readonly Rect[])[]; // on a map with open lots, for each: the walls of its building, in `rects`
   quality: Quality;
@@ -100,7 +97,7 @@ type Opts = {
   onShadow: () => void; // what casts a shadow has changed
 };
 
-export function createBuildings({ world, hits, rects, map, houses, lots, open, quality, person, onFall, onCollapse, onCharge, onGone, onShadow }: Opts): Buildings {
+export function createBuildings({ world, hits, rects, map, lots, open, quality, person, onFall, onCollapse, onCharge, onGone, onShadow }: Opts): Buildings {
   const smoke = createSmoke(world, { count: BUILDINGS.smokeCards[quality.simpleMaterials ? "simple" : "full"], fog: true, tint: BUILDINGS.smokeTint });
   const shadows = quality.shadows !== "off";
   const buildings: Building[] = [];
@@ -114,8 +111,8 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
   const local = new THREE.Vector3();
   const inverse = new THREE.Quaternion();
 
-  const standing = (lot: number, type: Breakable, placed: Building["placed"], model: Fractured | null, house: Building["house"], roof: Roof | null): Building =>
-    ({ lot, type, model, house, roof, placed, hp: type.health, state: "whole", time: 0, dust: null, fall: null, rubble: null, solid: null, rects: [], onStreet: [], cleared: false, crushed: new Set() });
+  const standing = (lot: number, type: Breakable, placed: Building["placed"], model: Fractured, roof: Roof | null): Building =>
+    ({ lot, type, model, roof, placed, hp: type.health, state: "whole", time: 0, dust: null, fall: null, rubble: null, solid: null, rects: [], onStreet: [], cleared: false, crushed: new Set() });
 
   const enter = (b: Building, state: State) => {
     b.state = state;
@@ -149,7 +146,7 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
   const footprint = ({ position }: FallingBlock, half: THREE.Vector3, k = 1): Rect => ({ x0: position.x - half.x * k, x1: position.x + half.x * k, z0: position.z - half.z * k, z1: position.z + half.z * k });
 
   // Does this block lie where people walk? Around one with a roof to stand on that is everywhere outside its walls.
-  const inTheWay = (b: Building, q: FallingBlock, r: Rect) => (b.roof ? !isAt(b.roof.body, { x: q.position.x, y: b.roof.body.min.y, z: q.position.z }, 0) : isOnStreet(r, map.nav.roads, map.sidewalk));
+  const inTheWay = (b: Building, q: FallingBlock, r: Rect) => (b.roof ? !b.roof.rects.some((w) => !w.ledge && q.position.x > w.x0 && q.position.x < w.x1 && q.position.z > w.z0 && q.position.z < w.z1) : isOnStreet(r, map.nav.roads, map.sidewalk));
 
   // The blocks that lie still on a street are walls. Not one the player stands in: he would be thrown out of it.
   function blockStreet(b: Building) {
@@ -172,20 +169,10 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
     onShadow();
   }
 
-  const groundOf = (b: Building) => (b.house ? 0 : (map.lots[b.lot].y ?? LOT_Y)); // m, what it stands on
-
-  const modelOf = (b: Building): Fractured => {
-    if (!b.model) {
-      const root = houseModel(b.house!.plan, houses!.draw.material(b.house!.at), 311 + b.lot);
-      b.model = prepareFractured(root);
-      root.traverse((o) => o instanceof THREE.Mesh && (o.geometry as THREE.BufferGeometry).dispose()); // its material is still the house's
-    }
-    return b.model;
-  };
+  const groundOf = (b: Building) => map.lots[b.lot].y ?? LOT_Y; // m, what it stands on
 
   const setGone = (b: Building, gone: boolean) => {
-    if (b.house) houses!.draw.setGone(b.house.at, gone);
-    else lots.setGone(b.lot, gone);
+    lots.setGone(b.lot, gone);
     b.roof?.rects.forEach((r, i) => (r.top = !gone ? b.roof!.tops[i] : r.ledge ? 0 : (b.type.rubble ?? BUILDINGS.onRoof.rubble)));
     if (!open || b.roof) return;
     // its ruin fills the whole lot
@@ -196,7 +183,7 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
 
   function release(b: Building) {
     const { place, box } = b.placed;
-    const model = modelOf(b);
+    const { model } = b;
     const centre = new THREE.Vector3().setFromMatrixPosition(place);
     // the buildings around it hold the blocks: the ones with a flat roof as high as that is now, the others as if they
     // had none to land on; their ruins are low
@@ -295,18 +282,12 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
         for (let i = 0; i < 10; i++) fall.update(1 / 60);
         fall.dispose();
       };
-      if (houses) map.houses.forEach((plan, at) => {
-        const box = new THREE.Box3(new THREE.Vector3(plan.x - plan.sx / 2, 0, plan.z - plan.sz / 2), new THREE.Vector3(plan.x + plan.sx / 2, plan.h, plan.z + plan.sz / 2));
-        buildings.push(standing(map.lots.length + at, HOUSES[plan.kind], { box, place: new THREE.Matrix4().makeTranslation(plan.x, 0, plan.z) }, null, { plan, at }, roofOf([houses.rects[at]])));
-      });
-      const biggest = buildings.reduce<Building | null>((a, b) => (a && a.placed.box.max.y >= b.placed.box.max.y ? a : b), null);
-      if (biggest) rehearse(modelOf(biggest), biggest.type);
       for (const { asset, type, root, fractured } of loaded) {
         models.push({ root, fractured });
         rehearse(fractured, type);
         lots.placed().forEach((placed, lot) => {
           if (placed.asset !== asset) return;
-          buildings.push(standing(lot, type, placed, fractured, null, open ? roofOf(open[lot]) : null));
+          buildings.push(standing(lot, type, placed, fractured, open ? roofOf(open[lot]) : null));
         });
       }
     },
@@ -316,7 +297,7 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
       shownT -= dt;
       for (const b of buildings) {
         if (b.state === "waiting" && buildings.filter(busy).length < BUILDINGS.atOnce) {
-          b.dust = createDust(smoke, modelOf(b).size, b.placed.place, 5501 + b.lot);
+          b.dust = createDust(smoke, b.model.size, b.placed.place, 5501 + b.lot);
           onCharge();
           enter(b, "charged");
         }
@@ -366,19 +347,17 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
       onShadow();
     },
     list: () => buildings.map((b) => ({ lot: b.lot, hp: b.hp, state: b.state, x: (b.placed.box.min.x + b.placed.box.max.x) / 2, z: (b.placed.box.min.z + b.placed.box.max.z) / 2, rects: b.rects.length, blocks: b.fall?.blocks ?? [] })),
-    prewarm: () => {
-      // one house of every material stands for all of them
-      const samples = new Map(houses ? buildings.flatMap((b): [THREE.Material, Building][] => (b.house ? [[houses.draw.material(b.house.at), b]] : [])) : []);
-      return [...[...models.map((m) => m.fractured), ...[...samples.values()].map(modelOf)].map((fractured) => {
+    prewarm: () => [
+      ...models.map(({ fractured }) => {
         const r = createRubble(fractured, shadows);
         return { object: r.group, release: r.dispose };
-      }), smoke.prewarm()];
-    },
+      }),
+      smoke.prewarm(),
+    ],
     dispose() {
       for (const b of buildings) {
         if (b.state === "falling") b.fall!.dispose();
         b.rubble?.dispose();
-        if (b.house) b.model?.parts.forEach((p) => p.geometry.dispose());
       }
       buildings.length = 0;
       for (const { root, fractured } of models) {

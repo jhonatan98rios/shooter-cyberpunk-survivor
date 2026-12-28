@@ -47,13 +47,7 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   house_03: { ...HOUSE, name: "House", model: "/buildings/house_03/collapse.glb", fall: FOLDS_HIGH },
   market_01: { ...SHOP, name: "Zé's Market", model: "/buildings/market_01/collapse.glb", fall: FOLDS_HIGH },
   workshop_01: { ...SHOP, name: "Tonho's Workshop", model: "/buildings/workshop_01/collapse.glb", fall: FOLDS_HIGH },
-};
-
-// The buildings of a map that are plain blocks with a roof to stand on (maps/types.ts House).
-export type HouseKind = "house" | "mansion";
-export const HOUSES: Record<HouseKind, Breakable> = {
-  house: { ...HOUSE, name: "House", fall: FOLDS },
-  mansion: { name: "Mansion", health: HEALTH, fall: FOLDS, shake: 0.8, thin: true },
+  mansion_01: { name: "Mansion", model: "/buildings/mansion_01/collapse.glb", health: HEALTH, fall: FOLDS_HIGH, shake: 0.8, thin: true },
 };
 
 export const BUILDINGS = {

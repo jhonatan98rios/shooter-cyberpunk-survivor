@@ -39,16 +39,16 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 | House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | In the game |
 | Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | In the game |
 | Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | In the game |
-| Mansion 01: the house of the drug boss at the end of the street, 30 × 28 m with its forecourt | `art/buildings/suburb_houses.py` | Waiting for review, not in the game |
+| Mansion 01: the house of the drug boss at the end of the street, 30 × 28 m with its forecourt | `art/buildings/suburb_houses.py` | In the game |
 
 The drug boss is not an enemy in the game, at least for now. His house is built like its neighbours, slabs and plaster, with a lot of money on top: black stone, gold, a pool on the roof. It is painted every year, and water and power never fail there. A lookout of sandbags, cameras and slits for windows say what he lives from; the gate stands open. The golden jaguars are there because animals are close to legends in this world.
 
 ### Broken versions
 
-`art/buildings/fracture_suburb.py` makes `public/buildings/<id>/collapse.glb` for each of them (`house_01`, `house_02`, `house_03`, `market_01`, `workshop_01`), in a Blender without a window.
+`art/buildings/fracture_suburb.py` makes `public/buildings/<id>/collapse.glb` for each of them (`house_01`, `house_02`, `house_03`, `market_01`, `workshop_01`, `mansion_01`), in a Blender without a window.
 
-- The buildings are hollow, so they break into flat plates of wall and slab, 56 to 83 for each, not into solid blocks as those of downtown.
-- Only walls, slabs, pillars and flat windows and doors stay, and the car of the workshop. One material with vertex colours.
+- The buildings are hollow, so they break into flat plates of wall and slab, 56 to 83 for each and 105 for the mansion, not into solid blocks as those of downtown.
+- Only walls, slabs, pillars and flat windows and doors stay, the car of the workshop, and the columns, gate posts and pool of the mansion. One material with vertex colours.
 - `suburb-models.test.ts` drops them with the physics of the game. All but house 01 have a `grip` of 0.15 in their `FallStyle` (`FOLDS_HIGH`), or their pieces would slide across the street.
 - The origin is the middle of the walls, as in the whole models.
 
@@ -63,6 +63,8 @@ The drug boss is not an enemy in the game, at least for now. His house is built 
 
 ### Where they stand
 
-One market, one workshop, one grocery with neon; the three houses repeat. The market is on the north street close to the start, the workshop on the inner side of the south street, the grocery 37 m farther east across that street.
+One market, one workshop, one grocery with neon; the three houses repeat. The market is on the north street close to the start, the workshop on the inner side of the south street, the grocery 37 m farther east across that street. The mansion closes the west end, the housing block the east one.
+
+The way up the mansion is over a wing (3.5 m), then the main roof (6.5 m), then the third floor (9.6 m). `ASSETS.mansion_01.solids` cuts the main roof into four parts around the third floor, because the enemies jump from one roof to another only where they lie side by side. The portal is solid for people, as the porches are: whoever got under the balcony could jump through it.
 
 Not started: graffiti, skips, garbage, old cars, other houses.

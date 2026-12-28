@@ -10,7 +10,6 @@ import { buildStreet } from "./street";
 export const DOWNTOWN: CityMap = {
   lots: LOTS,
   fences: FENCES,
-  houses: [],
   nav: NAV,
   sidewalk: SIDEWALK_W,
   onKerb,

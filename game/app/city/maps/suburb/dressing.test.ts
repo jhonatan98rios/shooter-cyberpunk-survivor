@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { PANAMERA } from "../../config/cars";
-import { rectFromCentre, resolveCircle } from "../../core/collision";
+import { resolveCircle } from "../../core/collision";
 import { faultyLevel } from "../../world/lamps";
 import { parkingSpots } from "./parking";
 import { shapeOf } from "../lot";
-import { CROSSING, CROSSINGS, LAMP_SPOTS, LENGTH, LOTS, MANSION, onKerb, spans, START, STREET_HALF, STREET_Z } from "./plan";
+import { CROSSING, CROSSINGS, LAMP_SPOTS, LENGTH, LOTS, onKerb, spans, START, STREET_HALF, STREET_Z } from "./plan";
 import { hang, STRINGS } from "./strings";
 
 describe("the street of the suburb", () => {
@@ -26,7 +26,7 @@ describe("the street of the suburb", () => {
     }
   });
   test("lamps stand on the sidewalk, clear of the houses", () => {
-    const rects = [...MANSION.map((h) => rectFromCentre(h.x, h.z, h.sx, h.sz)), ...LOTS.flatMap(shapeOf)];
+    const rects = LOTS.flatMap(shapeOf);
     for (const l of LAMP_SPOTS) {
       expect(onKerb(l.x, l.z)).toBe(true);
       expect(resolveCircle({ ...l }, 0.2, rects)).toBe(false);

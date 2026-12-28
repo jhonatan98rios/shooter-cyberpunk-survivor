@@ -5,7 +5,7 @@ import { glowBoxes, type Glow, type LedRun, type NeonPoint } from "../../world/n
 import type { Accent } from "../../world/lighting";
 import { shapeOf } from "../lot";
 import type { Neon } from "../types";
-import { CROSSING, EDGE_Z, EAST, END_X, FENCES, FRONT_X, FRONTS, HOUSE_LINE, HOUSING_BLOCK, LANES, LOTS, MANSION, RING, SIDES, spans, STREET_HALF, STREET_Z, WALL_H, WEST, YARDS_Z } from "./plan";
+import { CROSSING, EDGE_Z, EAST, END_X, FENCES, FRONT_X, FRONTS, HOUSE_LINE, HOUSING_BLOCK, LANES, LOTS, MANSION_X, RING, SIDES, spans, STREET_HALF, STREET_Z, WALL_H, WEST, YARDS_Z } from "./plan";
 import { STRINGS } from "./strings";
 
 // The coloured light of the suburb: as much of it as downtown has, in worn colours. Amber, sick green and red do most
@@ -17,7 +17,7 @@ const STREET = [WORN.amber, WORN.green, WORN.red, WORN.amber, WORN.cyan, WORN.pi
 
 // Quality tiers with two of them take the first and the third: one at each end.
 export const ACCENTS: Accent[] = [
-  { color: WORN.red, intensity: 420, range: 60, position: [-FRONT_X - 4, 9, -9] }, // on the house of the boss
+  { color: WORN.red, intensity: 420, range: 60, position: [-FRONT_X - 4, 9, -9] }, // on the house of the drug boss
   { color: WORN.pink, intensity: 500, range: 90, position: [48, 9, -STREET_Z + 4] },
   { color: WORN.amber, intensity: 700, range: 80, position: [FRONT_X - 5, 14, 4] }, // on the housing block
   { color: WORN.green, intensity: 500, range: 90, position: [-40, 9, STREET_Z - 4] },
@@ -92,16 +92,16 @@ export function buildNeon(): Neon {
     }
   }
 
-  // The forecourt of the big house: red lines that lead to it, and one along its foot.
-  const main = MANSION[0];
-  const face = main.x + main.sx / 2;
+  // The house of the drug boss: red lines that lead to its gate, and light in the yard and on the wings.
+  const mansion = LOTS.findIndex((l) => l.asset === "mansion_01");
   const kerb = -RING.outer.x;
   for (const s of SIDES) {
-    items.push({ x: (face + kerb) / 2, y: KERB_H + 0.04, z: s * 6.4, sx: kerb - face - 0.6, sy: 0.08, sz: 0.12, color: WORN.red, gain: 3 });
+    items.push({ x: (MANSION_X + kerb) / 2, y: KERB_H + 0.04, z: s * 4.6, sx: kerb - MANSION_X - 0.8, sy: 0.08, sz: 0.12, color: WORN.red, gain: 3 });
     leds.push({ x: kerb - 4, z: s * 5, color: WORN.red }, { x: kerb - 11, z: s * 4, color: WORN.red });
-    points.push({ x: face + 4.5, y: 4.2, z: s * 4, color: s > 0 ? WORN.red : WORN.amber, lot: LOTS.length });
+    points.push({ x: MANSION_X + 4, y: 4.4, z: s * 2.4, color: s > 0 ? WORN.red : WORN.amber, lot: mansion }); // on the jaguars
+    points.push({ x: MANSION_X + OUT, y: 2.6, z: s * 11, color: WORN.amber, lot: mansion });
   }
-  items.push({ x: face + 0.2, y: KERB_H + 0.05, z: 0, sx: 0.12, sy: 0.1, sz: 12.4, color: WORN.amber, gain: 3 });
+  points.push({ x: MANSION_X - 4.5, y: 4.8, z: 0, color: WORN.red, lot: mansion }, { x: MANSION_X - 19, y: 9, z: 5, color: WORN.cyan, lot: mansion }); // in the yard, and at the pool on the roof
 
   // The lanes through the block: a light over each mouth, and one in the middle.
   LANES.forEach((x, k) => {

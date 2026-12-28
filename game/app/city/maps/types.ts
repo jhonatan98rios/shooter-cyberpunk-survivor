@@ -1,6 +1,5 @@
 import type * as THREE from "three";
 import type { Pose } from "../cars/car";
-import type { HouseKind } from "../config/buildings";
 import type { CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import type { Nav } from "../enemies/nav";
@@ -16,7 +15,6 @@ export type CityMap = {
   lots: readonly Lot[]; // the buildings
   openLots?: boolean; // people get as far as their walls and onto their flat roofs (ASSETS.solids); without, no farther than the footprint
   fences: readonly { x: number; z: number; sx: number; sz: number }[]; // the other walls nobody gets through: middle and size
-  houses: readonly House[]; // plain blocks with a flat roof the player can stand on; the map draws them in buildStreet
   nav: Nav; // the roads: who drives or flies follows them
   footNav?: Nav; // the ways for people on foot, where they have more than the roads
   sidewalk: number; // m, how wide it is on each side of a road
@@ -31,22 +29,13 @@ export type CityMap = {
   buildNeon: () => Neon;
 };
 
-export type House = { x: number; z: number; sx: number; sz: number; h: number; kind: HouseKind }; // middle, size and height; kind: what it takes to bring it down (config/buildings.ts)
-
 export type View = { pos: [number, number, number]; target: [number, number, number]; fog: number }; // camera preset
 
 export type Street = {
   group: THREE.Group; // bullets stop on it
   lampHeads: LampHead[]; // real light and haze hang on them
   poles: Rect[]; // lamp and signal posts, for the cars
-  houses?: Houses; // how it draws CityMap.houses
   update?: (t: number) => boolean; // every frame, t in s: lights that blink. True when a lamp changed its level
-};
-
-// The numbers are places in CityMap.houses.
-export type Houses = {
-  setGone: (house: number, gone: boolean) => void; // takes one away, or puts it back
-  material: (house: number) => THREE.Material;
 };
 
 export type Neon = { group: THREE.Group; points: NeonPoint[]; leds: LedRun[] };

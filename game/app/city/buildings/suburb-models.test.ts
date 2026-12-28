@@ -3,9 +3,10 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { ASSETS } from "../config/assets";
+import { ASSETS, type AssetKey } from "../config/assets";
 import { BUILDINGS, DESTRUCTIBLE } from "../config/buildings";
-import { isUnder, reach } from "./building";
+import { EXPLOSIONS } from "../config/explosions";
+import { blastDamage, isUnder, reach } from "./building";
 import { createFall } from "./fall";
 import { prepareFractured, type Fractured } from "./fractured";
 
@@ -16,9 +17,10 @@ const MODELS = [
   { id: "house_03", size: [4.75, 9.9, 14.95] },
   { id: "market_01", size: [8, 6.8, 10.2] },
   { id: "workshop_01", size: [8, 6.8, 11] },
-] as const;
+  { id: "mansion_01", size: [30, 9.85, 28.28], most: 110, triangles: 34000 },
+] as const satisfies { id: AssetKey; size: readonly number[]; most?: number; triangles?: number }[];
 
-describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
+describe.each(MODELS)("the pieces of $id", ({ id, size, ...limits }) => {
   let model: Fractured;
   let root: THREE.Group;
   beforeAll(async () => {
@@ -43,7 +45,7 @@ describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
     expect(model.parts[0].geometry.hasAttribute("color")).toBe(true);
     expect((model.parts[0].material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
     expect(model.blocks.length).toBeGreaterThan(30);
-    expect(model.blocks.length).toBeLessThan(86);
+    expect(model.blocks.length).toBeLessThan("most" in limits ? limits.most : 86);
   });
   test("face outwards on every side", () => {
     const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -90,7 +92,7 @@ describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
 });
 
 // The whole ones (art/buildings/export_suburb.py), read without a browser: only their description, not the textures.
-describe.each(MODELS)("the whole $id", ({ id, size }) => {
+describe.each(MODELS)("the whole $id", ({ id, size, ...limits }) => {
   type Gltf = { accessors: { min?: number[]; max?: number[]; count: number }[]; meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]; materials: { name: string; emissiveTexture?: object; pbrMetallicRoughness: { baseColorTexture?: object } }[]; images: { mimeType: string }[] };
   const file = readFileSync(`public/3D/${ASSETS[id].file}.glb`);
   const gltf: Gltf = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8"));
@@ -106,7 +108,8 @@ describe.each(MODELS)("the whole $id", ({ id, size }) => {
     expect(Math.abs(s.x - w)).toBeLessThan(0.06);
     expect(Math.abs(s.y - h)).toBeLessThan(0.06);
     expect(Math.abs(s.z - d)).toBeLessThan(0.06);
-    const walls = solids![0];
+    const walls = { x: [0, 0], d: [0, 0] }; // around all that is not a ledge
+    for (const i of [0, 1]) for (const key of ["x", "d"] as const) walls[key][i] = (i ? Math.max : Math.min)(...solids!.filter((q) => !q.ledge).map((q) => q[key][i]));
     const middle = (box.min.x + box.max.x) / 2;
     expect(Math.abs(walls.x[0] + middle + size[0] / 2)).toBeLessThan(0.8); // the narrow one leans, and its broken version is measured from foot to roof
     const depth = walls.d[1] - walls.d[0];
@@ -118,7 +121,14 @@ describe.each(MODELS)("the whole $id", ({ id, size }) => {
     expect(gltf.materials[body].emissiveTexture).toBeDefined(); // the light tiers keep the textures of what glows only
     expect(gltf.materials[body].pbrMetallicRoughness.baseColorTexture).toBeDefined();
     expect(parts.find((p) => p.material === details)!.attributes.COLOR_0).toBeDefined();
-    expect(parts.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0)).toBeLessThan(14000);
+    expect(parts.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0)).toBeLessThan("triangles" in limits ? limits.triangles : 14000);
     for (const i of gltf.images) expect(i.mimeType).toBe("image/webp");
   });
+});
+
+test("a missile brings a house down, a shop takes two and the mansion three", () => {
+  const box = { min: { x: 0, y: 0, z: 0 }, max: { x: 10, y: 5, z: 8 } };
+  const one = blastDamage(box, { x: 5, y: 2, z: -0.2 }, EXPLOSIONS.missile);
+  const missiles = (id: AssetKey) => Math.ceil(DESTRUCTIBLE[id]!.health / one);
+  expect([missiles("house_01"), missiles("house_02"), missiles("market_01"), missiles("mansion_01")]).toEqual([1, 1, 2, 3]);
 });

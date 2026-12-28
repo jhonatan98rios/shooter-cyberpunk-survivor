@@ -5,11 +5,11 @@ import type { Rect } from "../../core/collision";
 import { mulberry32, rand } from "../../core/math";
 import { createNav, type Point, type Road } from "../../enemies/nav";
 import { shapeOf, type Lot, type Side } from "../lot";
-import type { House, View } from "../types";
+import type { View } from "../types";
 
 // The suburb, for running over the roofs: two parallel streets along x, joined at both ends by a street along z, so that
 // the four are a ring, and by lanes through the block between them. Two rows of low houses along every side of the two
-// streets, with one market, one workshop and one grocery among them. The housing block closes the east end, the house of the crime boss the west one.
+// streets, with one market, one workshop and one grocery among them. The housing block closes the east end, the house of the drug boss the west one.
 // Pure, so it is unit tested. Units: metres.
 
 export const STREET_HALF = 7; // the asphalt is 14 m wide
@@ -46,11 +46,12 @@ const cuts = (at: readonly number[], half: number): Cut[] => at.map((c) => ({ c,
 
 // Their floors are as high as the sidewalk, on ground that is lower: how far each model reaches below its floor.
 const GROUND = { house: KERB_H - 0.2, grocery: -0.24 };
-// A building with its walls (the first of ASSETS.solids) on `line`: its eaves, and what the shops put out, are over the sidewalk.
+// A building with its walls on `line`: its eaves, and what the shops put out, are over the sidewalk.
 const put = (id: string, asset: AssetKey, side: Side, c: number, line: number): Lot => {
   const { w, d, solids } = ASSETS[asset];
   const out = side === "N" || side === "W" ? 1 : -1; // from the walls to the street
-  return { id, asset, side, c, line: line + out * solids![0].d[0], w, d, y: GROUND.house };
+  const front = Math.min(...solids!.filter((q) => !q.ledge).map((q) => q.d[0]));
+  return { id, asset, side, c, line: line + out * front, w, d, y: GROUND.house };
 };
 
 // In the outer rows some are deeper than one row and take the place of a house in both. Each has an alley on both sides.
@@ -95,6 +96,7 @@ function row(id: string, line: number, side: "N" | "S", spans: readonly Span[], 
   return lots;
 }
 
+export const MANSION_X = -FRONT_X - 4; // the front of its wings and the wall between them, on the forecourt
 const rng = mulberry32(9043);
 const slots = (s: 1 | -1): Cut[] => DEEP[s].map(({ c, slot }) => ({ c, half: slot }));
 export const LOTS: Lot[] = [
@@ -113,6 +115,7 @@ export const LOTS: Lot[] = [
     const at = (n: number, asset: AssetKey, z: number, back: number) => put(`W${s < 0 ? "N" : "S"}${n}`, asset, "W", s * z, -FRONT_X - back);
     return [at(1, "house_02", 23, 0), at(2, "house_03", 34, 0), at(3, "house_03", 40.5, 0), at(4, "house_01", 23, 17), at(5, "house_03", 34, 17), at(6, "house_03", 40.5, 17)];
   }),
+  put("WM", "mansion_01", "W", 0, MANSION_X), // the house of the drug boss
   { id: "HB", asset: "soviet", side: "E", c: 0, line: FRONT_X, w: ASSETS.soviet.w, d: ASSETS.soviet.d, y: 0 },
 ];
 export const HOUSING_BLOCK = LOTS.length - 1; // its place in LOTS
@@ -127,12 +130,6 @@ export const FRONTS: Front[] = LOTS.flatMap((l, lot) => {
   if ((l.side !== "N" && l.side !== "S") || Math.min(Math.abs(z0 - z), Math.abs(z1 - z)) > HOUSE_LINE + 6) return [];
   return [{ lot, x: (x0 + x1) / 2, z, street: z < 0 ? 0 : 1, side: l.side === "N" ? 0 : 1, bright: !l.asset.startsWith("house") || lot % 4 === 0 }];
 });
-
-// The house of the crime boss: a big block with two low wings around a forecourt. The way up is over a wing.
-export const MANSION: House[] = [
-  { x: -FRONT_X - 23, z: 0, sx: 18, sz: 30, h: 8, kind: "mansion" },
-  ...SIDES.map((s) => ({ x: -FRONT_X - 9, z: s * 11, sx: 10, sz: 8, h: 4, kind: "house" as const })),
-];
 
 // ---- Lamp posts, on the kerb side of the sidewalks, staggered. toRoad: which way their arm reaches, across the street ----
 export type LampSpot = Point & { axis: "x" | "z"; toRoad: 1 | -1 }; // axis: the way its street runs

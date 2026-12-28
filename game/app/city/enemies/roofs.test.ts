@@ -13,16 +13,14 @@ import type { EnemyType } from "./types";
 
 const DT = 1 / 30;
 const world = () => {
-  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.houses.map((h) => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h })), ...SUBURB.lots.flatMap(shapeOf)];
+  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.lots.flatMap(shapeOf)];
   return { rects, nav: SUBURB.footNav!, roofs: createRoofs(rects, SUBURB.footNav!) };
 };
-// its main roofs: the plain blocks, and the first shape of every building with a model
+// its main roofs: the first shape of every building, and every one of the mansion
 const HOMES = [
-  ...SUBURB.houses.map((h, i) => ({ x: h.x, z: h.z, sz: h.sz, h: h.h, rect: SUBURB.fences.length + i })),
   ...SUBURB.lots.flatMap((l, i) => {
-    const r = shapeOf(l)[0];
-    const rect = SUBURB.fences.length + SUBURB.houses.length + SUBURB.lots.slice(0, i).flatMap(shapeOf).length;
-    return r.top === undefined ? [] : [{ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, sz: r.z1 - r.z0, h: r.top, rect }];
+    const first = SUBURB.fences.length + SUBURB.lots.slice(0, i).flatMap(shapeOf).length;
+    return shapeOf(l).flatMap((r, k) => (r.top === undefined || r.ledge || (k > 0 && l.asset !== "mansion_01") ? [] : [{ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, sz: r.z1 - r.z0, h: r.top, rect: first + k }]));
   }),
 ];
 // z of the street in front of a house
