@@ -261,8 +261,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       }
       return null;
     },
-    draw(camera) {
-      if (!cars.length) return;
+    draw(camera) { // also with no car on the map: the models wait at the origin until this hides them
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(m.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse));
       const seen = cars.filter((c) => frustum.intersectsSphere(sphere.set(sphere.center.set(c.x, 0.7, c.z), VIEW_RADIUS)));
