@@ -85,8 +85,9 @@ The city stopped the collection on purpose. Its notice is on the skip (COLLECTIO
 
 | Model | Source | State |
 |---|---|---|
-| Old car 01: a faded blue sedan of no brand, 4.2 × 1.7 m | `art/props/suburb_cars.py` | Waiting for review, not in the game |
+| Old car 01: a faded blue sedan of no brand, 4.2 × 1.7 m | `art/props/suburb_cars.py` | Approved, to be driven; not in the game yet |
+| Old truck 01: a faded green pickup of no brand, 4.9 × 1.8 m | `art/props/suburb_cars.py` | Waiting for review, not in the game |
 
-They are older than their owners and still run, because somebody repairs them: a door from another car, plastic for the window that broke, a bumper on a wire. The drums on the roof are for water, which the neighbourhood fetches itself. NOT FOR SALE is about the car and about the land. Each wheel is an object of its own, so a car can stand there or be made to drive.
+They are older than their owners and still run, because somebody repairs them: a door from another car, plastic for the window that broke, a bumper on a wire. The drums on the roof are for water, which the neighbourhood fetches itself. NOT FOR SALE is about the car and about the land. The truck belongs to BLOCK 9 LIGHT CO., the power company the neighbourhood made for itself: a generator, a drum of cable and a solar panel in the bed, two lamps for work in the dark, and STILL ON on the tailgate. Each wheel is an object of its own, so a car can stand there or be made to drive.
 
 Not started: graffiti, other houses.
