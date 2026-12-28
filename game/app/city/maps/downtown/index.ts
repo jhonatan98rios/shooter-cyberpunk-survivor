@@ -1,4 +1,5 @@
 import { PANAMERA } from "../../config/cars";
+import { POLICE } from "../../config/enemies";
 import type { CityMap } from "../types";
 import { ACCENTS, KEY_LIGHT } from "./lights";
 import { buildNeon } from "./neon";
@@ -16,6 +17,7 @@ export const DOWNTOWN: CityMap = {
   onKerb,
   parkedCars: () => parkingSpots(PANAMERA).map((pose) => ({ type: PANAMERA, pose })),
   start: START,
+  foes: POLICE,
   views: VIEWS,
   keyLight: KEY_LIGHT,
   accents: ACCENTS,

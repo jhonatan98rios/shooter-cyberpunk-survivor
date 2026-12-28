@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { Look, Pose } from "../cars/car";
 import type { CarType } from "../config/cars";
+import type { Foes } from "../config/enemies";
 import type { Rect } from "../core/collision";
 import type { Nav } from "../enemies/nav";
 import type { Accent, KeyLight } from "../world/lighting";
@@ -23,6 +24,7 @@ export type CityMap = {
   onKerb: (x: number, z: number) => boolean; // is the ground here as high as a kerb? If not, it is the road
   parkedCars: () => Parked[];
   start: Pose; // the player's
+  foes: Foes; // who comes after him
   views: { aerial: View } & Record<string, View>; // aerial: the first one
   keyLight: KeyLight;
   accents: readonly Accent[];

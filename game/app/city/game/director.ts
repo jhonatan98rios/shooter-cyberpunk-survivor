@@ -17,15 +17,13 @@ export type Threat = { stars: number; horde: number; time: number; lastStarTime:
 
 const LAST_STAR_HORDE = HORDE.perStar * (STARS.length - 1); // hordes to survive for the last star
 
-// How many are alive of each tier (index into ENEMIES), the ones still in a police car included.
+// How many are alive of each tier (index into Foes.tiers), the ones still in a police car included.
 export type Alive = readonly number[];
 
 const sum = (n: readonly number[]) => n.reduce((a, b) => a + b, 0);
 
-const FIRST_PATROL_STAR = Math.min(...PATROL.cars.map((c) => c.fromStar));
-
 export type Director = {
-  update: (dt: number, alive: Alive) => readonly number[]; // tiers (index into ENEMIES) that enter now
+  update: (dt: number, alive: Alive) => readonly number[]; // tiers (index into Foes.tiers) that enter now
   patrol: () => readonly number[] | null; // tiers of a crew that should come by car now, null if none. Answer with patrolSent
   patrolSent: (ok: boolean) => void; // it is on its way; or there was no good place, it is asked for again soon
   helicopter: () => boolean; // one should come now. Answer with helicopterSent
@@ -39,7 +37,9 @@ export type Director = {
   reset: () => void;
 };
 
-export function createDirector(rng: () => number = Math.random): Director {
+// crewFrom: the weakest tier that comes by car (config/enemies.ts Foes).
+export function createDirector(rng: () => number = Math.random, crewFrom = 1): Director {
+  const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter
   let patrolT = 0; // s until the next car; it only runs with enough stars
@@ -73,7 +73,7 @@ export function createDirector(rng: () => number = Math.random): Director {
       const rate = (star().perMinute / 60) * (time % HORDE.time >= HORDE.peak.at ? HORDE.peak.rate : HORDE.calmRate);
       // on a full street the clock stands still, so a place that gets free is not taken at once
       due = full(alive) ? Math.min(due, 0) : due + rate * dt;
-      if (stars() >= FIRST_PATROL_STAR) patrolT -= dt;
+      if (stars() >= firstPatrolStar) patrolT -= dt;
       if (stars() === STARS.length && !inAir) helicopterT -= dt;
       if (stars() >= DRONES.fromStar) dronesT -= dt;
       const now = [...alive];
@@ -85,8 +85,8 @@ export function createDirector(rng: () => number = Math.random): Director {
       return tiers;
     },
     patrol() {
-      if (stars() < FIRST_PATROL_STAR || patrolT > 0) return null;
-      const places = placesAt(stars()).map((n, tier) => (tier === 0 ? 0 : n)); // the weakest class comes on foot only
+      if (stars() < firstPatrolStar || patrolT > 0) return null;
+      const places = placesAt(stars()).map((n, tier) => (tier < crewFrom ? 0 : n)); // the others come on foot only
       return Array.from({ length: PATROL.crew }, () => draw(places)!);
     },
     patrolSent(ok) {

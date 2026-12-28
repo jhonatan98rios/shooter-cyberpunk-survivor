@@ -322,18 +322,22 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   };
   const onKill = (type: EnemyType) => gotKill(type.xp);
   const onCover = weapon.sparks;
-  const director = createDirector();
+  const { tiers, crewFrom } = map.foes;
+  const foes = tiers.flat();
+  const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
+  const director = createDirector(Math.random, crewFrom);
   // Everybody on the street or on his way in a police car, of each tier.
   const alive = () => {
     const aboard = patrols.aboard();
-    return squad.alive().map((n, tier) => n + aboard[tier]);
+    const street = squad.alive(); // by type, in the order of `foes`
+    return tiers.map((types, tier) => aboard[tier] + types.reduce((n, type) => n + street[foes.indexOf(type)], 0));
   };
   const relief = (type: EnemyType) => {
-    const tier = director.relief(ENEMIES.findIndex((e) => e === type), alive());
-    return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
+    const tier = director.relief(tiers.findIndex((types) => types.includes(type)), alive());
+    return tier === null ? null : { type: someone(tier), boost: director.boost() };
   };
   const shine = new THREE.Color(...EYES_FX.color);
-  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ shine, types: foes, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
@@ -493,7 +497,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (player.alive) {
       const crew = director.patrol();
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
-      for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());
+      for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(someone(tier), director.boost());
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
       const swarm = director.drones(drones.flying().length);
       if (swarm) drones.send(swarm, director.boost());
@@ -694,7 +698,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: map.fences, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: map.fences, input, movement, stance, setMode, weapon, squad, enemies: foes, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");

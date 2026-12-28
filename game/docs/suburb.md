@@ -9,7 +9,7 @@ A neighbourhood that resists techno-feudalism, and a refuge for people who have 
 - On paper the houses are worth nothing. That is deliberate.
 - The corporations want the land, for an industrial hub or a large luxury condominium. The people refuse to sell.
 - So the area is run down and marginalised on purpose, until they leave. It lives as if under an economic embargo inside its own city.
-- Water and power fail often. Garbage is not collected. The police do not go in. **Until now.**
+- Water and power fail often. Garbage is not collected. The police do not go in. **Until now.** In the game: gangs alone with 1 and 2 stars, the police on top of them from the third (`docs/bestiary.md`).
 
 ## What it has to look like
 

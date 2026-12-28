@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENEMIES, OFFICER, SOLDIER } from "./enemies";
+import { ENEMIES, GANGS_AND_POLICE, OFFICER, POLICE, SOLDIER } from "./enemies";
 import { PLAYER } from "./player";
+
+const EVERYBODY = [...new Set([POLICE, GANGS_AND_POLICE].flatMap((f) => f.tiers.flat()))];
 
 describe("enemy classes", () => {
   test("names are unique, and a higher tier is worth more XP", () => {
-    expect(new Set(ENEMIES.map((e) => e.name)).size).toBe(ENEMIES.length);
+    expect(new Set(EVERYBODY.map((e) => e.name)).size).toBe(EVERYBODY.length);
     for (let i = 1; i < ENEMIES.length; i++) expect(ENEMIES[i].xp).toBeGreaterThan(ENEMIES[i - 1].xp);
   });
   test("health, damage, fire rate, speed and XP grow with the tier, by about the same factor each time", () => {
@@ -24,22 +26,37 @@ describe("enemy classes", () => {
     grows((e) => e.walkSpeed);
     grows((e) => e.xp);
   });
+  test("a gangster is worth about as much as the police of his tier, and none gets on a roof", () => {
+    for (const tier of [0, 1]) {
+      const types = GANGS_AND_POLICE.tiers[tier];
+      const mean = (of: (e: (typeof types)[number]) => number) => types.reduce((n, e) => n + of(e), 0) / types.length;
+      for (const of of [(e) => e.health, (e) => e.walkSpeed, (e) => e.damage / e.shotInterval] as ((e: (typeof types)[number]) => number)[]) {
+        expect(Math.abs(mean(of) / of(ENEMIES[tier]) - 1)).toBeLessThan(0.25);
+      }
+      for (const e of types) expect(e.leap).toBe(0);
+    }
+  });
+  test("from the third tier on the police come to every map, and only they come by car", () => {
+    expect(GANGS_AND_POLICE.tiers.slice(2)).toEqual(POLICE.tiers.slice(2));
+    for (const f of [POLICE, GANGS_AND_POLICE]) for (const types of f.tiers.slice(f.crewFrom)) for (const e of types) expect(ENEMIES).toContain(e);
+  });
   test("everybody stops inside his own firing range, and can spawn inside the leash", () => {
-    for (const e of ENEMIES) {
+    for (const e of EVERYBODY) {
       expect(e.stopDist).toBeLessThan(e.fireRange);
       expect(e.spawn.dist + e.spawn.jitter).toBeLessThan(e.leash);
     }
   });
   test("the head sits on top of the body at every size", () => {
-    for (const e of ENEMIES) {
+    for (const e of EVERYBODY) {
       const { body, head } = e.hitbox;
-      expect(head.y + head.radius).toBeCloseTo((e.height / OFFICER.height) * (OFFICER.hitbox.head.y + OFFICER.hitbox.head.radius));
+      expect(head.y + head.radius).toBeCloseTo((e.radius / OFFICER.radius) * (OFFICER.hitbox.head.y + OFFICER.hitbox.head.radius)); // spikes stick out of it
+      expect(head.y + head.radius).toBeLessThanOrEqual(e.height + 0.02);
       expect(head.y - head.radius).toBeGreaterThan(body.y + body.size[1] / 2 - 0.05);
     }
   });
   // the game skips a clip or a bone it does not find, without a word
   test("every model has the clips and the limp bones its type names", () => {
-    for (const e of ENEMIES) {
+    for (const e of EVERYBODY) {
       const glb = readFileSync(join(import.meta.dir, "../../../public", e.model));
       const json = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
       const names = (list: { name?: string }[]) => list.map((x) => x.name);

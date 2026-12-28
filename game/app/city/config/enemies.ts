@@ -184,6 +184,66 @@ export const SOLDIER: EnemyType = {
   flash: { ...OFFICER.flash, color: [3.2, 0.9, 0.7] },
 };
 
+// ---- the gangs of the suburb ----
+// Models: art/gangs/build_gangs.py, which prints `tall` and `muzzle`. No tier of their own: tiers 1 and 2 have several.
+// tall: m, whatever sticks out of the head included, because the GLB is scaled to it; the hitboxes follow the man.
+// wide: his trunk against the officer's.
+function gangster(name: string, height: number, muzzle: Vec3, { tall = height, wide = 1 } = {}) {
+  const { radius, hitbox } = sized(height);
+  const [x, y, z] = hitbox.body.size;
+  const size: Vec3 = [x * wide, y, z * wide];
+  return {
+    ...OFFICER,
+    ...soldier(name, tall, muzzle),
+    radius,
+    hitbox: { ...hitbox, body: { ...hitbox.body, size } },
+    look: { tint: [1.5, 1.5, 1.5], glow: [0.002, 0.002, 0.002] },
+    tracer: { ...OFFICER.tracer, color: [3, 1.6, 0.6] },
+    flash: { ...OFFICER.flash, color: [3, 1.8, 0.8] },
+  } satisfies EnemyType;
+}
+
+// Tier 1. Lean and quick, falls easily.
+export const RUNNER: EnemyType = { ...gangster("runner", 1.63, [-0.067, 0.816, 0.266]), health: 32, walkSpeed: 3.2, stopDist: 5 };
+
+// Tier 1. Slower, with more clothes on.
+export const SCAV: EnemyType = { ...gangster("scav", 1.7, [-0.068, 0.825, 0.269]), health: 45, walkSpeed: 2.5 };
+
+// Tier 2. Medium range, in a dead policeman's mask.
+export const LOOTER: EnemyType = {
+  ...gangster("looter", 1.77, [-0.067, 0.818, 0.4]),
+  xp: 2,
+  health: 75,
+  walkSpeed: 3.3,
+  stopDist: 12,
+  fireRange: 40,
+  shotInterval: 0.8,
+  damage: 6,
+};
+
+// Tier 2. Comes close with his shotgun.
+export const SPIKE: EnemyType = {
+  ...gangster("spike", 1.84, [-0.065, 0.791, 0.374], { tall: 1.9 }),
+  xp: 2,
+  health: 80,
+  walkSpeed: 3.8,
+  stopDist: 5,
+  shotInterval: 0.95,
+  damage: 7,
+};
+
+// Tier 2. Big target, slow, takes a lot.
+export const BRUTE: EnemyType = {
+  ...gangster("brute", 1.97, [-0.067, 0.818, 0.481], { wide: 1.2 }),
+  xp: 3,
+  health: 120,
+  walkSpeed: 2.3,
+  stopDist: 9,
+  fireRange: 30,
+  shotInterval: 0.6,
+  damage: 5,
+};
+
 // A target at full running speed is hit this much less often.
 export const EVASION_MAX = 0.5;
 
@@ -194,5 +254,14 @@ export const FIRE_TURNS = {
   windup: [0.25, 0.7], // aiming before the first shot of a turn
 } as const;
 
-// By tier, weakest first.
+// The police by tier, weakest first.
 export const ENEMIES = [OFFICER, TROOPER, RIOT, TACTICAL, SOLDIER] as const;
+
+// Who comes on a map (CityMap.foes). tiers: the types of each tier, each as likely as the others.
+// crewFrom: the weakest tier (index) that comes in a police car; police only, from there on.
+export type Foes = { tiers: readonly (readonly EnemyType[])[]; crewFrom: number };
+
+export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 };
+
+// The police stay out of the suburb until the third star; then they come on top of the gangs.
+export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };

@@ -12,7 +12,7 @@ export const HORDE = {
 // at the last level, so five stars always win in the long run.
 export const ENDLESS = { health: 1.15, damage: 1.1 } as const;
 
-// Who may be alive at the same time (game/places.ts). Star N brings tier N of config/enemies.ts ENEMIES.
+// Who may be alive at the same time (game/places.ts). Star N brings tier N of the map (config/enemies.ts Foes).
 export const PLACES = {
   newest: 3, // of the star's own tier
   second: 5, // of the tier before it; the weaker ones share the rest of maxAlive

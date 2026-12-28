@@ -22,6 +22,22 @@ Each has a GLB in `public/3D/enemies/` (the officer's body is another model than
 
 Health, damage, fire rate, speed and XP grow by about the same factor from tier to tier: health x1.8, damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test in `config/enemies.test.ts` checks it.
 
+### The gangs of the suburb
+
+In the suburb the first two tiers are gangsters instead of police: with 1 and 2 stars nobody else comes. From the third star on riot police, tactical and soldiers come as they do downtown, mixed with the gangs. Each gangster of a tier is as likely as the others. They are on average worth about the officer and the trooper (within 25%, tested). They attack only the player.
+
+| Tier | Class | Height | HP | Speed | Stops at | Damage / interval | XP |
+|---|---|---|---|---|---|---|---|
+| 1 | Runner | 1.63 m | 32 | 3.2 m/s | 5 m | 4 / 1.0 s | 1 |
+| 1 | Scav | 1.70 m | 45 | 2.5 m/s | 6 m | 4 / 1.0 s | 1 |
+| 2 | Looter | 1.77 m | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 |
+| 2 | Spike | 1.84 m | 80 | 3.8 m/s | 5 m | 7 / 0.95 s | 2 |
+| 2 | Brute | 1.97 m | 120 | 2.3 m/s | 9 m | 5 / 0.6 s | 3 |
+
+They come on foot only: police cars bring the third tier and up, so in the suburb the first car comes with the third star.
+
+### The classes
+
 - **Officer:** the common police. Weak, comes in numbers.
 - **Trooper:** the armoured police, fights at medium range.
 - **Riot:** fights at close range, almost as fast as a walking player.

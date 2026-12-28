@@ -1,4 +1,5 @@
 import { Vector2 } from "three";
+import { GANGS_AND_POLICE } from "../../config/enemies";
 import type { CityMap } from "../types";
 import { GARBAGE } from "./garbage";
 import { ACCENTS, buildNeon } from "./neon";
@@ -18,6 +19,7 @@ export const SUBURB: CityMap = {
   onKerb,
   parkedCars,
   start: START,
+  foes: GANGS_AND_POLICE,
   views: VIEWS,
   // same direction as downtown, the shadow box fitted around everything inside the walls of this map
   keyLight: { zCentre: 0, position: [-442, 255, 187], shadowBox: { left: -132, right: 132, top: 120, bottom: -95, near: 360, far: 720 } },

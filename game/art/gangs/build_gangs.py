@@ -2,7 +2,7 @@
 
 Run from the game/ folder, after art/masks/build_masks.py (all of them, or only the ones named after --):
     blender -b --factory-startup --python-exit-code 1 --python art/gangs/build_gangs.py -- scav spike
-        writes art/gangs/out/<name>.glb and prints height and muzzle for config/enemies.ts
+        writes public/3D/enemies/<name>.glb and prints height and muzzle for config/enemies.ts
 
 Steps: split the model into its pieces (they are loose parts), drop the ones not worn and everything of the face, change the
 build of the body, drop hidden faces, decimate piece by piece, paint the texture piece by piece, put the mask on. Skeleton, clips and
@@ -29,7 +29,7 @@ import build_soldier as S  # noqa: E402
 SOURCE = os.path.join(ROOT, "art/gangs/source/gangster_2255.glb")
 MASK_BASE = os.path.join(ROOT, "art/masks/mask_base.glb")
 MASKS = os.path.join(ROOT, "art/masks/out")
-OUT = os.path.join(ROOT, "art/gangs/out")
+OUT = os.path.join(ROOT, "public/3D/enemies")
 
 # ---------------------------------------------------------------- tuning: edit these
 # Colours are linear. wear: pieces he has on; "scalp" is a shaved head, "sleeves" long sleeves instead of bare arms.

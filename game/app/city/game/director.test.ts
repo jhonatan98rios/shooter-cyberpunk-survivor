@@ -140,6 +140,13 @@ describe("police cars", () => {
     expect(crew.length).toBe(PATROL.crew);
     for (const t of crew) expect(t).toBe(1); // the mix of two stars has only troopers besides
   });
+  test("where the gangs have the first two tiers, none before the third star, and no gangster in it", () => {
+    const d = createDirector(mulberry32(9), 2);
+    run(d, 2 * STAR_TIME - 1);
+    expect(d.patrol()).toBeNull();
+    run(d, 2);
+    for (const t of d.patrol()!) expect(t).toBe(2);
+  });
   test("the next one takes its time, a failed one is tried again soon", () => {
     const d = createDirector(mulberry32(8));
     run(d, STAR_TIME + 1);

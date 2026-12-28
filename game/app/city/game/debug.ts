@@ -40,7 +40,7 @@ export type AvenueDebug = {
   setMode: (m: Mode) => void;
   weapon: Weapon;
   squad: Squad;
-  enemies: readonly EnemyType[]; // by tier: squad.spawn(enemies[4]) brings a soldier
+  enemies: readonly EnemyType[]; // of this map, weakest first: squad.spawn(enemies[0]) brings one
   hits: HitWorld;
   fleet: Fleet;
   driving: Driving;
