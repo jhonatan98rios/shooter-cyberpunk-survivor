@@ -555,8 +555,13 @@ def build(name, spec):
     me_neon = material("soldier_neon", color=(0.02, 0.02, 0.02), glow=spec["neon"])
     me.materials.append(me_neon)
     body = decimate(me, names)
-    body.name = body.data.name = name
+    finish(name, body, joints, palms, spec["gun"], me_neon)
+    print("source tris:", source)
 
+
+def finish(name, body, joints, palms, gun_name, me_neon, image_format="JPEG"):
+    """From a mesh weighted to the bones of the pack to a GLB: skeleton, clips, gun. art/gangs/build_gangs.py uses it too."""
+    body.name = body.data.name = name
     arm = build_armature(joints)
     back = {old: new for new, (old, _, _) in BONES.items()}
     for g in list(body.vertex_groups):
@@ -565,7 +570,7 @@ def build(name, spec):
         else:
             body.vertex_groups.remove(g)
 
-    rig = Rig(arm, palms, spec["gun"])
+    rig = Rig(arm, palms, gun_name)
     aiming, running = rig.learn(Donor(AIM)), rig.learn(Donor(RUN))
     clips = make_clips(rig, aiming, running)
     feet = {n: body.vertex_groups[n].index for n in ("LeftFoot", "RightFoot")}
@@ -574,14 +579,14 @@ def build(name, spec):
         ground(rig, frames, sole)
         rig.write(clip, frames)
     turn, pos = clips["Fire Idle"][0]
-    muzzle = rig.gun_at(turn, pos) @ Vector(MUZZLE[spec["gun"]])
+    muzzle = rig.gun_at(turn, pos) @ Vector(MUZZLE[gun_name])
     drop(aiming.objs + running.objs)
     for a in list(bpy.data.actions):
         if a.name not in clips:
             bpy.data.actions.remove(a)
 
     # the gun is coloured per vertex: the body needs white in the same attribute, or it would turn black
-    guns = [o for o in load(os.path.join(GUNS, spec["gun"] + ".glb")) if o.type == "MESH"]
+    guns = [o for o in load(os.path.join(GUNS, gun_name + ".glb")) if o.type == "MESH"]
     bpy.context.view_layer.update()
     colour = guns[0].data.color_attributes[0]
     white = body.data.color_attributes.new(colour.name, colour.data_type, colour.domain)
@@ -612,19 +617,20 @@ def build(name, spec):
         p.matrix_basis = Matrix.Identity(4)
     top = max(v.co.z for v in body.data.vertices)
     print("model height", round(top, 3), "muzzle for a height of 1 m (x left, y up, z front):", [round(x / top, 3) for x in (muzzle.x, muzzle.z, -muzzle.y)])
-    print("tris:", source, "->", len(body.data.polygons), "bones:", len(arm.data.bones), "materials:", [m.name for m in body.data.materials])
+    print("tris:", len(body.data.polygons), "bones:", len(arm.data.bones), "materials:", [m.name for m in body.data.materials])
 
     bpy.ops.object.select_all(action="SELECT")
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, name + ".glb")
     bpy.ops.export_scene.gltf(
         filepath=out, use_selection=True, export_yup=True, export_animations=True, export_animation_mode="NLA_TRACKS",
-        export_image_format="JPEG", export_image_quality=85, export_all_influences=False,
+        export_image_format=image_format, export_image_quality=85, export_all_influences=False,
         export_vertex_color="ACTIVE", export_all_vertex_colors=False,
     )
     print("exported:", out, os.path.getsize(out) // 1024, "KB")
 
 
-chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
-for name in chosen or SOLDIERS:
-    build(name, SOLDIERS[name])
+if __name__ == "__main__":
+    chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    for name in chosen or SOLDIERS:
+        build(name, SOLDIERS[name])
