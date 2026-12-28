@@ -83,6 +83,7 @@ class Car:
     light_bar: object = None
     lamps: tuple = ()  # colours of the light bar at -X and at +X
     door_paint: bool = False  # paint left on the doors that came off
+    script: tuple = ()  # (file in art/, name) of a car that a script of ours builds: its shell comes from there, not from the GLB
 
 
 CARS = {
@@ -126,6 +127,20 @@ CARS = {
         light_bar=lambda lo, hi: lo.z > 1.8,
         lamps=(LAMP_BLUE, LAMP_RED),
         door_paint=True,
+    ),
+    # ours, for the suburb
+    "old_car": Car(
+        file="old_car_01",
+        glass=None,
+        paint=(0.035, 0.085, 0.115),
+        painted=lambda r: r.y > 1.2 and r.z < 0.72 or r.x < -0.7 and r.y > 0.3,
+        y=(-2.1, -1.95, -1.27, -0.93, -0.71, 0.19, 0.95, 1.23, 2.1),
+        z=(0.0, 0.17, 0.23, 0.90, 1.37),
+        axle=0.70,
+        rim=0.8,
+        sink=0.10,
+        door_paint=True,
+        script=("props/suburb_cars.py", "OldCar01"),
     ),
 }
 
@@ -240,8 +255,56 @@ def rim(out, matrix, sides=10):
 
 
 # ---------------------------------------------------------------- the shell
+def own_shell():
+    """load_shell() for a car of our own: its body, open where the windows were and under the cabin."""
+    path = os.path.join(ROOT, "art", car.script[0])
+    source = {"__name__": "source", "__file__": path}
+    exec(compile(open(path).read(), path, "exec"), source)
+    scene = bpy.context.scene
+    objects = source["build"](car.script[1])
+    bpy.context.window.scene = scene
+    find = lambda *names: [o for o in objects if o.name.startswith(names)]
+    bm = bmesh.new()
+    for o in find("Cabin"):
+        bm.from_mesh(o.data)
+    corners = [v.co.copy() for v in bm.verts]
+    low, high = (Vector([pick(v[i] for v in corners) for i in range(3)]) for pick in (min, max))
+    for o in find("Windows", "Plastic"):
+        for pane in o.data.polygons:
+            p = [o.data.vertices[i].co.copy() for i in pane.vertices]
+            n, centre = pane.normal.copy(), sum(p, Vector()) / len(p)
+            wall = lambda f: abs(f.normal.dot(n)) > 0.97 and abs((f.calc_center_median() - centre).dot(n)) < 0.03
+            planes = []
+            for a, b in zip(p, p[1:] + p[:1]):
+                out = (b - a).cross(n).normalized()
+                planes.append((a, out if out.dot(a - centre) > 0 else -out))
+            for a, out in planes:
+                bm.normal_update()
+                faces = [f for f in bm.faces if wall(f)]
+                bmesh.ops.bisect_plane(bm, geom=[*{v for f in faces for v in f.verts}, *{e for f in faces for e in f.edges}, *faces], plane_co=a, plane_no=out, dist=0.001)
+            bm.normal_update()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if wall(f) and all((f.calc_center_median() - a).dot(out) < 0 for a, out in planes)], context="FACES")
+    for f in [f for f in bm.faces if f.normal.z < -0.9]:  # its bottom
+        bm.faces.remove(f)
+    for o in find("Body_shell", "Bed_shell"):
+        body = bmesh.new()
+        body.from_mesh(o.data)
+        body.normal_update()
+        under = lambda f, c: abs(f.normal.z) > 0.6 and c.z > low.z - 0.15 and abs(c.x) < high.x - 0.09 and low.y + 0.06 < c.y < high.y - 0.06
+        bmesh.ops.delete(body, geom=[f for f in body.faces if under(f, f.calc_center_median())], context="FACES")
+        me = bpy.data.meshes.new("part")
+        body.to_mesh(me)
+        body.free()
+        bm.from_mesh(me)
+        bpy.data.meshes.remove(me)
+    bm.faces.layers.int.new("glass")
+    return bm, None
+
+
 def load_shell():
     """The bodywork as one bmesh, turned and in metres, with the glass marked; and the light bar as (vertices, faces)."""
+    if car.script:
+        return own_shell()
     before = set(bpy.data.objects)
     images, materials, meshes = set(bpy.data.images), set(bpy.data.materials), set(bpy.data.meshes)
     bpy.ops.import_scene.gltf(filepath=os.path.join(FOLDER, car.file + ".glb"))

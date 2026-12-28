@@ -19,6 +19,10 @@ reach SKIRT below it: the houses stand as high as the sidewalk, on ground that i
 The garbage (props/suburb_trash.py: Skip01, Pile01) is made the same way, but with smaller textures, its origin in its own
 middle and no skirt. It has no lamps: its glow is black, and there only because the light tiers of the game keep the
 textures of what glows and paint everything else in one colour.
+
+The old cars (props/suburb_cars.py: OldCar01) are made like the garbage and go to public/3D/cars. What has no wear is a detail,
+but for the glass. Each wheel is a mesh of its own with its origin in its middle (Wheel_FL ...), painted like the details.
+Their wrecks come from cars/build_wreck.py.
 """
 
 import json
@@ -31,8 +35,10 @@ import numpy as np
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PROPS = {'Skip01': 'skip_01', 'Pile01': 'pile_01'}
-PROP = sys.argv[-1] in PROPS
-SOURCE = os.path.join(GAME, 'art/props/suburb_trash.py' if PROP else 'art/buildings/suburb_houses.py')
+CARS = {'OldCar01': 'old_car_01'}
+CAR = sys.argv[-1] in CARS
+PROP = CAR or sys.argv[-1] in PROPS
+SOURCE = os.path.join(GAME, 'art/props/suburb_cars.py' if CAR else 'art/props/suburb_trash.py' if PROP else 'art/buildings/suburb_houses.py')
 H = {'__name__': 'suburb', '__file__': SOURCE}
 exec(compile(open(SOURCE).read(), SOURCE, 'exec'), H)
 
@@ -47,7 +53,7 @@ KEEP = {'Shelves', 'Shutter_frames', 'Freezer_lid', 'Car_engine', 'Car_hubs', 'R
 if PROP:  # words and small things, sharper without a texture
     THIN, KEEP = {'ink', 'brush', 'red', 'white', 'seam', 'tape', 'can', 'bottle', 'green', 'crate', 'paper', 'steel', 'iron', 'metal'}, set()
 GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props', 'Stone', 'Garage_doors', 'Street_wall', 'Street_wall_stone', 'Portal_floor', 'Pots', 'Yard_floor'}  # what reaches the ground of the lot
-IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01', 'Mansion01': 'mansion_01', **PROPS}
+IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01', 'Mansion01': 'mansion_01', **PROPS, **CARS}
 
 
 def principled(m):
@@ -172,6 +178,15 @@ def run(name):
 
     kind = lambda o: o.data.materials[0].name.split('_', 1)[1]
     thin = [o for o in own if kind(o) in THIN and o.name not in KEEP]
+    wheels = {}
+    if CAR:
+        for o in own:
+            if o.name[:8] in ('Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'):
+                wheels.setdefault(o.name[:8], []).append(o)
+        rolling = [o for parts in wheels.values() for o in parts]
+        thin = [o for o in own if o not in rolling and not principled(o.data.materials[0]).inputs['Base Color'].links and kind(o) not in ('glass', 'headlamp')]
+    else:
+        rolling = []
     for o in own:
         if o.name in GROUNDED:
             for v in o.data.vertices:
@@ -180,13 +195,19 @@ def run(name):
         if PROP:  # a bag that leans reaches into the ground, and the game puts the lowest point of a model on it
             for v in o.data.vertices:
                 v.co.z = max(v.co.z, 0)
-    for o in thin:
+    for o in thin + rolling:
         base = principled(o.data.materials[0]).inputs['Base Color'].default_value
         col = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
         for d in col.data:
             d.color = base
     details = join(thin, 'Details')
-    body = join([o for o in scene.collection.objects if o.type == 'MESH' and o is not details], 'Body')
+    wheels = [join(parts, name) for name, parts in wheels.items()]
+    for o in wheels:
+        middle = [(min(v.co[i] for v in o.data.vertices) + max(v.co[i] for v in o.data.vertices)) / 2 for i in range(3)]
+        for v in o.data.vertices:
+            v.co = [a - b for a, b in zip(v.co, middle)]
+        o.location = middle
+    body = join([o for o in scene.collection.objects if o.type == 'MESH' and o is not details and o not in wheels], 'Body')
 
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
@@ -227,7 +248,7 @@ def run(name):
     node.layer_name = 'Col'
     d.node_tree.links.new(node.outputs[0], q.inputs['Base Color'])
 
-    for o, mat in ((body, m), (details, d)):
+    for o, mat in ((body, m), (details, d), *((w, d) for w in wheels)):
         o.data.materials.clear()
         o.data.materials.append(mat)
         for f in o.data.polygons:
@@ -235,14 +256,15 @@ def run(name):
         mat.use_backface_culling = False
         for v in o.data.vertices:
             v.co.y -= depth / 2
-    while details.data.uv_layers:
-        details.data.uv_layers.remove(details.data.uv_layers[0])
-    target = os.path.join(GAME, 'public/3D/suburb', IDS[name] + '.glb')
+    for o in (details, *wheels):
+        while o.data.uv_layers:
+            o.data.uv_layers.remove(o.data.uv_layers[0])
+    target = os.path.join(GAME, 'public/3D/cars' if CAR else 'public/3D/suburb', IDS[name] + '.glb')
     os.makedirs(os.path.dirname(target), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_active_scene=True, export_animations=False, export_cameras=False,
                               export_lights=False, export_yup=True, export_vertex_color='MATERIAL', export_tangents=False)
     box = [[f([v.co[i] for o in (body, details) for v in o.data.vertices]) for i in range(3)] for f in (min, max)]
-    tris = {o.name: sum(len(f.vertices) - 2 for f in o.data.polygons) for o in (body, details)}
+    tris = {o.name: sum(len(f.vertices) - 2 for f in o.data.polygons) for o in (body, details, *wheels)}
     print('EXPORT_OK', name, json.dumps({'min': [round(x, 2) for x in box[0]], 'max': [round(x, 2) for x in box[1]], 'triangles': tris, 'KB': os.path.getsize(target) // 1024}))
 
 
