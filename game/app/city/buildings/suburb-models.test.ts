@@ -9,12 +9,14 @@ import { createFall } from "./fall";
 import { prepareFractured, type Fractured } from "./fractured";
 
 // The fractured models of the suburb (art/buildings/fracture_suburb.py) with the real physics. They are not on the map yet.
+// grip: for their FallStyle. The higher ones need more of it than a house of one floor, or their pieces slide across the street.
 const MODELS = [
-  { id: "house_01", size: [13, 3.75, 9] },
-  { id: "house_02", size: [13, 6.8, 9] },
+  { id: "house_01", size: [13, 3.75, 9], grip: 0.02 },
+  { id: "house_02", size: [13, 6.8, 9], grip: 0.15 },
+  { id: "house_03", size: [4.75, 9.9, 14.95], grip: 0.15 },
 ] as const;
 
-describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
+describe.each(MODELS)("the pieces of $id", ({ id, size, grip }) => {
   let model: Fractured;
   let root: THREE.Group;
   beforeAll(async () => {
@@ -24,7 +26,7 @@ describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
     model = prepareFractured(root);
   });
   const play = (watch?: (fall: ReturnType<typeof createFall>) => void) => {
-    const fall = createFall(RAPIER, model.blocks, { ...BUILDINGS.fall, ...HOUSES.house.fall });
+    const fall = createFall(RAPIER, model.blocks, { ...BUILDINGS.fall, ...HOUSES.house.fall, grip });
     while (!fall.done()) {
       fall.update(1 / 60);
       watch?.(fall);

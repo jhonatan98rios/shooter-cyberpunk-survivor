@@ -35,7 +35,7 @@ RED, BRICK, CAR = (0.20, 0.055, 0.035), (0.30, 0.125, 0.065), (0.42, 0.35, 0.25)
 BUILDINGS = {
     'House01': {'id': 'house_01', 'title': 'House 01', 'piece': 2.6, 'seed': 20270110},
     'House02': {'id': 'house_02', 'title': 'House 02', 'piece': 3.4, 'seed': 20270111},
-    'House03': {'id': 'house_03', 'title': 'House 03', 'piece': 3.3, 'seed': 20270112},
+    'House03': {'id': 'house_03', 'title': 'House 03', 'piece': 3.9, 'seed': 20270112},
     'Market01': {'id': 'market_01', 'title': 'Market 01', 'piece': 3.1, 'seed': 20270113},
     'Workshop01': {'id': 'workshop_01', 'title': 'Workshop 01', 'piece': 3.1, 'seed': 20270114},
 }
@@ -67,7 +67,7 @@ def area(poly):
 
 def cells(w, h, piece, rng):
     """Voronoi cells of a rectangle, from seeds on a grid that are moved about. At least two rows, or whole walls would stay up."""
-    nu, nv = max(1, round(w / piece)), max(2 if h > 2 else 1, round(h / piece))
+    nu, nv = max(2 if w > 3.8 else 1, round(w / piece)), max(2 if h > 2 else 1, round(h / piece))
     seeds = [((i + 0.5 + rng.uniform(-JITTER, JITTER)) * w / nu, (j + 0.5 + rng.uniform(-JITTER, JITTER)) * h / nv) for i in range(nu) for j in range(nv)]
     for s in seeds:
         poly = rect(0, w, 0, h)
