@@ -32,7 +32,7 @@ export type Squad = {
   bodies: () => THREE.Object3D[]; // the hitboxes of the living, for whoever aims at them
   standing: () => { body: THREE.Object3D; head: THREE.Object3D; chest: THREE.Object3D }[]; // whoever is on his feet: both hitboxes, and the place of his chest
   highlight: (k: number) => void; // 0..1: how much the living shine
-  crush: (under: (x: number, z: number, radius: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
+  crush: (under: (x: number, z: number, radius: number, feet: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
   snapshot: () => { type: string; x: number; z: number; feet: number; hp: number; dead: boolean; down: boolean; anim: string }[];
@@ -316,7 +316,7 @@ export function createSquad(opts: Opts): Squad {
     crush(under) {
       for (const m of members) {
         if (!m || m.enemy.dead) continue;
-        const push = under(m.enemy.x, m.enemy.z, m.enemy.type.radius);
+        const push = under(m.enemy.x, m.enemy.z, m.enemy.type.radius, m.enemy.feet);
         if (push) strike(m, m.enemy.hp, push);
       }
     },

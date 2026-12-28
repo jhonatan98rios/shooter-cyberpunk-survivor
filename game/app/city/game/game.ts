@@ -37,7 +37,7 @@ import { UPGRADES } from "../config/progression";
 import { RENDER } from "../config/render";
 import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
 import { closeAudio } from "../core/audio";
-import { rectFromCentre, type Rect } from "../core/collision";
+import { rectFromCentre, roofUnder, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
 import { createCover, type Cover } from "../cover/probe";
 import { enterFullscreen, enterLandscape, followRotation, isPortrait, onPortrait } from "../core/landscape";
@@ -123,9 +123,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   moveCamera("aerial");
 
   // First person: collision rectangles are filled once the buildings are placed.
+  const houseRects = map.houses.map((h): Rect => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h }));
   const rects: Rect[] = [
     ...map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
-    ...map.houses.map((h) => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h })),
+    ...houseRects,
   ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
@@ -617,6 +618,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let cityShadow = false; // the static shadow map has to be drawn again
   const buildings = createBuildings({
     world: scene, hits, rects, map, lots, quality,
+    houses: street.houses && { rects: houseRects, draw: street.houses },
     person: () => camera.position,
     onCharge: playBlast,
     onShadow: () => {
@@ -627,6 +629,14 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const near = box.clone().expandByScalar(0.1);
       weapon.clearMarks((at) => near.containsPoint(at));
     },
+    onCollapse: (box, hit) => {
+      const on = (p: { x: number; z: number }, r: number, feet: number) =>
+        feet > PLAYER.jump.step && feet < box.max.y + 0.3 && p.x > box.min.x - r && p.x < box.max.x + r && p.z > box.min.z - r && p.z < box.max.z + r;
+      squad.crush((x, z, r, feet) => (on({ x, z }, r, feet) ? { x: 0, z: 0 } : null));
+      if (!player.alive || driving.car() || !on(camera.position, PLAYER.radius, movement.feet())) return;
+      if (Math.random() >= BUILDINGS.onRoof.burial) hit.add(player); // he gets out from under it
+      blowUp(() => player.crush(BUILDINGS.onRoof.fall));
+    },
     onFall: ({ under, hit }) => {
       squad.crush(under);
       const driven = driving.car();
@@ -636,7 +646,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         car.takeDamage(car === driven ? car.type.health * BUILDINGS.crush.car : car.hp);
       }
       if (driven || !player.alive || dash.active() || hit.has(player)) return;
-      const push = under(camera.position.x, camera.position.z, PLAYER.radius);
+      const feet = street.houses ? movement.feet() : 0;
+      if (feet > BUILDINGS.onRoof.rubble + 0.3 && !roofUnder(camera.position, PLAYER.radius, rects, feet + 0.01)) return; // still falling with it
+      const push = under(camera.position.x, camera.position.z, PLAYER.radius, feet);
       if (!push) return;
       hit.add(player);
       movement.shove(push.x, push.z);
@@ -726,7 +738,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       lots.cull(camera);
       if (cityShadow) {
         cityShadow = false;
-        for (const p of neon.points) p.off = p.lot >= 0 && !lots.stands(p.lot);
+        for (const p of neon.points) p.off = p.lot >= 0 && !buildings.stands(p.lot);
         haze?.refresh();
         lots.showAll();
         gfx.redrawShadows();

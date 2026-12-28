@@ -45,15 +45,16 @@ export function isOnStreet(r: Rect, roads: readonly Road[], sidewalk: number, ov
   });
 }
 
-// Is somebody standing at (x, z), `radius` wide, under or in this block? `local` is scratch.
-const BODY = [0.4, 1.7]; // m above the ground: where he is looked for
-export function isUnder(b: FallingBlock, x: number, z: number, radius: number, local: THREE.Vector3, inverse: THREE.Quaternion): boolean {
+// Is somebody standing at (x, z), `radius` wide and with his feet `feet` m over the ground, under or in this block?
+// `local` and `inverse` are scratch.
+const BODY = [0.4, 1.7]; // m above his feet: where he is looked for
+export function isUnder(b: FallingBlock, x: number, z: number, radius: number, local: THREE.Vector3, inverse: THREE.Quaternion, feet = 0): boolean {
   const { half } = b.block;
   const far = Math.hypot(half.x, half.y, half.z) + radius;
-  if (Math.hypot(b.position.x - x, b.position.z - z) > far || b.position.y - far > BODY[1]) return false;
+  if (Math.hypot(b.position.x - x, b.position.z - z) > far || b.position.y - far > feet + BODY[1] || b.position.y + far < feet) return false;
   inverse.copy(b.rotation).invert();
   return BODY.some((y) => {
-    local.set(x, y, z).sub(b.position).applyQuaternion(inverse);
+    local.set(x, feet + y, z).sub(b.position).applyQuaternion(inverse);
     const k = 0.85; // the blocks do not fill their boxes
     return Math.abs(local.x) < half.x * k + radius && Math.abs(local.y) < half.y * k + radius && Math.abs(local.z) < half.z * k + radius;
   });

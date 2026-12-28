@@ -1,3 +1,4 @@
+import type { HouseKind } from "../../config/buildings";
 import type { Pose } from "../../cars/car";
 import { LAMP } from "../../config/world";
 import { mulberry32, rand } from "../../core/math";
@@ -16,10 +17,10 @@ export const CROSSINGS = [-95, -20, 55, 130]; // x of the zebra crossings
 export const CROSSING = { half: 1.5, stop: 4, clear: 9 }; // m from its middle: the stripes, the stop lines, and where lines, LEDs and parked cars keep away
 export const YARD_Z = 21.5; // middle of the strip between the first and the second row
 
-type Kind = { heights: readonly number[]; width: readonly [number, number] }; // width: along the street
+type Kind = { kind: HouseKind; heights: readonly number[]; width: readonly [number, number] }; // width: along the street
 // The super jump reaches 4 m from the street: every other roof is reached over a lower one, so 4 comes twice as often.
-const HOUSE: Kind = { heights: [4, 4, 4.5, 5, 5.5, 6], width: [8, 13] };
-const SHOP: Kind = { heights: [6.5, 7, 7.5, 8], width: [13, 18] };
+const HOUSE: Kind = { kind: "house", heights: [4, 4, 4.5, 5, 5.5, 6], width: [8, 13] };
+const SHOP: Kind = { kind: "shop", heights: [6.5, 7, 7.5, 8], width: [13, 18] };
 const SHOP_EVERY = 5; // buildings of the first row
 const DEPTH = [8, 10] as const;
 const ALLEY = [1.5, 5] as const; // between two neighbours: he can jump over any of them
@@ -28,12 +29,12 @@ const YARD = 3; // between the deepest house of the first row and the second row
 function row(side: 1 | -1, line: number, shops: boolean, rng: () => number): House[] {
   const houses: House[] = [];
   for (let x = -LENGTH + 4; ; ) {
-    const { heights, width } = shops && houses.length % SHOP_EVERY === 2 ? SHOP : HOUSE;
+    const { kind, heights, width } = shops && houses.length % SHOP_EVERY === 2 ? SHOP : HOUSE;
     const sx = rand(width[0], width[1], rng);
     if (x + sx > LENGTH - 4) return houses;
     const sz = rand(DEPTH[0], DEPTH[1], rng);
     const fit = heights.filter((h) => h !== houses.at(-1)?.h); // two neighbours are never equally high
-    houses.push({ x: x + sx / 2, z: side * (line + sz / 2), sx, sz, h: fit[Math.floor(rng() * fit.length)] });
+    houses.push({ x: x + sx / 2, z: side * (line + sz / 2), sx, sz, h: fit[Math.floor(rng() * fit.length)], kind });
     x += sx + rand(ALLEY[0], ALLEY[1], rng);
   }
 }
@@ -43,15 +44,15 @@ const BACK_LINE = HOUSE_LINE + DEPTH[1] + YARD;
 export const HOUSES: House[] = [
   ...([1, -1] as const).flatMap((side) => [...row(side, HOUSE_LINE, true, rng), ...row(side, BACK_LINE, false, rng)]),
   // two across the west end, behind his start
-  { x: -LENGTH - 6, z: -5.5, sx: 10, sz: 9, h: 4.5 },
-  { x: -LENGTH - 6, z: 5.5, sx: 10, sz: 9, h: 5.5 },
+  { x: -LENGTH - 6, z: -5.5, sx: 10, sz: 9, h: 4.5, kind: "house" },
+  { x: -LENGTH - 6, z: 5.5, sx: 10, sz: 9, h: 5.5, kind: "house" },
 ];
 
 // The house of the crime boss closes the east end: a big block with two low wings around a forecourt. The way up is
 // over a wing.
 export const MANSION: House[] = [
-  { x: LENGTH + 23, z: 0, sx: 18, sz: 30, h: 8 },
-  ...[-1, 1].map((s) => ({ x: LENGTH + 9, z: s * 11, sx: 10, sz: 8, h: 4 })),
+  { x: LENGTH + 23, z: 0, sx: 18, sz: 30, h: 8, kind: "mansion" },
+  ...[-1, 1].map((s) => ({ x: LENGTH + 9, z: s * 11, sx: 10, sz: 8, h: 4, kind: "house" as const })),
 ];
 
 // Lamp posts on the kerb side of both sidewalks, staggered.

@@ -5,7 +5,7 @@ import { addLamps, faultyLamps, lampAlongX, noLamps } from "../../world/lamps";
 import { glowBoxes } from "../../world/neon";
 import { layPavement, pavementMaterial } from "../../world/pavement";
 import { flat, instanced, mat, type Box } from "../build";
-import type { House, Street } from "../types";
+import type { House, Houses, Street } from "../types";
 import { asphaltTexture, layAsphalt } from "./asphalt";
 import { CROSSING, CROSSINGS, EAST, EDGE_Z, FENCES, HOUSE_LINE, HOUSES, LAMP_SPOTS, LENGTH, MANSION, spans, STREET_HALF, WALL_H, WEST } from "./plan";
 import { buildStrings } from "./strings";
@@ -13,6 +13,7 @@ import { buildStrings } from "./strings";
 // Everything solid there is to see in the suburb. The houses are plain blocks until their models are made.
 
 const HOUSE = 0x9a9da6; // plain grey: only their outline and the light on them tell them apart
+const GONE = 500; // m under the ground
 const BOSS = 0xd2cabb; // paler: it stands out at the end of the street
 const FAULTY = [3, 8, 14]; // lamps, by their place in LAMP_SPOTS
 const BEACON = { height: 3.4, color: 0xffa02a, gain: 4, rate: 1.1, off: 0.06 }; // m; 1/s; light left between two flashes
@@ -60,13 +61,29 @@ export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street
 
   // ---- Houses and the wall around them ----
   const standing = (houses: readonly House[]) => houses.map((h) => ({ ...h, y: h.h / 2, sy: h.h }));
+  const plain = instanced(box, mat(HOUSE, 0.9), standing(HOUSES));
+  const mansion = instanced(box, mat(BOSS, 0.9), standing(MANSION));
   const blocks = [
-    instanced(box, mat(HOUSE, 0.9), standing(HOUSES)),
-    instanced(box, mat(BOSS, 0.9), standing(MANSION)),
+    plain,
+    mansion,
     instanced(box, mat(C.sidewalk, 0.9), FENCES.map((f) => ({ ...f, y: WALL_H / 2, sy: WALL_H }))),
   ];
   for (const mesh of blocks) mesh.castShadow = true;
   g.add(...blocks);
+  const drawn = (i: number): [THREE.InstancedMesh, number] => (i < HOUSES.length ? [plain, i] : [mansion, i - HOUSES.length]);
+  const houses: Houses = {
+    // far below the ground: with no size at all it would break the rays of the bullets
+    setGone(i, gone) {
+      const [mesh, at] = drawn(i);
+      const m = new THREE.Matrix4();
+      mesh.getMatrixAt(at, m);
+      const h = i < HOUSES.length ? HOUSES[i].h : MANSION[at].h;
+      m.elements[13] = h / 2 - (gone ? GONE : 0);
+      mesh.setMatrixAt(at, m);
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+    material: (i) => drawn(i)[0].material as THREE.Material,
+  };
 
   // ---- Lamps, a few of them about to give up, and the strings of bulbs between them ----
   const lamps = noLamps();
@@ -94,6 +111,7 @@ export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street
 
   return {
     group: g,
+    houses,
     lampHeads: lamps.lampHeads,
     poles: [...lamps.poles, ...posts].map((p) => rectFromCentre(p.x, p.z, p.sx, p.sz)),
     update(t) {

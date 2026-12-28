@@ -3,12 +3,13 @@ import type { AssetKey } from "./assets";
 
 // Buildings that can be brought down. Units: metres, seconds, m/s.
 
-export type Destructible = {
+export type Breakable = {
   name: string; // on its health bar
-  model: string; // the fractured version, same place and size as the whole one
   health: number;
   fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
+  shake?: number; // how much of BUILDINGS.shake, 1 if missing
 };
+export type Destructible = Breakable & { model: string }; // the fractured version, same place and size as the whole one
 
 // One full magazine of the missile launcher: 3 missiles of 960. A little less than 2880, so that a missile that goes off
 // just in front of the wall still counts. A car that blows up takes 250.
@@ -34,6 +35,15 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: HEALTH, fall: GOES_FLAT },
 };
 
+// The plain houses of a map with roofs to stand on (maps/types.ts House). A missile for a house, three for the mansion.
+const FOLDS: Partial<FallStyle> = { out: 0.35, spin: 2, grip: 0.02, room: 0.08, timeLimit: 8 }; // thin walls: they fall over, and the roof on top of them
+export type HouseKind = "house" | "shop" | "mansion";
+export const HOUSES: Record<HouseKind, Breakable> = {
+  house: { name: "House", health: 900, fall: FOLDS, shake: 0.4 },
+  shop: { name: "Shop", health: 1800, fall: FOLDS, shake: 0.5 },
+  mansion: { name: "Mansion", health: HEALTH, fall: FOLDS, shake: 0.8 },
+};
+
 export const BUILDINGS = {
   carShare: 1, // of the health a car loses when it runs into one: 200 at 72 km/h, 578 at top speed
   bulletShare: 0.1, // of a bullet's damage; explosions count in full
@@ -42,9 +52,12 @@ export const BUILDINGS = {
   fuse: 0.9, // from the last hit to the fall: charges go off and the smoke hides the swap of the models
   fall: { out: 0.6, spin: 0.8, grip: 0.2, timeLimit: 16 }, // little grip: with more of it the middle of the tower stays standing
   // Blocks that end up on a street are solid for a while, then sink until only `leftover` of them sticks out.
-  street: { overlap: 1.5, clearAfter: 10, sinkTime: 2.5, leftover: 0.18 },
+  street: { overlap: 1.5, clearAfter: 10, sinkTime: 2.5, leftover: 0.18, leftoverThin: 0.05 }, // Thin: of the plates of a house
   // Being under a block that moves faster than minSpeed, falling or rolling. Once per building.
   crush: { minSpeed: 1, player: 0.7, car: 0.7, shove: 14 }, // shares of the maximum health; a car nobody drives is wrecked
+  // Standing on a house that comes down: the fall costs the player this share of his maximum health, and with the chance
+  // `burial` he does not get out from under the rest, which is a `crush` as well. rubble: m high, what is left to stand on.
+  onRoof: { fall: 0.5, burial: 0.35, rubble: 0.9 },
   shake: { size: 0.22, reach: 130, time: 3.5 }, // m; it fades to nothing at `reach` from the building
   smokeCards: { full: 190, simple: 110 }, // most at once; simple: the low and medium quality tiers
   smokeTint: [0.2, 0.185, 0.19],
