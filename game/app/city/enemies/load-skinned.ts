@@ -43,6 +43,7 @@ export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMater
     const mat = o.material as THREE.MeshStandardMaterial;
     const idx = defs.find((d) => d.name === mat.name)?.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture?.index;
     const gun = mat.name.includes(M.gunName);
+    if (mat.metalnessMap) return; // it says for itself what is metal and what is rubber (the gas masks)
     mat.metalness = gun ? M.gunMetalness : M.bodyMetalness; // the loader's default of 1 would render everything black
     mat.roughness = gun ? M.gunRoughness : M.bodyRoughness;
     if (idx === undefined) return;

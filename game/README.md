@@ -198,7 +198,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `police_1.glb` | — | Police officer, skinned (see Enemies below) |
 | `helicopter.glb` | 10.6 × 4.1 × 11.6 | Attack helicopter, front +Z, rotors as separate nodes. Built from scratch by `art/helicopter/build_helicopter.py` |
 | `drone.glb` | 0.9 × 0.4 × 0.9 | Combat drone, front +Z, rotors as separate nodes. Built from scratch by `art/drone/build_drone.py` |
-| `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py` (see Enemies below) |
+| `enemies/*.glb` | — | The other four enemy classes, skinned and armed, built by `art/soldiers/build_soldier.py`; the tactical one then gets his gas mask from `art/masks/fit_mask.py` (see Enemies below) |
 
 Notes:
 
@@ -394,6 +394,7 @@ The five classes (`GANGER`, `OFFICER`, `RIOT`, `TACTICAL`, `SOLDIER`) share the 
 The officer has his own model. The other four are `public/3D/enemies/<class>.glb`, about 7,000 triangles, 20 bones, 3 materials and 3 clips each (`Walk`, `Fire Walk`, `Fire Idle`), with a gun of `viewmodel/` in their hands and a neon visor in the colour of the class. `art/soldiers/build_soldier.py` makes them; its sources are in `public/3D/soldiers/`, which is not in git. A material with `neon` in its name keeps its own colour and glow (`load-skinned.ts`).
 
 - Bodies and gear: "3 soldier low poly (outdated)" by buh-late, CC-BY-4.0, <https://sketchfab.com/3d-models/3-soldier-low-poly-outdated-9b5bd75966764a87ae09c8b77e21f4c2>; credit required.
+- Gas masks: `art/masks/` holds five, three for the police (`patrol`, `panorama`, `assault`) and two for the gangs (`patched`, `mohawk`), each full and `_low`. `fit_mask.py` puts one on an enemy in place of his head. So far only the tactical wears one (`assault`): about 8,100 triangles and 4 materials. The masks bring their own metalness and roughness maps, which `load-skinned.ts` keeps. Made from "Gas Mask "Hamster"" by DenisKorablyov, CC-BY-4.0, <https://sketchfab.com/3d-models/gas-mask-hamster-81f4750839c74cb0bb088de8ff79cd11>; credit required.
 - Motion: Mixamo "Firing Rifle" and "Rifle Start Run". They may ship inside the game, but not as loose files.
 
 `game/app/city/enemies/` (type data in `config/enemies.ts`), created by `game/app/city/game/game.ts`. Model: `game/public/3D/police_1.glb` ("SCP:CB | Legacy Mobile Task Force" by ThatJamGuy, CC-BY-4.0, source <https://sketchfab.com/3d-models/scpcb-legacy-mobile-task-force-0202975df86f4c88a654516e464c245f>; credit required). Skinned, 58 bones, 7 clips at 24 fps (`Idle`, `Walk`, `Fire Idle`, `Fire Walk` are used; `Calm *` and `Fire` are not). The GLB is ~2.8 m tall and is scaled at load to 1.8 m. It uses `KHR_materials_pbrSpecularGlossiness`, which this three.js does not read, so `enemies/load-skinned.ts` takes the diffuse texture from the JSON and sets it as the base map.

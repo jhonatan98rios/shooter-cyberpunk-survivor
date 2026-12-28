@@ -3,6 +3,9 @@
 Run from the game/ folder, after build_masks.py: <enemy> <mask>
     blender -b --factory-startup --python-exit-code 1 --python art/masks/fit_mask.py -- tactical assault
         reads public/3D/enemies/<enemy>.glb, writes art/masks/out/<enemy>_<mask>.glb; the enemy itself is not touched
+    ... -- tactical assault install
+        writes over public/3D/enemies/<enemy>.glb instead. To change the mask later, first make the enemy with his own
+        head again: art/soldiers/build_soldier.py -- <enemy>
 
 Steps: delete what hangs on the Head bone, put the mask there at the size of the old head, tie it to that bone, join. The
 lenses take the neon of the enemy.
@@ -48,12 +51,14 @@ def cut_head(body):
 
 
 def main():
-    enemy, mask_name = sys.argv[sys.argv.index("--") + 1:][:2]
+    enemy, mask_name, *rest = sys.argv[sys.argv.index("--") + 1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.render.fps = 24
     objs = load(os.path.join(ROOT, f"public/3D/enemies/{enemy}.glb"))
     rig = next(o for o in objs if o.type == "ARMATURE")
     body = next(o for o in objs if o.type == "MESH" and o.vertex_groups)
+    if any(m.name.split(".")[0] == "mask" for m in body.data.materials):
+        sys.exit(f"{enemy} wears a mask already: run art/soldiers/build_soldier.py -- {enemy} first")
     mask = next(o for o in load(os.path.join(OUT, f"mask_{mask_name}_low.glb")) if o.type == "MESH")
     bpy.context.view_layer.update()
 
@@ -85,7 +90,11 @@ def main():
     bpy.ops.object.select_all(action="DESELECT")
     rig.select_set(True)
     body.select_set(True)
+    for material in body.data.materials:
+        material.name = material.name.split(".")[0]  # "mask.001": the importer made a second one
     path = os.path.join(OUT, f"{enemy}_{mask_name}.glb")
+    if "install" in rest:
+        path = os.path.join(ROOT, f"public/3D/enemies/{enemy}.glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
                               export_animation_mode="NLA_TRACKS", export_image_format="AUTO",
                               export_all_influences=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
