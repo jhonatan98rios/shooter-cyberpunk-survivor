@@ -1,5 +1,5 @@
 """
-Exports the whole buildings of the suburb for the game: game/public/3D/suburb/<id>.glb.
+Exports the whole buildings of the suburb, and its garbage, for the game: game/public/3D/suburb/<id>.glb.
 
 One at a time, in a Blender without a window, and then its textures become WebP:
 
@@ -15,6 +15,10 @@ The look of suburb_houses.py is procedural, so it is baked. A model is two meshe
 
 The middle of the walls is at the origin, as in the broken versions (fracture_suburb.py), and the ground is y = 0. The walls
 reach SKIRT below it: the houses stand as high as the sidewalk, on ground that is lower.
+
+The garbage (props/suburb_trash.py: Skip01, Pile01) is made the same way, but with smaller textures, its origin in its own
+middle and no skirt. It has no lamps: its glow is black, and there only because the light tiers of the game keep the
+textures of what glows and paint everything else in one colour.
 """
 
 import json
@@ -26,20 +30,24 @@ import bpy
 import numpy as np
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SOURCE = os.path.join(GAME, 'art/buildings/suburb_houses.py')
-H = {'__name__': 'suburb_houses'}
+PROPS = {'Skip01': 'skip_01', 'Pile01': 'pile_01'}
+PROP = sys.argv[-1] in PROPS
+SOURCE = os.path.join(GAME, 'art/props/suburb_trash.py' if PROP else 'art/buildings/suburb_houses.py')
+H = {'__name__': 'suburb', '__file__': SOURCE}
 exec(compile(open(SOURCE).read(), SOURCE, 'exec'), H)
 
 SKIRT = 0.2                                  # m
-SIZE = {'colour': 2048, 'glow': 1024, 'surface': 512}  # px
+SIZE = {'colour': 1024, 'glow': 16, 'surface': 256} if PROP else {'colour': 2048, 'glow': 1024, 'surface': 512}  # px
 AO = {'distance': 0.9, 'least': 0.45}        # m; light left in the deepest corner
 GLOW_MAX = 2.5                               # the strongest lamp; the studio has much stronger ones
 LUMINANCE = 1.2                              # of any lamp at most, as RENDER.emissiveMaxLuminance in the game: more would bloom over the signs
 LIGHT_MAX = 0.9                              # of what the lamps throw on the walls: next to them it levels off, or a sign under its LED would be white
 THIN = {'frame', 'iron', 'pvc', 'cable', 'metal', 'rust'}  # materials of the details ...
 KEEP = {'Shelves', 'Shutter_frames', 'Freezer_lid', 'Car_engine', 'Car_hubs', 'Rack', 'Till', 'Tools', 'Compressor_motor'}  # ... but for these
+if PROP:  # words and small things, sharper without a texture
+    THIN, KEEP = {'ink', 'brush', 'red', 'white', 'seam', 'tape', 'can', 'bottle', 'green', 'crate', 'paper', 'steel', 'iron', 'metal'}, set()
 GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props', 'Stone', 'Garage_doors', 'Street_wall', 'Street_wall_stone', 'Portal_floor', 'Pots', 'Yard_floor'}  # what reaches the ground of the lot
-IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01', 'Mansion01': 'mansion_01'}
+IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01', 'Mansion01': 'mansion_01', **PROPS}
 
 
 def principled(m):
@@ -155,7 +163,7 @@ def picture(name, px, data=False):
 def run(name):
     own = H['build'](name)
     scene = bpy.context.scene
-    depth = {'wide': H['D'], 'narrow': H['ND'], 'mansion': H['GD']}.get(H['HOUSES'][name].get('shape', 'wide'), H['MD'])
+    depth = 0 if PROP else {'wide': H['D'], 'narrow': H['ND'], 'mansion': H['GD']}.get(H['HOUSES'][name].get('shape', 'wide'), H['MD'])
     scene.render.engine = 'CYCLES'
     scene.cycles.device, scene.cycles.use_denoising = 'CPU', False
     scene.world = bpy.data.worlds.new('Night')
@@ -169,6 +177,9 @@ def run(name):
             for v in o.data.vertices:
                 if v.co.z < 0.02:
                     v.co.z = -SKIRT
+        if PROP:  # a bag that leans reaches into the ground, and the game puts the lowest point of a model on it
+            for v in o.data.vertices:
+                v.co.z = max(v.co.z, 0)
     for o in thin:
         base = principled(o.data.materials[0]).inputs['Base Color'].default_value
         col = o.data.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
@@ -184,11 +195,14 @@ def run(name):
 
     base = bake(body, SIZE['colour'], colour)
     rough = bake(body, SIZE['surface'], surface, samples=1)
-    glow = bake(body, SIZE['glow'], lamps, samples=4)
-    light = smooth(bake(body, SIZE['glow'], studio, 'DIFFUSE', 64, pass_filter={'DIRECT', 'INDIRECT'}))
-    n = SIZE['colour'] // SIZE['glow']
-    paint = base.reshape(SIZE['glow'], n, SIZE['glow'], n, 3).mean((1, 3))
-    glow = np.clip(glow + paint * light / (1 + light / LIGHT_MAX) / GLOW_MAX, 0, 1)
+    if PROP:
+        glow = np.zeros((SIZE['glow'], SIZE['glow'], 3), np.float32)
+    else:
+        glow = bake(body, SIZE['glow'], lamps, samples=4)
+        light = smooth(bake(body, SIZE['glow'], studio, 'DIFFUSE', 64, pass_filter={'DIRECT', 'INDIRECT'}))
+        n = SIZE['colour'] // SIZE['glow']
+        paint = base.reshape(SIZE['glow'], n, SIZE['glow'], n, 3).mean((1, 3))
+        glow = np.clip(glow + paint * light / (1 + light / LIGHT_MAX) / GLOW_MAX, 0, 1)
 
     m = bpy.data.materials.new('Suburb_Body')
     m.use_nodes = True
