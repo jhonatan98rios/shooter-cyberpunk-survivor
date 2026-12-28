@@ -1,5 +1,5 @@
 import { DESTRUCTIBLE } from "../config/buildings";
-import { PANAMERA } from "../config/cars";
+import { PANAMERA, type CarType } from "../config/cars";
 import { DRONES } from "../config/drones";
 import { ENEMIES } from "../config/enemies";
 import { HELICOPTER } from "../config/helicopter";
@@ -15,10 +15,10 @@ import type { Lot } from "../maps/lot";
 export const DRACO_PATH = "/draco/gltf/";
 const AT_ONCE = 4;
 
-// Everything the game downloads to play on a map with these lots, the heavy kinds first.
-export const gameFiles = (lots: readonly Lot[]): string[] => [
+// Everything the game downloads to play on a map with these lots and types of parked cars, the heavy kinds first.
+export const gameFiles = (lots: readonly Lot[], parked: readonly CarType[] = [PANAMERA]): string[] => [
   ...new Set([
-    ...[...PATROL.cars.map((c) => c.type), PANAMERA].flatMap((t) => [t.model, t.wreck]),
+    ...[...PATROL.cars.map((c) => c.type), ...parked].flatMap((t) => [t.model, t.wreck]),
     ...ENEMIES.map((t) => t.model),
     ...lots.map((l) => `/3D/${ASSETS[l.asset].file}.glb`),
     ...Object.entries(DESTRUCTIBLE).filter(([asset]) => lots.some((l) => l.asset === asset)).map(([, t]) => t.model),

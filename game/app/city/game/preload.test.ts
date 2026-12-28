@@ -8,7 +8,7 @@ import { gameFiles, preload } from "./preload";
 const app = join(import.meta.dir, "../..");
 const realFetch = globalThis.fetch;
 const GAME_FILES = gameFiles(LOTS);
-const EVERY_FILE = [...new Set([...GAME_FILES, ...gameFiles([...SUBURB.lots, ...SUBURB.props!])])];
+const EVERY_FILE = [...new Set([...GAME_FILES, ...gameFiles([...SUBURB.lots, ...SUBURB.props!], SUBURB.parkedCars().map((c) => c.type))])];
 const settle = () => new Promise((r) => setTimeout(r, 5));
 
 afterEach(() => {

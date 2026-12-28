@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CARS, PANAMERA, type CarType } from "../config/cars";
+import { CARS, type CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
@@ -13,7 +13,7 @@ import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
 import type { CityMap } from "../maps/types";
 
-// Every car in the city: loads the models, parks the Panameras, moves the cars that roll and draws them all.
+// Every car in the city: loads the models, parks those of the map, moves the cars that roll and draws them all.
 // Each part of a model is one InstancedMesh for all the cars of that type, so the draw calls do not depend on how many
 // there are; every frame the cars in view are written into it. Broken cars use a second set, made from the wreck model.
 // Cars of the types in `visitors` are not parked: they come and go during a run (spawn, remove).
@@ -43,7 +43,7 @@ type Opts = {
   visitors: readonly { type: CarType; count: number }[]; // types that spawn() can bring, and how many of each at once
   viewer: { x: number; z: number }; // live: only cars near it smoke
   hits: HitWorld; // bullets hit the cars: one hitbox each
-  map: Pick<CityMap, "onKerb" | "parkingSpots">;
+  map: Pick<CityMap, "onKerb" | "parkedCars">;
   rects: Rect[]; // what cars crash into
   poles: Rect[]; // and lamp posts, which people walk past
   simpleMaterials: boolean;
@@ -63,6 +63,7 @@ const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
 export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
   const cars: Car[] = [];
+  const parked = new Set<Car>();
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
   const heightOf = (car: Car) => heights.get(car) ?? 0;
   // The highest bodywork over p that is not above `reach` m; the street when there is none.
@@ -201,9 +202,11 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     cars,
     ground: heightOf,
     async load(loader) {
-      const spots = map.parkingSpots(PANAMERA);
-      await Promise.all([addKind(loader, PANAMERA, spots.length), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
-      for (const spot of spots) add(PANAMERA, spot);
+      const places = map.parkedCars();
+      const counts = new Map<CarType, number>();
+      for (const { type } of places) counts.set(type, (counts.get(type) ?? 0) + 1);
+      await Promise.all([...[...counts].map(([type, count]) => addKind(loader, type, count)), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
+      for (const { type, pose } of places) parked.add(add(type, pose));
     },
     spawn(type, pose) {
       const kind = kinds.get(type);
@@ -212,7 +215,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     remove,
     reset() {
       damageFx.clear();
-      for (const car of cars.filter((c) => c.type !== PANAMERA)) remove(car);
+      for (const car of cars.filter((c) => !parked.has(c))) remove(car);
       for (const car of cars) {
         car.reset();
         heights.set(car, 0);

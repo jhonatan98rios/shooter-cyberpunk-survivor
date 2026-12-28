@@ -78,6 +78,30 @@ export const POLICE_RANGER: CarType = {
   maxSpeed: 31,
 };
 
+// The old sedan of the suburb (art/props/suburb_cars.py): light, slower than a sports car and half as tough.
+export const OLD_CAR: CarType = {
+  ...PANAMERA,
+  model: "/3D/cars/old_car_01.glb",
+  wreck: "/3D/cars/old_car_01_wreck.glb",
+  half: { x: 0.86, z: 2.2 },
+  hitbox: [
+    { size: [1.7, 0.7, 4.35], y: 0.57, z: 0 },
+    { size: [1.35, 0.47, 1.9], y: 1.15, z: -0.3 },
+    { size: [1.15, 0.45, 0.95], y: 1.65, z: -0.33 }, // the drums of water on its roof
+  ],
+  engine: { y: 0.92, z: 1.4 },
+  health: 450,
+  mass: 1200,
+  wheelbase: 2.5,
+  wheelRadius: 0.3,
+  accel: 9,
+  brake: 20,
+  maxSpeed: 25, // 90 km/h
+  reverseSpeed: 7,
+  steer: { max: 0.6, atSpeed: 0.09, rate: 6 },
+  grip: { road: 7, handbrake: 1.4 },
+};
+
 export const CARS = {
   enterDistance: 1.6, // m from the bodywork
   exitGap: 0.25, // m between the bodywork and the player who gets out

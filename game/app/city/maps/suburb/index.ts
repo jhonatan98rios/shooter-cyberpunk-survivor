@@ -2,7 +2,7 @@ import { Vector2 } from "three";
 import type { CityMap } from "../types";
 import { GARBAGE } from "./garbage";
 import { ACCENTS, buildNeon } from "./neon";
-import { parkingSpots } from "./parking";
+import { parkedCars } from "./parking";
 import { FENCES, FOOT_NAV, LOTS, NAV, onKerb, RING, SIDEWALK_W, START, VIEWS } from "./plan";
 import { buildStreet } from "./street";
 
@@ -16,7 +16,7 @@ export const SUBURB: CityMap = {
   footNav: FOOT_NAV,
   sidewalk: SIDEWALK_W,
   onKerb,
-  parkingSpots,
+  parkedCars,
   start: START,
   views: VIEWS,
   // same direction as downtown, the shadow box fitted around everything inside the walls of this map

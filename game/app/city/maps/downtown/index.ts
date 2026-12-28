@@ -1,3 +1,4 @@
+import { PANAMERA } from "../../config/cars";
 import type { CityMap } from "../types";
 import { ACCENTS, KEY_LIGHT } from "./lights";
 import { buildNeon } from "./neon";
@@ -13,7 +14,7 @@ export const DOWNTOWN: CityMap = {
   nav: NAV,
   sidewalk: SIDEWALK_W,
   onKerb,
-  parkingSpots,
+  parkedCars: () => parkingSpots(PANAMERA).map((pose) => ({ type: PANAMERA, pose })),
   start: START,
   views: VIEWS,
   keyLight: KEY_LIGHT,

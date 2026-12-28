@@ -20,7 +20,7 @@ export type CityMap = {
   footNav?: Nav; // the ways for people on foot, where they have more than the roads
   sidewalk: number; // m, how wide it is on each side of a road
   onKerb: (x: number, z: number) => boolean; // is the ground here as high as a kerb? If not, it is the road
-  parkingSpots: (type: CarType) => Pose[]; // parked cars
+  parkedCars: () => Parked[];
   start: Pose; // the player's
   views: { aerial: View } & Record<string, View>; // aerial: the first one
   keyLight: KeyLight;
@@ -29,6 +29,8 @@ export type CityMap = {
   buildStreet: (look: { shafts: boolean; lampGlow: number }) => Street;
   buildNeon: () => Neon;
 };
+
+export type Parked = { type: CarType; pose: Pose };
 
 export type View = { pos: [number, number, number]; target: [number, number, number]; fog: number }; // camera preset
 

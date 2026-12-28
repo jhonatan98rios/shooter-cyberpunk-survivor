@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { PANAMERA } from "../../config/cars";
+import { OLD_CAR, PANAMERA } from "../../config/cars";
 import { resolveCircle } from "../../core/collision";
 import { faultyLevel } from "../../world/lamps";
-import { parkingSpots } from "./parking";
+import { parkedCars, parkingSpots } from "./parking";
 import { shapeOf } from "../lot";
 import { CROSSING, CROSSINGS, LAMP_SPOTS, LENGTH, LOTS, onKerb, spans, START, STREET_HALF, STREET_Z } from "./plan";
 import { hang, STRINGS } from "./strings";
@@ -23,6 +23,16 @@ describe("the street of the suburb", () => {
       expect(Math.abs(x) + PANAMERA.half.z).toBeLessThan(LENGTH);
       for (const c of CROSSINGS) expect(Math.abs(x - c)).toBeGreaterThan(CROSSING.stop + PANAMERA.half.z);
       expect(Math.hypot(x - START.x, z - START.z)).toBeGreaterThan(3);
+    }
+  });
+  test("they are old cars, but for two, and every one fits its place", () => {
+    const cars = parkedCars();
+    expect(cars.filter((c) => c.type === PANAMERA).length).toBe(2);
+    expect(cars.filter((c) => c.type === OLD_CAR).length).toBe(cars.length - 2);
+    expect(cars.map((c) => c.pose)).toEqual(parkingSpots(PANAMERA));
+    for (const { type } of cars) {
+      expect(type.half.x).toBeLessThanOrEqual(PANAMERA.half.x);
+      expect(type.half.z).toBeLessThanOrEqual(PANAMERA.half.z);
     }
   });
   test("lamps stand on the sidewalk, clear of the houses", () => {

@@ -1,7 +1,8 @@
 import type { Pose } from "../../cars/car";
-import { PARKING, type CarType } from "../../config/cars";
+import { OLD_CAR, PANAMERA, PARKING, type CarType } from "../../config/cars";
 import { mulberry32 } from "../../core/math";
 import { parkAlong } from "../kerbside";
+import type { Parked } from "../types";
 import { CROSSING, SIDES, spans, STREET_HALF, STREET_Z } from "./plan";
 
 // Parked cars along both kerbs of the two streets, clear of the crossings and of the corners.
@@ -15,3 +16,9 @@ export function parkingSpots(type: CarType): Pose[] {
   }
   return spots;
 }
+
+// People here drive old cars. The two others are not from the neighbourhood.
+const SPORTS_CARS = [3, 16]; // one on each street
+
+// The places have room for the longest type, so any of them fits.
+export const parkedCars = (): Parked[] => parkingSpots(PANAMERA).map((pose, i) => ({ type: SPORTS_CARS.includes(i) ? PANAMERA : OLD_CAR, pose }));
