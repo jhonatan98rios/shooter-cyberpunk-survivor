@@ -1,7 +1,9 @@
 import { isEffectName, isQualityName, isResolutionName, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
+import { isMapName, type MapName } from "../maps/names";
 
 // The player's graphics settings: read from localStorage once, saved on every change. Same store shape as
 // hud-store.ts, for useSyncExternalStore. The URL wins over what is saved: `?quality=`, `?off=` and `?stats`.
+// `?map=` chooses the map and is never saved.
 
 export type Settings = {
   quality: QualityName;
@@ -9,10 +11,11 @@ export type Settings = {
   stats: boolean; // the fps monitor
   qualityForced: boolean; // the URL chose the quality: the menu cannot change it
   off: EffectName[]; // parts of the tier switched off by the URL, for testing
+  map: MapName;
 };
 
 const KEY = "cyberpsycho-settings";
-export const SERVER_SETTINGS: Settings = { quality: "max", resolution: "native", stats: false, qualityForced: false, off: [] };
+export const SERVER_SETTINGS: Settings = { quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown" };
 
 // `search` is location.search, `coarsePointer` is matchMedia("(pointer: coarse)").matches, `saved` is the stored JSON.
 export function resolveSettings(search: string, coarsePointer: boolean, saved: string | null): Settings {
@@ -25,6 +28,7 @@ export function resolveSettings(search: string, coarsePointer: boolean, saved: s
   }
   const url = new URLSearchParams(search);
   const forced = url.get("quality");
+  const map = url.get("map");
   const own = isQualityName(s.quality) ? s.quality : coarsePointer ? "low" : "max";
   return {
     quality: isQualityName(forced) ? forced : own,
@@ -32,6 +36,7 @@ export function resolveSettings(search: string, coarsePointer: boolean, saved: s
     stats: url.has("stats") || s.stats === true,
     qualityForced: isQualityName(forced),
     off: (url.get("off") ?? "").split(",").filter(isEffectName),
+    map: isMapName(map) ? map : "downtown",
   };
 }
 

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
-import { DOWNTOWN } from "./maps/downtown";
+import { MAPS } from "./maps";
 import type { ViewName } from "./maps/downtown/plan";
 import { BossBar, AmmoCounter, BuildingBar, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
 import { useProfile } from "./hud/ShopMenu";
@@ -38,7 +38,7 @@ export default function CityAvenue() {
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
-  const { quality, resolution, stats, off } = useSettings();
+  const { quality, resolution, stats, off, map } = useSettings();
   const { money: balance } = useProfile();
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
@@ -50,8 +50,8 @@ export default function CityAvenue() {
     const container = containerRef.current;
     if (!container) return;
     // read from the store, not from the render: on the first render React still has the server's values
-    const { quality, resolution, off } = settings.get();
-    const game = createGame(container, hud, { map: DOWNTOWN, quality, resolution, off }, (f) => {
+    const { quality, resolution, off, map } = settings.get();
+    const game = createGame(container, hud, { map: MAPS[map], quality, resolution, off }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
       if (hitRef.current) {
         hitRef.current.style.opacity = String(f.hit);
@@ -79,7 +79,7 @@ export default function CityAvenue() {
           Avenue (test)
         </div>
         <div className="flex flex-wrap gap-2">
-          {VIEW_LABELS.map(([v, label]) => (
+          {VIEW_LABELS.filter(([v]) => v in MAPS[map].views).map(([v, label]) => (
             <button
               key={v}
               onClick={() => gameRef.current?.setView(v)}

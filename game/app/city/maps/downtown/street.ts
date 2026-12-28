@@ -5,6 +5,7 @@ import { rectFromCentre } from "../../core/collision";
 import { radialTexture, shaftTexture } from "../../core/textures";
 import { glowBoxes, NEON, type Glow, type LampHead } from "../../world/neon";
 import { layPavement, pavementMaterial } from "../../world/pavement";
+import { flat, instanced, mat, type Box } from "../build";
 import type { Street } from "../types";
 import {
   AVENUE_ASPHALT,
@@ -41,31 +42,6 @@ import {
 // Geometry of the streets: asphalt, kerbs, sidewalks, median, markings, crosswalks, lamps, signals.
 // Everything is built from a handful of boxes and a few InstancedMeshes.
 
-type Box = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number };
-
-function mat(color: number, rough = 0.85, metal = 0): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-}
-
-function instanced(geo: THREE.BufferGeometry, material: THREE.Material, items: Box[]): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(geo, material, Math.max(items.length, 1));
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const p = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  items.forEach((b, i) => {
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), b.ry ?? 0);
-    p.set(b.x, b.y, b.z);
-    s.set(b.sx, b.sy, b.sz);
-    m.compose(p, q, s);
-    mesh.setMatrixAt(i, m);
-  });
-  mesh.count = items.length;
-  mesh.instanceMatrix.needsUpdate = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
 // Axis-aligned slab from x0..x1, z0..z1, standing on y = 0 with the given height.
 function slab(group: THREE.Group, material: THREE.Material, x0: number, x1: number, z0: number, z1: number, h: number) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, h, z1 - z0), material);
@@ -87,14 +63,6 @@ const arc = (b: Bend, r: number): [number, number][] =>
     const p = bendPoint(b, r, (i / ARC_STEPS) * (Math.PI / 2));
     return [p.x, p.z];
   });
-
-function flat(group: THREE.Group, material: THREE.Material, x0: number, x1: number, z0: number, z1: number, y: number) {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
-  mesh.receiveShadow = true;
-  group.add(mesh);
-}
 
 // Joins the plain meshes added so far into one per material: about 30 draw calls become 3.
 function mergeSlabs(group: THREE.Group) {

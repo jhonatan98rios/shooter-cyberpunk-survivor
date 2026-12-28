@@ -14,6 +14,8 @@ import type { Lot } from "./lot";
 export type CityMap = {
   lots: readonly Lot[]; // the buildings
   fences: readonly { x: number; z: number; sx: number; sz: number }[]; // the other walls nobody gets through: middle and size
+  houses: readonly House[]; // plain blocks with a flat roof the player can stand on; the map draws them in buildStreet
+  peaceful?: boolean; // nobody comes: no hordes, police, drones or helicopter, and the threat stands still
   nav: Nav; // the roads: who walks, drives or flies follows them
   sidewalk: number; // m, how wide it is on each side of a road
   onKerb: (x: number, z: number) => boolean; // is the ground here as high as a kerb? If not, it is the road
@@ -26,6 +28,8 @@ export type CityMap = {
   buildStreet: (look: { shafts: boolean; lampGlow: number }) => Street;
   buildNeon: () => Neon;
 };
+
+export type House = { x: number; z: number; sx: number; sz: number; h: number }; // middle, size and height
 
 export type View = { pos: [number, number, number]; target: [number, number, number]; fog: number }; // camera preset
 

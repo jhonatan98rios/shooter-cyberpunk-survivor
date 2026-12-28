@@ -123,7 +123,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   moveCamera("aerial");
 
   // First person: collision rectangles are filled once the buildings are placed.
-  const rects: Rect[] = map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz));
+  const rects: Rect[] = [
+    ...map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
+    ...map.houses.map((h) => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h })),
+  ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
@@ -484,7 +487,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     weapon.update(dt);
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
-    if (player.alive) {
+    if (player.alive && !map.peaceful) {
       const crew = director.patrol();
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());

@@ -3,13 +3,13 @@ import { resolveSettings } from "./settings";
 
 describe("resolveSettings", () => {
   test("a touch screen starts on low at 720p, a mouse on max at native", () => {
-    expect(resolveSettings("", true, null)).toEqual({ quality: "low", resolution: "720p", stats: false, qualityForced: false, off: [] });
-    expect(resolveSettings("", false, null)).toEqual({ quality: "max", resolution: "native", stats: false, qualityForced: false, off: [] });
+    expect(resolveSettings("", true, null)).toEqual({ quality: "low", resolution: "720p", stats: false, qualityForced: false, off: [], map: "downtown" });
+    expect(resolveSettings("", false, null)).toEqual({ quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown" });
   });
 
   test("what the player saved beats the device default", () => {
     const s = resolveSettings("", true, JSON.stringify({ quality: "medium", resolution: "720p", stats: true }));
-    expect(s).toEqual({ quality: "medium", resolution: "720p", stats: true, qualityForced: false, off: [] });
+    expect(s).toEqual({ quality: "medium", resolution: "720p", stats: true, qualityForced: false, off: [], map: "downtown" });
   });
 
   test("the URL beats what is saved", () => {
@@ -27,5 +27,11 @@ describe("resolveSettings", () => {
     expect(resolveSettings("?quality=ultra", true, "{oops").quality).toBe("low");
     expect(resolveSettings("", false, "null").quality).toBe("max");
     expect(resolveSettings("", false, JSON.stringify({ quality: 3, resolution: "9000p" }))).toMatchObject({ quality: "max", resolution: "native" });
+  });
+
+  test("the URL chooses the map, and a saved or unknown one does not count", () => {
+    expect(resolveSettings("?map=suburb", false, null).map).toBe("suburb");
+    expect(resolveSettings("?map=toString", false, null).map).toBe("downtown");
+    expect(resolveSettings("", false, JSON.stringify({ map: "suburb" })).map).toBe("downtown");
   });
 });
