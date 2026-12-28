@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GANGER, SOLDIER } from "../config/enemies";
+import { OFFICER, SOLDIER } from "../config/enemies";
 import { PLAYER } from "../config/player";
 import { rectFromCentre } from "../core/collision";
 import { mulberry32 } from "../core/math";
@@ -15,7 +15,7 @@ const rects = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))
 const nav = SUBURB.footNav!;
 
 // Behind the garbage of the suburb the player has cover, but not a place where nobody ever finds him.
-describe.each([["a weak enemy", GANGER], ["one who can jump", SOLDIER]] as const)("%s", (_, type) => {
+describe.each([["a weak enemy", OFFICER], ["one who can jump", SOLDIER]] as const)("%s", (_, type) => {
   test("gets to see a target behind any skip or pile, standing or crouching", () => {
     const roofs = createRoofs(rects, nav);
     const never: string[] = [];

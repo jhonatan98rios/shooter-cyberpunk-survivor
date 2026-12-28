@@ -46,7 +46,7 @@ play a run -> die -> money is banked -> shop -> buy a hack -> next run starts wi
 
 | What | Value |
 |---|---|
-| Kill | $1 per XP the enemy gives: ganger $1, officer $2, riot $5, tactical $10, soldier $20, helicopter $60 |
+| Kill | $1 per XP the enemy gives: officer $1, trooper $2, riot $5, tactical $10, soldier $20, helicopter $60 |
 | Horde survived | $10 |
 | Car hack | $500, meant to take a few runs (a good one pays about $200) |
 | Drone hack | $800. On sale from phase 4, when there are drones |
@@ -123,7 +123,7 @@ So a hacked car needs the full steering angle at any speed. The player and the p
 
 ### What it does in a fight
 
-- Running people over already works. At 12 m/s a hit takes about 72 health: it kills a ganger (40) and nearly an officer (75) before the endless-mode bonus.
+- Running people over already works. At 12 m/s a hit takes about 72 health: it kills an officer (40) and nearly a trooper (75) before the endless-mode bonus.
 - Hitting another car or a wall already damages the car and what it hits. Straight into a wall at 12 m/s costs 72 of 800, so **a healthy car rarely explodes in 3 s**; a damaged one can. If it should explode more often, that is a number to change on purpose, not a side effect.
 - Kills made by a hacked car count for the player: XP and money.
 - It can hit the player too, with the rules of today: a car only pushes him.

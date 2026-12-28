@@ -131,14 +131,14 @@ describe("director", () => {
 });
 
 describe("police cars", () => {
-  test("none with one star; from the second on, a crew without gangers", () => {
+  test("none with one star; from the second on, a crew without the weakest class", () => {
     const d = createDirector(mulberry32(7));
     run(d, STAR_TIME - 1);
     expect(d.patrol()).toBeNull();
     run(d, 2);
     const crew = d.patrol()!;
     expect(crew.length).toBe(PATROL.crew);
-    for (const t of crew) expect(t).toBe(1); // the mix of two stars has only officers besides
+    for (const t of crew) expect(t).toBe(1); // the mix of two stars has only troopers besides
   });
   test("the next one takes its time, a failed one is tried again soon", () => {
     const d = createDirector(mulberry32(8));
@@ -162,12 +162,12 @@ describe("police cars", () => {
     d.patrolSent(true);
     expect(sum(alive)).toBe(STARS[1].maxAlive + PATROL.crew);
     expect(sum(run(d, 20, alive))).toBe(0);
-    alive[0] -= PATROL.crew; // still full, though gangers have places
+    alive[0] -= PATROL.crew; // still full, though the weakest class has places
     expect(sum(run(d, 20, alive))).toBe(0);
     alive[0]--;
     const n = run(d, 5, alive);
     expect(n[0]).toBeGreaterThan(0);
-    expect(sum(n)).toBe(n[0]); // the crew has the places of the officers
+    expect(sum(n)).toBe(n[0]); // the crew has the places of the troopers
   });
 });
 

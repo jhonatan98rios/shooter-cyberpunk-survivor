@@ -26,6 +26,9 @@ SCALE = 1.08  # of the mask: the bodies are a little bigger than life
 MIDDLE = Vector((0.0, 0.004, 1.765))  # where the middle of the head goes, body at rest
 
 
+SHADE = {"soldier": 0.16}  # brightness of the mask on this enemy: the white shell of `panorama` turns graphite
+
+
 def tris(mesh):
     return sum(len(p.vertices) - 2 for p in mesh.polygons)
 
@@ -50,6 +53,23 @@ def cut_head(body):
     return len(faces)
 
 
+def darken(mask, factor):
+    """Multiplies the colour texture; exported as the base colour factor, so the texture itself stays."""
+    for material in mask.data.materials:
+        if "neon" in material.name:
+            continue
+        tree = material.node_tree
+        base = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+        source = base.links[0].from_socket
+        mix = tree.nodes.new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs[0].default_value = 1
+        a, b = [s for s in mix.inputs if s.type == "RGBA"]
+        b.default_value = (factor, factor, factor, 1)
+        tree.links.new(source, a)
+        tree.links.new(next(s for s in mix.outputs if s.type == "RGBA"), base)
+
+
 def main():
     enemy, mask_name, *rest = sys.argv[sys.argv.index("--") + 1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -72,6 +92,8 @@ def main():
     for i, material in enumerate(mask.data.materials):
         if "neon" in material.name:
             mask.data.materials[i] = neon
+    if enemy in SHADE:
+        darken(mask, SHADE[enemy])
     colour = body.data.color_attributes.active_color  # the body has vertex colours: without its own the mask gets black
     if colour:
         for old in list(mask.data.color_attributes):

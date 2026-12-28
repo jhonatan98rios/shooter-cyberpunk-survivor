@@ -10,20 +10,20 @@ Units: metres, seconds.
 
 ## 1. Enemy classes
 
-The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemies/`, told apart by the colour of the body and the neon visor, the gun and the size: ganger orange with an SMG, riot blue with a shotgun, tactical purple with a rifle, soldier red with a machine gun. The gun is only looks: damage and fire rate are in the table.
+The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemies/`, all in dark, muted uniforms (they are police and special agents), told apart by the neon of the visor, the mask, the gun and the size: trooper graphite with a white visor and an SMG, riot dark blue with blue lenses and a shotgun, tactical camouflage with purple lenses and a rifle, soldier black with a red visor and a machine gun. There is no gang class at the moment. The gun is only looks: damage and fire rate are in the table.
 
 | Tier | Class | HP | Speed | Stops at | Damage / interval | XP | First seen |
 |---|---|---|---|---|---|---|---|
-| 1 | Ganger | 40 | 2.6 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
-| 2 | Officer | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
+| 1 | Officer | 40 | 2.6 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
+| 2 | Trooper | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
 | 3 | Riot | 135 | 4.2 m/s | 5 m | 8 / 0.65 s | 5 | 3 stars |
 | 4 | Tactical | 245 | 5.4 m/s | 16 m | 10 / 0.5 s | 10 | 4 stars |
 | 5 | Soldier | 450 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
 
 Health, damage, fire rate, speed and XP grow by about the same factor from tier to tier: health x1.8, damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test in `config/enemies.test.ts` checks it.
 
-- **Ganger:** weak, comes in numbers.
-- **Officer:** the common police, fights at medium range.
+- **Officer:** the common police. Weak, comes in numbers.
+- **Trooper:** the armoured police, fights at medium range.
 - **Riot:** fights at close range, almost as fast as a walking player.
 - **Tactical:** long range, faster than a player who walks at level 1.
 - **Soldier:** very fast and strong. Catches a walking player; only running gets away. His legs run at most 2.4 times the clip's 2.6 m/s, so his feet still slide a little.
@@ -44,7 +44,7 @@ Health, damage, fire rate, speed and XP grow by about the same factor from tier 
 - Lower tiers keep coming, mixed with the new ones.
 - Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality.
 - At the limit nobody comes and the spawn clock stands still. Then each new enemy takes one of the free places, at the star's pace.
-- The crew of a police car (3, from two stars on, no gangers) comes even on a full street, on top of the limit. They count like everybody else, from inside the car on: nobody else comes until the street is below the limit again.
+- The crew of a police car (3, from two stars on, no officers: the weakest class comes on foot only) comes even on a full street, on top of the limit. They count like everybody else, from inside the car on: nobody else comes until the street is below the limit again.
 
 | Stars | Limit | Places T1/T2/T3/T4/T5 | Spawns per minute | Shooting at once |
 |---|---|---|---|---|

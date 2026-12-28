@@ -86,7 +86,7 @@ export function createDirector(rng: () => number = Math.random): Director {
     },
     patrol() {
       if (stars() < FIRST_PATROL_STAR || patrolT > 0) return null;
-      const places = placesAt(stars()).map((n, tier) => (tier === 0 ? 0 : n)); // gangers have no police car
+      const places = placesAt(stars()).map((n, tier) => (tier === 0 ? 0 : n)); // the weakest class comes on foot only
       return Array.from({ length: PATROL.crew }, () => draw(places)!);
     },
     patrolSent(ok) {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { CARS, PANAMERA } from "../config/cars";
-import { GANGER, OFFICER, SOLDIER } from "../config/enemies";
+import { OFFICER, SOLDIER, TROOPER } from "../config/enemies";
 import { rectFromCentre } from "../core/collision";
 import { Car, runOverDamage, type Pedals } from "./car";
 import { moveCars } from "./motion";
@@ -153,8 +153,8 @@ describe("runOverDamage", () => {
     expect(runOverDamage(20)).toBeGreaterThan(runOverDamage(10));
   });
   test("weak enemies die at city speed, a soldier only near top speed", () => {
-    expect(runOverDamage(11)).toBeGreaterThan(GANGER.health);
-    expect(runOverDamage(11)).toBeLessThan(OFFICER.health);
+    expect(runOverDamage(11)).toBeGreaterThan(OFFICER.health);
+    expect(runOverDamage(11)).toBeLessThan(TROOPER.health);
     expect(runOverDamage(25)).toBeLessThan(SOLDIER.health);
     expect(runOverDamage(PANAMERA.maxSpeed * 0.9)).toBeGreaterThan(SOLDIER.health);
   });

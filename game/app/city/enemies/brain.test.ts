@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OFFICER } from "../config/enemies";
+import { TROOPER } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { mulberry32 } from "../core/math";
 import { rectFromCentre, type Rect } from "../core/collision";
@@ -11,7 +11,7 @@ import { hasLineOfSight } from "./nav";
 import type { EnemyType } from "./types";
 
 // Most tests want a plain walk straight at the target, so the default type has no flank offset.
-const STRAIGHT: EnemyType = { ...OFFICER, flank: { spread: 0 } };
+const STRAIGHT: EnemyType = { ...TROOPER, flank: { spread: 0 } };
 const enemyAt = (x: number, z: number, type: EnemyType = STRAIGHT, slot = 0, rng: () => number = mulberry32(3)) => {
   const e = new Enemy(type, slot, rng);
   e.x = x;
@@ -27,12 +27,12 @@ describe("think", () => {
     const r = think(NAV, e, { x: 0, z: 50 }, true, [], [], 1);
     expect(r.dist).toBeCloseTo(50);
     expect(e.state).toBe("chase");
-    expect(e.z).toBeCloseTo(OFFICER.walkSpeed);
+    expect(e.z).toBeCloseTo(TROOPER.walkSpeed);
     expect(e.x).toBeCloseTo(0);
   });
   test("stops inside stopDist", () => {
     const e = enemyAt(0, 0);
-    think(NAV, e, { x: 0, z: OFFICER.stopDist - 1 }, true, [], [], 1);
+    think(NAV, e, { x: 0, z: TROOPER.stopDist - 1 }, true, [], [], 1);
     expect(e.state).toBe("engage");
     expect(e.z).toBe(0); // may step sideways, never closer
   });
@@ -46,14 +46,14 @@ describe("think", () => {
     const e = enemyAt(0, 0);
     e.yaw = 0;
     think(NAV, e, { x: 50, z: 0 }, true, [], [], 0.05); // target is at yaw PI/2
-    expect(e.yaw).toBeCloseTo(OFFICER.turnRate * 0.05);
+    expect(e.yaw).toBeCloseTo(TROOPER.turnRate * 0.05);
   });
   test("wants a shot only in range and when the timer is up", () => {
     const e = enemyAt(0, 0);
     e.shootT = 0;
-    expect(think(NAV, e, { x: 0, z: OFFICER.fireRange - 1 }, true, [], [], 0.01).wantsShot).toBe(true);
+    expect(think(NAV, e, { x: 0, z: TROOPER.fireRange - 1 }, true, [], [], 0.01).wantsShot).toBe(true);
     e.shootT = 0;
-    expect(think(NAV, e, { x: 0, z: OFFICER.fireRange + 5 }, true, [], [], 0.01).wantsShot).toBe(false);
+    expect(think(NAV, e, { x: 0, z: TROOPER.fireRange + 5 }, true, [], [], 0.01).wantsShot).toBe(false);
     e.shootT = 5;
     expect(think(NAV, e, { x: 0, z: 5 }, true, [], [], 0.01).wantsShot).toBe(false);
     e.shootT = 0;
@@ -79,7 +79,7 @@ describe("think", () => {
     e.yaw = 0;
     const wall = rectFromCentre(0, 1.5, 10, 2); // z 0.5..2.5 right in front
     for (let i = 0; i < 100; i++) think(NAV, e, { x: 0, z: 50 }, true, [], [wall], 0.05);
-    expect(e.z).toBeLessThanOrEqual(0.5 - OFFICER.radius + 1e-6);
+    expect(e.z).toBeLessThanOrEqual(0.5 - TROOPER.radius + 1e-6);
   });
   test("pushes away from a living neighbour, ignores a dead one", () => {
     const a = enemyAt(0, 0);
@@ -115,11 +115,11 @@ describe("think", () => {
     const step = (s: number) => {
       for (let i = 0; i < s * 30; i++) think(NAV, e, { x: 0, z: 50 }, true, [], [wall], 1 / 30);
     };
-    step(OFFICER.stuckTime * 0.9);
+    step(TROOPER.stuckTime * 0.9);
     expect(e.stuck).toBe(false);
-    step(OFFICER.stuckTime * 0.5); // first check failed
+    step(TROOPER.stuckTime * 0.5); // first check failed
     expect(e.stuck).toBe(false);
-    step(OFFICER.stuckTime); // second one
+    step(TROOPER.stuckTime); // second one
     expect(e.stuck).toBe(true);
   });
   test("a walking enemy is never stuck", () => {
@@ -128,7 +128,7 @@ describe("think", () => {
     expect(e.stuck).toBe(false);
   });
   test("different slots do not all repath on the same frame", () => {
-    const t = [0, 1, 2, 3].map((slot) => new Enemy(OFFICER, slot).repathT);
+    const t = [0, 1, 2, 3].map((slot) => new Enemy(TROOPER, slot).repathT);
     expect(new Set(t).size).toBe(4);
   });
 });
@@ -137,14 +137,14 @@ describe("states", () => {
   const wall = rectFromCentre(0, 3, 40, 1); // between a shooter at z 0 and a target 6 m away
   test("chase while far, even with a clear line", () => {
     const e = enemyAt(0, 0);
-    think(NAV, e, { x: 0, z: OFFICER.stopDist + 5 }, true, [], [], 0.1);
+    think(NAV, e, { x: 0, z: TROOPER.stopDist + 5 }, true, [], [], 0.1);
     expect(e.state).toBe("chase");
   });
   test("chase becomes engage with a clear line inside stopDist", () => {
     const e = enemyAt(0, 0);
-    think(NAV, e, { x: 0, z: OFFICER.stopDist + 5 }, true, [], [], 0.1);
+    think(NAV, e, { x: 0, z: TROOPER.stopDist + 5 }, true, [], [], 0.1);
     expect(e.state).toBe("chase");
-    think(NAV, e, { x: 0, z: OFFICER.stopDist - 1 }, true, [], [], 0.1);
+    think(NAV, e, { x: 0, z: TROOPER.stopDist - 1 }, true, [], [], 0.1);
     expect(e.state).toBe("engage");
   });
   test("engage falls back to chase when the line is lost", () => {
@@ -157,7 +157,7 @@ describe("states", () => {
   test("engage falls back to chase when the target moves beyond stopDist", () => {
     const e = enemyAt(0, 0);
     think(NAV, e, { x: 0, z: 6 }, true, [], [], 0.1);
-    think(NAV, e, { x: 0, z: OFFICER.stopDist + 1 }, true, [], [], 0.1);
+    think(NAV, e, { x: 0, z: TROOPER.stopDist + 1 }, true, [], [], 0.1);
     expect(e.state).toBe("chase");
     expect(e.strafeDir).toBe(0);
   });
@@ -174,7 +174,7 @@ describe("states", () => {
 });
 
 describe("flank offset", () => {
-  const slot1 = () => enemyAt(0, 0, OFFICER, 1); // flank > 0
+  const slot1 = () => enemyAt(0, 0, TROOPER, 1); // flank > 0
   test("the goal is perpendicular to the approach, on the slot's side", () => {
     const e = slot1();
     think(NAV, e, { x: 0, z: 50 }, true, [], [], 1); // approaching along +z: the offset is along +x
@@ -186,8 +186,8 @@ describe("flank offset", () => {
     expect(f.z / f.x).toBeCloseTo(-f.flank / 50);
   });
   test("two slots walk to different sides", () => {
-    const a = enemyAt(0, 0, OFFICER, 0);
-    const b = enemyAt(0, 0, OFFICER, 1);
+    const a = enemyAt(0, 0, TROOPER, 0);
+    const b = enemyAt(0, 0, TROOPER, 1);
     think(NAV, a, { x: 0, z: 50 }, true, [], [], 1);
     think(NAV, b, { x: 0, z: 50 }, true, [], [], 1);
     expect(a.x).toBeLessThan(0);
@@ -197,10 +197,10 @@ describe("flank offset", () => {
     const e = slot1();
     const wall = rectFromCentre(7, 50, 6, 20); // x 4..10 around z 50: the target is clear, the offset point is inside it
     const target = { x: 0, z: 50 };
-    expect(hasLineOfSight(e, target, [wall], OFFICER.radius)).toBe(true);
+    expect(hasLineOfSight(e, target, [wall], TROOPER.radius)).toBe(true);
     think(NAV, e, target, true, [], [wall], 1);
     expect(e.x).toBeCloseTo(0);
-    expect(e.z).toBeCloseTo(OFFICER.walkSpeed);
+    expect(e.z).toBeCloseTo(TROOPER.walkSpeed);
   });
   test("does not apply while engaging, only while walking in the open", () => {
     const e = slot1();
@@ -289,7 +289,7 @@ describe("strafing", () => {
     const b = enemyAt(1, 0, STEPS, 1, () => 0.9); // right where he would step
     run(e, 0.5);
     for (let i = 0; i < 60; i++) think(NAV, e, target, true, [e, b], [], 1 / 30);
-    expect(Math.hypot(e.x - b.x, e.z - b.z)).toBeGreaterThan(OFFICER.separation - 0.1);
+    expect(Math.hypot(e.x - b.x, e.z - b.z)).toBeGreaterThan(TROOPER.separation - 0.1);
   });
 });
 
@@ -312,12 +312,12 @@ describe("same road, target not in sight", () => {
   // fence and the buildings around it block every straight line from the avenue.
   const target = { x: -44.2, z: -23 };
   test("the setup: same road, no line, no junctions to follow", () => {
-    const e = enemyAt(60, 5, OFFICER);
-    expect(hasLineOfSight(e, target, rects, OFFICER.radius)).toBe(false);
+    const e = enemyAt(60, 5, TROOPER);
+    expect(hasLineOfSight(e, target, rects, TROOPER.radius)).toBe(false);
     expect(NAV.findPath(e, target)).toEqual([]);
   });
   test("he walks along the avenue to the point level with the target instead of into the buildings", () => {
-    const e = enemyAt(60, 5, OFFICER);
+    const e = enemyAt(60, 5, TROOPER);
     let minZ = Infinity;
     for (let i = 0; i < 30 * 75; i++) {
       think(NAV, e, target, true, [e], rects, 1 / 30);
@@ -328,13 +328,13 @@ describe("same road, target not in sight", () => {
     expect(Math.abs(e.z)).toBeLessThan(1); // on the avenue's centre line
   });
   test("once there he waits, and the stuck check gives him up after two periods", () => {
-    const e = enemyAt(-44, 0, OFFICER);
+    const e = enemyAt(-44, 0, TROOPER);
     const run = (s: number) => {
       for (let i = 0; i < s * 30; i++) think(NAV, e, target, true, [e], rects, 1 / 30);
     };
-    run(OFFICER.stuckTime * 0.9);
+    run(TROOPER.stuckTime * 0.9);
     expect(e.stuck).toBe(false);
-    run(OFFICER.stuckTime * 2.2);
+    run(TROOPER.stuckTime * 2.2);
     expect(e.stuck).toBe(true);
   });
 });
@@ -369,7 +369,7 @@ describe("a post", () => {
   test("he leaves it when the target is out of range, or out of sight for a while", () => {
     const e = enemyAt(0, 0);
     e.post = () => ({ x: 0, z: 0 });
-    run(e, 1, [], { x: 0, z: OFFICER.fireRange + 5 });
+    run(e, 1, [], { x: 0, z: TROOPER.fireRange + 5 });
     expect(e.post).toBeNull();
     const f = enemyAt(0, 0);
     f.post = () => ({ x: 0, z: 0 });

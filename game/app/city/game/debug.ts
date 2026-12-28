@@ -44,7 +44,7 @@ export type AvenueDebug = {
   hits: HitWorld;
   fleet: Fleet;
   driving: Driving;
-  patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three officers
+  patrols: Patrols; // patrols.send(2, [1, 1, 1], { health: 1, damage: 1 }) brings a car with three troopers
   buildings: Buildings; // buildings.demolish(buildings.list()[0].lot) brings one down
   helicopter: Helicopter; // helicopter.send({ health: 1, damage: 1 }) brings it now
   drones: Drones; // drones.send(3, { health: 1, damage: 1 }) brings a group now

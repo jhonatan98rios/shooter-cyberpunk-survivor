@@ -20,7 +20,7 @@ export const CAR_HACKS = {
 } as const satisfies Record<string, CarHack>;
 export type CarHackId = keyof typeof CAR_HACKS;
 export const CIRCLING = {
-  speed: 12, // m/s: about one turn in 3 s, 9 m wide. Kills a ganger, nearly an officer
+  speed: 12, // m/s: about one turn in 3 s, 9 m wide. Kills an officer, nearly a trooper
   blinks: [2, 11], // per second, at the start and at the end: a car that will explode blinks and beeps faster and faster
 } as const;
 

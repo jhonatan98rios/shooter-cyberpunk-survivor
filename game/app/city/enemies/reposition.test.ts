@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Car } from "../cars/car";
 import { PANAMERA } from "../config/cars";
-import { OFFICER } from "../config/enemies";
+import { TROOPER } from "../config/enemies";
 import { mulberry32 } from "../core/math";
 import type { Rect } from "../core/collision";
 import { createCover, type P3 } from "../cover/probe";
@@ -19,7 +19,7 @@ function setup({ at = [{ x: 2.05, z: 0 }], player = { x: -9, z: 0 }, chestY = ST
   const cover = createCover({ cars });
   const occupied = (p: { x: number; z: number }, r: number) => cars.some((c) => c.pushOut({ ...p }, r));
   const enemies = at.map((p, i) => {
-    const e = new Enemy(OFFICER, i, mulberry32(i + 1));
+    const e = new Enemy(TROOPER, i, mulberry32(i + 1));
     e.place(p, player);
     return e;
   });
@@ -36,7 +36,7 @@ function setup({ at = [{ x: 2.05, z: 0 }], player = { x: -9, z: 0 }, chestY = ST
       each?.();
     }
   };
-  const [mx, my, mz] = OFFICER.muzzle;
+  const [mx, my, mz] = TROOPER.muzzle;
   // what a real shot from where he stands would hit
   const hits = (e: Enemy) => {
     const yaw = Math.atan2(player.x - e.x, player.z - e.z);
@@ -77,7 +77,7 @@ describe("Reposition", () => {
     g.run(5);
     const [a, b] = g.enemies;
     expect(g.free).toEqual([true, true]);
-    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(OFFICER.separation * 0.8);
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(TROOPER.separation * 0.8);
   });
   test("one of a car's crew stays behind it for as long as his post is good, then leaves", () => {
     const g = setup();

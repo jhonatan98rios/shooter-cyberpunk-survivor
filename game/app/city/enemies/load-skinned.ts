@@ -63,7 +63,8 @@ export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMater
       if (!(o instanceof THREE.Mesh)) return;
       const m = o.material as THREE.MeshLambertMaterial;
       if (m.name.includes(NEON)) return;
-      m.emissive.set(0xffffff);
+      if (m.map) m.emissive.copy(m.color); // the texture's colours as the material shows them (a darkened mask stays dark)
+      else m.emissive.set(0xffffff);
       m.emissiveMap = m.map;
       m.emissiveIntensity = m.map ? SIMPLE_GLOW : SIMPLE_GLOW * 0.1;
     });
@@ -84,6 +85,8 @@ export async function loadModel(loader: GLTFLoader, type: EnemyType, simpleMater
 // compiles to the same shader program.
 export function sourceFor(model: SkinnedModel, type: EnemyType): SkinnedSource {
   const tint = new THREE.Color(...type.look.tint);
+  // a tint over 1 makes up for the dark street of the lit materials; the simple ones glow by themselves: hue only
+  if (model.simple) tint.multiplyScalar(1 / Math.max(1, tint.r, tint.g, tint.b));
   const materials = new Map<THREE.Material, THREE.Material>();
   model.scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh) || materials.has(o.material) || o.material.name.includes(NEON)) return;

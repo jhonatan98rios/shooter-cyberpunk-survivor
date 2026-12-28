@@ -1,7 +1,7 @@
 """The soldier enemies: light, animated and armed, made from the three soldiers of one Sketchfab pack.
 
 Run from the game/ folder (all of them, or only the ones named after --):
-    blender -b --factory-startup --python art/soldiers/build_soldier.py -- ganger riot
+    blender -b --factory-startup --python art/soldiers/build_soldier.py -- trooper riot
         writes public/3D/enemies/<name>.glb and prints the muzzle position for config/enemies.ts
 
 Steps: keep one soldier, drop tiny parts and faces nobody can see, decimate, rebuild the skeleton with 20 bones
@@ -19,6 +19,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -30,12 +31,13 @@ GUNS = os.path.join(ROOT, "public/3D/viewmodel")
 OUT = os.path.join(ROOT, "public/3D/enemies")
 
 # ---------------------------------------------------------------- tuning: edit these
-# body: letter of the soldier in the pack (A sand, S green, same mesh; R gas mask and chest plate). neon: visor and gun
+# body: letter of the soldier in the pack (A sand, S green, same mesh; R gas mask and chest plate). neon: visor and gun.
+# paint: the uniform in this colour (linear, its average) instead of the camouflage, whose pattern stays faintly visible
 SOLDIERS = {
-    "ganger": dict(body="A", gun="smg", neon=(1.0, 0.35, 0.03)),
-    "riot": dict(body="R", gun="shotgun", neon=(0.05, 0.45, 1.0)),
+    "trooper": dict(body="A", gun="smg", neon=(0.35, 0.65, 1.0), paint=(0.034, 0.041, 0.052)),
+    "riot": dict(body="R", gun="shotgun", neon=(0.05, 0.45, 1.0), paint=(0.016, 0.026, 0.048)),
     "tactical": dict(body="S", gun="rifle", neon=(0.55, 0.12, 1.0)),
-    "soldier": dict(body="R", gun="lmg", neon=(1.0, 0.03, 0.02)),
+    "soldier": dict(body="R", gun="lmg", neon=(0.75, 0.012, 0.01), paint=(0.017, 0.013, 0.014)),
 }
 # gun space (origin at the handle, +X right, +Y barrel, +Z up), from ARSENAL in art/viewmodel/build_viewmodel.py
 HANDGUARD = {"smg": (0, 0.175, 0.045), "rifle": (0, 0.27, 0.045), "lmg": (0, 0.30, 0.043), "shotgun": (0, 0.28, 0.033)}
@@ -45,6 +47,7 @@ RAYS = 48  # directions tried per face to find out whether anybody can ever see 
 MIN_PART = 0.03  # m: loose parts with a smaller diagonal are dropped
 FINGER_CURL = (15, 50, 55, 40)  # degrees per joint, knuckle first
 THUMB_CURL = (10, 20, 25)
+PATTERN = 0.5  # contrast of the camouflage left under the paint, 1 = as it was
 GUN_SCALE = 1.15
 GUN_FINGERS = Vector((0.85, 0.5, 0))  # gun space: where the left fingers point, palm up (+X right, +Y barrel)
 PALM = 0.030  # m from the middle of the hand to what it holds
@@ -143,6 +146,22 @@ def read_soldier(letter):
     image.pack()
     drop(objs)
     return bm, names, joints, image
+
+
+def repaint(image, colour):
+    """Turns the camouflage into shades of one colour; folds, seams and dirt stay."""
+    px = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(px)
+    rgb = px.reshape(-1, 4)[:, :3]
+    linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    light = np.maximum(linear @ np.array((0.2126, 0.7152, 0.0722), dtype=np.float32), 1e-4)
+    cloth = light > 0.01  # not the empty black between the pieces, nor the belts, which are black already
+    light **= PATTERN
+    out = np.clip((light / light[cloth].mean())[:, None] * np.array(colour, dtype=np.float32), 0, 1)
+    px.reshape(-1, 4)[:, :3] = np.where(out <= 0.0031308, out * 12.92, 1.055 * out ** (1 / 2.4) - 0.055)
+    image.pixels.foreach_set(px)
+    image.update()
+    image.pack()
 
 
 def loose_parts(bm):
@@ -522,6 +541,8 @@ def build(name, spec):
     bpy.context.scene.render.fps = FPS
 
     bm, names, joints, image = read_soldier(spec["body"])
+    if "paint" in spec:
+        repaint(image, spec["paint"])
     source = len(bm.faces)
     drop_tiny(bm)
     mark_regions(bm, names)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GANGER, RIOT, SOLDIER } from "../config/enemies";
+import { OFFICER, RIOT, SOLDIER } from "../config/enemies";
 import { rectFromCentre, resolveCircle, roofUnder, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
 import { shapeOf } from "../maps/lot";
@@ -131,7 +131,7 @@ describe("after a target on a roof", () => {
   test("a weak one stays on the street", () => {
     const h = HOMES.find((q) => q.h < 4 && onStreet(q))!;
     const w = world();
-    const e = start(GANGER, h.x - 40, streetOf(h));
+    const e = start(OFFICER, h.x - 40, streetOf(h));
     let shots = 0;
     const target = { x: h.x, y: h.h + 1.7, z: h.z + Math.sign(streetOf(h) - h.z) * (h.sz / 2 - 1) };
     play(w, e, target, 30, () => false, () => {
@@ -163,7 +163,7 @@ describe("after a target on a roof", () => {
 test("who waits below for a target he cannot see stands still", () => {
   const h = HOMES.find((q) => q.h > 6 && q.h < 7 && onStreet(q))!;
   const w = world();
-  const e = start(GANGER, h.x - 30, streetOf(h));
+  const e = start(OFFICER, h.x - 30, streetOf(h));
   const target = { x: h.x, y: h.h + 1.7, z: h.z - Math.sign(streetOf(h) - h.z) * (h.sz / 2 - 1) }; // at the far edge
   play(w, e, target, 25, () => false);
   const at = { x: e.x, z: e.z };
