@@ -9,7 +9,7 @@ import { mulberry32 } from "../core/math";
 export const NEON = [0xff2a8a, 0x2ad4ff, 0x8a4dff, 0xff7a2a, 0x2aff9a, 0xff3355];
 
 export type Glow = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry?: number; color: number; gain?: number };
-export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in the map's lots. off: that building is gone
+export type NeonPoint = { x: number; y: number; z: number; color: number; lot: number; off?: boolean }; // lot: whose sign it is, in the map's lots and then its houses, -1: nobody's. off: that building is gone
 export type LedRun = { x: number; z: number; color: number }; // middle of one stretch of the median's LED line
 
 // One InstancedMesh of glowing boxes. gain > 1 pushes the colour into bloom range.
@@ -70,7 +70,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
 // Forward rendering cannot afford one light per lamp. A small fixed pool of real lights follows the
 // viewer and is handed to the nearest lamps / neon signs. Unused lights stay in the scene at zero
 // intensity, so the shader never recompiles.
-export type LampHead = { x: number; y: number; z: number };
+export type LampHead = { x: number; y: number; z: number; level?: number }; // level: share of its light it gives now, 1 unless it is faulty (world/lamps.ts)
 
 export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: NeonPoint[], quality: Quality) {
   const SPOTS = quality.lightSpots;
@@ -91,16 +91,18 @@ export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: Ne
   const SPOT_I = LIGHT_POOLS.spotIntensity;
   const POINT_I = LIGHT_POOLS.pointIntensity;
   let acc = 1;
+  let nearLamps: LampHead[] = [];
 
   return {
     lights: [...spots, ...points],
     update(dt: number, focus: THREE.Vector3) {
       if (SPOTS + POINTS === 0) return;
       acc += dt;
+      nearLamps.forEach((l, i) => (spots[i].intensity = SPOT_I * (l.level ?? 1)));
       if (acc < LIGHT_POOLS.refresh) return;
       acc = 0;
       const d2 = (a: { x: number; z: number }) => (a.x - focus.x) ** 2 + (a.z - focus.z) ** 2;
-      const nearLamps = [...lamps].sort((a, b) => d2(a) - d2(b)).slice(0, SPOTS);
+      nearLamps = [...lamps].sort((a, b) => d2(a) - d2(b)).slice(0, SPOTS);
       spots.forEach((s, i) => {
         const l = nearLamps[i];
         if (!l) {
@@ -109,7 +111,7 @@ export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: Ne
         }
         s.position.set(l.x, l.y, l.z);
         s.target.position.set(l.x, 0, l.z);
-        s.intensity = SPOT_I;
+        s.intensity = SPOT_I * (l.level ?? 1);
       });
       const nearNeon = neon.filter((n) => !n.off).sort((a, b) => d2(a) - d2(b)).slice(0, POINTS);
       points.forEach((p, i) => {

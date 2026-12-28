@@ -711,6 +711,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     } else controls.update();
     pools.update(dt, state.mode === "fps" ? camera.position : controls.target);
     puddles?.update(now / 1000);
+    if (street.update?.(now / 1000)) haze?.refresh();
     haze?.update(now / 1000);
     rain?.update(dt, camera.position);
     if (storm && lightning && state.mode === "fps") {
@@ -725,7 +726,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       lots.cull(camera);
       if (cityShadow) {
         cityShadow = false;
-        for (const p of neon.points) p.off = !lots.stands(p.lot);
+        for (const p of neon.points) p.off = p.lot >= 0 && !lots.stands(p.lot);
         haze?.refresh();
         lots.showAll();
         gfx.redrawShadows();

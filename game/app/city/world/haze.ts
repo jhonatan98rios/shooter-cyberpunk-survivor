@@ -16,7 +16,7 @@ export type HazeCard = {
   radius: number; // m
   color: THREE.Color; // linear, times the strength
   mist: boolean;
-  light: NeonPoint | null; // goes dark with it
+  light: Pick<NeonPoint & LampHead, "off" | "level"> | null; // goes dark with it
 };
 
 export type HazeLights = { lamps: readonly LampHead[]; neon: readonly NeonPoint[]; leds: readonly LedRun[] };
@@ -24,11 +24,11 @@ export type HazeLights = { lamps: readonly LampHead[]; neon: readonly NeonPoint[
 export function hazeCards({ lamps, neon, leds }: HazeLights): HazeCard[] {
   const { lamp, mist } = RENDER.haze;
   const tint = (hex: number, strength: number) => new THREE.Color(hex).multiplyScalar(strength);
-  const fog = (at: { x: number; z: number }, color: THREE.Color, light: NeonPoint | null = null): HazeCard =>
+  const fog = (at: { x: number; z: number }, color: THREE.Color, light: HazeCard["light"] = null): HazeCard =>
     ({ x: at.x, y: 0, z: at.z, radius: mist.radius, color, mist: true, light });
   return [
-    ...lamps.map((l): HazeCard => ({ ...l, radius: lamp.radius, color: tint(lamp.color, lamp.strength), mist: false, light: null })),
-    ...lamps.map((l) => fog(l, tint(lamp.color, mist.lampStrength))),
+    ...lamps.map((l): HazeCard => ({ ...l, radius: lamp.radius, color: tint(lamp.color, lamp.strength), mist: false, light: l })),
+    ...lamps.map((l) => fog(l, tint(lamp.color, mist.lampStrength), l)),
     // Neon gets no halo: these lights hang in front of the facade with nothing to see there, and a halo looked like a
     // floating ball. The ones at sign height are too far up to colour the mist.
     ...neon.filter((n) => n.y < mist.maxLightHeight).map((n) => fog(n, tint(n.color, mist.neonStrength), n)),
@@ -135,7 +135,7 @@ const fragmentShader = /* glsl */ `
 
 export type Haze = {
   mesh: THREE.Mesh;
-  refresh: () => void; // after a change of NeonPoint.off
+  refresh: () => void; // after a change of NeonPoint.off or LampHead.level
   update: (t: number) => void;
   dispose: () => void;
 };
@@ -153,7 +153,7 @@ export function createHaze(lights: HazeLights, quality: Quality): Haze {
   geo.instanceCount = cards.length;
   const refresh = () => {
     cards.forEach((c, i) => {
-      const on = c.light?.off ? 0 : 1;
+      const on = c.light?.off ? 0 : (c.light?.level ?? 1);
       tone.setXYZW(i, c.color.r * on, c.color.g * on, c.color.b * on, c.mist ? 1 : 0);
     });
     tone.needsUpdate = true;

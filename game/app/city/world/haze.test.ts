@@ -10,8 +10,8 @@ describe("hazeCards", () => {
   test("a lamp has a halo at its head and mist on the ground below", () => {
     const cards = hazeCards({ lamps: [lamp], neon: [], leds: [] });
     expect(cards).toHaveLength(2);
-    expect(cards[0]).toMatchObject({ x: 1, y: 8.7, z: 2, mist: false, light: null });
-    expect(cards[1]).toMatchObject({ x: 1, y: 0, z: 2, mist: true, light: null });
+    expect(cards[0]).toMatchObject({ x: 1, y: 8.7, z: 2, mist: false });
+    expect(cards[1]).toMatchObject({ x: 1, y: 0, z: 2, mist: true });
   });
 
   test("a shopfront colours the mist and goes dark with its building, neon at sign height does nothing", () => {

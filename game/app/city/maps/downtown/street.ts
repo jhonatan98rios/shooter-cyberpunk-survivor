@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { KERB_H, LAMP, LOT_Y, MARKINGS, STREET_COLORS as C } from "../../config/world";
 import { rectFromCentre } from "../../core/collision";
-import { radialTexture, shaftTexture } from "../../core/textures";
-import { glowBoxes, NEON, type Glow, type LampHead } from "../../world/neon";
+import { addLamps, lampAlongX, noLamps } from "../../world/lamps";
+import { glowBoxes, NEON, type Glow } from "../../world/neon";
 import { layPavement, pavementMaterial } from "../../world/pavement";
 import { flat, instanced, mat, type Box } from "../build";
 import type { Street } from "../types";
@@ -164,11 +164,8 @@ export function buildStreet({ shafts: withShafts, lampGlow }: { shafts: boolean;
   g.add(instanced(box, mat(C.yellow, 0.7), yellow));
 
   // ---- Street lamps: curb side of both sidewalks, staggered ----
-  const poles: Box[] = [];
-  const arms: Box[] = [];
-  const heads: Box[] = [];
-  const pools: Box[] = [];
-  const lampHeads: LampHead[] = [];
+  const lamps = noLamps();
+  const { poles, arms, heads, pools, lampHeads } = lamps;
   const POLE_H = LAMP.poleHeight;
   for (const a of AVENUES) {
     for (const s of [-1, 1]) {
@@ -176,12 +173,7 @@ export function buildStreet({ shafts: withShafts, lampGlow }: { shafts: boolean;
       for (let x = -LAMPS.range; x <= LAMPS.range; x += LAMP.spacing) {
         const lx = x + off;
         if (nearJunction(a.z, lx, LAMPS.junctionClear) || Math.abs(lx) > BEND_X) continue;
-        const pz = a.z + s * (AV_HALF + 0.9);
-        poles.push({ x: lx, y: POLE_H / 2, z: pz, sx: 0.28, sy: POLE_H, sz: 0.28 });
-        arms.push({ x: lx, y: POLE_H, z: pz - s * 1.3, sx: 0.12, sy: 0.12, sz: 2.6 });
-        heads.push({ x: lx, y: POLE_H - 0.08, z: pz - s * 2.4, sx: 0.5, sy: 0.14, sz: 1.0 });
-        pools.push({ x: lx, y: 0.045, z: pz - s * 3, sx: 1, sy: 1, sz: 1 });
-        lampHeads.push({ x: lx, y: POLE_H - 0.3, z: pz - s * 2.4 });
+        lampAlongX(lamps, lx, a.z + s * (AV_HALF + 0.9), s > 0 ? -1 : 1);
       }
     }
   }
@@ -213,42 +205,7 @@ export function buildStreet({ shafts: withShafts, lampGlow }: { shafts: boolean;
     pools.push({ ...at(3), y: 0.045, sx: 1, sy: 1, sz: 1 });
     lampHeads.push({ x: at(2.4).x, y: POLE_H - 0.3, z: at(2.4).z });
   }
-  g.add(instanced(new THREE.CylinderGeometry(0.5, 0.5, 1, 8), mat(C.pole, 0.5, 0.6), poles));
-  g.add(instanced(box, mat(C.pole, 0.5, 0.6), arms));
-  g.add(glowBoxes(heads.map((h) => ({ ...h, color: C.lampHead, gain: 3.5 })), box));
-  // Soft glow on the ground under each head and a faint light shaft in the air. Real light comes from
-  // the pooled SpotLights near the viewer (world/neon.ts); these two only sell the far lamps.
-  const poolMat = new THREE.MeshBasicMaterial({
-    map: radialTexture(),
-    color: LAMP.groundGlow.color,
-    transparent: true,
-    opacity: Math.min(1, LAMP.groundGlow.opacity * lampGlow),
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const poolMesh = instanced(new THREE.PlaneGeometry(LAMP.groundGlow.size, LAMP.groundGlow.size).rotateX(-Math.PI / 2), poolMat, pools);
-  poolMesh.receiveShadow = false;
-  poolMesh.raycast = () => {}; // light effects are not solid: bullets pass through
-  g.add(poolMesh);
-  const SHAFT_H = POLE_H - 0.4;
-  const shaftMat = new THREE.MeshBasicMaterial({
-    map: shaftTexture(),
-    color: LAMP.shaft.color,
-    transparent: true,
-    opacity: LAMP.shaft.opacity,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    forceSinglePass: true, // additive: back and front add up the same in one draw
-  });
-  const shafts = instanced(
-    new THREE.ConeGeometry(LAMP.shaft.radius, SHAFT_H, 20, 1, true),
-    shaftMat,
-    lampHeads.map((h) => ({ x: h.x, y: h.y - SHAFT_H / 2, z: h.z, sx: 1, sy: 1, sz: 1 })),
-  );
-  shafts.receiveShadow = false;
-  shafts.raycast = () => {};
-  if (withShafts) g.add(shafts);
+  addLamps(g, box, lamps, { shafts: withShafts, lampGlow });
 
   // ---- Traffic signals: one pole per corner, a head facing each approach ----
   const sigPoles: Box[] = [];

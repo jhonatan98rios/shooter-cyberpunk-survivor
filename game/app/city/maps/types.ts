@@ -37,6 +37,7 @@ export type Street = {
   group: THREE.Group; // bullets stop on it
   lampHeads: LampHead[]; // real light and haze hang on them
   poles: Rect[]; // lamp and signal posts, for the cars
+  update?: (t: number) => boolean; // every frame, t in s: lights that blink. True when a lamp changed its level
 };
 
 export type Neon = { group: THREE.Group; points: NeonPoint[]; leds: LedRun[] };
