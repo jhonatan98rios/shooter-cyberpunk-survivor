@@ -1,15 +1,18 @@
 """Houses of the suburb: inherited, more than 50 years old. Flat slab, water tank, porch.
 
 House01: one floor, beige. House02: the same house in white, with a second floor and a balcony over the porch.
+House03: 4 m wide, 14 m deep, three floors that lean to one side, the last one of bare brick, never finished.
 Run inside Blender (exec, or the text editor), then build("House02") and, for the pictures, stage("House02"). Each house
 has its own scene of the same name; no other is touched.
 Units: metres. Front towards -Y, x along the street, ground at z = 0. The look is procedural and has to be baked for the game.
 """
+import math
 import bpy
 import bmesh
+from types import SimpleNamespace
 from mathutils import Vector
 
-W, D = 13.0, 9.0          # of the walls
+W, D = 13.0, 9.0          # of the walls of House01 and House02
 X0, X1 = -W / 2, W / 2
 XP = -0.8                 # left of it the bedrooms, right of it the porch
 PORCH = 2.2               # how deep the porch is
@@ -22,10 +25,12 @@ PARAPET = 0.4
 HOUSES = {
     "House01": {"floors": 1, "paint": (0.62, 0.49, 0.33), "dirt": (0.13, 0.10, 0.07), "shift": 0, "lit": {(0, 0)}},
     "House02": {"floors": 2, "paint": (0.74, 0.73, 0.69), "dirt": (0.13, 0.12, 0.10), "shift": 37, "lit": {(0, 1), (1, 0)}},
+    "House03": {"floors": 3, "paint": (0.30, 0.43, 0.36), "dirt": (0.09, 0.09, 0.07), "shift": 81, "lit": {(1, 0), (2, 1)}, "narrow": True},
 }
 
 
-def build(NAME):
+def kit(NAME):
+    """An empty scene for the house, its materials and the mesh helpers."""
     spec = HOUSES[NAME]
     floors = spec["floors"]
     PRE = "H" + str(int(NAME[-2:])) + "_"
@@ -40,7 +45,7 @@ def build(NAME):
     bpy.context.window.scene = scene
 
     # ---- materials ----
-    def material(name, color, rough=0.8, metal=0.0, emit=None, wear=None):
+    def material(name, color, rough=0.8, metal=0.0, emit=None, wear=None, brick=False):
         """wear: (color of the dirt, how much of it, color under the paint or None)"""
         m = bpy.data.materials.new(PRE + name)
         m.use_nodes = True
@@ -78,7 +83,7 @@ def build(NAME):
             return r.outputs[0]
 
         def math_(op, a, b):
-            n = N("ShaderNodeMath"); n.operation = op; n.use_clamp = True
+            n = N("ShaderNodeMath"); n.operation = op; n.use_clamp = op != "LESS_THAN"
             for i, x in enumerate((a, b)):
                 if isinstance(x, (int, float)): n.inputs[i].default_value = x
                 else: L(x, n.inputs[i])
@@ -92,12 +97,23 @@ def build(NAME):
                 else: L(x, n.inputs[i])
             return n.outputs[2]
 
+        if brick:  # rows along x or y, whichever way the wall runs
+            along = math_("ADD", xyz.outputs[0], xyz.outputs[1]); along.node.use_clamp = False
+            v = N("ShaderNodeCombineXYZ"); L(along, v.inputs[0]); L(xyz.outputs[2], v.inputs[1])
+            b = N("ShaderNodeTexBrick")
+            for k, x in (("Scale", 1), ("Brick Width", 0.3), ("Row Height", 0.2), ("Mortar Size", 0.011), ("Mortar Smooth", 0.2), ("Bias", 0),
+                         ("Color1", (*color, 1)), ("Color2", (*(c * 0.62 for c in color), 1)), ("Mortar", (0.30, 0.28, 0.25, 1))):
+                b.inputs[k].default_value = x
+            L(v.outputs[0], b.inputs["Vector"])
+            color, faded = b.outputs[0], mix(ramp(noise(0.9), 0.2, 0.8), b.outputs[0], (0.25, 0.13, 0.08))
+        else:
+            faded = tuple(c * 0.84 for c in color)
         dirt, much, under = wear
         z = xyz.outputs[2]
-        col = mix(ramp(noise(0.9), 0.35, 0.7), color, tuple(c * 0.84 for c in color))  # the paint has faded unevenly
+        col = mix(ramp(noise(0.9), 0.35, 0.7), color, faded)  # the paint has faded unevenly
         under_slab = ramp(z, TOP_CEIL - 1.85, TOP_CEIL, 0.0, 1.0)
-        if floors > 1:  # and under the slab between the floors
-            under_slab = math_("ADD", under_slab, math_("MULTIPLY", ramp(z, 1.2, CEIL), math_("LESS_THAN", z, ROOF)))
+        for up in (k * STOREY for k in range(floors - 1)):  # and under the slabs between the floors
+            under_slab = math_("ADD", under_slab, math_("MULTIPLY", ramp(z, 1.2 + up, CEIL + up), math_("LESS_THAN", z, ROOF + up)))
         streaks = math_("MULTIPLY", ramp(noise(3.2, (1, 1, 0.09)), 0.47, 0.72), under_slab)  # rain from the slab
         splash = math_("MULTIPLY", ramp(z, 1.0, 0.1), ramp(noise(2.0), 0.25, 0.65))  # damp from the ground
         col = mix(math_("MULTIPLY", math_("ADD", streaks, splash), much), col, dirt)
@@ -156,14 +172,15 @@ def build(NAME):
     wall_bm = bmesh.new()
     parts = {"frame": [], "iron": [], "glass": [], "lit": [], "sill": [], "wood": [], "metal": []}
 
-    def wall(origin, u, length, holes, z0=0.0, z1=CEIL):
+    def wall(origin, u, length, holes, z0=0.0, z1=CEIL, bm=None):
         n = (u[1], -u[0])
 
         def at(a, z, out=0.0):
             return (origin[0] + u[0] * a + n[0] * out, origin[1] + u[1] * a + n[1] * out, z)
 
         def quad(*p):
-            wall_bm.faces.new([wall_bm.verts.new(q) for q in p])
+            to = bm or wall_bm
+            to.faces.new([to.verts.new(q) for q in p])
 
         def block(kind, a0, a1, h0, h1, o0, o1):
             p, q = at(a0, h0, o0), at(a1, h1, o1)
@@ -206,6 +223,38 @@ def build(NAME):
             for c in (h0 + 0.12, (h0 + h1) / 2, h1 - 0.12):
                 block("iron", a0, a1, c - 0.012, c + 0.012, -0.029, -0.021)
 
+    def finish_walls():
+        add("Walls", wall_bm, WALL)
+        for kind, mat in (("frame", FRAME), ("iron", IRON), ("glass", GLASS), ("lit", CURTAIN), ("sill", CONCRETE), ("wood", WOOD), ("metal", METAL)):
+            boxes(kind.capitalize(), mat, parts[kind])
+
+    def water_tank(tx, ty, z):
+        bm = bmesh.new()
+        tube(bm, (tx, ty, z), (tx, ty, z + 0.85), 0.70, 24, 0.84)
+        tube(bm, (tx, ty, z + 0.85), (tx, ty, z + 0.93), 0.90, 24)       # rim of the lid
+        tube(bm, (tx, ty, z + 0.93), (tx, ty, z + 1.08), 0.88, 24, 0.35)  # lid
+        tube(bm, (tx, ty, z + 1.08), (tx, ty, z + 1.13), 0.2, 12)
+        for h in (0.3, 0.58):
+            r = 0.70 + 0.14 * h / 0.85
+            tube(bm, (tx, ty, z + h - 0.02), (tx, ty, z + h + 0.02), r + 0.02, 24)
+        add("Water_tank", bm, TANK, smooth=True)
+
+    return SimpleNamespace(**{k: v for k, v in locals().items() if k != "NAME"})
+
+
+def build(NAME):
+    k = kit(NAME)
+    (narrow if HOUSES[NAME].get("narrow") else wide)(k)
+    own = [o for o in k.scene.collection.objects if not o.name.startswith(("Stage", "Cam"))]
+    print(NAME, "objects", len(own), "triangles", sum(len(p.vertices) - 2 for o in own for p in o.data.polygons))
+    return own
+
+
+def wide(kit):
+    """House01 and House02."""
+    spec, floors, TOP_CEIL, TOP = kit.spec, kit.floors, kit.TOP_CEIL, kit.TOP
+    wall, boxes, tube, add = kit.wall, kit.boxes, kit.tube, kit.add
+    WALL, CONCRETE, RED, IRON, PVC, METAL, LAMP = kit.WALL, kit.CONCRETE, kit.RED, kit.IRON, kit.PVC, kit.METAL, kit.LAMP
     for k in range(floors):
         z0 = ROOF + (k - 1) * STOREY if k else 0.0
         z1 = CEIL + k * STOREY
@@ -218,9 +267,7 @@ def build(NAME):
         middle = ("glass", 4.1, 5.2, F + 1.0, F + 2.2) if k else ("door", 4.2, 5.1, F, F + 2.15)
         wall((X1, D), (-1, 0), W, [("glass", 1.2, 3.0, F + 1.0, F + 2.2), middle, ("glass", 6.6, 7.4, F + 1.5, F + 2.2), ("glass", 9.2, 11.2, F + 1.0, F + 2.2)], z0, z1)
         wall((X0, D), (0, -1), D, [("glass", 1.6, 3.2, F + 1.0, F + 2.2), ("glass", 5.4, 7.0, F + 1.0, F + 2.2)], z0, z1)
-    add("Walls", wall_bm, WALL)
-    for kind, mat in (("frame", FRAME), ("iron", IRON), ("glass", GLASS), ("lit", CURTAIN), ("sill", CONCRETE), ("wood", WOOD), ("metal", METAL)):
-        boxes(kind.capitalize(), mat, parts[kind])
+    kit.finish_walls()
 
     # ---- floor, slab, roof ----
     boxes("Porch_floor", RED, [(XP, X1, -0.05, PORCH, 0, FLOOR), (XP + 0.4, XP + 2.4, -0.4, -0.05, 0, FLOOR / 2)])
@@ -252,15 +299,7 @@ def build(NAME):
     boxes("Tank_stand", WALL, [(tx - s, tx + s, ty - s, ty + s, TOP, TOP + 1.0)])
     boxes("Tank_slab", CONCRETE, [(tx - s - 0.08, tx + s + 0.08, ty - s - 0.08, ty + s + 0.08, TOP + 1.0, TOP + 1.1)])
     z = TOP + 1.1
-    bm = bmesh.new()
-    tube(bm, (tx, ty, z), (tx, ty, z + 0.85), 0.70, 24, 0.84)
-    tube(bm, (tx, ty, z + 0.85), (tx, ty, z + 0.93), 0.90, 24)       # rim of the lid
-    tube(bm, (tx, ty, z + 0.93), (tx, ty, z + 1.08), 0.88, 24, 0.35)  # lid
-    tube(bm, (tx, ty, z + 1.08), (tx, ty, z + 1.13), 0.2, 12)
-    for h in (0.3, 0.58):
-        r = 0.70 + 0.14 * h / 0.85
-        tube(bm, (tx, ty, z + h - 0.02), (tx, ty, z + h + 0.02), r + 0.02, 24)
-    add("Water_tank", bm, TANK, smooth=True)
+    kit.water_tank(tx, ty, z)
 
     # ---- pipes, antenna, power ----
     bm = bmesh.new()
@@ -288,15 +327,149 @@ def build(NAME):
         boxes("Balcony_lamp_base", IRON, [(lx - 0.06, lx + 0.06, PORCH - 0.05, PORCH, h + 2.05, h + 2.3)])
         boxes("Balcony_lamp", LAMP, [(lx - 0.05, lx + 0.05, PORCH - 0.15, PORCH - 0.05, h + 2.08, h + 2.25)])
 
-    own = [o for o in scene.collection.objects if not o.name.startswith(("Stage", "Cam"))]
-    print(NAME, "objects", len(own), "triangles", sum(len(p.vertices) - 2 for o in own for p in o.data.polygons))
-    return own
+
+# ---- House03 ----
+NW, ND = 4.0, 14.0
+LEAN = (0.035, 0.085, 0.05)  # m to the right per m up, one for each floor
+ROLL = 0.0042               # and its floors sink to that side, more on every one
+
+
+def lean(x, z):
+    """Where a point of the straight house ends up. The bends are at the tops of the slabs."""
+    at, dx = 0.0, 0.0
+    for k, slope in enumerate(LEAN):
+        to = ROOF + k * STOREY if k < len(LEAN) - 1 else 99
+        dx += slope * max(0.0, min(z, to) - at)
+        at = to
+    return x + dx, z - ROLL * min(z, 9.4) * x
+
+
+def narrow(kit):
+    spec, TOP_CEIL, TOP = kit.spec, kit.TOP_CEIL, kit.TOP
+    wall, boxes, tube, add = kit.wall, kit.boxes, kit.tube, kit.add
+    WALL, CONCRETE, RED, IRON, PVC, METAL, LAMP, WOOD = kit.WALL, kit.CONCRETE, kit.RED, kit.IRON, kit.PVC, kit.METAL, kit.LAMP, kit.WOOD
+    BRICK = kit.material("brick", (0.42, 0.17, 0.085), 0.92, wear=((0.08, 0.06, 0.05), 0.55, None), brick=True)
+    CRACK = kit.material("crack", (0.03, 0.028, 0.025), 1.0)
+    CABLE = kit.material("cable", (0.015, 0.015, 0.015), 0.6)
+    bricks = bmesh.new()
+    a, b = -NW / 2, NW / 2
+    # every floor: its left, right and front; the last one was built out over the street and the alley
+    plan = [(a, b, 0.0), (a, b, 0.0), (a, b + 0.2, -0.4)]
+    base = [0.0, ROOF, ROOF + STOREY]
+    small = lambda u, F: ("glass", u, u + 0.7, F + 1.5, F + 2.2)
+    for k, (x0, x1, y0) in enumerate(plan):
+        z0, z1, F = base[k], CEIL + k * STOREY, base[k] + (0.05 if k else FLOOR)
+        pane = lambda i: "lit" if (k, i) in spec["lit"] else "glass"
+        win = lambda u, w, i=9: (pane(i), u, u + w, F + 1.0, F + 2.2)
+        front = [[("door", 0.4, 1.3, F, F + 2.15), win(1.95, 1.5, 0)], [win(0.45, 1.5, 0), ("door", 2.6, 3.45, F, F + 2.15)], [win(0.5, 1.1, 0), win(2.5, 1.1, 1)]][k]
+        right = [[small(5.2, F), win(9.4, 1.2)], [win(3.0, 1.2), small(9.2, F)], [win(2.4, 1.2), win(7.6, 1.2), small(11.6, F)]][k]
+        left = [[win(3.0, 1.2)], [small(2.6, F), win(7.0, 1.2)], [win(4.6, 1.2), small(9.8, F)]][k]
+        back = [[("door", 0.5, 1.4, F, F + 2.15), small(2.4, F)], [win(1.2, 1.5)], [win(0.6, 1.2), small(2.8, F)]][k]
+        to = bricks if k == 2 else None
+        wall((x0, y0), (1, 0), x1 - x0, front, z0, z1, to)
+        wall((x1, y0), (0, 1), ND - y0, right, z0, z1, to)
+        wall((x1, ND), (-1, 0), x1 - x0, back, z0, z1, to)
+        wall((x0, ND), (0, -1), ND - y0, left, z0, z1, to)
+    add("Bricks", bricks, BRICK)
+    kit.finish_walls()
+
+    # ---- slabs, balcony, the bare frame of the last floor ----
+    x0, x1, y0 = plan[2]
+    e = 0.05
+    boxes("Floor_slabs", CONCRETE, [(a - e, b + e, -0.95, ND + e, CEIL, ROOF), (x0 - e, x1 + e, y0 - e, ND + e, CEIL + STOREY, ROOF + STOREY)])
+    boxes("Slab", CONCRETE, [(x0 - 0.15, x1 + 0.15, y0 - 0.3, ND + 0.15, TOP_CEIL, TOP)])
+    boxes("Balcony_floor", RED, [(a, b, -0.9, 0, ROOF, ROOF + 0.05)])
+    boxes("Step", RED, [(a + 0.3, a + 1.5, -0.35, 0, 0, FLOOR - 0.03)])
+    boxes("Back_step", CONCRETE, [(b - 1.5, b - 0.4, ND, ND + 0.35, 0, FLOOR - 0.03)])
+    c, o = 0.2, 0.02
+    ys = (y0, 4.4, 9.1, ND - c)
+    z0 = base[2]
+    boxes("Columns", CONCRETE, [(x, x + c + o, y - (o if y == y0 else 0), y + c + (o if y == ys[-1] else 0), z0, TOP_CEIL) for y in ys for x in (x0 - o, x1 - c)])
+    rail, f0, f1 = [], ROOF + 0.05, ROOF + 1.05
+    for (px, py), (qx, qy) in (((a + 0.05, 0), (a + 0.05, -0.85)), ((a + 0.05, -0.85), (b - 0.05, -0.85)), ((b - 0.05, -0.85), (b - 0.05, 0))):
+        n = round((abs(qx - px) + abs(qy - py)) / 0.13)
+        rail += [(px + (qx - px) * i / n - 0.008, px + (qx - px) * i / n + 0.008, py + (qy - py) * i / n - 0.008, py + (qy - py) * i / n + 0.008, f0, f1) for i in range(1, n + 1)]
+        gx, gy = (0, 0.02) if py == qy else (0.02, 0)
+        rail += [(min(px, qx) - gx, max(px, qx) + gx, min(py, qy) - gy, max(py, qy) + gy, h, h + 0.04) for h in (f0 + 0.08, f1)]
+    boxes("Railing", IRON, rail)
+
+    # ---- roof: a wall of brick, and rods sticking out of the columns for a floor that never came ----
+    t, top = 0.15, TOP + PARAPET
+    boxes("Parapet", BRICK, [(x0, x1, y0, y0 + t, TOP, top), (x0, x1, ND - t, ND, TOP, top), (x0, x0 + t, y0 + t, ND - t, TOP, top), (x1 - t, x1, y0 + t, ND - t, TOP, top)])
+    boxes("Stubs", CONCRETE, [(x - o, x + c + o, y - o, y + c + o, TOP, top + 0.25) for y in ys for x in (x0, x1 - c)])
+    bm = bmesh.new()
+    for i, y in enumerate(ys):
+        for j, x in enumerate((x0, x1 - c)):
+            for m, (dx, dy) in enumerate(((0.04, 0.04), (0.16, 0.04), (0.04, 0.16), (0.16, 0.16))):
+                s = i * 8 + j * 4 + m
+                tube(bm, (x + dx, y + dy, top + 0.2), (x + dx + 0.09 * math.sin(s * 2.4), y + dy + 0.09 * math.cos(s * 1.7), top + 0.8 + 0.12 * math.sin(s)), 0.009, 4)
+    add("Rods", bm, kit.material("rust", (0.17, 0.065, 0.03), 0.9))
+    tx, ty, s = x0 + 1.35, ND - 1.5, 0.95
+    boxes("Tank_stand", BRICK, [(tx - s, tx + s, ty - s, ty + s, TOP, TOP + 1.0)])
+    boxes("Tank_slab", CONCRETE, [(tx - s - 0.08, tx + s + 0.08, ty - s - 0.08, ty + s + 0.08, TOP + 1.0, TOP + 1.1)])
+    kit.water_tank(tx, ty, TOP + 1.1)
+
+    # ---- pipes, cables, antenna. In pieces from bend to bend, so that they follow the walls ----
+    bends = [0.05, ROOF, ROOF + STOREY, TOP_CEIL]
+    bm = bmesh.new()
+    for x, y in ((a - 0.06, 0.5), (b + 0.27, ND - 0.5)):
+        for z0, z1 in zip(bends, bends[1:]):
+            tube(bm, (x, y, z0), (x, y, z1), 0.045)
+    add("Pipes", bm, PVC, smooth=True)
+    bm = bmesh.new()
+    for i, (y, up) in enumerate(((0.9, 2), (1.05, 3), (1.2, 3))):  # one more line for every family that moved in
+        path = [(b + 0.03, y, 1.9)] + [(b + 0.03 + (0.2 if z >= ROOF + STOREY else 0), y + 0.12 * math.sin(i * 2 + z), z) for z in (2.9, ROOF, 4.6, ROOF + STOREY, 7.4, TOP_CEIL)[: up * 2]]
+        for p, q in zip(path, path[1:]):
+            tube(bm, p, q, 0.012, 5)
+    add("Cables", bm, CABLE)
+    boxes("Meters", METAL, [(b, b + 0.16, y - 0.15, y + 0.15, z, z + 0.42) for y, z in ((0.8, 1.45), (1.18, 1.45), (0.8, 0.95))])
+    bm = bmesh.new()
+    ax, ay = x1 - 0.8, 8.0
+    tube(bm, (ax, ay, TOP), (ax, ay, TOP + 2.3), 0.02, 6)
+    tube(bm, (ax - 0.55, ay, TOP + 2.2), (ax + 0.55, ay, TOP + 2.2), 0.012, 4)
+    for i in range(6):
+        l, x = 0.42 - i * 0.05, ax - 0.5 + i * 0.2
+        tube(bm, (x, ay - l, TOP + 2.2), (x, ay + l, TOP + 2.2), 0.008, 4)
+    add("Antenna", bm, METAL)
+    lamps = [(a + 1.55, 2.05), (b - 1.65, ROOF + 1.92)]
+    boxes("Lamp_bases", IRON, [(x - 0.06, x + 0.06, -0.05, 0, z, z + 0.25) for x, z in lamps])
+    boxes("Lamps", LAMP, [(x - 0.05, x + 0.05, -0.15, -0.05, z + 0.03, z + 0.2) for x, z in lamps])
+
+    # ---- cracks, as thin strips on the walls, and timber that props the house up ----
+    bm = bmesh.new()
+
+    def crack(at, u, z, du, dz, n, width, seed):
+        """at(u, z) -> point on the wall. Thin at both ends."""
+        pts = [(u + du * i / n + 0.09 * math.sin(seed + i * 2.3), z + dz * i / n + 0.05 * math.sin(seed + i * 4.1)) for i in range(n + 1)]
+        for i, ((u0, h0), (u1, h1)) in enumerate(zip(pts, pts[1:])):
+            w0, w1 = (width * math.sin(math.pi * (0.04 + 0.92 * j / n)) for j in (i, i + 1))
+            bm.faces.new([bm.verts.new(at(*q)) for q in ((u0 - w0, h0), (u0 + w0, h0 + w0), (u1 + w1, h1 + w1), (u1 - w1, h1))])
+
+    street, alley, far = (lambda u, z: (u, -0.006, z)), (lambda u, z: (b + 0.006, u, z)), (lambda u, z: (a - 0.006, u, z))
+    crack(street, 0.0, 2.35, -0.55, 0.65, 6, 0.012, 1)
+    crack(street, 1.5, 0.3, -0.5, 0.85, 6, 0.010, 4)
+    crack(street, -0.05, 5.6, 0.5, 0.5, 5, 0.010, 2)
+    crack(alley, 6.0, 2.4, 2.2, 0.6, 9, 0.016, 3)
+    crack(alley, 4.3, 4.3, 3.0, 1.7, 13, 0.018, 5)
+    crack(alley, 2.2, 0.2, 1.7, 2.6, 11, 0.018, 7)
+    crack(far, 4.0, 0.4, 2.0, 2.5, 11, 0.018, 6)
+    crack(far, 9.0, 3.5, -1.8, 2.3, 10, 0.016, 8)
+    add("Cracks", bm, CRACK)
+    beams = bmesh.new()
+    for y in (4.2, 8.2):
+        tube(beams, (b + 1.05, y, 0), (b + 0.07, y, CEIL + 0.05), 0.075, 4)
+    add("Props", beams, WOOD)
+    for o in kit.scene.collection.objects:
+        if o.type == "MESH" and not o.name.startswith("Stage"):
+            for v in o.data.vertices:
+                v.co.x, v.co.z = lean(v.co.x, v.co.z)
 
 
 def stage(NAME):
     """Neutral studio light and two cameras, Cam_front and Cam_back, for the review pictures."""
     scene = bpy.data.scenes[NAME]
     up = (HOUSES[NAME]["floors"] - 1) * STOREY
+    slim = HOUSES[NAME].get("narrow")
     for o in [o for o in scene.collection.all_objects if o.name.startswith(("Stage", "Cam"))]:
         bpy.data.objects.remove(o, do_unlink=True)
 
@@ -335,8 +508,12 @@ def stage(NAME):
     bg.inputs[0].default_value, bg.inputs[1].default_value = (0.42, 0.46, 0.52, 1), 0.6
     lamp("Stage_key", (9, -13, 9 + up), (0, 2, 1 + up / 2), 4, 3000 + 350 * up, (1, 0.94, 0.86))
     lamp("Stage_back", (12, 20, 12 + up), (0, 5, 1 + up / 2), 8, 1800 + 200 * up, (0.85, 0.92, 1))
-    scene.camera = camera("Cam_front", (3.6 + up / 2, -14.5 - up, 2.5 + up / 2), (0.1, 2, 1.95 + up * 0.55), 31)
-    camera("Cam_back", (15 + up / 2, 20 + up / 2, 9.5 + up), (0, 4.5, 1.6 + up / 2), 34)
-    scene.render.resolution_x, scene.render.resolution_y = 1600, 900
+    if slim:
+        scene.camera = camera("Cam_front", (4.6, -16.5, 3.0), (0.75, 2.5, 5.3), 38)
+        camera("Cam_back", (15, 24, 14.5), (0.5, 6.6, 5.0), 42)
+    else:
+        scene.camera = camera("Cam_front", (3.6 + up / 2, -14.5 - up, 2.5 + up / 2), (0.1, 2, 1.95 + up * 0.55), 31)
+        camera("Cam_back", (15 + up / 2, 20 + up / 2, 9.5 + up), (0, 4.5, 1.6 + up / 2), 34)
+    scene.render.resolution_x, scene.render.resolution_y = (1200, 1200) if slim else (1600, 900)
     scene.render.engine = "CYCLES"
     scene.cycles.samples, scene.cycles.use_denoising = 64, True
