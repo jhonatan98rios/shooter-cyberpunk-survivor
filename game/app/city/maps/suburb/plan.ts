@@ -1,4 +1,5 @@
 import type { Pose } from "../../cars/car";
+import { LAMP } from "../../config/world";
 import { mulberry32, rand } from "../../core/math";
 import { createNav } from "../../enemies/nav";
 import type { House, View } from "../types";
@@ -7,9 +8,13 @@ import type { House, View } from "../types";
 // each side, shops among the first ones, and the house of the crime boss across its east end. Pure, so it is unit tested. Units: metres.
 
 export const STREET_HALF = 7; // the asphalt is 14 m wide, its middle on z = 0
-export const SIDEWALK_W = 3; // flat, no kerb
+export const SIDEWALK_W = 3;
 export const HOUSE_LINE = STREET_HALF + SIDEWALK_W; // the fronts of the first row
 export const LENGTH = 150; // the street runs from x = -LENGTH to LENGTH
+
+export const CROSSINGS = [-95, -20, 55, 130]; // x of the zebra crossings
+export const CROSSING = { half: 1.5, stop: 4, clear: 9 }; // m from its middle: the stripes, the stop lines, and where lines, LEDs and parked cars keep away
+export const YARD_Z = 21.5; // middle of the strip between the first and the second row
 
 type Kind = { heights: readonly number[]; width: readonly [number, number] }; // width: along the street
 // The super jump reaches 4 m from the street: every other roof is reached over a lower one, so 4 comes twice as often.
@@ -49,6 +54,12 @@ export const MANSION: House[] = [
   ...[-1, 1].map((s) => ({ x: LENGTH + 9, z: s * 11, sx: 10, sz: 8, h: 4 })),
 ];
 
+// Lamp posts on the kerb side of both sidewalks, staggered.
+export const LAMP_SPOTS = [-1, 1].flatMap((s) => {
+  const first = -LENGTH + 8 + (s > 0 ? LAMP.stagger : 0);
+  return Array.from({ length: Math.ceil((LENGTH - first) / LAMP.spacing) }, (_, i) => ({ x: first + i * LAMP.spacing, z: s * (STREET_HALF + 0.9) }));
+});
+
 // The wall around it. He does not get over it, however high he jumps.
 export const WEST = -LENGTH - 16;
 export const EAST = LENGTH + 38;
@@ -59,6 +70,16 @@ export const FENCES = [
   ...[WEST, EAST].map((x) => ({ x, z: 0, sx: WALL, sz: 2 * EDGE_Z + WALL })),
   ...[-1, 1].map((s) => ({ x: (WEST + EAST) / 2, z: s * EDGE_Z, sx: EAST - WEST + WALL, sz: WALL })),
 ];
+
+// Is this point on the raised sidewalk along the street or around its ends?
+export const onKerb = (x: number, z: number): boolean =>
+  x > WEST && x < EAST && Math.abs(z) < HOUSE_LINE && !(Math.abs(x) < LENGTH && Math.abs(z) < STREET_HALF);
+
+// Pieces of the street between the crossings, `clear` m away from each.
+export const spans = (clear: number, x0 = -LENGTH, x1 = LENGTH): [number, number][] => {
+  const cuts = CROSSINGS.filter((c) => c > x0 && c < x1);
+  return [x0, ...cuts.map((c) => c + clear)].map((a, i): [number, number] => [a, i < cuts.length ? cuts[i] - clear : x1]).filter(([a, b]) => b > a);
+};
 
 export const NAV = createNav([{ axis: "x", centre: 0, min: -LENGTH, max: LENGTH, half: STREET_HALF, nodes: [{ x: -LENGTH, z: 0 }, { x: LENGTH, z: 0 }] }]);
 
