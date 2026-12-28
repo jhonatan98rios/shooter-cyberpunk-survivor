@@ -37,26 +37,26 @@ OUT = os.path.join(ROOT, "public/3D/enemies")
 # tattoo: keep the one on his left arm. spray: what was painted over the mask, see spray(). shade: brightness of the mask.
 GANG = {
     "scav": dict(  # thin, everything second-hand
-        mask="patched", gun="smg", neon=(1.0, 0.30, 0.03), height=1.85, build=(0.80, 0.84, 0.82), belly=0,
+        mask="patched", gun="smg", neon=(1.0, 0.30, 0.03), height=2.06, build=(0.80, 0.84, 0.82), belly=0,
         wear=("vest", "shirt", "sleeves", "beanie", "gaiter", "watch"), skin=(0.20, 0.10, 0.06),
         paint=dict(vest=(0.060, 0.042, 0.026), shirt=(0.055, 0.052, 0.045), sleeves=(0.075, 0.070, 0.060), pants=(0.050, 0.046, 0.034),
                    beanie=(0.035, 0.040, 0.024), gaiter=(0.045, 0.035, 0.028), shoes=(0.050, 0.036, 0.024)), dirt=0.8, patches=7),
     "spike": dict(  # muscles, shaved head, spikes
-        mask="mohawk", gun="shotgun", neon=(1.0, 0.02, 0.03), height=1.95, build=(0.98, 1.20, 0.96), belly=0,
+        mask="mohawk", gun="shotgun", neon=(1.0, 0.02, 0.03), height=2.18, build=(0.98, 1.20, 0.96), belly=0,
         wear=("vest", "shirt", "scalp", "gaiter", "necklace"), skin=(0.52, 0.31, 0.23),
         paint=dict(vest=(0.014, 0.013, 0.014), shirt=(0.10, 0.012, 0.012), pants=(0.022, 0.022, 0.025), gaiter=(0.09, 0.012, 0.012), shoes=(0.020, 0.018, 0.018)),
         dirt=0.4, patches=2, tattoo=True),
     "looter": dict(  # wears the mask of a dead policeman
-        mask="patrol", gun="rifle", neon=(0.35, 1.0, 0.08), height=1.90, build=(0.91, 0.96, 0.92), belly=0, spray="stripe", shade=0.9,
+        mask="patrol", gun="rifle", neon=(0.35, 1.0, 0.08), height=2.12, build=(0.91, 0.96, 0.92), belly=0, spray="stripe", shade=0.9,
         wear=("vest", "shirt", "gaiter", "watch", "necklace"), skin=(0.36, 0.20, 0.125),
         paint=dict(vest=(0.032, 0.045, 0.030), shirt=(0.13, 0.12, 0.10), pants=(0.030, 0.042, 0.066), gaiter=(0.030, 0.030, 0.032), shoes=(0.12, 0.11, 0.10)),
         dirt=0.6, patches=4),
     "brute": dict(  # big and heavy
-        mask="assault", gun="lmg", neon=(1.0, 0.42, 0.04), height=2.10, build=(1.10, 1.16, 1.08), chest=0.93, belly=0.035, spray="teeth", shade=0.9,
+        mask="assault", gun="lmg", neon=(1.0, 0.42, 0.04), height=2.30, build=(1.10, 1.16, 1.08), chest=0.93, belly=0.035, spray="teeth", shade=0.9,
         wear=("shirt", "gaiter", "necklace"), skin=(0.075, 0.036, 0.022),
         paint=dict(shirt=(0.19, 0.17, 0.14), pants=(0.040, 0.036, 0.028), gaiter=(0.12, 0.020, 0.014)), dirt=0.7, patches=3, tattoo=True),
     "runner": dict(  # short and lean
-        mask="panorama", gun="smg", neon=(1.0, 0.62, 0.10), height=1.80, build=(0.80, 0.86, 0.80), belly=0, spray="cross", shade=0.75,
+        mask="panorama", gun="smg", neon=(1.0, 0.62, 0.10), height=2.02, build=(0.80, 0.86, 0.80), belly=0, spray="cross", shade=0.75,
         wear=("shirt", "sleeves", "gaiter"), skin=(0.42, 0.26, 0.17),
         paint=dict(shirt=(0.085, 0.030, 0.022), sleeves=(0.085, 0.030, 0.022), pants=(0.055, 0.056, 0.058), gaiter=(0.022, 0.022, 0.024), shoes=(0.09, 0.022, 0.016)),
         dirt=0.55, patches=2),
