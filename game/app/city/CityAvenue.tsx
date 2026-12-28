@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { INFINITE_MONEY } from "./config/economy";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
@@ -40,6 +41,7 @@ export default function CityAvenue() {
   const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off, map } = useSettings();
   const { money: balance } = useProfile();
+  const shownMoney = INFINITE_MONEY ? balance : money; // while playing. Else what this run has made
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
   const getGame = useCallback(() => gameRef.current, []);
   const playing = mode === "fps" && engaged && !dead;
@@ -117,12 +119,12 @@ export default function CityAvenue() {
             </>
           )}
           {touchPlay && <TouchStatus hp={hp} maxHp={maxHp} progress={progress} car={car} />}
-          {playing && !touch && <ThreatBar threat={threat} kills={kills} money={money} low={stats} />}
+          {playing && !touch && <ThreatBar threat={threat} kills={kills} money={shownMoney} low={stats} />}
           {playing && building && <BuildingBar building={building} raised={!!car} touch={touch} />}
           {playing && boss && <BossBar boss={boss} low={stats} touch={touch} />}
           {touchPlay && (
             <TouchCorner low={stats}>
-              <ThreatBar threat={threat} kills={kills} money={money} touch />
+              <ThreatBar threat={threat} kills={kills} money={shownMoney} touch />
               {!driving && <AmmoCounter ammo={ammo} touch />}
             </TouchCorner>
           )}
