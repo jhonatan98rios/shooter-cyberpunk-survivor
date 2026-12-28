@@ -1,24 +1,23 @@
-import { ASSETS } from "../../config/assets";
-import type { HouseKind } from "../../config/buildings";
+import { ASSETS, type AssetKey } from "../../config/assets";
 import type { Pose } from "../../cars/car";
-import { LAMP } from "../../config/world";
+import { KERB_H, LAMP } from "../../config/world";
 import type { Rect } from "../../core/collision";
 import { mulberry32, rand } from "../../core/math";
 import { createNav, type Point, type Road } from "../../enemies/nav";
-import type { Lot } from "../lot";
+import { shapeOf, type Lot, type Side } from "../lot";
 import type { House, View } from "../types";
 
 // The suburb, for running over the roofs: two parallel streets along x, joined at both ends by a street along z, so that
 // the four are a ring, and by lanes through the block between them. Two rows of low houses along every side of the two
-// streets, groceries among them. The housing block closes the east end, the house of the crime boss the west one.
+// streets, with one market, one workshop and one grocery among them. The housing block closes the east end, the house of the crime boss the west one.
 // Pure, so it is unit tested. Units: metres.
 
 export const STREET_HALF = 7; // the asphalt is 14 m wide
 export const SIDEWALK_W = 3;
 export const HOUSE_LINE = STREET_HALF + SIDEWALK_W; // from the middle of a street to the fronts of its houses
-const DEPTH = [8, 10] as const; // of a house
-const YARD = 3; // between the deepest houses of two rows
-export const STREET_Z = HOUSE_LINE + DEPTH[1] + YARD / 2; // the two streets are centred on z = -STREET_Z and STREET_Z
+const DEPTH = 10; // m a row takes: the houses are 9 m deep, and there is a step behind them
+const YARD = 3; // between two rows
+export const STREET_Z = HOUSE_LINE + DEPTH + YARD / 2; // the two streets are centred on z = -STREET_Z and STREET_Z
 export const END_X = 130; // the streets that join them on x = -END_X and END_X
 export const LENGTH = END_X - STREET_HALF; // the two streets run from x = -LENGTH to LENGTH, up to the asphalt of the others
 export const BLOCK_X = END_X - HOUSE_LINE; // the block between them
@@ -30,76 +29,104 @@ export const LANE_HALF = 2.5;
 export const CROSSINGS = LANES; // zebra crossings on both streets, where the lanes come out
 export const CROSSING = { half: 1.5, stop: 4, clear: 9 }; // m from its middle: the stripes, the stop lines, and where lines, LEDs and parked cars keep away
 
-type Kind = { kind: HouseKind; heights: readonly number[]; width: readonly [number, number] }; // width: along the street
-// The super jump reaches 4 m from the street: every other roof is reached over a lower one, so 4 comes twice as often.
-const HOUSE: Kind = { kind: "house", heights: [4, 4, 4.5, 5, 5.5, 6], width: [8, 13] };
-const SHOP: Kind = { kind: "shop", heights: [6.5, 7, 7.5, 8], width: [13, 18] };
-const SHOP_EVERY = 5; // buildings of a row on a street
-const ALLEY = [1.5, 5] as const; // between two neighbours: he can jump over any of them
-const TYPICAL = 14; // m a house and its alley take
-
-export const BACK_LINE = HOUSE_LINE + DEPTH[1] + YARD; // from the middle of a street to the outer second row
-export const EDGE_Z = STREET_Z + BACK_LINE + DEPTH[1] + 6;
+export const BACK_LINE = HOUSE_LINE + DEPTH + YARD; // from the middle of a street to the outer second row
+export const EDGE_Z = STREET_Z + BACK_LINE + DEPTH + 6;
 export const WEST = -FRONT_X - 38;
 export const EAST = FRONT_X + ASSETS.soviet.d + 6;
 
-// ---- Buildings with a model ----
-// The groceries stand in the outer rows, which are deep enough. Each takes the place of a house in both of them, with an alley on each side.
-const GROCERY = { x: { "-1": [-96, 0, 100], "1": [-48, 48, 112] }, wall: 8.6, slot: 12, ground: -0.24 }; // wall, slot: m from its middle; ground: its floor is 0.3 m thick, this brings it down to the sidewalk
-export const LOTS: Lot[] = [
-  ...SIDES.flatMap((s) => GROCERY.x[s].map((c, i): Lot => ({ id: `${s < 0 ? "N" : "S"}G${i + 1}`, asset: "grocery", side: s < 0 ? "N" : "S", c, line: s * (STREET_Z + HOUSE_LINE), w: ASSETS.grocery.w, d: ASSETS.grocery.d, y: GROCERY.ground }))),
-  { id: "HB", asset: "soviet", side: "E", c: 0, line: FRONT_X, w: ASSETS.soviet.w, d: ASSETS.soviet.d, y: 0 },
-];
-export const HOUSING_BLOCK = LOTS.length - 1; // its place in LOTS
-
-// ---- Houses ----
+// ---- Buildings ----
 type Span = [number, number];
+type Cut = { c: number; half: number };
 // Pieces of x0..x1 without `half` m on each side of the cuts.
-const between = (cuts: readonly number[], half: number, x0: number, x1: number): Span[] => {
-  const inside = cuts.filter((c) => c > x0 && c < x1);
-  return [x0, ...inside.map((c) => c + half)].map((a, i): Span => [a, i < inside.length ? inside[i] - half : x1]).filter(([a, b]) => b > a);
+const between = (cuts: readonly Cut[], x0: number, x1: number): Span[] => {
+  const inside = cuts.filter(({ c }) => c > x0 && c < x1).sort((a, b) => a.c - b.c);
+  return [x0, ...inside.map((q) => q.c + q.half)].map((a, i): Span => [a, i < inside.length ? inside[i].c - inside[i].half : x1]).filter(([a, b]) => b - a > 1e-6);
+};
+const cuts = (at: readonly number[], half: number): Cut[] => at.map((c) => ({ c, half }));
+
+// Their floors are as high as the sidewalk, on ground that is lower: how far each model reaches below its floor.
+const GROUND = { house: KERB_H - 0.2, grocery: -0.24 };
+// A building with its walls (the first of ASSETS.solids) on `line`: its eaves, and what the shops put out, are over the sidewalk.
+const put = (id: string, asset: AssetKey, side: Side, c: number, line: number): Lot => {
+  const { w, d, solids } = ASSETS[asset];
+  const out = side === "N" || side === "W" ? 1 : -1; // from the walls to the street
+  return { id, asset, side, c, line: line + out * solids![0].d[0], w, d, y: GROUND.house };
 };
 
-// Houses side by side from one end of every span to the other. line: z of their fronts; back: which way along z they go from there.
-function row(line: number, back: 1 | -1, spans: readonly Span[], shops: boolean, rng: () => number): House[] {
-  const houses: House[] = [];
-  for (const [from, to] of spans) {
-    const alleys = Array.from({ length: Math.max(1, Math.round((to - from) / TYPICAL)) - 1 }, () => rand(ALLEY[0], ALLEY[1], rng));
-    const own = [...alleys, 0].map((alley) => {
-      const { kind, heights, width } = shops && houses.length % SHOP_EVERY === 2 ? SHOP : HOUSE;
-      const fit = heights.filter((h) => h !== houses.at(-1)?.h); // two neighbours are never equally high
-      const house: House = { x: 0, z: 0, sx: rand(width[0], width[1], rng), sz: rand(DEPTH[0], DEPTH[1], rng), h: fit[Math.floor(rng() * fit.length)], kind };
-      houses.push(house);
-      return { house, alley };
-    });
-    const sum = (of: (o: (typeof own)[number]) => number) => own.reduce((total, o) => total + of(o), 0);
-    const k = (to - from - sum((o) => o.alley)) / sum((o) => o.house.sx); // all a little wider or narrower, so that they fill it
-    let x = from;
-    for (const { house, alley } of own) {
-      house.sx *= k;
-      house.x = x + house.sx / 2;
-      house.z = line + (back * house.sz) / 2;
-      x += house.sx + alley;
+// In the outer rows some are deeper than one row and take the place of a house in both. Each has an alley on both sides.
+// wall, slot: m from its middle, without and with the alleys.
+type Deep = { c: number; asset: "grocery" | "house_03"; wall: number; slot: number };
+const grocery = (c: number): Deep => ({ c, asset: "grocery", wall: 8.6, slot: 12 });
+const narrow = (c: number): Deep => ({ c, asset: "house_03", wall: 2.6, slot: 4.4 });
+const DEEP = { "-1": [narrow(-60), narrow(-51.2), narrow(19.2), narrow(28)], "1": [narrow(-72), narrow(-17.8), narrow(-9), grocery(36.9)] };
+
+const ALLEY = [2, 5] as const; // m between two neighbours: he can jump over any of them
+const WIDTH = { house_01: 13, house_02: 13, market_01: 8, workshop_01: 8 }; // m, of their walls
+type Shop = { span: number; at: number; asset: "market_01" | "workshop_01" }; // which house it takes the place of
+
+// Houses side by side from one end of every span to the other. line: z of their fronts; side: of the street they are on.
+function row(id: string, line: number, side: "N" | "S", spans: readonly Span[], beside: readonly Deep[], rng: () => number, shop?: Shop): Lot[] {
+  const tall = beside.filter((q) => q.asset === "house_03").flatMap((q) => [q.c - q.slot, q.c + q.slot]);
+  const nextToTall = (x: number) => tall.some((t) => Math.abs(t - x) < 0.01);
+  const lots: Lot[] = [];
+  spans.forEach(([from, to], k) => {
+    const special = shop?.span === k ? shop : null;
+    const spare = special ? WIDTH.house_01 - WIDTH[special.asset] : 0;
+    const n = Math.max(1, Math.floor((to - from + spare + ALLEY[0]) / (WIDTH.house_01 + ALLEY[0]) + 1e-6));
+    // The super jump reaches 4 m: a house of two floors is climbed over one with a single floor next to it, and one of
+    // three floors over one with two.
+    const assets: (keyof typeof WIDTH)[] = [];
+    for (let i = 0; i < n; i++) {
+      const before = assets[i - 1];
+      const edge = (i === 0 && nextToTall(from)) || (i === n - 1 && nextToTall(to));
+      if (special?.at === i) assets.push(special.asset);
+      else if (edge) assets.push("house_02");
+      else assets.push((before && before !== "house_01") || special?.at === i + 1 || (i === n - 2 && nextToTall(to)) || rng() < 0.4 ? "house_01" : "house_02");
     }
-  }
-  return houses;
+    const share = Array.from({ length: n - 1 }, () => rand(0.6, 1.4, rng));
+    const sum = share.reduce((a, b) => a + b, 0);
+    const free = to - from - assets.reduce((a, q) => a + WIDTH[q], 0) - (n - 1) * ALLEY[0];
+    let x = from;
+    assets.forEach((asset, i) => {
+      lots.push(put(`${id}${lots.length + 1}`, asset, side, x + WIDTH[asset] / 2, line));
+      x += WIDTH[asset] + ALLEY[0] + (free * (share[i] ?? 0)) / sum;
+    });
+  });
+  return lots;
 }
 
 const rng = mulberry32(9043);
-export const HOUSES: House[] = [
-  ...SIDES.flatMap((s) => [
-    ...row(s * (STREET_Z + HOUSE_LINE), s, between(GROCERY.x[s], GROCERY.slot, -FRONT_X + 2, FRONT_X - 2), true, rng),
-    ...row(s * (STREET_Z + BACK_LINE), s, between(GROCERY.x[s], GROCERY.slot, WEST + 6, EAST - 6), false, rng),
-    ...row(s * (STREET_Z - HOUSE_LINE), s < 0 ? 1 : -1, between(LANES, LANE_HALF, -BLOCK_X, BLOCK_X), true, rng),
-  ]),
+const slots = (s: 1 | -1): Cut[] => DEEP[s].map(({ c, slot }) => ({ c, half: slot }));
+export const LOTS: Lot[] = [
+  ...SIDES.flatMap((s) => {
+    const [out, inner] = s < 0 ? (["N", "S"] as const) : (["S", "N"] as const);
+    const front = s * (STREET_Z + HOUSE_LINE);
+    return [
+      ...row(`${out}F`, front, out, between(slots(s), -FRONT_X + 2, FRONT_X - 2), DEEP[s], rng, s < 0 ? { span: 0, at: 3, asset: "market_01" } : undefined),
+      ...DEEP[s].map((q, i): Lot => (q.asset === "grocery" ? { id: `${out}G`, asset: q.asset, side: out, c: q.c, line: front, w: ASSETS.grocery.w, d: ASSETS.grocery.d, y: GROUND.grocery } : put(`${out}D${i + 1}`, q.asset, out, q.c, front))),
+      ...row(`${out}B`, s * (STREET_Z + BACK_LINE), out, between(slots(s), WEST + 6, EAST - 6), DEEP[s], rng),
+      ...row(`${out}I`, s * (STREET_Z - HOUSE_LINE), inner, between(cuts(LANES, LANE_HALF), -BLOCK_X, BLOCK_X), [], rng, s > 0 ? { span: 2, at: 1, asset: "workshop_01" } : undefined),
+    ];
+  }),
   // across the west end, on both sides of the big house
-  ...SIDES.flatMap((s): House[] => [
-    { x: -FRONT_X - 6, z: s * 22.5, sx: 10, sz: 9, h: s < 0 ? 4.5 : 5.5, kind: "house" },
-    { x: -FRONT_X - 6, z: s * 35, sx: 10, sz: 9, h: s < 0 ? 5 : 4, kind: "house" },
-    { x: -FRONT_X - 20, z: s * 24, sx: 10, sz: 12, h: 6, kind: "house" },
-    { x: -FRONT_X - 20, z: s * 37, sx: 10, sz: 9, h: 4.5, kind: "house" },
-  ]),
+  ...SIDES.flatMap((s): Lot[] => {
+    const at = (n: number, asset: AssetKey, z: number, back: number) => put(`W${s < 0 ? "N" : "S"}${n}`, asset, "W", s * z, -FRONT_X - back);
+    return [at(1, "house_02", 23, 0), at(2, "house_03", 34, 0), at(3, "house_03", 40.5, 0), at(4, "house_01", 23, 17), at(5, "house_03", 34, 17), at(6, "house_03", 40.5, 17)];
+  }),
+  { id: "HB", asset: "soviet", side: "E", c: 0, line: FRONT_X, w: ASSETS.soviet.w, d: ASSETS.soviet.d, y: 0 },
 ];
+export const HOUSING_BLOCK = LOTS.length - 1; // its place in LOTS
+const WALLS = LOTS.map((l) => shapeOf(l)[0]);
+
+// The buildings along the two streets. street, side: places in SIDES, the street and the side of it. bright: it has more
+// light in front of it than the others, as every shop has.
+export type Front = { lot: number; x: number; z: number; street: number; side: number; bright: boolean };
+export const FRONTS: Front[] = LOTS.flatMap((l, lot) => {
+  const z = Math.sign(l.line) * STREET_Z;
+  const { z0, z1, x0, x1 } = WALLS[lot];
+  if ((l.side !== "N" && l.side !== "S") || Math.min(Math.abs(z0 - z), Math.abs(z1 - z)) > HOUSE_LINE + 6) return [];
+  return [{ lot, x: (x0 + x1) / 2, z, street: z < 0 ? 0 : 1, side: l.side === "N" ? 0 : 1, bright: !l.asset.startsWith("house") || lot % 4 === 0 }];
+});
 
 // The house of the crime boss: a big block with two low wings around a forecourt. The way up is over a wing.
 export const MANSION: House[] = [
@@ -149,7 +176,7 @@ export const PAVED: Rect[] = [
 export const onKerb = (x: number, z: number): boolean => PAVED.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 
 // Pieces of a street between the crossings, `clear` m away from each.
-export const spans = (clear: number): Span[] => between(CROSSINGS, clear, -LENGTH, LENGTH);
+export const spans = (clear: number): Span[] => between(cuts(CROSSINGS, clear), -LENGTH, LENGTH);
 
 // ---- Ways ----
 const corners = (z: number): Point[] => [{ x: -END_X, z }, { x: END_X, z }];
@@ -160,18 +187,18 @@ export const NAV = createNav([
 
 // On foot there are more: the yards between the rows, a way along the wall all around, the lanes, and every few metres
 // an alley through a row.
-const YARD_Z = STREET_Z + HOUSE_LINE + DEPTH[1] + YARD / 2; // middle of the outer yards; the one in the block is on z = 0
+const YARD_Z = STREET_Z + HOUSE_LINE + DEPTH + YARD / 2; // middle of the outer yards; the one in the block is on z = 0
 const ROUND = { z: EDGE_Z - 3, west: WEST + 3, east: EAST - 3 };
-const ALLEY_WAY = { every: 24, narrowest: 2, last: END_X - 5 }; // m; last: x of the outermost ones
+const ALLEY_WAY = { every: 24, narrowest: 1.9, last: END_X - 5 }; // m; last: x of the outermost ones
 type Way = { x: number; half: number };
 // Gaps of the row with its fronts on z = line, far enough from the ways there are already.
-const alleys = (line: number, back: number, known: readonly Way[]): Way[] => {
+const alleys = (line: number, known: readonly Way[]): Way[] => {
   const found: Way[] = [...known];
-  const inRow = HOUSES.filter((h) => Math.abs(h.x) < FRONT_X && Math.abs(h.z - (back * h.sz) / 2 - line) < 0.1).sort((a, b) => a.x - b.x);
+  const inRow = WALLS.filter((r) => Math.min(Math.abs(r.z0 - line), Math.abs(r.z1 - line)) < 0.1).sort((a, b) => a.x0 - b.x0);
   inRow.slice(1).forEach((h, i) => {
-    const [from, to] = [inRow[i].x + inRow[i].sx / 2, h.x - h.sx / 2];
+    const [from, to] = [inRow[i].x1, h.x0];
     const x = (from + to) / 2;
-    if (to - from < ALLEY_WAY.narrowest || to - from > ALLEY[1] + 0.1 || Math.abs(x) > ALLEY_WAY.last) return; // a wider one is the place of a grocery
+    if (to - from < ALLEY_WAY.narrowest || to - from > ALLEY[1] + 0.1 || Math.abs(x) > ALLEY_WAY.last) return; // a wider one is the place of a deep building
     if (found.every((f) => Math.abs(f.x - x) >= ALLEY_WAY.every)) found.push({ x, half: (to - from) / 2 });
   });
   return found.slice(known.length);
@@ -186,10 +213,10 @@ const FOOT: Road[] = (() => {
   for (const w of lanes) roads.push(across(w, [-STREET_Z, 0, STREET_Z]));
   for (const s of SIDES) {
     const street = s * STREET_Z;
-    const beside = GROCERY.x[s].flatMap((c) => SIDES.map((t): Way => ({ x: c + (t * (GROCERY.wall + GROCERY.slot)) / 2, half: (GROCERY.slot - GROCERY.wall) / 2 })));
-    const front = alleys(s * (STREET_Z + HOUSE_LINE), s, beside);
-    const behind = alleys(s * (STREET_Z + BACK_LINE), s, beside);
-    const inner = alleys(s * (STREET_Z - HOUSE_LINE), -s, lanes);
+    const beside = DEEP[s].flatMap(({ c, wall, slot }) => SIDES.map((t): Way => ({ x: c + (t * (wall + slot)) / 2, half: (slot - wall) / 2 })));
+    const front = alleys(s * (STREET_Z + HOUSE_LINE), beside);
+    const behind = alleys(s * (STREET_Z + BACK_LINE), beside);
+    const inner = alleys(s * (STREET_Z - HOUSE_LINE), lanes);
     const sorted = (...zs: number[]) => zs.sort((a, b) => a - b);
     for (const w of beside) roads.push(across(w, sorted(street, s * YARD_Z, s * ROUND.z)));
     for (const w of front) roads.push(across(w, sorted(street, s * YARD_Z)));
@@ -200,7 +227,7 @@ const FOOT: Road[] = (() => {
     // the streets first: where two ways are equally near, they count
     roads.unshift({ axis: "x", centre: street, min: -END_X, max: END_X, half: STREET_HALF, nodes: [...at(street, [...lanes, ...beside, ...front, ...inner]), ...corners(street)].sort(byX) });
     const all = at(s * YARD_Z, [...beside, ...front, ...behind]);
-    for (const [x0, x1] of between(GROCERY.x[s], GROCERY.wall, -FRONT_X + 2, FRONT_X - 2)) roads.push({ axis: "x", centre: s * YARD_Z, min: x0, max: x1, half: YARD / 2, nodes: all.filter(({ x }) => x > x0 && x < x1) });
+    for (const [x0, x1] of between(DEEP[s].map(({ c, wall }) => ({ c, half: wall })), -FRONT_X + 2, FRONT_X - 2)) roads.push({ axis: "x", centre: s * YARD_Z, min: x0, max: x1, half: YARD / 2, nodes: all.filter(({ x }) => x > x0 && x < x1) });
     roads.push({ axis: "x", centre: s * ROUND.z, min: ROUND.west, max: ROUND.east, half: 2.5, nodes: at(s * ROUND.z, [{ x: ROUND.west }, ...beside, ...behind, { x: ROUND.east }]) });
   }
   roads.push({ axis: "x", centre: 0, min: -END_X, max: END_X, half: YARD / 2, nodes: [...middle, ...corners(0)].sort(byX) });

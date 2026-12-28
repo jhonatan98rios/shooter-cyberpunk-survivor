@@ -8,6 +8,7 @@ export type Breakable = {
   health: number;
   fall?: Partial<FallStyle>; // where it differs from BUILDINGS.fall
   shake?: number; // how much of BUILDINGS.shake, 1 if missing
+  thin?: true; // it breaks into plates: less of one is left on a street
   rubble?: number; // m, what is left to stand on of one with a roof, BUILDINGS.onRoof.rubble if missing
 };
 export type Destructible = Breakable & { model: string }; // the fractured version, same place and size as the whole one
@@ -20,6 +21,13 @@ const HEALTH = 2700;
 const CAVES_IN: Partial<FallStyle> = { out: 1.5, grip: 0.02, room: 0.3 };
 // For one of a single floor: its blocks are as high as itself and would stand on each other.
 const GOES_FLAT: Partial<FallStyle> = { ...CAVES_IN, room: 0.5 };
+
+// For the hollow ones of the suburb, whose walls are thin: they fall over, and the roof on top of them.
+const FOLDS: Partial<FallStyle> = { out: 0.35, spin: 2, grip: 0.02, room: 0.08, timeLimit: 8 };
+const FOLDS_HIGH: Partial<FallStyle> = { ...FOLDS, grip: 0.15 }; // with more than one floor the pieces would slide across the street
+// A missile for a house, two for a shop, three for the mansion.
+const HOUSE = { health: 900, shake: 0.4, thin: true } as const;
+const SHOP = { health: 1800, shake: 0.5, thin: true } as const;
 
 // Only the models listed here take damage. The others need a fractured version first (art/buildings).
 export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
@@ -34,15 +42,18 @@ export const DESTRUCTIBLE: Partial<Record<AssetKey, Destructible>> = {
   construction: { name: "Construction Site", model: "/buildings/construction/collapse.glb", health: HEALTH, fall: CAVES_IN },
   fastfood: { name: "Fast Food", model: "/buildings/fastfood/collapse.glb", health: HEALTH, fall: GOES_FLAT },
   grocery: { name: "Grocery", model: "/buildings/grocery/collapse.glb", health: HEALTH, fall: GOES_FLAT, rubble: 2.4 },
+  house_01: { ...HOUSE, name: "House", model: "/buildings/house_01/collapse.glb", fall: FOLDS },
+  house_02: { ...HOUSE, name: "House", model: "/buildings/house_02/collapse.glb", fall: FOLDS_HIGH },
+  house_03: { ...HOUSE, name: "House", model: "/buildings/house_03/collapse.glb", fall: FOLDS_HIGH },
+  market_01: { ...SHOP, name: "Zé's Market", model: "/buildings/market_01/collapse.glb", fall: FOLDS_HIGH },
+  workshop_01: { ...SHOP, name: "Tonho's Workshop", model: "/buildings/workshop_01/collapse.glb", fall: FOLDS_HIGH },
 };
 
-// The plain houses of a map with roofs to stand on (maps/types.ts House). A missile for a house, three for the mansion.
-const FOLDS: Partial<FallStyle> = { out: 0.35, spin: 2, grip: 0.02, room: 0.08, timeLimit: 8 }; // thin walls: they fall over, and the roof on top of them
-export type HouseKind = "house" | "shop" | "mansion";
+// The buildings of a map that are plain blocks with a roof to stand on (maps/types.ts House).
+export type HouseKind = "house" | "mansion";
 export const HOUSES: Record<HouseKind, Breakable> = {
-  house: { name: "House", health: 900, fall: FOLDS, shake: 0.4 },
-  shop: { name: "Shop", health: 1800, fall: FOLDS, shake: 0.5 },
-  mansion: { name: "Mansion", health: HEALTH, fall: FOLDS, shake: 0.8 },
+  house: { ...HOUSE, name: "House", fall: FOLDS },
+  mansion: { name: "Mansion", health: HEALTH, fall: FOLDS, shake: 0.8, thin: true },
 };
 
 export const BUILDINGS = {

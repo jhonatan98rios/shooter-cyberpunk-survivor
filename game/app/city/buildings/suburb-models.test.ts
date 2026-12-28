@@ -3,22 +3,22 @@ import RAPIER from "@dimforge/rapier3d-compat";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { BUILDINGS, HOUSES } from "../config/buildings";
+import { ASSETS } from "../config/assets";
+import { BUILDINGS, DESTRUCTIBLE } from "../config/buildings";
 import { isUnder, reach } from "./building";
 import { createFall } from "./fall";
 import { prepareFractured, type Fractured } from "./fractured";
 
-// The fractured models of the suburb (art/buildings/fracture_suburb.py) with the real physics. They are not on the map yet.
-// grip: for their FallStyle. The higher ones need more of it than a house of one floor, or their pieces slide across the street.
+// The fractured models of the suburb (art/buildings/fracture_suburb.py) with the real physics.
 const MODELS = [
-  { id: "house_01", size: [13, 3.75, 9], grip: 0.02 },
-  { id: "house_02", size: [13, 6.8, 9], grip: 0.15 },
-  { id: "house_03", size: [4.75, 9.9, 14.95], grip: 0.15 },
-  { id: "market_01", size: [8, 6.8, 10.2], grip: 0.15 },
-  { id: "workshop_01", size: [8, 6.8, 11], grip: 0.15 },
+  { id: "house_01", size: [13, 3.75, 9] },
+  { id: "house_02", size: [13, 6.8, 9] },
+  { id: "house_03", size: [4.75, 9.9, 14.95] },
+  { id: "market_01", size: [8, 6.8, 10.2] },
+  { id: "workshop_01", size: [8, 6.8, 11] },
 ] as const;
 
-describe.each(MODELS)("the pieces of $id", ({ id, size, grip }) => {
+describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
   let model: Fractured;
   let root: THREE.Group;
   beforeAll(async () => {
@@ -28,7 +28,7 @@ describe.each(MODELS)("the pieces of $id", ({ id, size, grip }) => {
     model = prepareFractured(root);
   });
   const play = (watch?: (fall: ReturnType<typeof createFall>) => void) => {
-    const fall = createFall(RAPIER, model.blocks, { ...BUILDINGS.fall, ...HOUSES.house.fall, grip });
+    const fall = createFall(RAPIER, model.blocks, { ...BUILDINGS.fall, ...DESTRUCTIBLE[id]!.fall });
     while (!fall.done()) {
       fall.update(1 / 60);
       watch?.(fall);
@@ -86,5 +86,39 @@ describe.each(MODELS)("the pieces of $id", ({ id, size, grip }) => {
     expect(existsSync(`public/buildings/${id}/metadata.json`)).toBe(true);
     const data = JSON.parse(readFileSync(`public/buildings/${id}/metadata.json`, "utf8"));
     expect(data.blocks.map((b: { id: string }) => b.id).sort()).toEqual(model.blocks.map((b) => b.id).sort());
+  });
+});
+
+// The whole ones (art/buildings/export_suburb.py), read without a browser: only their description, not the textures.
+describe.each(MODELS)("the whole $id", ({ id, size }) => {
+  type Gltf = { accessors: { min?: number[]; max?: number[]; count: number }[]; meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[]; materials: { name: string; emissiveTexture?: object; pbrMetallicRoughness: { baseColorTexture?: object } }[]; images: { mimeType: string }[] };
+  const file = readFileSync(`public/3D/${ASSETS[id].file}.glb`);
+  const gltf: Gltf = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8"));
+  const parts = gltf.meshes.flatMap((m) => m.primitives);
+  const box = new THREE.Box3();
+  for (const p of parts) {
+    const { min, max } = gltf.accessors[p.attributes.POSITION];
+    box.expandByPoint(new THREE.Vector3(...min!)).expandByPoint(new THREE.Vector3(...max!));
+  }
+  test("is as big as ASSETS says, with its walls where the broken one has them", () => {
+    const { w, d, h, solids } = ASSETS[id];
+    const s = box.getSize(new THREE.Vector3());
+    expect(Math.abs(s.x - w)).toBeLessThan(0.06);
+    expect(Math.abs(s.y - h)).toBeLessThan(0.06);
+    expect(Math.abs(s.z - d)).toBeLessThan(0.06);
+    const walls = solids![0];
+    const middle = (box.min.x + box.max.x) / 2;
+    expect(Math.abs(walls.x[0] + middle + size[0] / 2)).toBeLessThan(0.8); // the narrow one leans, and its broken version is measured from foot to roof
+    const depth = walls.d[1] - walls.d[0];
+    expect(Math.abs(box.max.z - walls.d[0] - depth / 2)).toBeLessThan(0.06); // the middle of its walls is the origin
+  });
+  test("is two draw calls: its walls with textures that also glow, and details without any", () => {
+    expect(parts.length).toBe(2);
+    const [body, details] = ["Suburb_Body", "Suburb_Details"].map((n) => gltf.materials.findIndex((m) => m.name === n));
+    expect(gltf.materials[body].emissiveTexture).toBeDefined(); // the light tiers keep the textures of what glows only
+    expect(gltf.materials[body].pbrMetallicRoughness.baseColorTexture).toBeDefined();
+    expect(parts.find((p) => p.material === details)!.attributes.COLOR_0).toBeDefined();
+    expect(parts.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0)).toBeLessThan(14000);
+    for (const i of gltf.images) expect(i.mimeType).toBe("image/webp");
   });
 });

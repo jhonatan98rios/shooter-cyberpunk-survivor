@@ -33,14 +33,15 @@ import { houseModel } from "./house-model";
 
 type State = "whole" | "waiting" | "charged" | "falling" | "ruin";
 
-// rects: of its walls, whose tops change when it falls; tops: while it stands; body: around them all
+// rects: of its walls, whose tops change when it falls; tops: while it stands; body: around its roofs
 type Roof = { rects: readonly Rect[]; tops: readonly number[]; body: THREE.Box3 };
 
 const roofOf = (rects: readonly Rect[]): Roof | null => {
   if (!rects.some((r) => r.top !== undefined)) return null;
   const tops = rects.map((r) => r.top!);
   const body = new THREE.Box3();
-  for (const r of rects) body.expandByPoint(new THREE.Vector3(r.x0, 0, r.z0)).expandByPoint(new THREE.Vector3(r.x1, r.top!, r.z1));
+  for (const r of rects) if (!r.ledge) body.expandByPoint(new THREE.Vector3(r.x0, 0, r.z0)).expandByPoint(new THREE.Vector3(r.x1, r.top!, r.z1));
+  body.max.y = Math.max(...tops); // whoever stands on something on the roof is on it too
   return { rects, tops, body };
 };
 
@@ -197,14 +198,17 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
     const { place, box } = b.placed;
     const model = modelOf(b);
     const centre = new THREE.Vector3().setFromMatrixPosition(place);
-    // the buildings around it hold the blocks, as if they had no roof to land on; ruins are low
-    const solids = lots.placed().filter((o) => o !== b.placed && o.box.distanceToPoint(centre) < 90).map((o) => {
+    // the buildings around it hold the blocks: the ones with a flat roof as high as that is now, the others as if they
+    // had none to land on; their ruins are low
+    const solids: THREE.Box3[] = [];
+    for (const o of lots.placed()) {
+      if (o === b.placed || o.box.distanceToPoint(centre) > 90) continue;
       const other = buildings.find((q) => q.placed === o);
-      return new THREE.Box3(o.box.min, new THREE.Vector3(o.box.max.x, other?.rubble ? 4 : 200, o.box.max.z));
-    });
+      if (!other?.roof) solids.push(new THREE.Box3(o.box.min, new THREE.Vector3(o.box.max.x, other?.rubble ? 4 : 200, o.box.max.z)));
+    }
     for (const q of buildings) {
-      if (!q.house || q === b || q.placed.box.distanceToPoint(centre) > 40) continue;
-      solids.push(q.placed.box.clone().setFromPoints([q.placed.box.min, q.placed.box.max.clone().setY(q.roof!.rects[0].top!)]));
+      if (!q.roof || q === b || q.placed.box.distanceToPoint(centre) > 40) continue;
+      for (const r of q.roof.rects) if (!r.ledge) solids.push(new THREE.Box3(new THREE.Vector3(r.x0, 0, r.z0), new THREE.Vector3(r.x1, r.top!, r.z1)));
     }
     b.fall = createFall(rapier!, model.blocks, { ...BUILDINGS.fall, ...b.type.fall }, place, solids, groundOf(b));
     b.rubble = createRubble(model, shadows);
@@ -244,7 +248,7 @@ export function createBuildings({ world, hits, rects, map, houses, lots, open, q
         fall.dispose();
         blockStreet(b);
         setSolid(b, true);
-        b.onStreet = fall.blocks.filter((q) => inTheWay(b, q, footprint(q, reach(q, size)))).map((block) => ({ block, from: block.position.y, to: groundOf(b) + (b.house ? BUILDINGS.street.leftoverThin : BUILDINGS.street.leftover) - reach(block, size).y }));
+        b.onStreet = fall.blocks.filter((q) => inTheWay(b, q, footprint(q, reach(q, size)))).map((block) => ({ block, from: block.position.y, to: groundOf(b) + (b.type.thin ? BUILDINGS.street.leftoverThin : BUILDINGS.street.leftover) - reach(block, size).y }));
         b.cleared = b.onStreet.length === 0;
         enter(b, "ruin");
       }

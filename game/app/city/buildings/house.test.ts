@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
-import { BUILDINGS, HOUSES } from "../config/buildings";
+import { BUILDINGS, DESTRUCTIBLE, HOUSES } from "../config/buildings";
 import { EXPLOSIONS } from "../config/explosions";
 import { SUBURB } from "../maps/suburb";
 import type { House } from "../maps/types";
@@ -12,7 +12,7 @@ import { houseModel } from "./house-model";
 
 const material = new THREE.MeshBasicMaterial();
 const pick = (kind: House["kind"], n = 0) => SUBURB.houses.filter((h) => h.kind === kind)[n];
-const SAMPLES = [pick("house"), pick("house", 5), pick("house", 11), pick("shop"), pick("shop", 3), pick("mansion")];
+const SAMPLES = [pick("house"), pick("mansion")];
 
 describe("the pieces of a house", () => {
   test("are as big as the whole one, and not too many", () => {
@@ -27,7 +27,7 @@ describe("the pieces of a house", () => {
     }
   });
   test("face outwards on every side", () => {
-    const root = houseModel(pick("shop"), material, 3);
+    const root = houseModel(pick("house"), material, 3);
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (const m of root.children as THREE.Mesh[]) {
       const p = m.geometry.getAttribute("position");
@@ -72,6 +72,7 @@ test("a missile brings a house down, a shop takes two and the mansion three", ()
   const box = { min: { x: 0, y: 0, z: 0 }, max: { x: 10, y: 5, z: 8 } };
   const one = blastDamage(box, { x: 5, y: 2, z: -0.2 }, EXPLOSIONS.missile);
   expect(Math.ceil(HOUSES.house.health / one)).toBe(1);
-  expect(Math.ceil(HOUSES.shop.health / one)).toBe(2);
+  expect(Math.ceil(DESTRUCTIBLE.house_02!.health / one)).toBe(1);
+  expect(Math.ceil(DESTRUCTIBLE.market_01!.health / one)).toBe(2);
   expect(Math.ceil(HOUSES.mansion.health / one)).toBe(3);
 });

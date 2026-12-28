@@ -34,19 +34,32 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 
 | Model | Source | State |
 |---|---|---|
-| House 01: beige, wide, one floor, slab, water tank | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | Approved, not in the game |
+| House 01: beige, wide, one floor, slab, water tank | `art/buildings/suburb_houses.py` | In the game |
+| House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | In the game |
+| House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | In the game |
+| Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | In the game |
+| Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | In the game |
 
 ### Broken versions
 
-`art/buildings/fracture_suburb.py` makes `public/buildings/<id>/collapse.glb` for each of them (`house_01`, `house_02`, `house_03`, `market_01`, `workshop_01`), in a Blender without a window. The game does not load them yet.
+`art/buildings/fracture_suburb.py` makes `public/buildings/<id>/collapse.glb` for each of them (`house_01`, `house_02`, `house_03`, `market_01`, `workshop_01`), in a Blender without a window.
 
 - The buildings are hollow, so they break into flat plates of wall and slab, 56 to 83 for each, not into solid blocks as those of downtown.
 - Only walls, slabs, pillars and flat windows and doors stay, and the car of the workshop. One material with vertex colours.
-- `suburb-models.test.ts` drops them with the physics of the game. All but house 01 need a `grip` of 0.15 in their `FallStyle`.
-- The origin is the middle of the walls. The whole models have their front there: move them back by half their depth when they are exported.
+- `suburb-models.test.ts` drops them with the physics of the game. All but house 01 have a `grip` of 0.15 in their `FallStyle` (`FOLDS_HIGH`), or their pieces would slide across the street.
+- The origin is the middle of the walls, as in the whole models.
 
-Not started: textures and export of the whole models, graffiti, skips, garbage, old cars, other houses.
+### Whole versions in the game
+
+`art/buildings/export_suburb.py` bakes a building of `suburb_houses.py` into `public/3D/suburb/<id>.glb`, in a Blender without a window; then `art/textures_to_webp.py` makes its textures lighter.
+
+- Two meshes, so two draw calls for all the houses of a kind: `Body`, with one set of textures (colour 2048 px, glow 1024 px, roughness and metal 512 px), and `Details`, the grilles, frames, pipes and cables, with vertex colours.
+- The glow holds the lamps and the light they throw on the walls around them, so a lit porch costs no light source and looks the same on every quality tier.
+- The light version is not a file: past `lodDistance` the game leaves out the small pieces of `Details` by itself.
+- After a change to `suburb_houses.py`, export the whole model and the broken one again. The sizes in `ASSETS` are checked by `suburb-models.test.ts`.
+
+### Where they stand
+
+One market, one workshop, one grocery with neon; the three houses repeat. The market is on the north street close to the start, the workshop on the inner side of the south street, the grocery 37 m farther east across that street.
+
+Not started: the house of the crime boss, graffiti, skips, garbage, old cars, other houses.

@@ -2,15 +2,15 @@ import { Vector2 } from "three";
 import type { CityMap } from "../types";
 import { ACCENTS, buildNeon } from "./neon";
 import { parkingSpots } from "./parking";
-import { FENCES, FOOT_NAV, HOUSES, LOTS, MANSION, NAV, onKerb, RING, SIDEWALK_W, START, VIEWS } from "./plan";
+import { FENCES, FOOT_NAV, LOTS, MANSION, NAV, onKerb, RING, SIDEWALK_W, START, VIEWS } from "./plan";
 import { buildStreet } from "./street";
 
-// The suburb: two parallel streets of low houses, for running over the roofs. The houses are plain blocks for now.
+// The suburb: two parallel streets of low houses, for running over the roofs.
 export const SUBURB: CityMap = {
   lots: LOTS,
   openLots: true,
   fences: FENCES,
-  houses: [...HOUSES, ...MANSION],
+  houses: MANSION,
   nav: NAV,
   footNav: FOOT_NAV,
   sidewalk: SIDEWALK_W,

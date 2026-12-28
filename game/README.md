@@ -180,6 +180,7 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower. The entrance (`Tower_Door`) is made by `art/buildings/brutalist_door.py` |
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
+| `suburb/*.glb` | 5 to 14 × 6 to 12 × 10 to 15 | The three houses, the market and the workshop of the suburb. Baked by `art/buildings/export_suburb.py`; no ground slab, but walls that reach 0.2 m below the floor |
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
 | `cars/porsche_panamera.glb` | 2.13 × 1.43 × 5.03 | Parked and driven car (see Cars below) |
 | `cars/porsche_panamera_wreck.glb` | 3.5 × 1.6 × 5.3 | Burnt-out wreck with flames, made from the car by `art/cars/build_wreck.py` |
@@ -294,11 +295,11 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 
 ### The suburb
 
-`/city?map=suburb&mode=fps`, the second level of the menu. Two parallel streets, 260 m long and 43 m apart, joined at both ends by a street, so that cars can go around, and by four lanes through the block between them. Two rows of houses along each side, with roofs to run over. The houses are plain blocks until their models are made; six groceries and the housing block are models of downtown.
+`/city?map=suburb&mode=fps`, the second level of the menu. Two parallel streets, 260 m long and 43 m apart, joined at both ends by a street, so that cars can go around, and by four lanes through the block between them. Two rows of houses along each side, with roofs to run over. There is one market (Zé's), one workshop (Tonho's) and one grocery with neon; everything else along the streets is one of three houses, repeated. The grocery and the housing block are models of downtown. Only the house of the crime boss is still made of plain blocks.
 
-- Houses are 4 to 6 m high and the shops among them (every fifth building of the front rows) 6.5 to 8 m, 1.5 to 5 m apart. From the street the super jump gets him onto the ones of 4 m, about one in four; the higher ones only from another roof.
+- House 01 has its roof at 3.5 m, house 02, the market and the workshop at 6.5 m, house 03 at 9.6 m; 2 to 5 m apart in a row. The super jump reaches the ones of one floor from the street and gets one floor higher from roof to roof, so a house of two floors always has a lower one beside it, and house 03 one of two floors. House 03 and the grocery are deeper than a row and take the place of a house in both (`DEEP` in `plan.ts`).
 - The housing block closes the east end, the house of the crime boss, 8 m high with two wings of 4 m, the west end. A concrete wall goes around everything; he does not get over it.
-- Buildings with a model are lots, as downtown, but open ones (`CityMap.openLots`): people get as far as the walls and onto flat roofs, which are listed by hand in `ASSETS.solids`. The roof of a grocery is 4.2 m high with a wall of 1.6 m around it, so it is reached from a neighbour; enemies climb it too, and jump over the wall to get down. The yard of the housing block can be entered; its roofs, 28 m and more, cannot be reached.
+- Buildings with a model are lots, as downtown, but open ones (`CityMap.openLots`): people get as far as the walls and onto flat roofs, which are listed by hand in `ASSETS.solids`. The first of them are the walls. A porch or an open shop counts as wall. The roof of the grocery is 4.2 m high with a wall of 1.6 m around it, so it is reached from a neighbour; enemies climb it too, and jump over the wall to get down. The yard of the housing block can be entered; its roofs, 28 m and more, cannot be reached.
 - A grocery that comes down (2700 health, as downtown) does the same to whoever is on it as a house, and leaves 2.4 m to stand on. The ruin of the housing block closes its whole lot.
 - Without the super jump a house is a wall, and the map is flat. The grapple hook does not hold on to houses.
 - Steps of up to 0.6 m between roofs need no jump. No damage from a fall.
@@ -306,7 +307,7 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 - Enemies from the third star on (`EnemyType.leap`) have the super jump: they climb after him and jump from roof to roof (`enemies/roofs.ts`, pure). There is no warning. The weaker ones surround the house and shoot from below as soon as they see him. When he goes down, so do they.
 - Sight, drones, rockets, falling bodies and spawning know the height of a roof (`Rect.top`). On a map without such roofs none of this changes anything.
 - People on foot have ways the cars do not: yards, back lanes and alleys (`CityMap.footNav`).
-- Houses can be brought down (`HOUSES` in `config/buildings.ts`): 900 health for a house, 1800 for a shop, 2700 for the mansion, which is one, two and three missiles. Their pieces are made in code (`buildings/house-model.ts`). Enemies on the roof die. The player has the 0.9 s of the charges to jump off, or he loses 50% of his full health, and with a chance of 35% he is buried: another 70%. What is left is 0.9 m high and can be walked over with a jump.
+- Houses can be brought down: 900 health for a house, 1800 for the market and the workshop, 2700 for the grocery, the housing block and the mansion, which is one, two and three missiles. The broken versions are models (`DESTRUCTIBLE` in `config/buildings.ts`); the pieces of the mansion are made in code (`HOUSES`, `buildings/house-model.ts`). Enemies on the roof die. The player has the 0.9 s of the charges to jump off, or he loses 50% of his full health, and with a chance of 35% he is buried: another 70%. What is left is 0.9 m high and can be walked over with a jump.
 
 **Every map needs all of this before it counts as done:** lamps with cones and light on the ground, coloured light, mist, glow, LEDs, wet street with reflections, rain and storm, shadows. Check it next to downtown in all four quality tiers, and measure that it is not slower.
 

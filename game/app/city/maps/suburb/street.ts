@@ -7,12 +7,12 @@ import { layPavement, pavementMaterial } from "../../world/pavement";
 import { flat, instanced, mat, type Box } from "../build";
 import type { House, Houses, Street } from "../types";
 import { asphaltStrip, asphaltTexture } from "./asphalt";
-import { CROSSING, CROSSINGS, EAST, EDGE_Z, END_X, FENCES, HOUSES, LAMP_SPOTS, MANSION, PAVED, RING, SIDES, spans, STREET_HALF, STREET_Z, WALL_H, WEST } from "./plan";
+import { CROSSING, CROSSINGS, EAST, EDGE_Z, END_X, FENCES, LAMP_SPOTS, MANSION, PAVED, RING, SIDES, spans, STREET_HALF, STREET_Z, WALL_H, WEST } from "./plan";
 import { buildStrings } from "./strings";
 
-// Everything solid there is to see in the suburb. The houses are plain blocks until their models are made; the groceries and the housing block come from world/lots.ts.
+// Everything solid there is to see in the suburb but the buildings, which come from world/lots.ts. Only the house of the
+// crime boss is made of plain blocks here, until its model is made.
 
-const HOUSE = 0x9a9da6; // plain grey: only their outline and the light on them tell them apart
 const GONE = 500; // m under the ground
 const BOSS = 0xd2cabb; // paler: it stands out at the end of the street
 const FAULTY = [3, 8, 14, 21, 27]; // lamps, by their place in LAMP_SPOTS
@@ -61,30 +61,25 @@ export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street
   g.add(instanced(box, mat(C.white, 0.7), white));
   g.add(instanced(box, mat(C.yellow, 0.7), yellow));
 
-  // ---- Houses and the wall around them ----
+  // ---- The house of the boss and the wall around everything ----
   const standing = (houses: readonly House[]) => houses.map((h) => ({ ...h, y: h.h / 2, sy: h.h }));
-  const plain = instanced(box, mat(HOUSE, 0.9), standing(HOUSES));
   const mansion = instanced(box, mat(BOSS, 0.9), standing(MANSION));
   const blocks = [
-    plain,
     mansion,
     instanced(box, mat(C.sidewalk, 0.9), FENCES.map((f) => ({ ...f, y: WALL_H / 2, sy: WALL_H }))),
   ];
   for (const mesh of blocks) mesh.castShadow = true;
   g.add(...blocks);
-  const drawn = (i: number): [THREE.InstancedMesh, number] => (i < HOUSES.length ? [plain, i] : [mansion, i - HOUSES.length]);
   const houses: Houses = {
     // far below the ground: with no size at all it would break the rays of the bullets
     setGone(i, gone) {
-      const [mesh, at] = drawn(i);
       const m = new THREE.Matrix4();
-      mesh.getMatrixAt(at, m);
-      const h = i < HOUSES.length ? HOUSES[i].h : MANSION[at].h;
-      m.elements[13] = h / 2 - (gone ? GONE : 0);
-      mesh.setMatrixAt(at, m);
-      mesh.instanceMatrix.needsUpdate = true;
+      mansion.getMatrixAt(i, m);
+      m.elements[13] = MANSION[i].h / 2 - (gone ? GONE : 0);
+      mansion.setMatrixAt(i, m);
+      mansion.instanceMatrix.needsUpdate = true;
     },
-    material: (i) => drawn(i)[0].material as THREE.Material,
+    material: () => mansion.material as THREE.Material,
   };
 
   // ---- Lamps, a few of them about to give up, and the strings of bulbs between them ----

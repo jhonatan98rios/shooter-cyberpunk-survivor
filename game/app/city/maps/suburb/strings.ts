@@ -4,9 +4,9 @@ import { LAMP } from "../../config/world";
 import { mulberry32 } from "../../core/math";
 import { glowBoxes, type Glow } from "../../world/neon";
 import { mat } from "../build";
-import { HOUSE_LINE, HOUSES, LOTS, SIDES, STREET_LAMPS, STREET_Z } from "./plan";
+import { FRONTS, SIDES, STREET_LAMPS } from "./plan";
 
-// Strings of light bulbs over the streets, from one lamp post to the one across, in front of every shop and grocery.
+// Strings of light bulbs over the streets, from one lamp post to the one across, in front of the brighter buildings.
 
 const HANG = 7.6; // m high, where they are tied to the posts
 const SAG = 1.5; // m
@@ -19,13 +19,7 @@ export type LightString = { from: P; to: P; color: number }; // color: most of i
 
 const near = (posts: readonly P[], x: number) => posts.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
 
-// street, side: places in SIDES, the street it is on and the side of it
-const shops = [
-  ...HOUSES.filter((h) => h.kind === "shop").map((h) => ({ x: h.x, street: h.z < 0 ? 0 : 1, side: Math.abs(h.z) > STREET_Z === h.z > 0 ? 1 : 0 })),
-  ...LOTS.flatMap((l) => SIDES.flatMap((s, k) => (l.line === s * (STREET_Z + HOUSE_LINE) ? [{ x: l.c, street: k, side: k }] : []))),
-];
-
-export const STRINGS: LightString[] = shops.flatMap(({ x, street, side }, i) => {
+export const STRINGS: LightString[] = FRONTS.filter((f) => f.bright).flatMap(({ x, street, side }, i) => {
   const from = near(STREET_LAMPS[street][side], x);
   return SIDES.flatMap((way) => {
     const to = near(STREET_LAMPS[street][1 - side], from.x + way * LAMP.stagger);

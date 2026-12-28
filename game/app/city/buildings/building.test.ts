@@ -5,6 +5,7 @@ import { Car } from "../cars/car";
 import { moveCars } from "../cars/motion";
 import { ASSETS } from "../config/assets";
 import { AV_HALF, LOTS, ROADS, SIDEWALK_W } from "../maps/downtown/plan";
+import { LOTS as SUBURB_LOTS } from "../maps/suburb/plan";
 import { DESTRUCTIBLE } from "../config/buildings";
 import { EXPLOSIONS } from "../config/explosions";
 import { WEAPONS } from "../config/weapons";
@@ -34,11 +35,16 @@ describe("damage", () => {
     expect(near).toBeGreaterThan(0);
     expect(blastDamage(box, { x: 12.1, y: 1, z: 0 }, missile)).toBe(0);
   });
-  test.each(Object.values(DESTRUCTIBLE))("the last missile of a magazine brings the $name down, not the one before", ({ health }) => {
+  const missiles = (health: number) => Math.ceil(health / EXPLOSIONS.missile.damage);
+  test.each(Object.values(DESTRUCTIBLE).filter((d) => !d.thin))("the last missile of a magazine brings the $name down, not the one before", ({ health }) => {
     const { damage } = EXPLOSIONS.missile;
     const { magSize } = WEAPONS.launcher;
     expect(damage * (magSize - 1)).toBeLessThan(health);
     expect(damage * magSize).toBeGreaterThan(health);
+  });
+  test("the suburb is easier: a missile for a house and two for a shop", () => {
+    for (const house of ["house_01", "house_02", "house_03"] as const) expect(missiles(DESTRUCTIBLE[house]!.health)).toBe(1);
+    for (const shop of ["market_01", "workshop_01"] as const) expect(missiles(DESTRUCTIBLE[shop]!.health)).toBe(2);
   });
   test("a car that drives into the wall rams it, one that hits another car beside it does not", () => {
     const hit = (cars: Car[], rects: { x0: number; x1: number; z0: number; z1: number }[]) => {
@@ -50,10 +56,10 @@ describe("damage", () => {
     expect(hit([rolling(-14, 20)], [{ x0: -5, x1: 5, z0: -5, z1: 5 }])).toEqual([[true, true]]);
     expect(hit([rolling(-40, 20), rolling(-30, 0)], [])[0]).toEqual([false, false]);
   });
-  test("every destructible model stands somewhere in the city", () => {
+  test("every destructible model stands on one of the maps", () => {
     for (const asset of Object.keys(DESTRUCTIBLE)) {
       expect(ASSETS).toHaveProperty(asset);
-      expect(LOTS.some((l) => l.asset === asset)).toBe(true);
+      expect([...LOTS, ...SUBURB_LOTS].some((l) => l.asset === asset)).toBe(true);
     }
   });
 });

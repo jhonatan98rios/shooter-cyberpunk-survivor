@@ -2,11 +2,13 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOTS } from "../maps/downtown/plan";
+import { LOTS as SUBURB_LOTS } from "../maps/suburb/plan";
 import { gameFiles, preload } from "./preload";
 
 const app = join(import.meta.dir, "../..");
 const realFetch = globalThis.fetch;
 const GAME_FILES = gameFiles(LOTS);
+const EVERY_FILE = [...new Set([...GAME_FILES, ...gameFiles(SUBURB_LOTS)])];
 const settle = () => new Promise((r) => setTimeout(r, 5));
 
 afterEach(() => {
@@ -15,7 +17,7 @@ afterEach(() => {
 
 describe("the list of files", () => {
   test("every file exists, once", () => {
-    expect(GAME_FILES.filter((f) => !existsSync(join(app, "../public", f)))).toEqual([]);
+    expect(EVERY_FILE.filter((f) => !existsSync(join(app, "../public", f)))).toEqual([]);
     expect(new Set(GAME_FILES).size).toBe(GAME_FILES.length);
   });
 
@@ -23,7 +25,7 @@ describe("the list of files", () => {
     const code = readdirSync(join(app, "city"), { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !f.includes(".test."));
     const named = code.flatMap((f) => [...readFileSync(join(app, "city", f), "utf8").matchAll(/"(\/[\w/.-]+\.glb)"/g)].map((m) => m[1]));
     expect(named.length).toBeGreaterThan(10);
-    expect(named.filter((f) => !GAME_FILES.includes(f))).toEqual([]);
+    expect(named.filter((f) => !EVERY_FILE.includes(f))).toEqual([]);
   });
 });
 
