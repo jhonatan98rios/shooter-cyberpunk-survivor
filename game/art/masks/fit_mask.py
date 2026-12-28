@@ -26,7 +26,7 @@ SCALE = 1.08  # of the mask: the bodies are a little bigger than life
 MIDDLE = Vector((0.0, 0.004, 1.765))  # where the middle of the head goes, body at rest
 
 
-SHADE = {"soldier": 0.16}  # brightness of the mask on this enemy: the white shell of `panorama` turns graphite
+SHADE = {"soldier": 0.16, "trooper": 0.3}  # brightness of the mask on this enemy: the white shell of `panorama` turns graphite
 
 
 def tris(mesh):

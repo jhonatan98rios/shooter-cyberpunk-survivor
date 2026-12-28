@@ -9,7 +9,7 @@ import { PLAYER } from "./player";
 // The plain police of the first star: weak, comes in numbers.
 export const OFFICER: EnemyType = {
   name: "officer",
-  model: "/3D/police_1.glb",
+  model: "/3D/enemies/officer.glb",
   look: { tint: [1, 1, 1], glow: [0, 0, 0] },
   height: 1.8, // m, helmet included: the GLB is far bigger and is scaled to this
   radius: 0.4, // m, collision circle

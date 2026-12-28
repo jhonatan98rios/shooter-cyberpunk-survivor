@@ -10,7 +10,7 @@ Units: metres, seconds.
 
 ## 1. Enemy classes
 
-The officer uses `police_1.glb`. The others have a GLB each in `public/3D/enemies/`, all in dark, muted uniforms (they are police and special agents), told apart by the neon of the visor, the mask, the gun and the size: trooper graphite with a white visor and an SMG, riot dark blue with blue lenses and a shotgun, tactical camouflage with purple lenses and a rifle, soldier black with a red visor and a machine gun. There is no gang class at the moment. The gun is only looks: damage and fire rate are in the table.
+Each has a GLB in `public/3D/enemies/` (the officer's body is another model than the rest), a gas mask, all in dark, muted uniforms (they are police and special agents), told apart by the neon of the visor, the mask, the gun and the size: officer navy with blue lenses, trooper graphite with a white visor and an SMG, riot dark blue with blue lenses and a shotgun, tactical camouflage with purple lenses and a rifle, soldier black with a red visor and a machine gun. There is no gang class at the moment. The gun is only looks: damage and fire rate are in the table.
 
 | Tier | Class | HP | Speed | Stops at | Damage / interval | XP | First seen |
 |---|---|---|---|---|---|---|---|
@@ -70,7 +70,7 @@ The first one comes 20 s after the fifth star, then another 60 to 90 s after eac
 
 It flies 22 m over the roads, 35 to 50 m from the player, and passes over him now and then. Turning a corner breaks its line of sight until it follows. A car is no cover, but takes the damage for the player inside.
 
-One enemy is about 7,000 triangles (the officer 12,500).
+One enemy is about 8,000 triangles (the officer 13,300).
 
 ---
 
