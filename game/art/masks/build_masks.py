@@ -2,11 +2,14 @@
 
 Run from the game/ folder (all of them, or only the ones named after --):
     blender -b --factory-startup --python-exit-code 1 --python art/masks/build_masks.py -- patrol mohawk
-        writes art/masks/out/mask_<name>.glb
+        writes art/masks/out/mask_<name>.glb and mask_<name>_low.glb, the one for the game
 
 Steps: take the parts of the base a mask uses, model what is new on it, join, drop the faces nobody can see, one UV
 layout, bake the procedural materials to colour, normal and roughness/metal. Each mask ends with two materials:
 "mask" and "mask_neon_lens" (load-skinned.ts lets a material with "neon" in its name keep its own colour and glow).
+
+The low one is modelled again from simpler shapes, and what they lack (grilles, ribs, bevels, bolts) is baked onto it
+from the full one, mostly as a normal map.
 
 The base is by DenisKorablyov, CC-BY-4.0, see clean_mask.py.
 Units: metres. Blender axes: -Y is the front of the face, +Z up, +X his left. Origin: the middle of the head.
@@ -26,6 +29,11 @@ from clean_mask import HEAD_INSET, HERE, RAYS, SHARP, directions, drop_hidden, t
 
 OUT = os.path.join(HERE, "out")
 SIZE = 1024  # pixels of the baked textures
+LOW_SIZE = 512  # the same for the low masks
+FINE = 2.2  # how much bigger the grilles are on the texture of a low mask
+# triangles of the base parts on the low masks. The valve is only baked: the cover is closed there
+LOW_TRIS = {"hood": 480, "face": 420, "eye": 120, "cheek": 130, "filter": 60, "snout": 80, "snout_trim": 60,
+            "snout_cover": 90, "lens": 18}
 
 # ---------------------------------------------------------------- finishes: edit these
 # wear: bare edges and scratches, 0 to 1, from 0.7 also rust in patches. dirt: grime in the corners, 0 to 1. under: the colour below the paint
@@ -80,7 +88,8 @@ FINISHES = {
 class Mask:
     """The parts of one mask, and the head they are laid on."""
 
-    def __init__(self):
+    def __init__(self, low=False):
+        self.low = low
         self.base = {o.name: o for o in bpy.context.scene.objects if o.type == "MESH"}
         bm = bmesh.new()
         bm.from_mesh(self.base["hood"].data)
@@ -93,7 +102,14 @@ class Mask:
         obj.parent = None
         if move:
             obj.data.transform(move)
-        if name == "valve":  # tiny: half the triangles do
+        if self.low:
+            if name == "valve":
+                return None
+            kind = name.removesuffix("_left").removesuffix("_right")
+            self.simplify(obj, LOW_TRIS[kind], kind in ("snout_cover", "filter"))
+            if kind in ("snout_cover", "filter"):  # their grilles are thin: more texture for them
+                obj.data.attributes.new("fine", "INT", "FACE").data.foreach_set("value", [1] * len(obj.data.polygons))
+        elif name == "valve":  # tiny: half the triangles do
             bpy.context.scene.collection.objects.link(obj)
             bpy.context.view_layer.objects.active = obj
             obj.modifiers.new("d", "DECIMATE").ratio = 0.5
@@ -101,6 +117,32 @@ class Mask:
             obj.data.set_sharp_from_angle(angle=SHARP)
             bpy.context.scene.collection.objects.unlink(obj)
         return self.finish(obj, finish)
+
+    def simplify(self, obj, target, closed):
+        """Fewer triangles; closed also shuts slits and hollows."""
+        if closed:
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            hull = bmesh.ops.convex_hull(bm, input=bm.verts)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in set(hull["geom"])], context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            bm.to_mesh(obj.data)
+            bm.free()
+        bpy.context.scene.collection.objects.link(obj)
+        bpy.context.view_layer.objects.active = obj
+        if obj.name.startswith("face"):  # its wings lie just under the hood: keep them from poking through
+            for v in obj.data.vertices:
+                near, normal, _, distance = self.skin.find_nearest(v.co)
+                if distance < 0.004 and normal.dot(near) > 0 and v.co.y > -0.06:
+                    v.co = near - normal * 0.004
+        if tris(obj.data) > target:
+            obj.modifiers.new("d", "DECIMATE").ratio = target / tris(obj.data)
+            bpy.ops.object.modifier_apply(modifier="d")
+        if "custom_normal" in obj.data.attributes:
+            obj.data.attributes.remove(obj.data.attributes["custom_normal"])
+        obj.data.shade_smooth()
+        obj.data.set_sharp_from_angle(angle=math.radians(65))
+        bpy.context.scene.collection.objects.unlink(obj)
 
     def add(self, verts, faces, finish, smooth=40):
         mesh = bpy.data.meshes.new(finish)
@@ -130,9 +172,12 @@ class Mask:
 
     def plate(self, a, b, finish, off=0.003, thick=0.004, cells=(8, 8), corner=0.12, bevel=0.002):
         """A curved plate over the head: a and b are (from, to)."""
+        if self.low:
+            cells = [max(3, c // 2) for c in cells]
         na, nb = cells
         verts, faces = [], []
-        for level in range(3):
+        levels = 2 if self.low else 3
+        for level in ((0, 2) if self.low else (0, 1, 2)):
             up = (off, off + thick - bevel, off + thick)[level]
             inset = (0, 0, bevel / 0.1)[level]
             for i in range(na + 1):
@@ -148,9 +193,9 @@ class Mask:
               [na * w + j for j in range(nb, 0, -1)] + [i * w for i in range(na, 0, -1)]
         for i in range(na):
             for j in range(nb):
-                k = 2 * n + i * w + j
+                k = (levels - 1) * n + i * w + j
                 faces.append((k, k + 1, k + w + 1, k + w))
-        for level in range(2):
+        for level in range(levels - 1):
             for k, l in zip(rim, rim[1:] + rim[:1]):
                 faces.append((level * n + k, level * n + l, (level + 1) * n + l, (level + 1) * n + k))
         used = sorted({v for f in faces for v in f})
@@ -179,6 +224,8 @@ class Mask:
 
     def turned(self, centre, axis, profile, finish, sides=16, smooth=40):
         """A turned part: profile is (radius, height along the axis), radius 0 closes it."""
+        if self.low:
+            sides = max(6, round(sides * 0.6))
         axis = Vector(axis).normalized()
         x = axis.orthogonal().normalized()
         y = axis.cross(x)
@@ -205,6 +252,8 @@ class Mask:
 
     def hose(self, knots, radius, finish, rings=26, sides=8):
         """A ribbed hose through the knots."""
+        if self.low:
+            rings, sides = rings // 2, 6
         k = [Vector(p) for p in knots]
         k = [2 * k[0] - k[1]] + k + [2 * k[-1] - k[-2]]
         points = []
@@ -220,7 +269,7 @@ class Mask:
             along = (points[min(i + 1, rings)] - points[max(i - 1, 0)]).normalized()
             x = (x - along * x.dot(along)).normalized() if x else along.orthogonal().normalized()
             y = along.cross(x)
-            r = radius * (1 if i % 2 else 0.84)
+            r = radius * (0.95 if self.low else 1 if i % 2 else 0.84)
             verts += [p + (x * math.cos(2 * math.pi * s / sides) + y * math.sin(2 * math.pi * s / sides)) * r
                       for s in range(sides)]
         for i in range(rings):
@@ -247,6 +296,8 @@ class Mask:
         self.turned(self.lens(side), (0, -1, 0), profile, finish, 20)
 
     def bolt(self, at, axis, finish, r=0.003):
+        if self.low:
+            return
         self.turned(at, axis, [(r, -0.002), (r, 0.0012), (r * 0.6, 0.002), (0, 0.002)], finish, 6)
 
 
@@ -317,12 +368,12 @@ def assault(m):
         m.plate((42, 128), tuple(sorted((s * 30, s * 60))), "shell", 0.003, 0.008, (11, 6), 0.12, 0.003)
         m.lens_ring(side, "trim", out=0.006)
         at, axis = m.port(side)
-        m.turned(at, axis, [(0.024, -0.004), (0.024, 0.013), (0.020, 0.017), (0.0155, 0.017), (0.0155, 0.024),
-                            (0, 0.024)], "trim", 16)
-        out = at + axis * 0.020
+        m.turned(at, axis, [(0.024, -0.004), (0.024, 0.006), (0.020, 0.009), (0.0155, 0.009), (0.0155, 0.013),
+                            (0, 0.013)], "trim", 16)
+        out = at + axis * 0.009
         ear, d = m.on_head(150, s * 66, 0.022)
         back, up = m.on_head(158, s * 22, 0.016)
-        m.hose([out, out + axis * 0.020 + Vector((0, 0.010, 0)), out + axis * 0.020 + Vector((0, 0.045, 0.014)), ear, back], 0.0115, "plastic", 32)
+        m.hose([out, out + axis * 0.015 + Vector((0, 0.010, 0)), out + axis * 0.015 + Vector((0, 0.045, 0.014)), ear, back], 0.0115, "plastic", 32)
         for a in (48, 122):
             at, d = m.on_head(a, s * 45, 0.011)
             m.bolt(at, d, "trim")
@@ -498,6 +549,18 @@ def join(m):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if "fine" in mesh.attributes:
+        uv = mesh.uv_layers[0].data
+        for p in mesh.polygons:
+            if mesh.attributes["fine"].data[p.index].value:
+                for i in p.loop_indices:
+                    uv[i].uv = uv[i].uv * FINE
+        mesh.attributes.remove(mesh.attributes["fine"])
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(rotate=False, scale=True, margin=0.004)
+        bpy.ops.object.mode_set(mode="OBJECT")
     return obj
 
 
@@ -613,6 +676,50 @@ def bake(obj, name):
     return images
 
 
+def bake_from(high, low, name):
+    """What the full mask looks like, baked onto the low one."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 8
+    settings = scene.render.bake
+    settings.use_selected_to_active = True
+    settings.cage_extrusion = 0.008
+    settings.max_ray_distance = 0.018
+    settings.margin = 12
+    bpy.ops.object.select_all(action="DESELECT")
+    high.select_set(True)
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    trees = [slot.material.node_tree for slot in high.material_slots]
+    images = {}
+    for what in ("colour", "orm", "normal"):
+        image = images[what] = bpy.data.images.new(f"{name}_low_{what}", 2 * LOW_SIZE, 2 * LOW_SIZE)
+        if what != "colour":
+            image.colorspace_settings.name = "Non-Color"
+        for slot in low.material_slots:
+            if slot.material.node_tree is None:
+                slot.material.use_nodes = True
+            nodes = slot.material.node_tree.nodes
+            target = nodes.get("target") or nodes.new("ShaderNodeTexImage")
+            target.name = "target"
+            target.image = image
+            nodes.active = target
+        for tree in trees:  # show the texture itself as light; the normals need the real shader
+            output = next(x for x in tree.nodes if x.type == "OUTPUT_MATERIAL")
+            shader = next(x for x in tree.nodes if x.type == "BSDF_PRINCIPLED")
+            source = next((x for x in tree.nodes if x.type == "TEX_IMAGE" and x.image.name.endswith(what)), None)
+            if what == "normal" or source is None:
+                tree.links.new(shader.outputs[0], output.inputs["Surface"])
+            else:
+                tree.links.new(Nodes(tree).new("ShaderNodeEmission", {"Color": source.outputs[0]}),
+                               output.inputs["Surface"])
+        bpy.ops.object.bake(type="NORMAL" if what == "normal" else "EMIT", use_selected_to_active=True)
+        image.scale(LOW_SIZE, LOW_SIZE)  # baked twice as big, so thin slits do not come out jagged
+        image.pack()
+    return images
+
+
 def final_materials(obj, name, images):
     skin = bpy.data.materials.new("mask")
     glow = bpy.data.materials.new("mask_neon_lens")
@@ -646,24 +753,39 @@ def final_materials(obj, name, images):
         p.material_index = int(on)
 
 
+def export(obj, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_image_format="WEBP", export_image_quality=88)
+    print(f"DONE {os.path.basename(path)}: {tris(obj.data)} triangles, {os.path.getsize(path) // 1024} KB")
+
+
+def model(name, low):
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "mask_base.blend"))
+    for material in list(bpy.data.materials):
+        material.name = "base_" + material.name
+    m = Mask(low)
+    MASKS[name](m)
+    obj = join(m)
+    obj.name = obj.data.name = "mask_" + name + ("_low" if low else "")
+    return obj
+
+
 def main():
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(MASKS)
     os.makedirs(OUT, exist_ok=True)
     for name in names:
-        bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "mask_base.blend"))
-        for material in list(bpy.data.materials):
-            material.name = "base_" + material.name
-        m = Mask()
-        MASKS[name](m)
-        obj = join(m)
-        obj.name = obj.data.name = "mask_" + name
-        final_materials(obj, name, bake(obj, name))
-        bpy.ops.object.select_all(action="DESELECT")
-        obj.select_set(True)
         path = os.path.join(OUT, f"mask_{name}.glb")
-        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
-                                  export_image_format="WEBP", export_image_quality=88)
-        print(f"DONE {name}: {tris(obj.data)} triangles, {os.path.getsize(path) // 1024} KB")
+        obj = model(name, False)
+        final_materials(obj, name, bake(obj, name))
+        export(obj, path)
+        low = model(name, True)
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        high = next(o for o in bpy.data.objects if o not in before and o.type == "MESH")
+        final_materials(low, name, bake_from(high, low, name))
+        export(low, path.replace(".glb", "_low.glb"))
 
 
 if __name__ == "__main__":

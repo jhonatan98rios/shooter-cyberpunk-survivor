@@ -21,7 +21,6 @@ OUT = os.path.join(ROOT, "art/masks/out")
 # ---------------------------------------------------------------- tuning: edit these
 SCALE = 1.08  # of the mask: the bodies are a little bigger than life
 MIDDLE = Vector((0.0, 0.004, 1.765))  # where the middle of the head goes, body at rest
-MASK_TRIS = 3000  # after decimating
 
 
 def tris(mesh):
@@ -55,15 +54,10 @@ def main():
     objs = load(os.path.join(ROOT, f"public/3D/enemies/{enemy}.glb"))
     rig = next(o for o in objs if o.type == "ARMATURE")
     body = next(o for o in objs if o.type == "MESH" and o.vertex_groups)
-    mask = next(o for o in load(os.path.join(OUT, f"mask_{mask_name}.glb")) if o.type == "MESH")
+    mask = next(o for o in load(os.path.join(OUT, f"mask_{mask_name}_low.glb")) if o.type == "MESH")
     bpy.context.view_layer.update()
 
     before, cut = tris(body.data), cut_head(body)
-    bpy.context.view_layer.objects.active = mask
-    if tris(mask.data) > MASK_TRIS:
-        m = mask.modifiers.new("d", "DECIMATE")
-        m.ratio = MASK_TRIS / tris(mask.data)
-        bpy.ops.object.modifier_apply(modifier=m.name)
     place = Matrix.Translation(MIDDLE) @ Matrix.Scale(SCALE, 4) @ mask.matrix_world
     mask.parent = None
     mask.matrix_world = place
@@ -73,6 +67,12 @@ def main():
     for i, material in enumerate(mask.data.materials):
         if "neon" in material.name:
             mask.data.materials[i] = neon
+    colour = body.data.color_attributes.active_color  # the body has vertex colours: without its own the mask gets black
+    if colour:
+        for old in list(mask.data.color_attributes):
+            mask.data.color_attributes.remove(old)
+        white = mask.data.color_attributes.new(colour.name, colour.data_type, colour.domain)
+        white.data.foreach_set("color", [1.0] * 4 * len(white.data))
     count = tris(mask.data)
 
     bpy.ops.object.select_all(action="DESELECT")
@@ -87,7 +87,8 @@ def main():
     body.select_set(True)
     path = os.path.join(OUT, f"{enemy}_{mask_name}.glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
-                              export_animation_mode="NLA_TRACKS", export_image_format="AUTO")
+                              export_animation_mode="NLA_TRACKS", export_image_format="AUTO",
+                              export_all_influences=False, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     print(f"DONE {path} {os.path.getsize(path) // 1024} KB")
 
 
