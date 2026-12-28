@@ -10,9 +10,9 @@ export function Preload() {
     let left = false;
     let stop = () => {};
     const start = async () => {
-      const { preload } = await import("../game/preload");
+      const [{ gameFiles, preload }, { LOTS }] = await Promise.all([import("../game/preload"), import("../maps/downtown/plan")]);
       if (left) return;
-      stop = preload();
+      stop = preload(gameFiles(LOTS));
       await import("@dimforge/rapier3d-compat"); // the physics of the falling buildings, 1.6 MB
     };
     const run = () => void start().catch(() => {}); // the game loads by itself whatever is missing

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAME_FILES, preload } from "./preload";
+import { LOTS } from "../maps/downtown/plan";
+import { gameFiles, preload } from "./preload";
 
 const app = join(import.meta.dir, "../..");
 const realFetch = globalThis.fetch;
+const GAME_FILES = gameFiles(LOTS);
 const settle = () => new Promise((r) => setTimeout(r, 5));
 
 afterEach(() => {
@@ -23,6 +25,13 @@ describe("the list of files", () => {
     expect(named.length).toBeGreaterThan(10);
     expect(named.filter((f) => !GAME_FILES.includes(f))).toEqual([]);
   });
+});
+
+test("a map downloads the models of its own buildings only", () => {
+  const files = gameFiles(LOTS.filter((l) => l.asset === "bank"));
+  const left = GAME_FILES.filter((f) => !files.includes(f));
+  expect(files.filter((f) => /bank/.test(f))).toEqual(["/3D/cyberpunk_bank_v2.glb", "/buildings/bank/collapse.glb"]);
+  expect(left.length).toBe(20); // the other 10 models, whole and fractured
 });
 
 describe("preload", () => {

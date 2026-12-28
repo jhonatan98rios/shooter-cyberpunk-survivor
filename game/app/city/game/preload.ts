@@ -6,7 +6,7 @@ import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
 import { HANDS, WEAPONS } from "../config/weapons";
 import { ASSETS } from "../config/assets";
-import { LOTS } from "../maps/downtown/plan";
+import type { Lot } from "../maps/lot";
 
 // Downloads what the city needs while the player is still in the menu, so the first load finds it in the browser's
 // cache. Only the download: nothing is decoded here, and the game loads everything itself, preloaded or not.
@@ -15,13 +15,13 @@ import { LOTS } from "../maps/downtown/plan";
 export const DRACO_PATH = "/draco/gltf/";
 const AT_ONCE = 4;
 
-// Everything the game downloads, the heavy kinds first.
-export const GAME_FILES: readonly string[] = [
+// Everything the game downloads to play on a map with these lots, the heavy kinds first.
+export const gameFiles = (lots: readonly Lot[]): string[] => [
   ...new Set([
     ...[...PATROL.cars.map((c) => c.type), PANAMERA].flatMap((t) => [t.model, t.wreck]),
     ...ENEMIES.map((t) => t.model),
-    ...LOTS.map((l) => `/3D/${ASSETS[l.asset].file}.glb`),
-    ...Object.values(DESTRUCTIBLE).map((t) => t.model),
+    ...lots.map((l) => `/3D/${ASSETS[l.asset].file}.glb`),
+    ...Object.entries(DESTRUCTIBLE).filter(([asset]) => lots.some((l) => l.asset === asset)).map(([, t]) => t.model),
     HANDS.model,
     ...Object.values(WEAPONS).map((w) => `${w.asset}.glb`),
     HELICOPTER.model,
@@ -34,7 +34,7 @@ export const GAME_FILES: readonly string[] = [
 const done = new Set<string>(); // back in the menu after a run: do not ask for them again
 
 // Returns what stops it: downloads under way go on, no new one starts.
-export function preload(files: readonly string[] = GAME_FILES): () => void {
+export function preload(files: readonly string[]): () => void {
   let stopped = false;
   const queue = files.filter((f) => !done.has(f));
   const worker = async () => {
