@@ -27,17 +27,17 @@ H = {'__name__': 'suburb_houses'}
 exec(compile(open(SOURCE).read(), SOURCE, 'exec'), H)
 
 THICK = 0.3    # m, of walls and slabs. More than the real ones: thin plates would pass through each other
-PIECE = 2.6    # m, about how wide a piece is
 JITTER = 0.24  # share of its cell a seed moves
 CONCRETE, GLASS, DOOR, INSIDE = (0.30, 0.29, 0.27), (0.02, 0.024, 0.032), (0.12, 0.055, 0.026), (0.27, 0.25, 0.22)
 RED, BRICK, CAR = (0.20, 0.055, 0.035), (0.30, 0.125, 0.065), (0.42, 0.35, 0.25)
 
+# piece: m, about how wide its pieces are. Larger ones for a larger building: with a hundred of them the physics is slow
 BUILDINGS = {
-    'House01': {'id': 'house_01', 'title': 'House 01', 'seed': 20270110},
-    'House02': {'id': 'house_02', 'title': 'House 02', 'seed': 20270111},
-    'House03': {'id': 'house_03', 'title': 'House 03', 'seed': 20270112},
-    'Market01': {'id': 'market_01', 'title': 'Market 01', 'seed': 20270113},
-    'Workshop01': {'id': 'workshop_01', 'title': 'Workshop 01', 'seed': 20270114},
+    'House01': {'id': 'house_01', 'title': 'House 01', 'piece': 2.6, 'seed': 20270110},
+    'House02': {'id': 'house_02', 'title': 'House 02', 'piece': 3.4, 'seed': 20270111},
+    'House03': {'id': 'house_03', 'title': 'House 03', 'piece': 3.3, 'seed': 20270112},
+    'Market01': {'id': 'market_01', 'title': 'Market 01', 'piece': 3.1, 'seed': 20270113},
+    'Workshop01': {'id': 'workshop_01', 'title': 'Workshop 01', 'piece': 3.1, 'seed': 20270114},
 }
 
 
@@ -65,9 +65,9 @@ def area(poly):
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1])) / 2
 
 
-def cells(w, h, rng):
+def cells(w, h, piece, rng):
     """Voronoi cells of a rectangle, from seeds on a grid that are moved about. At least two rows, or whole walls would stay up."""
-    nu, nv = max(1, round(w / PIECE)), max(2 if h > 2 else 1, round(h / PIECE))
+    nu, nv = max(1, round(w / piece)), max(2 if h > 2 else 1, round(h / piece))
     seeds = [((i + 0.5 + rng.uniform(-JITTER, JITTER)) * w / nu, (j + 0.5 + rng.uniform(-JITTER, JITTER)) * h / nv) for i in range(nu) for j in range(nv)]
     for s in seeds:
         poly = rect(0, w, 0, h)
@@ -179,13 +179,13 @@ def describe(name):
     return plates, whole, bend, D
 
 
-def cut(plate, rng):
+def cut(plate, piece, rng):
     """Its pieces, as lists of (corners, colour)."""
     def put(q, deep):
         return plate.at + plate.u * q[0] + plate.v * q[1] - plate.out * deep
 
     total, pieces = 0.0, []
-    for poly in cells(plate.w, plate.h, rng):
+    for poly in cells(plate.w, plate.h, piece, rng):
         total += area(poly)
         faces = [([put(q, 0) for q in poly], plate.face), ([put(q, THICK) for q in reversed(poly)], plate.back)]
         for i, p in enumerate(poly):
@@ -208,7 +208,7 @@ def run(name):
     os.makedirs(out, exist_ok=True)
     plates, whole, bend, depth = describe(name)
     rng = random.Random(b['seed'])
-    pieces = [p for plate in plates for p in cut(plate, rng)] + whole
+    pieces = [p for plate in plates for p in cut(plate, b['piece'], rng)] + whole
 
     scene = bpy.data.scenes.new('Collapse')
     bpy.context.window.scene = scene

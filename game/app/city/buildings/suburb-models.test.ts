@@ -11,6 +11,7 @@ import { prepareFractured, type Fractured } from "./fractured";
 // The fractured models of the suburb (art/buildings/fracture_suburb.py) with the real physics. They are not on the map yet.
 const MODELS = [
   { id: "house_01", size: [13, 3.75, 9] },
+  { id: "house_02", size: [13, 6.8, 9] },
 ] as const;
 
 describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
@@ -38,7 +39,7 @@ describe.each(MODELS)("the pieces of $id", ({ id, size }) => {
     expect(model.parts[0].geometry.hasAttribute("color")).toBe(true);
     expect((model.parts[0].material as THREE.MeshStandardMaterial).vertexColors).toBe(true);
     expect(model.blocks.length).toBeGreaterThan(30);
-    expect(model.blocks.length).toBeLessThan(110);
+    expect(model.blocks.length).toBeLessThan(86);
   });
   test("face outwards on every side", () => {
     const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
