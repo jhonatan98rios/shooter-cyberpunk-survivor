@@ -349,7 +349,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
   let shotT = 0;
   const fleet = createFleet({
-    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, map, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, map, rects, poles, simpleMaterials: quality.simpleMaterials, textureScale: quality.textureScale, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;

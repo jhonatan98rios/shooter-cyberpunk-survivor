@@ -8,6 +8,7 @@ import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";
 import type { Quality } from "../config/quality";
 import { RENDER } from "../config/render";
+import { shrinkBaked } from "../core/textures";
 import { farOf, optimizeModel, solidsOf } from "./model-optimize";
 
 // Loads the building GLBs and puts one on every lot of the plan.
@@ -236,7 +237,8 @@ export function createLots(scene: THREE.Scene, lots: readonly Lot[], hits: HitWo
       for (const li of first) out.set(part.canonical.subarray(slotOf[li] * 16, slotOf[li] * 16 + 16), next++ * 16);
       part.inView = next;
       if (part.far) {
-        while (part.inView > 0 && dist[first[part.inView - 1]] > quality.lodDistance) part.inView--;
+        const lodDistance = quality.lodDistance * (ASSETS[part.asset as AssetKey].detail ?? 1);
+        while (part.inView > 0 && dist[first[part.inView - 1]] > lodDistance) part.inView--;
         part.far.count = next - part.inView;
         part.far.visible = part.far.count > 0;
         (part.far.instanceMatrix.array as Float32Array).set(out.subarray(part.inView * 16, next * 16));
@@ -264,6 +266,7 @@ export function createLots(scene: THREE.Scene, lots: readonly Lot[], hits: HitWo
           const rods = ASSETS[key].dropRods;
           if (rods) dropLooseRods(gltf.scene, rods);
           dressModel(gltf.scene);
+          shrinkBaked(gltf.scene, quality.textureScale);
           const model = optimizeModel(gltf.scene, { simple: quality.simpleMaterials, far: Number.isFinite(quality.lodDistance) });
           sources.set(key, model);
           loaded.push(model);

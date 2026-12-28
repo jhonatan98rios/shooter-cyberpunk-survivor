@@ -29,9 +29,10 @@ export type AssetKey =
 export type Wall = { front: number; side: number; back: number };
 // `solids`: what of it is in people's way on a map where they get closer than the footprint (CityMap.openLots). x: m from
 // its middle, as in the model; d: m behind the front edge; top: m above the lot ground, a flat roof to stand on.
+// detail: how far its small details are drawn, as a share of Quality.lodDistance: those of a low house are small themselves.
 // ledge: a roof edge or something on the roof: he can stand on it, but nobody makes his way over it. Measured on the GLBs.
 export type Solid = { x: readonly [number, number]; d: readonly [number, number]; top?: number; ledge?: true };
-export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; solids?: readonly Solid[]; trimBelow?: number; dropRods?: string }> = {
+export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; solids?: readonly Solid[]; trimBelow?: number; dropRods?: string; detail?: number }> = {
   money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, wall: { front: 2.5, side: 0.5, back: 0.4 }, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
   tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4, wall: { front: 2, side: 1.6, back: 1.1 } },
   brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6, wall: { front: 1, side: 0.7, back: 0 } },
@@ -61,32 +62,32 @@ export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: n
   police: { file: "future_police_station", w: 46.6, d: 25.2, h: 35.1, wall: { front: 4, side: 1.2, back: 1.2 } },
   // The suburb (art/buildings/export_suburb.py). The first of the solids are the walls. A porch or a shop open to the street
   // counts as wall: whoever got in there could jump through the slab above.
-  house_01: { file: "suburb/house_01", w: 13.7, d: 10.05, h: 5.8, wall: { front: 0.6, side: 0.35, back: 0.45 }, solids: [
+  house_01: { file: "suburb/house_01", detail: 0.5, w: 13.7, d: 10.05, h: 5.8, wall: { front: 0.6, side: 0.35, back: 0.45 }, solids: [
     { x: [-6.5, 6.5], d: [0.6, 9.6], top: 3.5 },
     { x: [-5.5, -3.5], d: [6.6, 8.6], top: 5.8, ledge: true }, // water tank
   ] },
-  house_02: { file: "suburb/house_02", w: 13.7, d: 10.05, h: 8.85, wall: { front: 0.6, side: 0.35, back: 0.45 }, solids: [
+  house_02: { file: "suburb/house_02", detail: 0.5, w: 13.7, d: 10.05, h: 8.85, wall: { front: 0.6, side: 0.35, back: 0.45 }, solids: [
     { x: [-6.5, 6.5], d: [0.6, 9.6], top: 6.55 },
     { x: [-5.5, -3.5], d: [6.6, 8.6], top: 8.85, ledge: true },
   ] },
-  house_03: { file: "suburb/house_03", w: 5.22, d: 15.3, h: 11.86, wall: { front: 0.95, side: 0.1, back: 0.35 }, solids: [
+  house_03: { file: "suburb/house_03", detail: 0.5, w: 5.22, d: 15.3, h: 11.86, wall: { front: 0.95, side: 0.1, back: 0.35 }, solids: [
     { x: [-2.21, 2.09], d: [0.95, 14.95], top: 9.6 }, // it leans: in the middle between its foot and its roof
     { x: [-1.61, 0.45], d: [12.4, 14.5], top: 11.86, ledge: true },
   ] },
-  market_01: { file: "suburb/market_01", w: 8.6, d: 10.65, h: 8.85, wall: { front: 1.35, side: 0.3, back: 0.3 }, solids: [
+  market_01: { file: "suburb/market_01", detail: 0.5, w: 8.6, d: 10.65, h: 8.85, wall: { front: 1.35, side: 0.3, back: 0.3 }, solids: [
     { x: [-4, 4], d: [1.35, 10.35], top: 6.55 },
     { x: [1.3, 3.3], d: [7.6, 9.7], top: 8.85, ledge: true },
     { x: [0, 2.85], d: [0.48, 1.12], top: 1.1, ledge: true }, // freezer and water on the sidewalk
     { x: [-4, -3.35], d: [0.53, 0.97], top: 0.77, ledge: true }, // crates
     { x: [-1.02, -0.4], d: [0.53, 0.97], top: 0.77, ledge: true },
   ] },
-  workshop_01: { file: "suburb/workshop_01", w: 8.6, d: 11.42, h: 8.85, wall: { front: 2.12, side: 0.3, back: 0.3 }, solids: [
+  workshop_01: { file: "suburb/workshop_01", detail: 0.5, w: 8.6, d: 11.42, h: 8.85, wall: { front: 2.12, side: 0.3, back: 0.3 }, solids: [
     { x: [-4, 4], d: [2.12, 11.12], top: 6.55 },
     { x: [1.3, 3.3], d: [8.4, 10.5], top: 8.85, ledge: true },
     { x: [-3.15, -1.45], d: [0.08, 2.12], top: 1.15, ledge: true }, // the broken car
     { x: [-0.6, 2.6], d: [1.02, 2.12], top: 1.05, ledge: true }, // tires and the compressor
   ] },
-  mansion_01: { file: "suburb/mansion_01", w: 30.94, d: 28.98, h: 13.8, wall: { front: 0.53, side: 0.47, back: 0.45 }, solids: [
+  mansion_01: { file: "suburb/mansion_01", detail: 0.5, w: 30.94, d: 28.98, h: 13.8, wall: { front: 0.53, side: 0.47, back: 0.45 }, solids: [
     { x: [-15, 3], d: [10.53, 28.53], top: 6.55 }, // the roof around the third floor, in four parts
     { x: [3, 13], d: [10.53, 19.03], top: 6.55 },
     { x: [13, 15], d: [10.53, 28.53], top: 6.55 },
@@ -108,12 +109,12 @@ export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: n
     { x: [8, 12.8], d: [24.83, 26.63], top: 11.6, ledge: true }, // the water tanks
   ] },
   // Its garbage (maps/suburb/garbage.ts). Lower than PLAYER.jump.step he just walks over it.
-  skip_01: { file: "suburb/skip_01", w: 4.91, d: 3.16, h: 2.44, wall: { front: 0.78, side: 0.8, back: 0.44 }, solids: [
+  skip_01: { file: "suburb/skip_01", detail: 0.5, w: 4.91, d: 3.16, h: 2.44, wall: { front: 0.78, side: 0.8, back: 0.44 }, solids: [
     { x: [-1.62, 1.67], d: [0.78, 2.6], top: 1.5, ledge: true }, // up to the bags in it
     { x: [-2.25, -1.62], d: [0.5, 2.1], top: 0.5, ledge: true }, // bags beside it
     { x: [1.67, 2.25], d: [0.65, 1.95], top: 0.45, ledge: true },
   ] },
-  pile_01: { file: "suburb/pile_01", w: 2.72, d: 1.4, h: 1.83, wall: { front: 0.2, side: 0.05, back: 0 }, solids: [
+  pile_01: { file: "suburb/pile_01", detail: 0.5, w: 2.72, d: 1.4, h: 1.83, wall: { front: 0.2, side: 0.05, back: 0 }, solids: [
     { x: [0.07, 0.75], d: [0.62, 1.34], top: 1.42, ledge: true }, // the fridge
     { x: [-1.3, 0.07], d: [0.3, 1.34], top: 0.8, ledge: true }, // bags
     { x: [0.75, 1.3], d: [0.35, 1.34], top: 0.4, ledge: true }, // the crate and one more

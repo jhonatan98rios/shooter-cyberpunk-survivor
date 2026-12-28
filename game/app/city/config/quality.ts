@@ -28,6 +28,7 @@ export type Quality = {
   lampShafts: boolean; // the see-through light cones under the lamps
   rain: number; // streaks of rain (world/rain.ts), 0 = dry: no rings in the puddles and no lightning either (world/lightning.ts)
   haze: number; // m: halos around the lamps and mist on the street are drawn this far (world/haze.ts), 0 = none
+  textureScale: number; // of the big textures of the suburb (core/textures.ts): 0.5 takes a quarter of the memory
   lodDistance: number; // m: buildings past it are drawn without their small details
   ambient: number; // multiplies the sky light: makes up for the lights a tier does not have
   lampGlow: number; // multiplies the painted light under the lamps, which replaces the real one
@@ -38,22 +39,22 @@ export type Quality = {
 export const QUALITY_TIERS: Record<QualityName, Quality> = {
   max: {
     name: "max", msaaSamples: 4, post: "full", shadows: "live", shadowMap: 4096, outline: true, puddles: true,
-    lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: 5000, haze: 220, lodDistance: Infinity, ambient: 1, lampGlow: 1,
+    lightSpots: 8, lightPoints: 6, accents: 4, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: 5000, haze: 220, textureScale: 1, lodDistance: Infinity, ambient: 1, lampGlow: 1,
     viewDistance: 500, fogDensity: 0.0042,
   },
   high: {
     name: "high", msaaSamples: 0, post: "lite", shadows: "static", shadowMap: 2048, outline: false, puddles: false,
-    lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: 4000, haze: 160, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
+    lightSpots: 3, lightPoints: 2, accents: 2, muzzleLight: true, simpleMaterials: false, lampShafts: true, rain: 4000, haze: 160, textureScale: 1, lodDistance: 80, ambient: 1.5, lampGlow: 1.5,
     viewDistance: 250, fogDensity: 0.008,
   },
   medium: {
     name: "medium", msaaSamples: 0, post: "inline", shadows: "off", shadowMap: 0, outline: false, puddles: false,
-    lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, rain: 2000, haze: 90, lodDistance: 60, ambient: 5, lampGlow: 5,
+    lightSpots: 0, lightPoints: 2, accents: 2, muzzleLight: false, simpleMaterials: true, lampShafts: true, rain: 2000, haze: 90, textureScale: 0.5, lodDistance: 60, ambient: 5, lampGlow: 5,
     viewDistance: 200, fogDensity: 0.01,
   },
   low: {
     name: "low", msaaSamples: 0, post: "none", shadows: "off", shadowMap: 0, outline: false, puddles: false,
-    lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, rain: 0, haze: 0, lodDistance: 40, ambient: 6, lampGlow: 3.5,
+    lightSpots: 0, lightPoints: 0, accents: 0, muzzleLight: false, simpleMaterials: true, lampShafts: false, rain: 0, haze: 0, textureScale: 0.5, lodDistance: 40, ambient: 6, lampGlow: 3.5,
     viewDistance: 150, fogDensity: 0.0133,
   },
 };

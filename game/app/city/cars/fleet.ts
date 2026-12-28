@@ -5,7 +5,7 @@ import { CARS, type CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
-import { radialTexture } from "../core/textures";
+import { radialTexture, shrinkBaked, shrinkTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H } from "../config/world";
 import { Car, runOverDamage, type Look, type Pose } from "./car";
@@ -47,6 +47,7 @@ type Opts = {
   rects: Rect[]; // what cars crash into
   poles: Rect[]; // and lamp posts, which people walk past
   simpleMaterials: boolean;
+  textureScale: number; // of the big textures of the old cars
   liveShadows: boolean; // cars cast real shadows; without, each has a dark spot under it
   onHit: (car: Car) => void; // the player shot one
   onCrash: (car: Car, speed: number, wall: boolean) => void; // one ran into another or into a wall, or was hit, at this speed (m/s)
@@ -62,7 +63,7 @@ type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.Instanced
 
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
-export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
+export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, textureScale, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
   const cars: Car[] = [];
   const parked = new Set<Car>();
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
@@ -151,6 +152,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
   const addKind = async (loader: GLTFLoader, type: CarType, count: number) => {
     const textures = new THREE.TextureLoader(loader.manager);
     const [{ scene: whole }, { scene: wreck }, ...colours] = await Promise.all([loader.loadAsync(type.model), loader.loadAsync(type.wreck), ...(type.skins ?? []).map((url) => textures.loadAsync(url))]);
+    for (const t of colours) shrinkTexture(t, textureScale);
     const parts: Part[] = [];
     const addPart = (o: THREE.Mesh, broken: boolean) => {
       const mat = o.material as THREE.Material;
@@ -172,6 +174,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       });
     };
     for (const scene of [whole, wreck]) {
+      shrinkBaked(scene, textureScale);
       if (simpleMaterials) simplifyMaterials(scene);
       models.push(scene);
       scene.updateMatrixWorld(true);

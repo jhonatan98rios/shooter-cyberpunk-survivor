@@ -232,6 +232,8 @@ Notes:
 - The viewmodel has its own scene, drawn as a second pass with the depth cleared, so it never clips into walls and is not fogged. Animations are procedural: recoil, reload dip, walk bob, mouse sway, draw-in.
 - Effects: muzzle flash and light, moving tracer, bullet-hole decals (pool of 40), sparks, explosions, synthesised sounds (WebAudio, no sound files).
 - The lamp light-shaft cones and ground glows are not solid: their `raycast` is a no-op. `weapon.lastHit()` returns the latest hit. Test hook: `window.__avenue.weapon` (`give("rifle")` adds it, `give("sniper", 3)` puts it in the last slot in place of what is there, `select("pistol")`, `cycle(1)`).
+- Rays against everything solid (bullets, what enemies see) go through `core/ray-tree.ts`: `hits.addSolid` sorts the triangles of each big mesh into a tree once, and a ray gives its nearest hit only. Without it one shot in the suburb took 2 to 10 ms on a desktop, and the game stuttered whenever somebody fired. A solid must not change its geometry afterwards.
+- The suburb has one big baked texture per model. `Quality.textureScale` halves them on `low` and `medium` (262 MB of textures on `medium` became 103), and `detail` in `config/assets.ts` drops the grilles and railings of the low houses at half of `lodDistance`.
 
 ### Cars
 
