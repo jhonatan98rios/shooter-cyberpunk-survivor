@@ -11,9 +11,9 @@ export const OFFICER: EnemyType = {
   name: "officer",
   model: "/3D/enemies/officer.glb",
   look: { tint: [1, 1, 1], glow: [0, 0, 0] },
-  height: 1.8, // m, helmet included: the GLB is far bigger and is scaled to this
-  radius: 0.4, // m, collision circle
-  muzzle: [0.18, 1.35, 0.6], // where the P90 muzzle is, model space (+Z is front)
+  height: 1.9, // m, helmet included: the GLB is far bigger and is scaled to this. He stands straight; the others stoop, so their heights are larger
+  radius: 0.42, // m, collision circle
+  muzzle: [0.19, 1.425, 0.635], // where the P90 muzzle is, model space (+Z is front)
   fade: 0.25, // s, animation cross-fade
   walkClipSpeed: 1.7, // m/s the walk clips were made for: faster units play them faster
   clips: { idle: "Idle", walk: "Walk", fireIdle: "Fire Idle", fireWalk: "Fire Walk" },
@@ -25,8 +25,8 @@ export const OFFICER: EnemyType = {
   health: 40,
   headMul: 2, // damage multiplier for a head hit
   hitbox: {
-    body: { size: [0.6, 1.45, 0.45], y: 0.725 }, // box, m
-    head: { radius: 0.17, y: 1.64 }, // sphere, m
+    body: { size: [0.635, 1.53, 0.475], y: 0.765 }, // box, m
+    head: { radius: 0.18, y: 1.73 }, // sphere, m
   },
   deathFall: 0.6, // s to fall backwards (the GLB has no death clip)
   limp: {
@@ -88,17 +88,16 @@ export const OFFICER: EnemyType = {
   flash: { color: [1.2, 2, 3], time: 0.06, size: [0.25, 0.45], forward: 0.35 }, // forward: m ahead of the muzzle
 };
 
-// The officer at another height: the hitboxes, the muzzle and the collision circle grow with him.
-function sized(height: number): Pick<EnemyType, "height" | "radius" | "muzzle" | "hitbox"> {
+// The officer at another height: the hitboxes and the collision circle grow with him.
+function sized(height: number): Pick<EnemyType, "height" | "radius" | "hitbox"> {
   const k = height / OFFICER.height;
   const { body, head } = OFFICER.hitbox;
-  const [mx, my, mz] = OFFICER.muzzle;
-  const [bx, by, bz] = body.size;
+  const [x, y, z] = body.size;
+  const stoop = head.y * 0.045; // the hitboxes end between where his head is when he stands and when he walks
   return {
     height,
     radius: OFFICER.radius * k,
-    muzzle: [mx * k, my * k, mz * k],
-    hitbox: { body: { size: [bx * k, by * k, bz * k], y: body.y * k }, head: { radius: head.radius * k, y: head.y * k } },
+    hitbox: { body: { size: [x * k, (y - stoop) * k, z * k], y: (body.y - stoop / 2) * k }, head: { radius: head.radius * k, y: (head.y - stoop) * k } },
   };
 }
 
@@ -123,7 +122,7 @@ function soldier(name: string, height: number, muzzle: Vec3): Pick<EnemyType, "n
 // The armoured police: medium range.
 export const TROOPER: EnemyType = {
   ...OFFICER,
-  ...soldier("trooper", 1.8, [-0.075, 0.784, 0.201]),
+  ...soldier("trooper", 2.02, [-0.075, 0.784, 0.201]),
   look: { tint: [2.2, 2.2, 2.2], glow: [0.002, 0.002, 0.003] },
   xp: 2,
   health: 75,
@@ -137,7 +136,7 @@ export const TROOPER: EnemyType = {
 // Fights at close range.
 export const RIOT: EnemyType = {
   ...OFFICER,
-  ...soldier("riot", 1.98, [-0.075, 0.795, 0.319]),
+  ...soldier("riot", 2.22, [-0.075, 0.795, 0.319]),
   look: { tint: [2, 2.2, 2.6], glow: [0, 0.003, 0.009] },
   xp: 5,
   health: 135,
@@ -152,7 +151,7 @@ export const RIOT: EnemyType = {
 // Faster than a walking player, long range.
 export const TACTICAL: EnemyType = {
   ...OFFICER,
-  ...soldier("tactical", 1.8, [-0.075, 0.784, 0.327]),
+  ...soldier("tactical", 2.02, [-0.075, 0.784, 0.327]),
   look: { tint: [1.4, 1.3, 1.5], glow: [0.004, 0.002, 0.005] },
   xp: 10,
   health: 245,
@@ -169,7 +168,7 @@ export const TACTICAL: EnemyType = {
 // Very fast and strong: only a running player gets away from him.
 export const SOLDIER: EnemyType = {
   ...OFFICER,
-  ...soldier("soldier", 1.92, [-0.075, 0.793, 0.408]),
+  ...soldier("soldier", 2.15, [-0.075, 0.793, 0.408]),
   look: { tint: [2, 1.6, 1.6], glow: [0.008, 0.001, 0.001] },
   xp: 20,
   health: 450,
@@ -193,13 +192,12 @@ export const SOLDIER: EnemyType = {
 function gangster(name: string, height: number, muzzle: Vec3, { tall = height, wide = 1 } = {}) {
   const { radius, hitbox } = sized(height);
   const [x, y, z] = hitbox.body.size;
-  const stoop = hitbox.head.y * 0.045; // m: the hitboxes end between where his head is when he stands and when he walks
-  const size: Vec3 = [x * wide, y - stoop, z * wide];
+  const size: Vec3 = [x * wide, y, z * wide];
   return {
     ...OFFICER,
     ...soldier(name, tall, muzzle),
     radius,
-    hitbox: { body: { size, y: hitbox.body.y - stoop / 2 }, head: { ...hitbox.head, y: hitbox.head.y - stoop } },
+    hitbox: { ...hitbox, body: { ...hitbox.body, size } },
     look: { tint: [1.5, 1.5, 1.5], glow: [0.002, 0.002, 0.002] },
     tracer: { ...OFFICER.tracer, color: [3, 1.6, 0.6] },
     flash: { ...OFFICER.flash, color: [3, 1.8, 0.8] },

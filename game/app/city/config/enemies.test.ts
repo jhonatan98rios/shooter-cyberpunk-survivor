@@ -50,8 +50,7 @@ describe("enemy classes", () => {
     for (const e of EVERYBODY) {
       const { body, head } = e.hitbox;
       const top = (e.radius / OFFICER.radius) * (OFFICER.hitbox.head.y + OFFICER.hitbox.head.radius); // his height as a man: spikes stick out of it
-      if (ENEMIES.some((p) => p === e)) expect(head.y + head.radius).toBeCloseTo(top);
-      else expect((head.y + head.radius) / top).toBeWithin(0.94, 1); // gangsters stoop more, so it is lower
+      expect((head.y + head.radius) / top).toBeWithin(0.94, 1.001); // lower for everybody but the officer, because they stoop
       expect(head.y + head.radius).toBeLessThanOrEqual(e.height + 0.02);
       expect(head.y - head.radius).toBeGreaterThan(body.y + body.size[1] / 2 - 0.05);
     }

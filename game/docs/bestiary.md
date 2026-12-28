@@ -12,13 +12,15 @@ Units: metres, seconds.
 
 Each has a GLB in `public/3D/enemies/` (the officer's body is another model than the rest), a gas mask, all in dark, muted uniforms (they are police and special agents), told apart by the neon of the visor, the mask, the gun and the size: officer navy with blue lenses, trooper graphite with a white visor and an SMG, riot dark blue with blue lenses and a shotgun, tactical camouflage with purple lenses and a rifle, soldier black with a red visor and a machine gun. There is no gang class at the moment. The gun is only looks: damage and fire rate are in the table.
 
-| Tier | Class | HP | Speed | Stops at | Damage / interval | XP | First seen |
-|---|---|---|---|---|---|---|---|
-| 1 | Officer | 40 | 2.6 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
-| 2 | Trooper | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
-| 3 | Riot | 135 | 4.2 m/s | 5 m | 8 / 0.65 s | 5 | 3 stars |
-| 4 | Tactical | 245 | 5.4 m/s | 16 m | 10 / 0.5 s | 10 | 4 stars |
-| 5 | Soldier | 450 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
+| Tier | Class | Height | HP | Speed | Stops at | Damage / interval | XP | First seen |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Officer | 1.90 m | 40 | 2.6 m/s | 6 m | 4 / 1.0 s | 1 | 1 star |
+| 2 | Trooper | 2.02 m | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 | 2 stars |
+| 3 | Riot | 2.22 m | 135 | 4.2 m/s | 5 m | 8 / 0.65 s | 5 | 3 stars |
+| 4 | Tactical | 2.02 m | 245 | 5.4 m/s | 16 m | 10 / 0.5 s | 10 | 4 stars |
+| 5 | Soldier | 2.15 m | 450 | 7 m/s | 8 m | 14 / 0.4 s | 20 | 5 stars |
+
+The heights are for somebody standing straight. All but the officer stoop when they walk and shoot (7% shorter, the gangsters 10%), so that heads are about level with the player's eyes (1.70 m).
 
 Health, damage, fire rate, speed and XP grow by about the same factor from tier to tier: health x1.8, damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test in `config/enemies.test.ts` checks it.
 
