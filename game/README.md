@@ -312,7 +312,7 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 - A grocery that comes down (2700 health, as downtown) does the same to whoever is on it as a house, and leaves 2.4 m to stand on. The ruin of the housing block closes its whole lot.
 - Without the super jump a house is a wall, and the map is flat. The grapple hook does not hold on to houses.
 - Steps of up to 0.6 m between roofs need no jump. No damage from a fall.
-- The street has all the effects of downtown, in worn amber, green and red: lamps (three of them faulty, `world/lamps.ts`), coloured light and mist at the fronts, kerb LEDs, strings of bulbs, crossings with beacons, worn wet asphalt, parked cars. No traffic.
+- The street has all the effects of downtown, in worn amber, green and red: lamps (three of them faulty, `world/lamps.ts`), coloured light at the fronts, mist in one dusty amber (`CityMap.mist`: the street is so long and straight that mist in the colour of each light piled up into a rainbow at its end), kerb LEDs, strings of bulbs, crossings with beacons, worn wet asphalt, parked cars. No traffic.
 - Enemies from the third star on (`EnemyType.leap`) have the super jump: they climb after him and jump from roof to roof (`enemies/roofs.ts`, pure). There is no warning. The weaker ones surround the house and shoot from below as soon as they see him. When he goes down, so do they.
 - Sight, drones, rockets, falling bodies and spawning know the height of a roof (`Rect.top`). On a map without such roofs none of this changes anything.
 - People on foot have ways the cars do not: yards, back lanes and alleys (`CityMap.footNav`).

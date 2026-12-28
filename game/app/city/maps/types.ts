@@ -4,6 +4,7 @@ import type { CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import type { Nav } from "../enemies/nav";
 import type { Accent, KeyLight } from "../world/lighting";
+import type { MistTone } from "../world/haze";
 import type { LampHead, LedRun, NeonPoint } from "../world/neon";
 import type { RoadMask } from "../world/puddles";
 import type { Lot } from "./lot";
@@ -25,6 +26,7 @@ export type CityMap = {
   views: { aerial: View } & Record<string, View>; // aerial: the first one
   keyLight: KeyLight;
   accents: readonly Accent[];
+  mist?: MistTone; // without: in the colour of the light next to it
   puddles: RoadMask; // where they may lie
   buildStreet: (look: { shafts: boolean; lampGlow: number }) => Street;
   buildNeon: () => Neon;

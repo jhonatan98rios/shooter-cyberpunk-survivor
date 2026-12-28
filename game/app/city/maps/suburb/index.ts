@@ -22,6 +22,8 @@ export const SUBURB: CityMap = {
   // same direction as downtown, the shadow box fitted around everything inside the walls of this map
   keyLight: { zCentre: 0, position: [-442, 255, 187], shadowBox: { left: -132, right: 132, top: 120, bottom: -95, near: 360, far: 720 } },
   accents: ACCENTS,
+  // the street is long, straight and narrow: from its end one sees the mist of every light behind the other
+  mist: { color: 0xc98a5a, own: 0.15, strength: 0.55 },
   puddles: {
     area: { x0: -RING.outer.x, x1: RING.outer.x, z0: -RING.outer.z, z1: RING.outer.z },
     uniforms: { ringOuter: { value: new Vector2(RING.outer.x, RING.outer.z) }, ringInner: { value: new Vector2(RING.inner.x, RING.inner.z) } },

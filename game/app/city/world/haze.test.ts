@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { SUBURB } from "../maps/suburb";
 import type { NeonPoint } from "./neon";
 import { hazeCards } from "./haze";
 
@@ -19,6 +20,15 @@ describe("hazeCards", () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]).toMatchObject({ x: 5, y: 0, z: 6, mist: true });
     expect(cards[0].light).toBe(shop);
+  });
+
+  test("in the suburb it has one dusty colour, whatever the light, and is weaker", () => {
+    const green = { x: 0, z: 0, color: 0x8dff4a };
+    const [{ color }] = hazeCards({ lamps: [], neon: [], leds: [green] }, SUBURB.mist);
+    const [{ color: pure }] = hazeCards({ lamps: [], neon: [], leds: [green] });
+    expect(color.r).toBeGreaterThan(color.g);
+    expect(color.g).toBeGreaterThan(color.b);
+    expect(color.g).toBeLessThan(pure.g / 2);
   });
 
   test("the mist takes the colour of its light", () => {

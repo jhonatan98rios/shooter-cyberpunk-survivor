@@ -606,7 +606,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   scene.environmentIntensity = RENDER.environmentIntensity;
   const neon = map.buildNeon();
   scene.add(neon.group);
-  const haze = quality.haze > 0 ? createHaze({ lamps: street.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
+  const haze = quality.haze > 0 ? createHaze({ lamps: street.lampHeads, neon: neon.points, leds: neon.leds }, quality, map.mist) : null;
   if (haze) scene.add(haze.mesh);
   const pools = createLightPools(scene, street.lampHeads, neon.points, quality);
   const rain = quality.rain > 0 ? createRain(camera, map, pools.lights, quality.rain, () => dom.height) : null;

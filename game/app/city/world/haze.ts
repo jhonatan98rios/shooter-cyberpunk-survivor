@@ -21,18 +21,23 @@ export type HazeCard = {
 
 export type HazeLights = { lamps: readonly LampHead[]; neon: readonly NeonPoint[]; leds: readonly LedRun[] };
 
-export function hazeCards({ lamps, neon, leds }: HazeLights): HazeCard[] {
+// The mist of a map where the lights would mix into a rainbow: one colour, with only a share of that of each light left.
+// strength: times the one in RENDER.haze.
+export type MistTone = { color: number; own: number; strength: number };
+
+export function hazeCards({ lamps, neon, leds }: HazeLights, tone?: MistTone): HazeCard[] {
   const { lamp, mist } = RENDER.haze;
   const tint = (hex: number, strength: number) => new THREE.Color(hex).multiplyScalar(strength);
+  const misty = (hex: number, strength: number) => (tone ? new THREE.Color(tone.color).lerp(new THREE.Color(hex), tone.own).multiplyScalar(strength * tone.strength) : tint(hex, strength));
   const fog = (at: { x: number; z: number }, color: THREE.Color, light: HazeCard["light"] = null): HazeCard =>
     ({ x: at.x, y: 0, z: at.z, radius: mist.radius, color, mist: true, light });
   return [
     ...lamps.map((l): HazeCard => ({ ...l, radius: lamp.radius, color: tint(lamp.color, lamp.strength), mist: false, light: l })),
-    ...lamps.map((l) => fog(l, tint(lamp.color, mist.lampStrength), l)),
+    ...lamps.map((l) => fog(l, misty(lamp.color, mist.lampStrength), l)),
     // Neon gets no halo: these lights hang in front of the facade with nothing to see there, and a halo looked like a
     // floating ball. The ones at sign height are too far up to colour the mist.
-    ...neon.filter((n) => n.y < mist.maxLightHeight).map((n) => fog(n, tint(n.color, mist.neonStrength), n)),
-    ...leds.map((l) => fog(l, tint(l.color, mist.ledStrength))),
+    ...neon.filter((n) => n.y < mist.maxLightHeight).map((n) => fog(n, misty(n.color, mist.neonStrength), n)),
+    ...leds.map((l) => fog(l, misty(l.color, mist.ledStrength))),
   ];
 }
 
@@ -140,23 +145,23 @@ export type Haze = {
   dispose: () => void;
 };
 
-export function createHaze(lights: HazeLights, quality: Quality): Haze {
+export function createHaze(lights: HazeLights, quality: Quality, tone?: MistTone): Haze {
   const H = RENDER.haze;
-  const cards = hazeCards(lights);
+  const cards = hazeCards(lights, tone);
   const quad = new THREE.PlaneGeometry(2, 2);
   const geo = new THREE.InstancedBufferGeometry();
   geo.index = quad.index;
   geo.setAttribute("position", quad.getAttribute("position"));
   geo.setAttribute("card", new THREE.InstancedBufferAttribute(new Float32Array(cards.flatMap((c) => [c.x, c.y, c.z, c.radius])), 4));
-  const tone = new THREE.InstancedBufferAttribute(new Float32Array(cards.length * 4), 4);
-  geo.setAttribute("tone", tone);
+  const tones = new THREE.InstancedBufferAttribute(new Float32Array(cards.length * 4), 4);
+  geo.setAttribute("tone", tones);
   geo.instanceCount = cards.length;
   const refresh = () => {
     cards.forEach((c, i) => {
       const on = c.light?.off ? 0 : (c.light?.level ?? 1);
-      tone.setXYZW(i, c.color.r * on, c.color.g * on, c.color.b * on, c.mist ? 1 : 0);
+      tones.setXYZW(i, c.color.r * on, c.color.g * on, c.color.b * on, c.mist ? 1 : 0);
     });
-    tone.needsUpdate = true;
+    tones.needsUpdate = true;
   };
   refresh();
 
