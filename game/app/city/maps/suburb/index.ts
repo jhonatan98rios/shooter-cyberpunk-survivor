@@ -1,12 +1,14 @@
+import { Vector2 } from "three";
 import type { CityMap } from "../types";
 import { ACCENTS, buildNeon } from "./neon";
 import { parkingSpots } from "./parking";
-import { FENCES, FOOT_NAV, HOUSES, LENGTH, MANSION, NAV, onKerb, SIDEWALK_W, START, STREET_HALF, VIEWS } from "./plan";
+import { FENCES, FOOT_NAV, HOUSES, LOTS, MANSION, NAV, onKerb, RING, SIDEWALK_W, START, VIEWS } from "./plan";
 import { buildStreet } from "./street";
 
-// The suburb: one straight street of low houses, for running over the roofs. The houses are plain blocks for now.
+// The suburb: two parallel streets of low houses, for running over the roofs. The houses are plain blocks for now.
 export const SUBURB: CityMap = {
-  lots: [],
+  lots: LOTS,
+  openLots: true,
   fences: FENCES,
   houses: [...HOUSES, ...MANSION],
   nav: NAV,
@@ -16,14 +18,17 @@ export const SUBURB: CityMap = {
   parkingSpots,
   start: START,
   views: VIEWS,
-  // same direction as downtown, the shadow box fitted around the walls of this map plus about 10 m
-  keyLight: { zCentre: 0, position: [-442, 255, 187], shadowBox: { left: -120, right: 120, top: 105, bottom: -100, near: 360, far: 730 } },
+  // same direction as downtown, the shadow box fitted around everything inside the walls of this map
+  keyLight: { zCentre: 0, position: [-442, 255, 187], shadowBox: { left: -132, right: 132, top: 120, bottom: -95, near: 360, far: 720 } },
   accents: ACCENTS,
   puddles: {
-    area: { x0: -LENGTH, x1: LENGTH, z0: -STREET_HALF, z1: STREET_HALF },
-    uniforms: { streetHalf: { value: STREET_HALF } },
-    declare: /* glsl */ `    uniform float streetHalf;`,
-    mask: /* glsl */ `      float road = 1.0 - smoothstep(streetHalf - 1.0, streetHalf - 0.4, abs(p.y));`,
+    area: { x0: -RING.outer.x, x1: RING.outer.x, z0: -RING.outer.z, z1: RING.outer.z },
+    uniforms: { ringOuter: { value: new Vector2(RING.outer.x, RING.outer.z) }, ringInner: { value: new Vector2(RING.inner.x, RING.inner.z) } },
+    declare: /* glsl */ `    uniform vec2 ringOuter;
+    uniform vec2 ringInner;`,
+    mask: /* glsl */ `      vec2 fromOuter = ringOuter - abs(p);
+      vec2 fromInner = abs(p) - ringInner;
+      float road = smoothstep(0.4, 1.0, min(min(fromOuter.x, fromOuter.y), max(fromInner.x, fromInner.y)));`,
   },
   buildStreet,
   buildNeon,

@@ -1,21 +1,21 @@
 import * as THREE from "three";
 import { KERB_H, MARKINGS, STREET_COLORS as C } from "../../config/world";
 import { rectFromCentre } from "../../core/collision";
-import { addLamps, faultyLamps, lampAlongX, noLamps } from "../../world/lamps";
+import { addLamps, faultyLamps, lampAlongX, lampAlongZ, noLamps } from "../../world/lamps";
 import { glowBoxes } from "../../world/neon";
 import { layPavement, pavementMaterial } from "../../world/pavement";
 import { flat, instanced, mat, type Box } from "../build";
 import type { House, Houses, Street } from "../types";
-import { asphaltTexture, layAsphalt } from "./asphalt";
-import { CROSSING, CROSSINGS, EAST, EDGE_Z, FENCES, HOUSE_LINE, HOUSES, LAMP_SPOTS, LENGTH, MANSION, spans, STREET_HALF, WALL_H, WEST } from "./plan";
+import { asphaltStrip, asphaltTexture } from "./asphalt";
+import { CROSSING, CROSSINGS, EAST, EDGE_Z, END_X, FENCES, HOUSES, LAMP_SPOTS, MANSION, PAVED, RING, SIDES, spans, STREET_HALF, STREET_Z, WALL_H, WEST } from "./plan";
 import { buildStrings } from "./strings";
 
-// Everything solid there is to see in the suburb. The houses are plain blocks until their models are made.
+// Everything solid there is to see in the suburb. The houses are plain blocks until their models are made; the groceries and the housing block come from world/lots.ts.
 
 const HOUSE = 0x9a9da6; // plain grey: only their outline and the light on them tell them apart
 const GONE = 500; // m under the ground
 const BOSS = 0xd2cabb; // paler: it stands out at the end of the street
-const FAULTY = [3, 8, 14]; // lamps, by their place in LAMP_SPOTS
+const FAULTY = [3, 8, 14, 21, 27]; // lamps, by their place in LAMP_SPOTS
 const BEACON = { height: 3.4, color: 0xffa02a, gain: 4, rate: 1.1, off: 0.06 }; // m; 1/s; light left between two flashes
 
 export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street {
@@ -25,36 +25,38 @@ export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street
   // ---- Ground ----
   const asphalt = mat(C.asphalt, C.asphaltRoughness);
   asphalt.map = asphaltTexture(2 * STREET_HALF);
-  layAsphalt(asphalt.map, 2 * LENGTH);
-  flat(g, asphalt, -LENGTH, LENGTH, -STREET_HALF, STREET_HALF, 0);
+  for (const s of SIDES) {
+    g.add(asphaltStrip(asphalt, 2 * STREET_HALF, 2 * RING.outer.x, 0, s * STREET_Z, false));
+    g.add(asphaltStrip(asphalt, 2 * STREET_HALF, 2 * RING.inner.z, s * END_X, 0, true));
+  }
   const pavement = pavementMaterial(C.sidewalk, 0.9);
-  const slab = (x0: number, x1: number, z0: number, z1: number) => {
+  for (const { x0, x1, z0, z1 } of PAVED) {
     const geo = new THREE.BoxGeometry(x1 - x0, KERB_H, z1 - z0).translate((x0 + x1) / 2, KERB_H / 2, (z0 + z1) / 2);
     layPavement(geo);
     const mesh = new THREE.Mesh(geo, pavement);
     mesh.receiveShadow = true;
     g.add(mesh);
-  };
-  slab(WEST, -LENGTH, -STREET_HALF, STREET_HALF);
-  slab(LENGTH, EAST, -STREET_HALF, STREET_HALF); // the forecourt of the big house
-  const lot = mat(C.lot, 0.95);
-  for (const s of [-1, 1]) {
-    const across = (a: number, b: number): [number, number] => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
-    slab(WEST, EAST, ...across(STREET_HALF, HOUSE_LINE));
-    flat(g, lot, WEST, EAST, ...across(HOUSE_LINE, EDGE_Z), 0);
   }
+  const lot = mat(C.lot, 0.95);
+  for (const s of SIDES) flat(g, lot, WEST, EAST, Math.min(s * RING.outer.z, s * EDGE_Z), Math.max(s * RING.outer.z, s * EDGE_Z), 0);
+  flat(g, lot, -RING.inner.x, RING.inner.x, -RING.inner.z, RING.inner.z, 0);
 
   // ---- Markings ----
   const white: Box[] = [];
   const yellow: Box[] = [];
   const line = 0.02; // m above the asphalt
-  for (const [x0, x1] of spans(CROSSING.stop + 1)) {
-    for (let x = x0 + MARKINGS.dashLength; x < x1 - MARKINGS.dashLength; x += MARKINGS.dashSpacing) yellow.push({ x, y: line, z: 0, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
-    for (const s of [-1, 1]) white.push({ x: (x0 + x1) / 2, y: line, z: s * (STREET_HALF - 2.4), sx: x1 - x0, sy: 0.02, sz: MARKINGS.lineWidth }); // the edge of the parking strip
+  for (const street of SIDES.map((s) => s * STREET_Z)) {
+    for (const [x0, x1] of spans(CROSSING.stop + 1)) {
+      for (let x = x0 + MARKINGS.dashLength; x < x1 - MARKINGS.dashLength; x += MARKINGS.dashSpacing) yellow.push({ x, y: line, z: street, sx: MARKINGS.dashLength, sy: 0.02, sz: MARKINGS.lineWidth });
+      for (const s of SIDES) white.push({ x: (x0 + x1) / 2, y: line, z: street + s * (STREET_HALF - 2.4), sx: x1 - x0, sy: 0.02, sz: MARKINGS.lineWidth }); // the edge of the parking strip
+    }
+    for (const x of CROSSINGS) {
+      for (let z = -STREET_HALF + 0.7; z <= STREET_HALF - 0.6; z += 1.1) white.push({ x, y: line, z: street + z, sx: 2 * CROSSING.half, sy: 0.02, sz: 0.55 });
+      for (const s of SIDES) white.push({ x: x - s * CROSSING.stop, y: line, z: street + s * (STREET_HALF / 2), sx: 0.5, sy: 0.02, sz: STREET_HALF - 0.4 });
+    }
   }
-  for (const x of CROSSINGS) {
-    for (let z = -STREET_HALF + 0.7; z <= STREET_HALF - 0.6; z += 1.1) white.push({ x, y: line, z, sx: 2 * CROSSING.half, sy: 0.02, sz: 0.55 });
-    for (const s of [-1, 1]) white.push({ x: x - s * CROSSING.stop, y: line, z: s * (STREET_HALF / 2), sx: 0.5, sy: 0.02, sz: STREET_HALF - 0.4 });
+  for (const x of SIDES.map((s) => s * END_X)) {
+    for (let z = -RING.inner.z + MARKINGS.dashLength / 2; z < RING.inner.z; z += MARKINGS.dashSpacing) yellow.push({ x, y: line, z, sx: MARKINGS.lineWidth, sy: 0.02, sz: MARKINGS.dashLength });
   }
   g.add(instanced(box, mat(C.white, 0.7), white));
   g.add(instanced(box, mat(C.yellow, 0.7), yellow));
@@ -87,16 +89,16 @@ export function buildStreet(look: { shafts: boolean; lampGlow: number }): Street
 
   // ---- Lamps, a few of them about to give up, and the strings of bulbs between them ----
   const lamps = noLamps();
-  for (const { x, z } of LAMP_SPOTS) lampAlongX(lamps, x, z, z > 0 ? -1 : 1);
+  for (const { x, z, axis, toRoad } of LAMP_SPOTS) (axis === "x" ? lampAlongX : lampAlongZ)(lamps, x, z, toRoad);
   const flicker = faultyLamps(addLamps(g, box, lamps, look), lamps.lampHeads, FAULTY);
   g.add(buildStrings());
 
   // ---- Flashing beacons at the crossings ----
   const posts: Box[] = [];
   const lights: Box[] = [];
-  for (const x of CROSSINGS) {
-    for (const s of [-1, 1]) {
-      const at = { x: x + s * (CROSSING.half + 0.7), z: s * (STREET_HALF + 0.5) };
+  for (const { x, street } of CROSSINGS.flatMap((c) => SIDES.map((s) => ({ x: c, street: s * STREET_Z })))) {
+    for (const s of SIDES) {
+      const at = { x: x + s * (CROSSING.half + 0.7), z: street + s * (STREET_HALF + 0.5) };
       posts.push({ ...at, y: BEACON.height / 2, sx: 0.14, sy: BEACON.height, sz: 0.14 });
       lights.push({ ...at, y: BEACON.height + 0.16, sx: 0.34, sy: 0.34, sz: 0.34 });
     }

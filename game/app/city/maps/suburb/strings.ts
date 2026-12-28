@@ -4,9 +4,9 @@ import { LAMP } from "../../config/world";
 import { mulberry32 } from "../../core/math";
 import { glowBoxes, type Glow } from "../../world/neon";
 import { mat } from "../build";
-import { HOUSES, LAMP_SPOTS } from "./plan";
+import { HOUSE_LINE, HOUSES, LOTS, SIDES, STREET_LAMPS, STREET_Z } from "./plan";
 
-// Strings of light bulbs over the street, from one lamp post to the one across, in front of every shop.
+// Strings of light bulbs over the streets, from one lamp post to the one across, in front of every shop and grocery.
 
 const HANG = 7.6; // m high, where they are tied to the posts
 const SAG = 1.5; // m
@@ -17,12 +17,18 @@ const COLORS = [0xffa02a, 0xffa02a, 0xff3a2e, 0x8dff4a];
 type P = { x: number; z: number };
 export type LightString = { from: P; to: P; color: number }; // color: most of its bulbs
 
-const near = (side: number, x: number) => LAMP_SPOTS.filter((l) => Math.sign(l.z) === side).reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+const near = (posts: readonly P[], x: number) => posts.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
 
-export const STRINGS: LightString[] = HOUSES.filter((h) => h.h > 6).flatMap((shop, i) => {
-  const from = near(Math.sign(shop.z), shop.x);
-  return [-1, 1].flatMap((way) => {
-    const to = near(-Math.sign(shop.z), from.x + way * LAMP.stagger);
+// street, side: places in SIDES, the street it is on and the side of it
+const shops = [
+  ...HOUSES.filter((h) => h.kind === "shop").map((h) => ({ x: h.x, street: h.z < 0 ? 0 : 1, side: Math.abs(h.z) > STREET_Z === h.z > 0 ? 1 : 0 })),
+  ...LOTS.flatMap((l) => SIDES.flatMap((s, k) => (l.line === s * (STREET_Z + HOUSE_LINE) ? [{ x: l.c, street: k, side: k }] : []))),
+];
+
+export const STRINGS: LightString[] = shops.flatMap(({ x, street, side }, i) => {
+  const from = near(STREET_LAMPS[street][side], x);
+  return SIDES.flatMap((way) => {
+    const to = near(STREET_LAMPS[street][1 - side], from.x + way * LAMP.stagger);
     return Math.abs(to.x - from.x) > LAMP.stagger + 1 ? [] : [{ from, to, color: COLORS[i % COLORS.length] }]; // none at the end of the street
   });
 });

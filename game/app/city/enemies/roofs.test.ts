@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { GANGER, RIOT, SOLDIER } from "../config/enemies";
 import { rectFromCentre, resolveCircle, roofUnder, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
+import { shapeOf } from "../maps/lot";
 import { SUBURB } from "../maps/suburb";
+import { STREET_Z } from "../maps/suburb/plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
 import { hasLineOfSight } from "./nav";
@@ -11,9 +13,13 @@ import type { EnemyType } from "./types";
 
 const DT = 1 / 30;
 const world = () => {
-  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.houses.map((h) => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h }))];
+  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.houses.map((h) => ({ ...rectFromCentre(h.x, h.z, h.sx, h.sz), top: h.h })), ...SUBURB.lots.flatMap(shapeOf)];
   return { rects, nav: SUBURB.footNav!, roofs: createRoofs(rects, SUBURB.footNav!) };
 };
+// z of the street in front of a house
+const streetOf = (h: { z: number }) => (h.z < 0 ? -STREET_Z : STREET_Z);
+// a house of the front rows
+const onStreet = (h: { x: number; z: number; sz: number }) => Math.abs(h.x) < 100 && Math.abs(Math.abs(h.z - streetOf(h)) - h.sz / 2 - 10) < 0.1;
 const start = (type: EnemyType, x: number, z: number, slot = 0) => {
   const e = new Enemy(type, slot, mulberry32(slot + 5));
   e.place({ x, z }, { x: 0, z: 0 });
@@ -80,31 +86,47 @@ describe("a jump", () => {
 });
 
 describe("after a target on a roof", () => {
+  const decks = SUBURB.lots.flatMap(shapeOf).filter((r) => r.top !== undefined && !r.ledge).map((r) => ({ x: r.x0 + 2, z: (r.z0 + r.z1) / 2, h: r.top! }));
   test("whoever has the super jump gets onto every single roof of the suburb", () => {
     const slow: string[] = [];
-    SUBURB.houses.forEach((h, i) => {
+    [...SUBURB.houses, ...decks].forEach((h, i) => {
       const w = world();
       const target = { x: h.x, y: h.h + 1.7, z: h.z };
-      const e = start(SOLDIER, Math.max(-140, Math.min(140, h.x + (i % 2 ? 30 : -30))), 0, i % 4);
+      const e = start(SOLDIER, Math.max(-125, Math.min(125, h.x + (i % 2 ? 30 : -30))), streetOf(h), i % 4);
       const t = play(w, e, target, 45, () => !e.air && e.feet > 0.5 && hasLineOfSight({ x: e.x, z: e.z, y: e.feet + 1.4 }, target, w.rects) && Math.hypot(e.x - h.x, e.z - h.z) <= SOLDIER.stopDist + 0.1);
       if (t === Infinity) slow.push(`${i} h ${h.h} at ${h.x.toFixed(0)},${h.z.toFixed(0)}: he is at ${e.x.toFixed(1)},${e.z.toFixed(1)} feet ${e.feet}`);
     });
     expect(slow).toEqual([]);
   }, 60000);
+  test("he gets all the way to a target on the roof of a grocery, and down again", () => {
+    expect(decks.length).toBe(6);
+    for (const [i, d] of decks.entries()) {
+      const w = world();
+      const e = start(RIOT, Math.max(-125, Math.min(125, d.x + 30)), streetOf(d), i);
+      const t = play(w, e, { x: d.x, y: d.h + 1.7, z: d.z }, 60, () => !e.air && Math.abs(e.feet - d.h) < 0.01, () => {
+        // not through the wall of its roof either: he jumps over it
+        expect(resolveCircle({ x: e.x, z: e.z }, 0.1, w.rects, e.feet + (e.air ? 0.1 : 0.6))).toBe(false);
+      });
+      expect(t).toBeLessThan(60);
+      expect(play(w, e, { x: d.x + 25, y: 1.7, z: streetOf(d) }, 25, () => e.feet === 0, () => {
+        expect(resolveCircle({ x: e.x, z: e.z }, 0.1, w.rects, e.feet + (e.air ? 0.1 : 0.6))).toBe(false);
+      })).toBeLessThan(25);
+    }
+  }, 60000);
   test("on the way he is never inside a house", () => {
-    const h = SUBURB.houses.find((q) => q.h > 7 && Math.abs(q.z) < 20)!;
+    const h = SUBURB.houses.find((q) => q.h > 7 && onStreet(q))!;
     const w = world();
-    const e = start(SOLDIER, h.x - 40, 0);
+    const e = start(SOLDIER, h.x - 40, streetOf(h));
     play(w, e, { x: h.x, y: h.h + 1.7, z: h.z }, 40, () => false, () => {
       if (!e.air) expect(resolveCircle({ x: e.x, z: e.z }, 0.3, w.rects, e.feet + 0.6)).toBe(false);
     });
   });
   test("a weak one stays on the street", () => {
-    const h = SUBURB.houses.find((q) => q.h === 4 && Math.abs(q.z) < 20 && Math.abs(q.x) < 100)!;
+    const h = SUBURB.houses.find((q) => q.h === 4 && onStreet(q))!;
     const w = world();
-    const e = start(GANGER, h.x - 40, 0);
+    const e = start(GANGER, h.x - 40, streetOf(h));
     let shots = 0;
-    const target = { x: h.x, y: h.h + 1.7, z: h.z - Math.sign(h.z) * (h.sz / 2 - 1) };
+    const target = { x: h.x, y: h.h + 1.7, z: h.z + Math.sign(streetOf(h) - h.z) * (h.sz / 2 - 1) };
     play(w, e, target, 30, () => false, () => {
       expect(e.feet).toBe(0);
       expect(e.stuck).toBe(false);
@@ -113,36 +135,36 @@ describe("after a target on a roof", () => {
     expect(shots).toBeGreaterThan(300); // most of the time he stands and shoots up at him
   });
   test("he comes down again when the target does", () => {
-    const h = SUBURB.houses.find((q) => q.h > 5 && Math.abs(q.z) < 20 && Math.abs(q.x) < 100)!;
+    const h = SUBURB.houses.find((q) => q.h > 5 && onStreet(q))!;
     const w = world();
     const e = start(RIOT, h.x, h.z);
     e.feet = h.h;
-    expect(play(w, e, { x: h.x + 40, y: 1.7, z: 0 }, 25, () => e.feet === 0)).toBeLessThan(20);
+    expect(play(w, e, { x: h.x + 40, y: 1.7, z: streetOf(h) }, 25, () => e.feet === 0)).toBeLessThan(20);
     expect(roofUnder(e, 0.3, w.rects, 9)).toBe(0);
   });
   test("a house that came down opens and closes ways", () => {
     const w = world();
-    const h = SUBURB.houses.findIndex((q) => q.h === 6);
+    const h = SUBURB.houses.findIndex((q) => q.h === 6 && onStreet(q));
     const at = SUBURB.houses[h];
     w.roofs.watch({ x: at.x, y: 7.7, z: at.z }, DT);
-    expect(w.roofs.step({ x: at.x, z: 0 }, 0, 0.4, 4)?.leap?.top).not.toBe(1.2);
+    expect(w.roofs.step({ x: at.x, z: streetOf(at) }, 0, 0.4, 4)?.leap?.top).not.toBe(1.2);
     w.rects[SUBURB.fences.length + h].top = 1.2;
     w.roofs.watch({ x: at.x, y: 2.9, z: at.z }, DT);
-    expect(w.roofs.step({ x: at.x, z: 0 }, 0, 0.4, 4)?.leap?.top).toBe(1.2);
+    expect(w.roofs.step({ x: at.x, z: streetOf(at) }, 0, 0.4, 4)?.leap?.top).toBe(1.2);
   });
 });
 
 test("who waits below for a target he cannot see stands still", () => {
-  const h = SUBURB.houses.find((q) => q.h === 6 && Math.abs(q.z) < 20 && Math.abs(q.x) < 100)!;
+  const h = SUBURB.houses.find((q) => q.h === 6 && onStreet(q))!;
   const w = world();
-  const e = start(GANGER, h.x - 30, 0);
-  const target = { x: h.x, y: h.h + 1.7, z: h.z + Math.sign(h.z) * (h.sz / 2 - 1) }; // at the far edge
+  const e = start(GANGER, h.x - 30, streetOf(h));
+  const target = { x: h.x, y: h.h + 1.7, z: h.z - Math.sign(streetOf(h) - h.z) * (h.sz / 2 - 1) }; // at the far edge
   play(w, e, target, 25, () => false);
   const at = { x: e.x, z: e.z };
   play(w, e, target, 5, () => false);
   expect(e.waiting).toBe(true);
   expect(e.clip()).toBe("idle");
   expect(e).toMatchObject(at);
-  play(w, e, { ...target, y: 1.7, z: 0 }, 1, () => false);
+  play(w, e, { ...target, y: 1.7, z: streetOf(h) }, 1, () => false);
   expect(e.waiting).toBe(false);
 });

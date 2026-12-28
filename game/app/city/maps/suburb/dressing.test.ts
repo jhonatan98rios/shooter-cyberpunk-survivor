@@ -3,7 +3,8 @@ import { PANAMERA } from "../../config/cars";
 import { rectFromCentre, resolveCircle } from "../../core/collision";
 import { faultyLevel } from "../../world/lamps";
 import { parkingSpots } from "./parking";
-import { CROSSING, CROSSINGS, HOUSE_LINE, HOUSES, LAMP_SPOTS, LENGTH, MANSION, onKerb, spans, START, STREET_HALF } from "./plan";
+import { shapeOf } from "../lot";
+import { CROSSING, CROSSINGS, HOUSES, LAMP_SPOTS, LENGTH, LOTS, MANSION, onKerb, spans, START, STREET_HALF, STREET_Z } from "./plan";
 import { hang, STRINGS } from "./strings";
 
 describe("the street of the suburb", () => {
@@ -18,23 +19,25 @@ describe("the street of the suburb", () => {
     const spots = parkingSpots(PANAMERA);
     expect(spots.length).toBeGreaterThan(8);
     for (const { x, z } of spots) {
-      expect(Math.abs(z) + PANAMERA.half.x).toBeLessThan(STREET_HALF);
+      expect(Math.abs(Math.abs(z) - STREET_Z) + PANAMERA.half.x).toBeLessThan(STREET_HALF);
+      expect(Math.abs(x) + PANAMERA.half.z).toBeLessThan(LENGTH);
       for (const c of CROSSINGS) expect(Math.abs(x - c)).toBeGreaterThan(CROSSING.stop + PANAMERA.half.z);
       expect(Math.hypot(x - START.x, z - START.z)).toBeGreaterThan(3);
     }
   });
   test("lamps stand on the sidewalk, clear of the houses", () => {
-    const rects = [...HOUSES, ...MANSION].map((h) => rectFromCentre(h.x, h.z, h.sx, h.sz));
+    const rects = [...[...HOUSES, ...MANSION].map((h) => rectFromCentre(h.x, h.z, h.sx, h.sz)), ...LOTS.flatMap(shapeOf)];
     for (const l of LAMP_SPOTS) {
       expect(onKerb(l.x, l.z)).toBe(true);
       expect(resolveCircle({ ...l }, 0.2, rects)).toBe(false);
     }
-    expect(onKerb(0, 0)).toBe(false);
-    expect(onKerb(0, HOUSE_LINE + 1)).toBe(false);
   });
-  test("strings of bulbs cross the street, high over everybody's head", () => {
+  test("strings of bulbs cross one of the streets, high over everybody's head", () => {
     expect(STRINGS.length).toBeGreaterThan(8);
-    for (const { from, to } of STRINGS) expect(Math.sign(from.z)).toBe(-Math.sign(to.z));
+    for (const { from, to } of STRINGS) {
+      expect(Math.sign(from.z)).toBe(Math.sign(to.z));
+      expect(Math.abs(from.z - to.z)).toBeGreaterThan(2 * STREET_HALF);
+    }
     expect(hang(0.5)).toBeGreaterThan(5.9);
   });
   test("a faulty lamp gives its full light most of the time, and does fail", () => {

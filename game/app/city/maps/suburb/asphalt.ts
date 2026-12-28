@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mulberry32, rand } from "../../core/math";
 
-// Worn asphalt for the street of the suburb: repaired patches, cracks and oil stains in a few flat tones, close to each
+// Worn asphalt for the streets of the suburb: repaired patches, cracks and oil stains in a few flat tones, close to each
 // other. Repeats every TILE metres along the street.
 
 const TILE = 50; // m along the street
@@ -72,5 +72,13 @@ export function asphaltTexture(width: number): THREE.CanvasTexture {
   return t;
 }
 
-// Lays it over a flat rectangle this long.
-export const layAsphalt = (t: THREE.Texture, length: number) => t.repeat.set(length / TILE, 1);
+// A flat piece of street, its middle at (x, z); turned: it runs along z. Laid out by place, so pieces of any length share the texture.
+export function asphaltStrip(material: THREE.Material, width: number, length: number, x: number, z: number, turned: boolean): THREE.Mesh {
+  const geometry = new THREE.PlaneGeometry(length, width);
+  const uv = geometry.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) * length) / TILE);
+  const mesh = new THREE.Mesh(geometry.rotateX(-Math.PI / 2).rotateY(turned ? Math.PI / 2 : 0), material);
+  mesh.position.set(x, 0, z);
+  mesh.receiveShadow = true;
+  return mesh;
+}

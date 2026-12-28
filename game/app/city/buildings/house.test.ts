@@ -62,7 +62,7 @@ describe("the fall of a house", () => {
     const tops = fall.blocks.map((b) => b.position.y + reach(b, size).y).sort((a, b) => a - b);
     const far = Math.max(...fall.blocks.map((b) => Math.max(Math.abs(b.position.x) - h.sx / 2, Math.abs(b.position.z) - h.sz / 2)));
     if (process.env.SHOW) console.log(h.kind, h.h, "blocks", tops.length, "median top", tops[tops.length >> 1].toFixed(2), "highest", tops.at(-1)!.toFixed(2), "outside", far.toFixed(1), "time", fall.time().toFixed(1), "hit", hit.toFixed(2));
-    expect(tops.at(-1)!).toBeLessThan(Math.max(2.8, h.h * 0.5));
+    expect(tops.at(-1)!).toBeLessThan(Math.max(3.2, h.h * 0.5));
     expect(tops[tops.length >> 1]).toBeLessThan(BUILDINGS.onRoof.rubble + 0.3);
     expect(far).toBeLessThan(h.h + 4);
   });

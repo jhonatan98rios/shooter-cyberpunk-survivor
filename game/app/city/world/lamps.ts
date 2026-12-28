@@ -29,6 +29,16 @@ export function lampAlongX({ poles, arms, heads, pools, lampHeads }: LampParts, 
   lampHeads.push({ x, y: H - 0.3, z: z + toRoad * 2.4 });
 }
 
+// The same on the edge of a road along z. toRoad: which way along x.
+export function lampAlongZ({ poles, arms, heads, pools, lampHeads }: LampParts, x: number, z: number, toRoad: 1 | -1) {
+  const H = LAMP.poleHeight;
+  poles.push({ x, y: H / 2, z, sx: 0.28, sy: H, sz: 0.28 });
+  arms.push({ x: x + toRoad * 1.3, y: H, z, sx: 2.6, sy: 0.12, sz: 0.12 });
+  heads.push({ x: x + toRoad * 2.4, y: H - 0.08, z, sx: 1.0, sy: 0.14, sz: 0.5 });
+  pools.push({ x: x + toRoad * 3, y: 0.045, z, sx: 1, sy: 1, sz: 1 });
+  lampHeads.push({ x: x + toRoad * 2.4, y: H - 0.3, z });
+}
+
 export type LampMeshes = { heads: THREE.InstancedMesh; pools: THREE.InstancedMesh; shafts: THREE.InstancedMesh | null };
 
 // shafts: the light cones (see-through, so they cost pixels). lampGlow: strength of the light on the ground.
