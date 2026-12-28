@@ -28,11 +28,11 @@ In the suburb the first two tiers are gangsters instead of police: with 1 and 2 
 
 | Tier | Class | Height | HP | Speed | Stops at | Damage / interval | XP |
 |---|---|---|---|---|---|---|---|
-| 1 | Runner | 1.63 m | 32 | 3.2 m/s | 5 m | 4 / 1.0 s | 1 |
-| 1 | Scav | 1.70 m | 45 | 2.5 m/s | 6 m | 4 / 1.0 s | 1 |
-| 2 | Looter | 1.77 m | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 |
-| 2 | Spike | 1.84 m | 80 | 3.8 m/s | 5 m | 7 / 0.95 s | 2 |
-| 2 | Brute | 1.97 m | 120 | 2.3 m/s | 9 m | 5 / 0.6 s | 3 |
+| 1 | Runner | 1.80 m | 32 | 3.2 m/s | 5 m | 4 / 1.0 s | 1 |
+| 1 | Scav | 1.85 m | 45 | 2.5 m/s | 6 m | 4 / 1.0 s | 1 |
+| 2 | Looter | 1.90 m | 75 | 3.3 m/s | 12 m | 6 / 0.8 s | 2 |
+| 2 | Spike | 1.95 m | 80 | 3.8 m/s | 5 m | 7 / 0.95 s | 2 |
+| 2 | Brute | 2.10 m | 120 | 2.3 m/s | 9 m | 5 / 0.6 s | 3 |
 
 They come on foot only: police cars bring the third tier and up, so in the suburb the first car comes with the third star.
 

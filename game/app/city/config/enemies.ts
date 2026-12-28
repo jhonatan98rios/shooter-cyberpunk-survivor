@@ -188,6 +188,7 @@ export const SOLDIER: EnemyType = {
 // Models: art/gangs/build_gangs.py, which prints `tall` and `muzzle`. No tier of their own: tiers 1 and 2 have several.
 // tall: m, whatever sticks out of the head included, because the GLB is scaled to it; the hitboxes follow the man.
 // wide: his trunk against the officer's.
+// They stoop: walking and shooting they are 10% shorter than `height`, the armoured police 7%.
 function gangster(name: string, height: number, muzzle: Vec3, { tall = height, wide = 1 } = {}) {
   const { radius, hitbox } = sized(height);
   const [x, y, z] = hitbox.body.size;
@@ -204,14 +205,14 @@ function gangster(name: string, height: number, muzzle: Vec3, { tall = height, w
 }
 
 // Tier 1. Lean and quick, falls easily.
-export const RUNNER: EnemyType = { ...gangster("runner", 1.63, [-0.067, 0.816, 0.266]), health: 32, walkSpeed: 3.2, stopDist: 5 };
+export const RUNNER: EnemyType = { ...gangster("runner", 1.8, [-0.067, 0.816, 0.266]), health: 32, walkSpeed: 3.2, stopDist: 5 };
 
 // Tier 1. Slower, with more clothes on.
-export const SCAV: EnemyType = { ...gangster("scav", 1.7, [-0.068, 0.825, 0.269]), health: 45, walkSpeed: 2.5 };
+export const SCAV: EnemyType = { ...gangster("scav", 1.85, [-0.068, 0.825, 0.269]), health: 45, walkSpeed: 2.5 };
 
 // Tier 2. Medium range, in a dead policeman's mask.
 export const LOOTER: EnemyType = {
-  ...gangster("looter", 1.77, [-0.067, 0.818, 0.4]),
+  ...gangster("looter", 1.9, [-0.067, 0.818, 0.4]),
   xp: 2,
   health: 75,
   walkSpeed: 3.3,
@@ -223,7 +224,7 @@ export const LOOTER: EnemyType = {
 
 // Tier 2. Comes close with his shotgun.
 export const SPIKE: EnemyType = {
-  ...gangster("spike", 1.84, [-0.065, 0.791, 0.374], { tall: 1.9 }),
+  ...gangster("spike", 1.95, [-0.065, 0.791, 0.374], { tall: 2.01 }),
   xp: 2,
   health: 80,
   walkSpeed: 3.8,
@@ -234,7 +235,7 @@ export const SPIKE: EnemyType = {
 
 // Tier 2. Big target, slow, takes a lot.
 export const BRUTE: EnemyType = {
-  ...gangster("brute", 1.97, [-0.067, 0.818, 0.481], { wide: 1.2 }),
+  ...gangster("brute", 2.1, [-0.067, 0.818, 0.481], { wide: 1.2 }),
   xp: 3,
   health: 120,
   walkSpeed: 2.3,
