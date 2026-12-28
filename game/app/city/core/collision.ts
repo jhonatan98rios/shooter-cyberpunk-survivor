@@ -16,6 +16,7 @@ export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rec
   for (let pass = 0; pass < 4; pass++) {
     let any = false;
     for (const q of rects) {
+      if (p.x - q.x1 >= r || q.x0 - p.x >= r || p.z - q.z1 >= r || q.z0 - p.z >= r) continue; // most are nowhere near
       if (q.top !== undefined && q.top <= reach) continue;
       const cx = Math.max(q.x0, Math.min(p.x, q.x1));
       const cz = Math.max(q.z0, Math.min(p.z, q.z1));
@@ -51,6 +52,7 @@ export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rec
 export function roofUnder(p: { x: number; z: number }, r: number, rects: readonly Rect[], reach: number): number {
   let best = 0;
   for (const { x0, x1, z0, z1, top } of rects) {
+    if (p.x - x1 >= r || x0 - p.x >= r || p.z - z1 >= r || z0 - p.z >= r) continue;
     if (top === undefined || top > reach || top <= best) continue;
     const dx = p.x - Math.max(x0, Math.min(p.x, x1));
     const dz = p.z - Math.max(z0, Math.min(p.z, z1));

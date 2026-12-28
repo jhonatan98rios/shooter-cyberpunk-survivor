@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { blastAt, type Blast } from "./blast";
+import { quickRays } from "./ray-tree";
 
 // What bullets can hit. One owner for the target lists, so nobody else pushes into or splices a
 // shared array.
@@ -45,6 +46,7 @@ export function createHitWorld(): HitWorld {
     solid,
     all,
     addSolid(o) {
+      quickRays(o);
       solid.push(o);
       all.push(o);
     },

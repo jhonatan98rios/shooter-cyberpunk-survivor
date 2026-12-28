@@ -45,7 +45,10 @@ export function HitMarker({ markerRef }: { markerRef: RefObject<HTMLDivElement |
 
 // Red edge flash when the player is hit. The game fades it by writing the style.
 export function HurtFlash({ flashRef }: { flashRef: RefObject<HTMLDivElement | null> }) {
-  return <div ref={flashRef} className="pointer-events-none absolute inset-0 z-10 opacity-0 shadow-[inset_0_0_160px_40px_rgba(255,0,40,0.75)]" />;
+  // Two gradients on a layer of its own: a blurred shadow this big is painted again every frame it fades, over the whole screen.
+  const red = "rgba(255,0,40,0.6)";
+  const edges = ["to right", "to bottom"].map((way) => `linear-gradient(${way}, ${red}, transparent 16%, transparent 84%, ${red})`).join(", ");
+  return <div ref={flashRef} className="pointer-events-none absolute inset-0 z-10 opacity-0 will-change-[opacity]" style={{ background: edges }} />;
 }
 
 // Touch play: the stars and under them the ammo, at the top right, clear of the middle of the screen and of the
