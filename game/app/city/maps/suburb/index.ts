@@ -1,16 +1,16 @@
 import type { CityMap } from "../types";
 import { ACCENTS, buildNeon } from "./neon";
 import { parkingSpots } from "./parking";
-import { FENCES, HOUSES, LENGTH, MANSION, NAV, onKerb, SIDEWALK_W, START, STREET_HALF, VIEWS } from "./plan";
+import { FENCES, FOOT_NAV, HOUSES, LENGTH, MANSION, NAV, onKerb, SIDEWALK_W, START, STREET_HALF, VIEWS } from "./plan";
 import { buildStreet } from "./street";
 
-// The suburb: one straight street of low houses, for running over the roofs. A sketch: no cars, no enemies yet.
+// The suburb: one straight street of low houses, for running over the roofs. The houses are plain blocks for now.
 export const SUBURB: CityMap = {
   lots: [],
   fences: FENCES,
   houses: [...HOUSES, ...MANSION],
-  peaceful: true,
   nav: NAV,
+  footNav: FOOT_NAV,
   sidewalk: SIDEWALK_W,
   onKerb,
   parkingSpots,

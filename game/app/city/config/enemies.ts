@@ -4,6 +4,7 @@
 // Health, damage, fire rate, speed and XP grow from tier to tier by about the same factor each time: health x1.8,
 // damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test holds them to it.
 import type { EnemyType, Vec3 } from "../enemies/types";
+import { PLAYER } from "./player";
 
 export const OFFICER: EnemyType = {
   name: "officer",
@@ -38,6 +39,7 @@ export const OFFICER: EnemyType = {
 
   // Movement
   walkSpeed: 3.3, // m/s
+  leap: 0, // m: from the third star on they have the super jump of the player
   turnRate: 6, // rad/s
   stopDist: 12, // m: he stops walking and just shoots
   separation: 0.9, // m: officers push each other apart below this distance
@@ -141,6 +143,7 @@ export const RIOT: EnemyType = {
   xp: 5,
   health: 135,
   walkSpeed: 4.2,
+  leap: PLAYER.jump.height,
   stopDist: 5,
   fireRange: 18,
   shotInterval: 0.65,
@@ -155,6 +158,7 @@ export const TACTICAL: EnemyType = {
   xp: 10,
   health: 245,
   walkSpeed: 5.4,
+  leap: PLAYER.jump.height,
   stopDist: 16,
   shotInterval: 0.5,
   damage: 10,
@@ -170,6 +174,7 @@ export const SOLDIER: EnemyType = {
   xp: 20,
   health: 450,
   walkSpeed: 7,
+  leap: PLAYER.jump.height,
   turnRate: 9,
   stopDist: 8,
   shotInterval: 0.4,

@@ -20,6 +20,8 @@ export const DRONES = {
   // Flying
   height: [4, 7], // each keeps its own
   start: 16, // m high, where it appears
+  overRoof: 0.8, // m it keeps above a roof
+  maxLift: 8, // m higher than usual, to look over a house
   around: [8, 14], // m from the player, each its own
   orbit: 0.35, // rad/s around him
   cruise: 11, // m/s

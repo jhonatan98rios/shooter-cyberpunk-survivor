@@ -1,7 +1,7 @@
 import type { Pose } from "../../cars/car";
 import { LAMP } from "../../config/world";
 import { mulberry32, rand } from "../../core/math";
-import { createNav } from "../../enemies/nav";
+import { createNav, type Road } from "../../enemies/nav";
 import type { House, View } from "../types";
 
 // The suburb, a first sketch to try running over the roofs: one flat street along x with two rows of plain houses on
@@ -82,6 +82,34 @@ export const spans = (clear: number, x0 = -LENGTH, x1 = LENGTH): [number, number
 };
 
 export const NAV = createNav([{ axis: "x", centre: 0, min: -LENGTH, max: LENGTH, half: STREET_HALF, nodes: [{ x: -LENGTH, z: 0 }, { x: LENGTH, z: 0 }] }]);
+
+// On foot there are more ways: the yards between the rows, the lanes behind the second ones, both ends, and every few
+// metres an alley through a row.
+const LANE_Z = EDGE_Z - 3;
+const END_X = [-LENGTH + 1.5, LENGTH];
+const ALLEY_WAY = { every: 24, narrowest: 2 }; // m
+const alleys = (side: number, line: number): { x: number; half: number }[] => {
+  const row = HOUSES.filter((h) => Math.abs(h.x) < LENGTH && Math.sign(h.z) === side && Math.abs(Math.abs(h.z) - h.sz / 2 - line) < 0.1).sort((a, b) => a.x - b.x);
+  const found: { x: number; half: number }[] = [];
+  row.slice(1).forEach((h, i) => {
+    const [from, to] = [row[i].x + row[i].sx / 2, h.x - h.sx / 2];
+    if (to - from >= ALLEY_WAY.narrowest && (from + to) / 2 - (found.at(-1)?.x ?? -Infinity) >= ALLEY_WAY.every) found.push({ x: (from + to) / 2, half: (to - from) / 2 });
+  });
+  return found;
+};
+const WAYS_Z = [-LANE_Z, -YARD_Z, 0, YARD_Z, LANE_Z];
+const THROUGH = [-1, 1].flatMap((s) => [
+  ...alleys(s, HOUSE_LINE).map((a) => ({ ...a, z0: Math.min(0, s * YARD_Z), z1: Math.max(0, s * YARD_Z) })),
+  ...alleys(s, BACK_LINE).map((a) => ({ ...a, z0: Math.min(s * YARD_Z, s * LANE_Z), z1: Math.max(s * YARD_Z, s * LANE_Z) })),
+]);
+export const FOOT_NAV = createNav([
+  ...WAYS_Z.map((z): Road => ({
+    axis: "x", centre: z, min: END_X[0], max: END_X[1], half: z === 0 ? STREET_HALF : Math.abs(z) === YARD_Z ? 1.5 : 2.5,
+    nodes: [...END_X, ...THROUGH.filter((t) => t.z0 === z || t.z1 === z).map((t) => t.x)].sort((a, b) => a - b).map((x) => ({ x, z })),
+  })),
+  ...END_X.map((x): Road => ({ axis: "z", centre: x, min: -LANE_Z, max: LANE_Z, half: 2, nodes: WAYS_Z.map((z) => ({ x, z })) })),
+  ...THROUGH.map(({ x, half, z0, z1 }): Road => ({ axis: "z", centre: x, min: z0, max: z1, half, nodes: [{ x, z: z0 }, { x, z: z1 }] })),
+]);
 
 export const START: Pose = { x: -LENGTH + 20, z: 0, yaw: -Math.PI / 2 }; // in the middle of the street, looking along it
 

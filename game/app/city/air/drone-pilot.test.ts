@@ -8,6 +8,7 @@ import { footprint } from "../maps/lot";
 import { rectFromCentre } from "../core/collision";
 import type { Point } from "../enemies/nav";
 import { DronePilot, nearestFoe } from "./drone-pilot";
+import { hasLineOfSight } from "../enemies/nav";
 
 const DT = 1 / 30;
 const city = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
@@ -150,5 +151,32 @@ describe("a hacked drone", () => {
     const pick = (xs: number[]) => nearestFoe(at(0), xs.map(at), (p) => p, wall)?.x ?? null;
     expect(pick([-12, -9, 7])).toBe(-9);
     expect(pick([7, -D.foes - 1])).toBeNull();
+  });
+});
+
+describe("over the houses of the suburb", () => {
+  const house = { x0: 10, x1: 22, z0: -6, z1: 6, top: 6 };
+  const senses = (prey: { x: number; y: number; z: number }) => ({ prey, sees: false, mayShoot: false, others: [], rects: [house] });
+  const none = { shoot: () => {}, crash: () => {} };
+  test("it flies over a roof and comes to see a player behind the house", () => {
+    const d = new DronePilot(NAV, { x: 0, z: 0 }, undefined, mulberry32(4));
+    const prey = { x: 27, y: 1.7, z: 0 };
+    let seen = 0;
+    for (let i = 0; i < 900; i++) {
+      d.update(1 / 30, senses(prey), none);
+      if (d.x > house.x0 && d.x < house.x1 && Math.abs(d.z) < house.z1) expect(d.y).toBeGreaterThan(house.top);
+      if (hasLineOfSight(d, prey, [house])) seen++;
+    }
+    expect(seen).toBeGreaterThan(450);
+  });
+  test("it stays above a player on a roof, and falls onto the roof", () => {
+    const d = new DronePilot(NAV, { x: 0, z: 0 }, undefined, mulberry32(9));
+    for (let i = 0; i < 600; i++) d.update(1 / 30, senses({ x: 16, y: 7.7, z: 0 }), none);
+    expect(d.y).toBeGreaterThan(house.top + 3);
+    Object.assign(d, { x: 16, z: 0, vx: 0, vz: 0 });
+    d.drop();
+    for (let i = 0; i < 120; i++) d.update(1 / 30, senses({ x: 16, y: 7.7, z: 0 }), none);
+    expect(d.state).toBe("crashed");
+    expect(d.y).toBeGreaterThan(house.top);
   });
 });

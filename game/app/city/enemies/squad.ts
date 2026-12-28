@@ -11,10 +11,11 @@ import { glowTexture, radialTexture } from "../core/textures";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
-import { Enemy, hitChance, type Boost, type Post } from "./enemy";
+import { Enemy, EYES, hitChance, STEP_UP, type Boost, type Post } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
 import type { Nav } from "./nav";
 import { Reposition } from "./reposition";
+import { createRoofs } from "./roofs";
 import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
 import type { EnemyType } from "./types";
@@ -34,7 +35,7 @@ export type Squad = {
   crush: (under: (x: number, z: number, radius: number) => { x: number; z: number } | null) => void; // something heavy came down: kills everybody it says is under it, and gives the shove
   clear: () => void; // removes everybody (leaving first person)
   update: (dt: number, maxShooters: number) => void; // maxShooters: how many may shoot at the same time
-  snapshot: () => { type: string; x: number; z: number; hp: number; dead: boolean; down: boolean; anim: string }[];
+  snapshot: () => { type: string; x: number; z: number; feet: number; hp: number; dead: boolean; down: boolean; anim: string }[];
   prewarm: () => WarmItem[]; // one throwaway enemy and a tracer, for the renderer's warm-up (empty until loaded)
   dispose: () => void;
 };
@@ -49,7 +50,7 @@ type Opts = {
   cover?: Cover; // the cars, which stop bullets too
   onCover?: (at: THREE.Vector3, normal: THREE.Vector3) => void; // a bullet hit one
   rects: Rect[]; // building footprints and fences: collision and line of sight for the brains
-  nav: Nav; // the roads of the map: where they come from and the way to the target
+  nav: Nav; // the ways of the map for people on foot: where they come from and the way to the target
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
   runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number }; credit: boolean } | null; // a car has just hit him: health he loses, m/s he is shoved at, does the player get the kill
@@ -76,6 +77,7 @@ type Member = { enemy: Enemy; view: EnemyView; kit: Kit; line: Reposition | null
 
 export function createSquad(opts: Opts): Squad {
   const { target, world, hits, rects, nav } = opts;
+  const roofs = createRoofs(rects, nav); // the houses are in `rects` from the start
 
   const models = new Map<string, SkinnedModel>(); // by file
   const kits = new Map<EnemyType, Kit>(); // empty until loaded
@@ -236,18 +238,21 @@ export function createSquad(opts: Opts): Squad {
   function update(dt: number, maxShooters: number) {
     dt = Math.min(dt, 0.05);
     shooters.length = 0;
+    roofs.watch(target.position, dt);
     for (const m of members) {
       if (!m) continue;
       const e = m.enemy;
 
       if (e.push.active) {
-        e.push.step(e, e.type.radius, rects, dt);
-        opts.block?.(e, e.type.radius);
+        e.push.step(e, e.type.radius, rects, dt, e.feet + STEP_UP);
+        if (e.feet <= STEP_UP) opts.block?.(e, e.type.radius);
       }
+      e.fly(dt, rects);
+      const low = e.feet <= STEP_UP; // where cars can touch him
 
       if (e.dead) {
         e.deadT += dt;
-        if (e.fall < 1) opts.pushOut?.(e, e.type.radius, 0); // the car that killed him does not go through him
+        if (e.fall < 1 && low) opts.pushOut?.(e, e.type.radius, 0); // the car that killed him does not go through him
         m.view.sync(e); // falls backward, no death clip in the GLB
         if (e.gone) {
           remove(m);
@@ -258,22 +263,22 @@ export function createSquad(opts: Opts): Squad {
 
       if (e.down) {
         // cars push him along while he falls and drive over him once he lies; he gets up next to one that stands on him
-        if (e.recover(dt) || e.fall < 1) opts.pushOut?.(e, e.type.radius, 0);
+        if ((e.recover(dt) || e.fall < 1) && low) opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;
       }
 
-      const { dist, ready, wantsShot } = think(nav, e, target.position, target.alive, enemies, rects, dt);
-      const crash = opts.runOver?.(e, e.type.radius, dt);
+      const { dist, ready, wantsShot } = think(nav, e, target.position, target.alive, enemies, rects, dt, roofs);
+      const crash = low && !e.air ? opts.runOver?.(e, e.type.radius, dt) : null;
       if (crash) {
         strike(m, crash.damage, crash.push, crash.credit);
         opts.pushOut?.(e, e.type.radius, 0);
         m.view.sync(e);
         continue;
       }
-      opts.pushOut?.(e, e.type.radius, e.type.walkSpeed * 0.5 * dt);
+      if (low && !e.air) opts.pushOut?.(e, e.type.radius, e.type.walkSpeed * 0.5 * dt);
       // Stuck, or the player ran away from him: he turns up near him again, as hurt as he was. Not while he can be seen.
-      if (e.needsMove(dist, dt) && !isInView(e, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
+      if (e.needsMove(dist, dt) && !isInView({ x: e.x, z: e.z, y: e.feet + EYES }, target.position, target.facing(tmpA), e.type.spawn.hideAngle, rects)) {
         const next = e.hurt ? undefined : opts.relief?.(e.type);
         if (next) {
           remove(m);
@@ -283,7 +288,7 @@ export function createSquad(opts: Opts): Squad {
         place(e);
       }
       m.view.sync(e);
-      const free = !target.alive || !m.line || m.line.update(target.position, target.chest(tmpB), enemies, dt);
+      const free = !target.alive || !m.line || !low || !!e.way || m.line.update(target.position, target.chest(tmpB), enemies, dt);
       shooters.push({ enemy: e, dist, ready: ready && free });
       if (wantsShot && free) e.shotDone(tryShoot(m, dist));
       m.view.play(e.clip(), e.strafing);
@@ -330,7 +335,7 @@ export function createSquad(opts: Opts): Squad {
     bodies: () => members.filter((m) => m && !m.enemy.dead).map((m) => m!.view.body),
     standing: () => members.filter((m) => m && !m.enemy.dead && !m.enemy.down).map((m) => ({ body: m!.view.body, head: m!.view.head, chest: m!.view.chest })),
     highlight: (k) => kits.forEach((kit) => kit.highlight(k)),
-    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, hp: e.hp, dead: e.dead, down: e.down, anim: view.anim })),
+    snapshot: () => members.filter((m): m is Member => !!m).map(({ enemy: e, view }) => ({ type: e.type.name, x: e.x, z: e.z, feet: e.feet, hp: e.hp, dead: e.dead, down: e.down, anim: view.anim })),
     dispose() {
       squad.clear();
       for (const { source, shared, tracers, idle } of kits.values()) {

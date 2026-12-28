@@ -15,8 +15,8 @@ export type CityMap = {
   lots: readonly Lot[]; // the buildings
   fences: readonly { x: number; z: number; sx: number; sz: number }[]; // the other walls nobody gets through: middle and size
   houses: readonly House[]; // plain blocks with a flat roof the player can stand on; the map draws them in buildStreet
-  peaceful?: boolean; // nobody comes: no hordes, police, drones or helicopter, and the threat stands still
-  nav: Nav; // the roads: who walks, drives or flies follows them
+  nav: Nav; // the roads: who drives or flies follows them
+  footNav?: Nav; // the ways for people on foot, where they have more than the roads
   sidewalk: number; // m, how wide it is on each side of a road
   onKerb: (x: number, z: number) => boolean; // is the ground here as high as a kerb? If not, it is the road
   parkingSpots: (type: CarType) => Pose[]; // parked cars

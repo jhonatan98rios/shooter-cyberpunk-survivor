@@ -35,6 +35,7 @@ export type EnemyType = {
 
   // Movement
   walkSpeed: number; // m/s
+  leap: number; // m he can jump up, to get at somebody on a roof (roofs.ts); 0: he stays on the street
   turnRate: number; // rad/s
   stopDist: number; // m: stops walking and just shoots
   separation: number; // m: they push each other apart below this distance

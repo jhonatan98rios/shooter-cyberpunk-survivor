@@ -1,6 +1,7 @@
 import type { Rect } from "../core/collision";
 import { rand } from "../core/math";
-import { hasLineOfSight, type Nav, type Point, type Road } from "./nav";
+import { EYES } from "./enemy";
+import { hasLineOfSight, type Nav, type Point, type Road, type Sight } from "./nav";
 import type { EnemyType } from "./types";
 
 type Spawn = EnemyType["spawn"];
@@ -21,8 +22,9 @@ export function isSpawnAcceptable(nav: Nav, p: Point, target: Point, facing: Poi
 }
 
 // Could the player see somebody standing at `p`? True when the line is clear and `p` is inside his view cone.
-export function isInView(p: Point, target: Point, facing: Point, hideAngle: number, rects: readonly Rect[]): boolean {
-  if (!hasLineOfSight(target, p, rects)) return false;
+// p.y: height of the eyes there, as on the street if missing.
+export function isInView(p: Sight, target: Sight, facing: Point, hideAngle: number, rects: readonly Rect[]): boolean {
+  if (!hasLineOfSight(target, { x: p.x, z: p.z, y: p.y ?? EYES }, rects)) return false;
   const f = Math.hypot(facing.x, facing.z);
   const d = Math.hypot(p.x - target.x, p.z - target.z);
   if (f < 1e-6 || d < 1e-6) return true; // looking straight up or down: the whole street counts as seen
@@ -57,8 +59,9 @@ export function spawnPoint(
 ): Point {
   const road = nav.nearestRoad(target.x, target.z);
   const alongX = road.axis === "x";
-  const at = (r: Pick<Road, "axis" | "centre">, along: number): Point => {
-    const across = r.centre + rand(-S.zSpread, S.zSpread, rng);
+  const at = (r: Pick<Road, "axis" | "centre" | "half">, along: number): Point => {
+    const spread = Math.min(S.zSpread, r.half); // an alley is narrower
+    const across = r.centre + rand(-spread, spread, rng);
     return r.axis === "x" ? { x: along, z: across } : { x: across, z: along };
   };
 

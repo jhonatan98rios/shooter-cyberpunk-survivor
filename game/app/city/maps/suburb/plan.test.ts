@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { rectFromCentre, resolveCircle } from "../../core/collision";
 import { PLAYER } from "../../config/player";
+import { hasLineOfSight } from "../../enemies/nav";
 import type { House } from "../types";
-import { EAST, EDGE_Z, HOUSE_LINE, HOUSES, LENGTH, MANSION, START, WEST } from "./plan";
+import { EAST, EDGE_Z, FENCES, FOOT_NAV, HOUSE_LINE, HOUSES, LENGTH, MANSION, START, WEST } from "./plan";
 
 const ALL = [...HOUSES, ...MANSION];
 
@@ -34,6 +35,12 @@ describe("the suburb", () => {
     const reached = new Set(ALL.filter((h) => h.h <= J));
     for (const at of reached) for (const h of ALL) if (gap(at, h) <= 5 && h.h - at.h <= J) reached.add(h); // a set also visits what is added on the way
     expect(reached.size).toBe(ALL.length);
+  });
+  test("on foot there is a free way along every road and alley, and all of them are connected", () => {
+    const solids = [...ALL.map(rect), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
+    for (const r of FOOT_NAV.roads) r.nodes.slice(1).forEach((b, i) => expect(hasLineOfSight(r.nodes[i], b, solids, 0.45)).toBe(true));
+    for (const n of FOOT_NAV.nodes) expect(FOOT_NAV.pathLength(FOOT_NAV.nodes[0], n)).toBeLessThan(Infinity);
+    expect(FOOT_NAV.roads.filter((r) => r.axis === "z").length).toBeGreaterThan(20);
   });
   test("he starts in the open", () => {
     expect(resolveCircle({ x: START.x, z: START.z }, PLAYER.radius, ALL.map(rect))).toBe(false);

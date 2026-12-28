@@ -4,7 +4,7 @@ import { DRONES as D } from "../config/drones";
 import type { DroneHack } from "../config/hacks";
 import { OFFICER } from "../config/enemies";
 import { noiseSource, playSound } from "../core/audio";
-import type { Rect } from "../core/collision";
+import { roofUnder, type Rect } from "../core/collision";
 import { createHighlight, materialsOf, type Highlight } from "../core/highlight";
 import type { HitResult, HitWorld } from "../core/hits";
 import { rand } from "../core/math";
@@ -153,7 +153,7 @@ export function createDrones({ world, hits, rects, nav, cover, onCover, target, 
     if (!landed) {
       chest.x += rand(-G.miss, G.miss);
       chest.z += rand(-G.miss, G.miss);
-      chest.y = 0;
+      chest.y = roofUnder(target.position, 0.4, rects, target.position.y);
     }
     const car = cover(from, chest);
     if (car) {

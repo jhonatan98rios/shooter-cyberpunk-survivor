@@ -1,8 +1,8 @@
 import { DRONES as D } from "../config/drones";
 import type { DroneHack } from "../config/hacks";
-import { clearShare, resolveCircle, type Rect } from "../core/collision";
+import { clearShare, resolveCircle, roofUnder, type Rect } from "../core/collision";
 import { angleDiff, randIn, turnToward } from "../core/math";
-import { hasLineOfSight, type Nav, type Point } from "../enemies/nav";
+import { hasLineOfSight, type Nav, type Point, type Sight } from "../enemies/nav";
 
 // One combat drone: where it flies, when it attacks, its health and its fall. It circles the player at a few metres,
 // between the buildings, and comes along the roads while there is a building between them. Pure, so it is unit
@@ -14,7 +14,7 @@ export type DroneEvents = {
 };
 
 export type DroneSenses = {
-  prey: Point; // the player
+  prey: Sight; // the player. y: of his eyes
   sees: boolean; // it has a clear line to him, and he is alive
   mayShoot: boolean; // there is a free turn: only asked before a burst
   others: readonly Point[]; // the drones around, itself may be among them
@@ -61,6 +61,7 @@ export class DronePilot {
   private hackT = 0; // s left as an ally, or s it has dived
   private goal: P3 | null = null; // what it dives at
   private height: number;
+  private lift = 0; // m above that, to see over a house
   private distance: number;
   private angle: number; // around the player
   private way: 1 | -1;
@@ -161,7 +162,13 @@ export class DronePilot {
     }
   }
 
-  private fly(dt: number, { prey, others, rects }: DroneSenses) {
+  // What is in its way at this height: it flies over the roofs that are lower.
+  private walls(rects: Rect[], margin: number = D.overRoof): Rect[] {
+    return rects.filter((r) => r.top === undefined || r.top > this.y - margin);
+  }
+
+  private fly(dt: number, { prey, others, rects: all }: DroneSenses) {
+    const rects = this.walls(all);
     this.angle += this.way * D.orbit * dt;
     let goal = { x: prey.x + Math.sin(this.angle) * this.distance, z: prey.z + Math.cos(this.angle) * this.distance };
     // a wall on that side of him: nearer to him
@@ -172,7 +179,11 @@ export class DronePilot {
       this.angle += this.way * D.orbit * 2 * dt; // and quickly on
     }
     let near = 0; // m from the goal it may slow down in
-    if (!hasLineOfSight(this, prey, rects)) {
+    // its height is over whatever he stands on, and never under a roof it is over
+    let floor = Math.max(roofUnder(prey, 0.4, all, prey.y ?? 0), roofUnder(this, D.radius, all, this.y) - this.height + D.overRoof * 2);
+    if (hasLineOfSight(this, prey, rects)) this.lift = Math.max(0, this.lift - D.climb * 0.5 * dt);
+    else if (hasLineOfSight(this, prey, rects.filter((r) => r.top === undefined))) this.lift = Math.min(D.maxLift, this.lift + D.climb * dt); // only a house in between: over it
+    else {
       const path = this.nav.findPath(this, prey);
       const next = path.find((n) => Math.hypot(n.x - this.x, n.z - this.z) > D.nodeRadius);
       if (next) {
@@ -197,7 +208,8 @@ export class DronePilot {
     }
     this.steer(wx, wz, dt);
     this.move(dt, rects);
-    const goalY = this.height + Math.sin(this.time * D.bob.rate) * D.bob.size;
+    floor = Math.max(0, floor) + this.lift;
+    const goalY = floor + this.height + Math.sin(this.time * D.bob.rate) * D.bob.size;
     this.y += clamp((goalY - this.y) * 2 * dt, -D.climb * dt, D.climb * dt);
 
     this.yaw = turnToward(this.yaw, Math.atan2(prey.x - this.x, prey.z - this.z), D.turnRate * dt);
@@ -265,7 +277,7 @@ export class DronePilot {
     this.steer(dx * k, dz * k, dt, V.accel);
     this.vy += clamp(dy * k - this.vy, -V.accel * dt, V.accel * dt);
     const free = { x: this.x + this.vx * dt, z: this.z + this.vz * dt };
-    this.move(dt, s.rects, V.speed);
+    this.move(dt, this.walls(s.rects), V.speed);
     this.y += this.vy * dt;
     this.yaw = turnToward(this.yaw, Math.atan2(dx, dz), D.turnRate * 2 * dt);
     this.pitch += (0.9 - this.pitch) * (1 - Math.exp(-D.tilt.rate * dt));
@@ -291,12 +303,13 @@ export class DronePilot {
     const k = Math.exp(-F.drag * dt);
     this.vx *= k;
     this.vz *= k;
-    this.move(dt, rects);
+    this.move(dt, this.walls(rects, 0));
+    const ground = F.ground + roofUnder(this, D.radius, rects, this.y);
     this.y += this.vy * dt;
     this.yaw += F.spin * this.way * dt;
     this.roll += F.spin * 0.4 * this.way * dt;
-    if (this.y > F.ground) return;
-    this.y = F.ground;
+    if (this.y > ground) return;
+    this.y = ground;
     this.state = "crashed";
     on.crash();
   }

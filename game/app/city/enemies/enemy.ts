@@ -1,7 +1,10 @@
+import { PLAYER } from "../config/player";
+import { roofUnder, type Rect } from "../core/collision";
 import type { HitResult } from "../core/hits";
 import { randIn } from "../core/math";
 import { Pushback } from "../core/pushback";
 import type { Point } from "./nav";
+import type { Leap, Step } from "./roofs";
 import type { ClipKey, EnemyType } from "./types";
 
 // One enemy's state and rules: where it is, its health, its shooting timers. No Three.js here:
@@ -16,6 +19,11 @@ export type Boost = { health: number; damage: number };
 export type Post = (target: Point) => Point | null;
 const NO_BOOST: Boost = { health: 1, damage: 1 };
 
+export const EYES = 1.4; // m over his feet: where he looks and shoots from
+export const STEP_UP = PLAYER.jump.step; // m he gets up without a jump
+const GRAVITY = PLAYER.jump.gravity;
+const OVER = 0.8; // m a jump clears the higher of its two ends by
+
 export class Enemy {
   readonly type: EnemyType;
   readonly slot: number;
@@ -23,6 +31,10 @@ export class Enemy {
   x = 0;
   z = 0;
   yaw = 0; // radians, 0 faces +Z
+  feet = 0; // m above the street: on a roof or in the air
+  air = false; // jumping or falling: fly() moves him, he does nothing else
+  private vy = 0; // m/s, up
+  private jump: (Leap & { from: Point; feet: number; t: number; time: number }) | null = null; // t, time: s of it done, and in all
   hp: number;
   readonly damage: number; // per hit on the target
   hurt = false; // the player has hit him
@@ -52,8 +64,11 @@ export class Enemy {
   stuckT = 0; // s into the current progress check
   stuckX = 0; // where the check started
   stuckZ = 0;
+  waiting = false; // brain.ts: he chases, but stands where he was sent to
+  detour = { t: 0, side: 1 }; // brain.ts: s he still walks around something, and on which side
   stuckWarn = false; // the last check found no progress
   stuck = false; // two checks in a row found no progress: the squad moves him
+  way: Step | null = null; // brain.ts: the way up he has chosen
   post: Post | null = null; // brain.ts: he goes there and shoots from there; dropped for good once it is no use
   postT = 0; // s there without seeing the target
   lostT = 0; // s spent beyond the leash without closing in
@@ -79,11 +94,58 @@ export class Enemy {
     this.yaw = Math.atan2(target.x - p.x, target.z - p.z);
     this.path = [];
     this.pathIdx = 0;
-    this.stuckT = this.lostT = 0;
+    this.stuckT = this.lostT = this.detour.t = 0;
     this.stuckWarn = this.stuck = false;
-    this.post = null;
+    this.post = this.way = null;
+    this.waiting = false;
     this.push.stop();
     this.lastDist = Infinity;
+    this.feet = this.vy = 0;
+    this.air = false;
+    this.jump = null;
+  }
+
+  // The super jump: up from here and down exactly there, over whatever is lower than its two ends.
+  leap({ to, top }: Leap) {
+    const peak = Math.max(this.feet, top) + OVER;
+    this.vy = Math.sqrt(2 * GRAVITY * (peak - this.feet));
+    this.jump = { to, top, from: { x: this.x, z: this.z }, feet: this.feet, t: 0, time: this.vy / GRAVITY + Math.sqrt((2 * (peak - top)) / GRAVITY) };
+    this.air = true;
+    this.strafeDir = 0;
+    this.push.stop();
+  }
+
+  // Up and down, every frame, dead or alive: a jump goes on, and without a roof under him he falls.
+  fly(dt: number, rects: readonly Rect[]) {
+    const j = this.jump;
+    if (j) {
+      j.t = Math.min(j.time, j.t + dt);
+      const k = j.t / j.time;
+      this.x = j.from.x + (j.to.x - j.from.x) * k;
+      this.z = j.from.z + (j.to.z - j.from.z) * k;
+      this.yaw = Math.atan2(j.to.x - j.from.x, j.to.z - j.from.z);
+      this.feet = j.feet + this.vy * j.t - (GRAVITY * j.t * j.t) / 2;
+      if (k < 1) return;
+      this.feet = j.top;
+      this.jump = null;
+      this.vy = 0;
+    }
+    const floor = roofUnder(this, this.type.radius, rects, this.feet + STEP_UP);
+    if (this.feet > floor) {
+      this.vy -= GRAVITY * dt;
+      this.feet = Math.max(floor, this.feet + this.vy * dt);
+    } else this.feet = floor;
+    this.air = this.feet > floor;
+    if (!this.air) this.vy = 0;
+  }
+
+  // Something stops his jump: he falls on from there.
+  private breakLeap() {
+    const j = this.jump;
+    if (!j) return;
+    this.push.add((j.to.x - j.from.x) / j.time, (j.to.z - j.from.z) / j.time);
+    this.vy -= GRAVITY * j.t;
+    this.jump = null;
   }
 
   // Call every frame with the distance to the target. True when he is no use where he is: stuck, or left behind.
@@ -104,6 +166,7 @@ export class Enemy {
       this.shootT = Math.min(this.shootT, this.type.hitReaction); // a hit makes him answer
       return { head, killed: false };
     }
+    this.breakLeap();
     this.deadT = this.fallTime * Math.sqrt(this.fall); // killed on the ground: he is already lying
     this.dead = true;
     this.down = false;
@@ -113,6 +176,7 @@ export class Enemy {
   // Thrown over by a shove of (vx, vz) m/s: he falls fast, on his back, away from what hit him. One it has just
   // killed falls the same way, for good.
   knockDown(vx: number, vz: number) {
+    this.breakLeap();
     this.push.add(vx, vz);
     if (this.fall > 0) return; // on the ground already
     this.fallTime = this.type.knockdown.fall;
@@ -152,6 +216,7 @@ export class Enemy {
   clip(): ClipKey {
     const shooting = this.aimT > 0;
     if (this.state === "idle") return "idle";
+    if (this.waiting) return shooting ? "fireIdle" : "idle";
     if (this.state === "chase") return shooting ? "fireWalk" : "walk";
     return this.strafing ? "fireWalk" : shooting ? "fireIdle" : "idle";
   }

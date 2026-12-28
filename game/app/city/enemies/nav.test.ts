@@ -21,6 +21,18 @@ const inside = (p: { x: number; z: number }, q: Rect, m = 0) => p.x > q.x0 - m &
 const nodeIndex = (x: number, z: number) => NAV_NODES.findIndex((n) => n.x === x && n.z === z);
 
 describe("road graph", () => {
+  test("measure gives the same lengths as pathLength", () => {
+    const rng = mulberry32(12);
+    const pick = () => ({ x: (rng() - 0.5) * 2 * SIDE_X, z: rng() * AV2_Z });
+    for (let i = 0; i < 60; i++) {
+      const from = pick();
+      const to = NAV.measure(from);
+      for (let k = 0; k < 20; k++) {
+        const p = pick();
+        expect(to(p)).toBeCloseTo(pathLength(from, p), 6);
+      }
+    }
+  });
   test("has a node at every junction, every bend and the stub end", () => {
     expect(NAV_NODES.length).toBe(11); // (3 connectors + 2 side avenues) x 2 avenues + the north stub end
     expect(nodeIndex(0, 0)).toBeGreaterThanOrEqual(0);

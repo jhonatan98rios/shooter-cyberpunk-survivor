@@ -7,11 +7,13 @@ import type { Rect } from "../core/collision";
 // Pure (no Three.js), so it is unit tested. Units: metres.
 
 export type Point = { x: number; z: number };
+export type Sight = Point & { y?: number }; // y: m, height of the eyes
 
 // ---- Line of sight ---------------------------------------------------------------------------
 // True when the segment a-b does not touch any rectangle once each is grown by `radius` (so a body of
 // that radius fits along the whole line). Touching an edge exactly does not count as blocked.
-export function hasLineOfSight(a: Point, b: Point, rects: readonly Rect[], radius = 0): boolean {
+// With the height of both ends the line may pass over a rectangle with a roof; without, every one is in the way.
+export function hasLineOfSight(a: Sight, b: Sight, rects: readonly Rect[], radius = 0): boolean {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
   const lowX = Math.min(a.x, b.x) - radius;
@@ -39,7 +41,9 @@ export function hasLineOfSight(a: Point, b: Point, rects: readonly Rect[], radiu
       t0 = Math.max(t0, Math.min(s0, s1));
       t1 = Math.min(t1, Math.max(s0, s1));
     }
-    if (t0 < t1) return false;
+    if (t0 >= t1) continue;
+    if (q.top !== undefined && a.y !== undefined && b.y !== undefined && a.y + (b.y - a.y) * (b.y < a.y ? t1 : t0) >= q.top) continue; // over its roof
+    return false;
   }
   return true;
 }
@@ -66,6 +70,7 @@ export type Nav = {
   // How far it is to walk from `from` to `to` along the roads: the straight distance on the same road, otherwise
   // the length of the route through the junctions. Never shorter than the straight line.
   pathLength: (from: Point, to: Point) => number;
+  measure: (from: Point) => (to: Point) => number; // the same for many places from one: one search for all of them
   roadPoint: (p: Point) => Point;
 };
 
@@ -81,6 +86,8 @@ export function createNav(roads: readonly Road[]): Nav {
   };
   const nodesOn = new Map(roads.map((r) => [r, r.nodes.map(indexOf)])); // per road, sorted along it
   const edges: Edge[] = [...nodesOn.values()].flatMap((on) => on.slice(1).map((n, i): Edge => [on[i], n, dist(nodes[on[i]], nodes[n])]));
+
+  const links = nodes.map((_, n) => edges.flatMap(([a, b, len]): [number, number][] => (a === n ? [[b, len]] : b === n ? [[a, len]] : [])));
 
   function nearestRoad(x: number, z: number): Road {
     let best = roads[0];
@@ -147,6 +154,24 @@ export function createNav(roads: readonly Road[]): Nav {
     return { path, length: best[n + 1] };
   }
 
+  function measure(from: Point): (to: Point) => number {
+    const start = nearestRoad(from.x, from.z);
+    const best = nodes.map(() => Infinity);
+    for (const m of neighbours(start, from)) best[m] = dist(from, nodes[m]);
+    const left = new Set(nodes.keys());
+    while (left.size) {
+      let u = -1;
+      for (const i of left) if (u < 0 || best[i] < best[u]) u = i;
+      if (best[u] === Infinity) break;
+      left.delete(u);
+      for (const [m, len] of links[u]) best[m] = Math.min(best[m], best[u] + len);
+    }
+    return (to) => {
+      const road = nearestRoad(to.x, to.z);
+      return road === start ? dist(from, to) : Math.min(...neighbours(road, to).map((m) => best[m] + dist(nodes[m], to)));
+    };
+  }
+
   return {
     roads,
     nodes,
@@ -154,6 +179,7 @@ export function createNav(roads: readonly Road[]): Nav {
     nearestRoad,
     findPath: (from, to) => route(from, to).path,
     pathLength: (from, to) => route(from, to).length,
+    measure,
     // Where to walk along the road `p` is nearest to when `p` itself is not in sight (a target in an alley or behind a
     // fence): the point on that road's centre line level with `p`. The road is open, so he gets as near as he can.
     roadPoint(p) {

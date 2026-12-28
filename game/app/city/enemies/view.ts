@@ -90,10 +90,10 @@ export class EnemyView {
 
   // Copies the enemy's place and facing onto the model; one who is dead or knocked over lies down.
   sync(e: Enemy) {
-    this.root.position.set(e.x, e.fall * this.type.lying, e.z);
+    this.root.position.set(e.x, e.feet + e.fall * this.type.lying, e.z);
     this.root.rotation.y = e.yaw;
     this.root.rotation.x = -e.fall * (Math.PI / 2);
-    if (this.blob) this.blob.visible = e.fall === 0; // it would tilt with the falling body
+    if (this.blob) this.blob.visible = e.fall === 0 && !e.air; // it would tilt with the falling body
     this.goLimp(e.fall);
   }
 

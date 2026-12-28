@@ -3,7 +3,7 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { HELICOPTER as H } from "../config/helicopter";
 import { noiseSource, playSound } from "../core/audio";
-import type { Rect } from "../core/collision";
+import { roofUnder, type Rect } from "../core/collision";
 import type { Cover } from "../cover/probe";
 import { createHighlight, materialsOf, type Highlight } from "../core/highlight";
 import type { HitResult, HitWorld } from "../core/hits";
@@ -125,6 +125,8 @@ export function createHelicopter({ world, hits, rects, nav, cover, onCover, targ
   let sees = false;
   let sightT = 0;
 
+  const floor = () => roofUnder(target.position, 0.4, rects, target.position.y); // m, what he stands on
+
   const events: PilotEvents = {
     shoot() {
       const G = H.gun;
@@ -135,7 +137,7 @@ export function createHelicopter({ world, hits, rects, nav, cover, onCover, targ
         // past him, into the ground
         chest.x += rand(-G.miss, G.miss);
         chest.z += rand(-G.miss, G.miss);
-        chest.y = 0;
+        chest.y = floor();
       }
       const car = cover(from, chest);
       if (car) {
@@ -150,10 +152,11 @@ export function createHelicopter({ world, hits, rects, nav, cover, onCover, targ
     rocket(pod, at) {
       const r = rockets[pod];
       spot(H.rockets.pods[pod], r.from);
-      r.to.set(at.x, 0, at.z);
+      const ground = roofUnder(at, 0.4, rects, target.position.y);
+      r.to.set(at.x, ground, at.z);
       r.t = 0;
       r.damage = pilot!.damage;
-      r.mark.position.set(at.x, M.height, at.z);
+      r.mark.position.set(at.x, ground + M.height, at.z);
       r.slug.lookAt(dir.copy(r.to).sub(r.from).add(r.slug.position.copy(r.from)));
       r.slug.visible = r.mark.visible = true;
       gunSound(r.from.distanceTo(r.to) / 2);
@@ -293,7 +296,7 @@ export function createHelicopter({ world, hits, rects, nav, cover, onCover, targ
     beam.visible = sees && pilot!.state === "flying";
     if (!beam.visible) return;
     spot(H.light.at, beam.position);
-    target.chest(chest).y = 0;
+    target.chest(chest).y = floor();
     beam.lookAt(chest);
     beam.scale.set(H.light.radius, H.light.radius, beam.position.distanceTo(chest));
     beamMat.color.copy(pilot!.aiming ? angry : calm);

@@ -330,7 +330,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
   };
   const shine = new THREE.Color(...EYES_FX.color);
-  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
@@ -487,7 +487,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     weapon.update(dt);
     // through a scope the same hand movement turns the view less, as much as the picture is larger
     input.setLookScale(weapon.ammo().scoped ? camera.fov / RENDER.camera.fovFps : 1);
-    if (player.alive && !map.peaceful) {
+    if (player.alive) {
       const crew = director.patrol();
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(ENEMIES[tier], director.boost());
