@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ViewName } from "./maps/downtown/plan";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
+import { DOWNTOWN } from "./maps/downtown";
+import type { ViewName } from "./maps/downtown/plan";
 import { BossBar, AmmoCounter, BuildingBar, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
 import { useProfile } from "./hud/ShopMenu";
 import { HackPromptLine, ImplantPanel } from "./hud/HackHud";
@@ -50,7 +51,7 @@ export default function CityAvenue() {
     if (!container) return;
     // read from the store, not from the render: on the first render React still has the server's values
     const { quality, resolution, off } = settings.get();
-    const game = createGame(container, hud, { quality, resolution, off }, (f) => {
+    const game = createGame(container, hud, { map: DOWNTOWN, quality, resolution, off }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
       if (hitRef.current) {
         hitRef.current.style.opacity = String(f.hit);

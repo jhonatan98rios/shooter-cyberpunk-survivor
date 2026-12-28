@@ -2,10 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { FENCES, NAV, VIEWS, type ViewName } from "../maps/downtown/plan";
-import { buildStreet } from "../maps/downtown/street";
-import { buildNeon } from "../maps/downtown/neon";
-import { PUDDLE_ROADS } from "../maps/downtown/puddles";
+import type { CityMap } from "../maps/types";
 import { buildEnvironment, createLightPools } from "../world/neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
 import type { Stick } from "../player/stick";
@@ -82,7 +79,7 @@ export type Feedback = { hurt: number; hit: number; hitKill: boolean; stick: Rea
 export type Game = {
   touch: TouchInput | null; // the on-screen controls call it; null with mouse and keyboard
   landscape: () => void; // fullscreen + landscape lock, from a user gesture (the rotate screen)
-  setView: (v: ViewName) => void; // orbit camera preset (leaves first person)
+  setView: (v: string) => void; // orbit camera preset of the map (leaves first person)
   setMode: (m: Mode) => void;
   restart: () => void;
   takeUpgrade: (u: Upgrade, slot?: number) => void; // a card of the level-up menu. slot: the weapon to drop when he has no free one
@@ -92,12 +89,13 @@ export type Game = {
   dispose: () => void;
 };
 
-// The quality tier is fixed for the life of the game (lights and materials decide the shaders): to change it,
-// dispose the game and create a new one.
-export type GameOptions = { quality: QualityName; resolution: ResolutionName; off?: EffectName[] };
+// The map and the quality tier are fixed for the life of the game (lights and materials decide the shaders): to change
+// one, dispose the game and create a new one.
+export type GameOptions = { map: CityMap; quality: QualityName; resolution: ResolutionName; off?: EffectName[] };
 
 export function createGame(container: HTMLElement, hud: HudStore, options: GameOptions, onFeedback: (f: Feedback) => void): Game {
   hud.reset();
+  const { map } = options;
   let disposed = false;
   let raf = 0;
   const state = { mode: "orbit" as Mode };
@@ -115,8 +113,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const controls = new OrbitControls(camera, dom);
   controls.maxPolarAngle = Math.PI * 0.499;
   controls.minDistance = 3;
-  const moveCamera = (name: ViewName) => {
-    const v = VIEWS[name];
+  const moveCamera = (name: string) => {
+    const v = map.views[name];
     camera.position.set(...v.pos);
     controls.target.set(...v.target);
     (scene.fog as THREE.FogExp2).density = v.fog;
@@ -125,7 +123,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   moveCamera("aerial");
 
   // First person: collision rectangles are filled once the buildings are placed.
-  const rects: Rect[] = FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz));
+  const rects: Rect[] = map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz));
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
@@ -329,15 +327,15 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
   };
   const shine = new THREE.Color(...EYES_FX.color);
-  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: NAV, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
-  const helicopter = createHelicopter({ shine, world: scene, hits, rects, nav: NAV, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
+  const helicopter = createHelicopter({ shine, world: scene, hits, rects, nav: map.nav, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
     gotKill(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
-  const drones = createDrones({ shine, world: scene, hits, rects, nav: NAV, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const drones = createDrones({ shine, world: scene, hits, rects, nav: map.nav, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -345,7 +343,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
   let shotT = 0;
   const fleet = createFleet({
-    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, map, rects, poles, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;
@@ -362,7 +360,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   });
   const look = new THREE.Vector3();
   const patrols = createPatrols({
-    fleet, rects, nav: NAV,
+    fleet, rects, nav: map.nav,
     target: () => player.position,
     facing: () => player.facing(look),
     getOut: (tier, boost, from) => squad.spawn(ENEMIES[tier], boost, from),
@@ -442,7 +440,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (next?.hp !== now?.hp || next?.name !== now?.name) hud.set({ building: next });
   };
 
-  const startPose = () => movement.enter(PLAYER.start.x, PLAYER.start.z, PLAYER.start.yaw);
+  const startPose = () => movement.enter(map.start.x, map.start.z, map.start.yaw);
   const STILL: MoveIntent = { forward: 0, strafe: 0, run: false };
   // One step of the world in first person.
   const simulate = (dt: number) => {
@@ -590,32 +588,32 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   }
 
   // ---- world ----
-  const lighting = addLighting(scene, hits, quality);
-  const street = buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
-  scene.add(street);
-  hits.addSolid(street);
-  poles.push(...(street.userData.poles as Rect[]));
-  const puddles = quality.puddles ? createPuddles(PUDDLE_ROADS, quality.rain > 0) : null;
+  const lighting = addLighting(scene, map, hits, quality);
+  const street = map.buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
+  scene.add(street.group);
+  hits.addSolid(street.group);
+  poles.push(...street.poles);
+  const puddles = quality.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
   else scene.environment = buildEnvironment(gfx.renderer);
   scene.environmentIntensity = RENDER.environmentIntensity;
-  const neon = buildNeon();
+  const neon = map.buildNeon();
   scene.add(neon.group);
-  const haze = quality.haze > 0 ? createHaze({ lamps: street.userData.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
+  const haze = quality.haze > 0 ? createHaze({ lamps: street.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
   if (haze) scene.add(haze.mesh);
-  const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
-  const rain = quality.rain > 0 ? createRain(camera, pools.lights, quality.rain, () => dom.height) : null;
+  const pools = createLightPools(scene, street.lampHeads, neon.points, quality);
+  const rain = quality.rain > 0 ? createRain(camera, map, pools.lights, quality.rain, () => dom.height) : null;
   if (rain) scene.add(rain.group);
   const storm = quality.rain > 0 ? createStorm() : null;
   const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
   const rainSound = rain ? createRainSound() : null;
-  const lots = createLots(scene, hits, rects, quality, RENDER.puddles.mirrorRange);
+  const lots = createLots(scene, map.lots, hits, rects, quality, RENDER.puddles.mirrorRange);
 
   let cityShadow = false; // the static shadow map has to be drawn again
   const buildings = createBuildings({
-    world: scene, hits, rects, lots, quality,
+    world: scene, hits, rects, map, lots, quality,
     person: () => camera.position,
     onCharge: playBlast,
     onShadow: () => {
@@ -678,7 +676,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: FENCES, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: map.fences, input, movement, stance, setMode, weapon, squad, enemies: ENEMIES, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -786,8 +784,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       rain?.dispose();
       lightning?.dispose();
       rainSound?.dispose();
-      disposeObject(street);
-      scene.remove(street);
+      disposeObject(street.group);
+      scene.remove(street.group);
       lighting.dispose();
       gfx.dispose();
       removeDebug();

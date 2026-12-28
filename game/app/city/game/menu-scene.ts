@@ -8,14 +8,12 @@ import { closeAudio } from "../core/audio";
 import { createHitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
-import { buildNeon } from "../maps/downtown/neon";
-import { PUDDLE_ROADS } from "../maps/downtown/puddles";
-import { buildEnvironment, createLightPools } from "../world/neon";
-import { buildStreet } from "../maps/downtown/street";
+import { DOWNTOWN } from "../maps/downtown";
 import { createHaze } from "../world/haze";
 import { addLighting } from "../world/lighting";
 import { createLightning } from "../world/lightning";
 import { createLots } from "../world/lots";
+import { buildEnvironment, createLightPools } from "../world/neon";
 import { createPuddles } from "../world/puddles";
 import { createRain } from "../world/rain";
 import { createRenderer } from "../world/renderer";
@@ -23,8 +21,8 @@ import { createStorm } from "../world/storm";
 import { createRainSound, playThunder } from "../world/weather-sounds";
 import { DRACO_PATH } from "./preload";
 
-// The city behind the main menu: the same street, buildings, neon and weather as the game (game.ts), with nobody in
-// it: no physics, enemies, cars or weapon. Numbers in config/menu.ts.
+// The city behind the main menu, always downtown: the same street, buildings, neon and weather as the game (game.ts),
+// with nobody in it: no physics, enemies, cars or weapon. Numbers in config/menu.ts.
 
 export type MenuSceneOptions = {
   quality: QualityName;
@@ -61,27 +59,28 @@ export function createMenuScene(container: HTMLElement, { quality: name, resolut
   place(0);
 
   // ---- world ---- (the builders also want to know what bullets hit and where people cannot walk: nobody asks here)
+  const map = DOWNTOWN;
   const hits = createHitWorld();
-  const lighting = addLighting(scene, hits, quality);
-  const street = buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
-  scene.add(street);
-  const puddles = quality.puddles ? createPuddles(PUDDLE_ROADS, quality.rain > 0) : null;
+  const lighting = addLighting(scene, map, hits, quality);
+  const street = map.buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
+  scene.add(street.group);
+  const puddles = quality.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene);
   else scene.environment = buildEnvironment(gfx.renderer);
   scene.environmentIntensity = RENDER.environmentIntensity;
-  const neon = buildNeon();
+  const neon = map.buildNeon();
   scene.add(neon.group);
-  const haze = quality.haze > 0 ? createHaze({ lamps: street.userData.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
+  const haze = quality.haze > 0 ? createHaze({ lamps: street.lampHeads, neon: neon.points, leds: neon.leds }, quality) : null;
   if (haze) scene.add(haze.mesh);
-  const pools = createLightPools(scene, street.userData.lampHeads, neon.points, quality);
-  const rain = quality.rain > 0 ? createRain(camera, pools.lights, quality.rain, () => canvas.height) : null;
+  const pools = createLightPools(scene, street.lampHeads, neon.points, quality);
+  const rain = quality.rain > 0 ? createRain(camera, map, pools.lights, quality.rain, () => canvas.height) : null;
   if (rain) scene.add(rain.group);
   const rainSound = rain ? createRainSound() : null;
   const storm = rain && !calm ? createStorm(Math.random, MENU.storm) : null;
   const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
-  const lots = createLots(scene, hits, [], quality, RENDER.puddles.mirrorRange);
+  const lots = createLots(scene, map.lots, hits, [], quality, RENDER.puddles.mirrorRange);
   const draco = new DRACOLoader();
   draco.setDecoderPath(DRACO_PATH);
   const loader = new GLTFLoader();
@@ -165,7 +164,7 @@ export function createMenuScene(container: HTMLElement, { quality: name, resolut
       haze?.dispose();
       rain?.dispose();
       lightning?.dispose();
-      disposeObject(street);
+      disposeObject(street.group);
       lighting.dispose();
       gfx.dispose();
     },

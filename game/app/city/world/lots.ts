@@ -2,8 +2,7 @@ import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { ASSETS, type AssetKey } from "../config/assets";
 import { LOT_Y } from "../config/world";
-import { LOTS } from "../maps/downtown/plan";
-import type { Side } from "../maps/lot";
+import type { Lot, Side } from "../maps/lot";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";
@@ -195,7 +194,7 @@ export type Lots = {
   // Call once per frame before drawing: only the lots in the camera's view are drawn by the scene,
   // outline and mirror passes.
   cull: (camera: THREE.Camera) => void;
-  placed: () => readonly Placed[]; // in LOTS order, empty until loaded
+  placed: () => readonly Placed[]; // in the order of the map, empty until loaded
   stands: (lot: number) => boolean;
   setGone: (lot: number, gone: boolean) => void; // takes a building off its lot, or puts it back
   showAll: () => void; // for one redraw of a static shadow map: the next cull hides again what is out of view
@@ -205,13 +204,13 @@ export type Lots = {
 
 // Every placed building is added to `hits` (bullets stop on it) and its footprint to `rects`
 // (people cannot walk through it).
-export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], quality: Quality, mirrorRange = Infinity): Lots {
+export function createLots(scene: THREE.Scene, lots: readonly Lot[], hits: HitWorld, rects: Rect[], quality: Quality, mirrorRange = Infinity): Lots {
   // A part with no lot in view still costs its full set-up on the CPU, so it is hidden. Not with live shadows:
   // the shadow map skips hidden meshes, and it needs the whole city.
   const hideUnseen = quality.shadows !== "live";
   const loaded: THREE.Group[] = [];
   const parts: Part[] = [];
-  const boxes: THREE.Box3[] = []; // per lot, in LOTS order
+  const boxes: THREE.Box3[] = []; // per lot, in the order of the map
   const all: Placed[] = [];
   const gone = new Map<number, Float32Array[]>(); // lots without their building: the matrices it had, per part of its model
   const lotsOfAsset = new Map<string, number[]>(); // lot indices, in instance order
@@ -256,7 +255,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       const sources = new Map<string, THREE.Group>();
       // all the GLBs at once: the downloads and the Draco decoding overlap
       await Promise.all(
-        [...new Set(LOTS.map((l) => l.asset))].map(async (key) => {
+        [...new Set(lots.map((l) => l.asset))].map(async (key) => {
           const gltf = await loader.loadAsync(`/3D/${ASSETS[key].file}.glb`);
           if (cancelled()) return;
           stripGroundSlab(gltf.scene);
@@ -275,9 +274,9 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       // Place every lot on a scratch copy of its model and keep the world matrix of each part.
       const placed: PlacedInfo[] = [];
       const lotCount = new Map<string, number>();
-      for (const l of LOTS) lotCount.set(l.asset, (lotCount.get(l.asset) ?? 0) + 1);
+      for (const l of lots) lotCount.set(l.asset, (lotCount.get(l.asset) ?? 0) + 1);
       const matrices = new Map<string, Float32Array[]>(); // asset -> per part, 16 floats per lot
-      for (const lot of LOTS) {
+      for (const lot of lots) {
         const src = sources.get(lot.asset);
         if (!src) throw new Error(`asset not loaded: ${lot.asset}`);
         const { holder, box, place } = placeLot(src, lot.c, lot.line, lot.side);
@@ -355,14 +354,14 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
       for (const list of near.values()) list.length = 0;
       for (const list of far.values()) list.length = 0;
       order.length = 0;
-      LOTS.forEach((lot, li) => {
+      lots.forEach((lot, li) => {
         if (!gone.has(li) && frustum.intersectsBox(boxes[li])) {
           dist[li] = boxes[li].distanceToPoint(eye);
           order.push(li);
         } else far.get(lot.asset)!.push(li);
       });
       order.sort((a, b) => dist[a] - dist[b]);
-      for (const li of order) near.get(LOTS[li].asset)!.push(li);
+      for (const li of order) near.get(lots[li].asset)!.push(li);
       inView = order.length;
       reorder();
     },
@@ -370,7 +369,7 @@ export function createLots(scene: THREE.Scene, hits: HitWorld, rects: Rect[], qu
     stands: (lot) => !gone.has(lot),
     setGone(lot, isGone) {
       if (gone.has(lot) === isGone) return;
-      const own = parts.filter((p) => p.asset === LOTS[lot].asset);
+      const own = parts.filter((p) => p.asset === lots[lot].asset);
       const at = slotOf[lot] * 16;
       if (isGone) {
         gone.set(lot, own.map((p) => p.canonical.slice(at, at + 16)));

@@ -13,7 +13,7 @@ import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
 import type { Stance } from "../player/stance";
 import type { PlayerStats } from "../player/stats";
-import type { FENCES, ViewName } from "../maps/downtown/plan";
+import type { CityMap } from "../maps/types";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
 import type { WeaponId } from "../config/weapons";
@@ -32,8 +32,8 @@ export type AvenueDebug = {
   quality: Quality; // the tier in use (?quality=low|medium|high|max forces one)
   placed: PlacedInfo[];
   lots: Lots; // lots.stats() tells how many lots and parts are in view
-  setView: (v: ViewName) => void;
-  fences: typeof FENCES;
+  setView: (v: string) => void;
+  fences: CityMap["fences"];
   input: Input;
   movement: Movement;
   stance: Stance;

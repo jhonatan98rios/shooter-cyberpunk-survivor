@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RENDER } from "../config/render";
 import { mulberry32 } from "../core/math";
 import { KERB_H } from "../config/world";
-import { onKerb } from "../maps/downtown/plan";
+import type { CityMap } from "../maps/types";
 
 // Rain, on every quality tier but the lowest. Sharp thin streaks in the ink-and-flat-colour style of
 // the game: a box of them travels with the camera and wraps around it, moved in the vertex shader, one draw call.
@@ -128,7 +128,7 @@ const splashFragment = /* glsl */ `
 `;
 
 // streaks: Quality.rain. lines: of the picture, top to bottom
-export function createRain(camera: THREE.PerspectiveCamera, lights: readonly RainLight[], streaks: number, lines: () => number): Rain {
+export function createRain(camera: THREE.PerspectiveCamera, { onKerb }: Pick<CityMap, "onKerb">, lights: readonly RainLight[], streaks: number, lines: () => number): Rain {
   const R = RENDER.rain;
   const rng = mulberry32(3307);
   const group = new THREE.Group();

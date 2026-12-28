@@ -8,6 +8,7 @@ import { ASSETS, type AssetKey } from "../../config/assets";
 import type { Rect } from "../../core/collision";
 import { createNav, type Road } from "../../enemies/nav";
 import { footprint, type Lot, type Side } from "../lot";
+import type { View } from "../types";
 
 // ---- Avenue cross-section (z) ----------------------------------------------------------------
 export const MEDIAN_HALF = 2; //        median strip 4 m
@@ -479,12 +480,21 @@ function buildFences(): Fence[] {
 }
 export const FENCES: Fence[] = buildFences();
 
+// ---- Lamps, where the posts stand ------------------------------------------------------------
+export const LAMPS = {
+  range: 416, // m from the crossing, each way
+  sideStart: 14, // m: first lamp along a side avenue, from the end of the bend
+  junctionClear: 22, // m kept free of lamps at the crossing
+  crossStart: 48, // m: first lamp along the cross street
+  crossEndMargin: 8, // m kept from the dead end
+};
+
+// ---- The player ------------------------------------------------------------------------------
+export const START = { x: -30, z: 15, yaw: -Math.PI / 2 }; // south sidewalk, looking east along the avenue
+
 // ---- Camera presets --------------------------------------------------------------------------
 export type ViewName = "aerial" | "street" | "avenue2" | "intersection" | "cross" | "bend" | "top";
-export const VIEWS: Record<
-  ViewName,
-  { pos: [number, number, number]; target: [number, number, number]; fog: number }
-> = {
+export const VIEWS: Record<ViewName, View> = {
   aerial: { pos: [-520, 190, 300], target: [0, 20, 70], fog: 0.001 },
   street: { pos: [-70, 1.7, 15.5], target: [60, 9, -6], fog: 0.0042 }, // eye height 1.70 m, A1 south sidewalk
   avenue2: { pos: [-70, 1.7, AV2_Z + 15.5], target: [60, 9, AV2_Z - 6], fog: 0.0042 }, // same, on A2

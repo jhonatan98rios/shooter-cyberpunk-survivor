@@ -35,11 +35,6 @@ export const LAMP = {
   poleHeight: 9, // m
   spacing: 32, // m along the avenue
   stagger: 16, // m: the two sides are offset by this
-  range: 416, // m from the crossing, each way
-  sideStart: 14, // m: first lamp along a side avenue, from the end of the bend
-  junctionClear: 22, // m kept free of lamps at the crossing
-  crossStart: 48, // m: first lamp along the cross street
-  crossEndMargin: 8, // m kept from the dead end
   groundGlow: { size: 20, color: 0xffa860, opacity: 0.18 },
   shaft: { radius: 3.6, color: 0xffb070, opacity: 0.045 },
 } as const;

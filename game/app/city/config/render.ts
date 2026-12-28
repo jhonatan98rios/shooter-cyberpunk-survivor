@@ -2,7 +2,6 @@
 // no moon). The sky itself stays black: the city does not light the clouds. A cool key light and a dim sky fill
 // only keep shapes readable, then
 // everything else is neon, lamps and an environment map of coloured panels (see world/neon.ts).
-import { AV2_Z } from "../maps/downtown/plan";
 
 export const RENDER = {
   sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow
@@ -17,28 +16,16 @@ export const RENDER = {
 
   // simpleSky: for the low and medium quality tiers, where it is nearly the only light and the violet would tint everything
   hemisphere: { sky: 0x5a4fa8, simpleSky: 0x7a70a0, ground: 0x14122a, intensity: 0.4 },
-  sun: { // the key light: only a name, there is no sun in the world of the game
+  // the key light: only a name, there is no sun in the world of the game. Where it stands is up to each map (maps/)
+  sun: {
     color: 0x7f8cff,
     intensity: 0.7,
-    // Light and target are both centred on z = zCentre (the middle of the map) so the direction stays
-    // (-260, 150, 110) towards the origin, from 1.7 times as far: the whole city is in front of the light. The
-    // shadow box is fitted around every building and the ring of avenues, as the light sees them, plus about 10 m.
-    zCentre: 15,
-    position: [-442, 255, 187],
     // The sun never moves, so the shadow map is drawn once. In first person the enemies cast shadows, and
     // those are redrawn this often (s): at walking speed that is a few centimetres between updates.
     shadowInterval: 0.05,
-    shadowBox: { left: -242, right: 352, top: 355, bottom: -250, near: 30, far: 960 },
     bias: -0.0005, // share of near..far
     normalBias: 0.06,
   },
-  // Two coloured lights at the crossing of A1 and the x = 0 street; a mirrored pair at A2 (z offset by AV2_Z).
-  accents: [
-    { color: 0xff2a8a, intensity: 700, range: 90, position: [-14, 9, -14] },
-    { color: 0x2ad4ff, intensity: 700, range: 90, position: [14, 9, 14] },
-    { color: 0xff2a8a, intensity: 700, range: 90, position: [-14, 9, AV2_Z - 14] },
-    { color: 0x2ad4ff, intensity: 700, range: 90, position: [14, 9, AV2_Z + 14] },
-  ],
 
   // Building materials that read as stone or concrete are forced matte (world/lots.ts). Glass, metal,
   // neon and anything emissive are left alone. Matched by the GLB material name.

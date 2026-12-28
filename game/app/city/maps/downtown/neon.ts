@@ -2,10 +2,11 @@ import * as THREE from "three";
 import { KERB_H, LIGHT_POOLS } from "../../config/world";
 import { mulberry32 } from "../../core/math";
 import { glowBoxes, NEON, type Glow, type LedRun, type NeonPoint } from "../../world/neon";
+import type { Neon } from "../types";
 import { AVENUES, AV2_Z, AV_HALF, BENDS, BUILD_LINE, CROSS_HALF, LOTS, MEDIAN_HALF, SIDE_X, avenueSpans, bendPieces } from "./plan";
 
 // Coloured bounce lights per building, plus LED underglow along the median and kerbs.
-export function buildNeon(): { group: THREE.Group; points: NeonPoint[]; leds: LedRun[] } {
+export function buildNeon(): Neon {
   const group = new THREE.Group();
   const items: Glow[] = [];
   const points: NeonPoint[] = [];

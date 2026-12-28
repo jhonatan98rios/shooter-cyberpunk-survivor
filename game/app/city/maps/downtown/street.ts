@@ -5,6 +5,7 @@ import { rectFromCentre } from "../../core/collision";
 import { radialTexture, shaftTexture } from "../../core/textures";
 import { glowBoxes, NEON, type Glow, type LampHead } from "../../world/neon";
 import { layPavement, pavementMaterial } from "../../world/pavement";
+import type { Street } from "../types";
 import {
   AVENUE_ASPHALT,
   AVENUES,
@@ -22,6 +23,7 @@ import {
   FENCES,
   FENCE_H,
   JUNCTIONS,
+  LAMPS,
   LANE_W,
   LOT_GROUNDS,
   MEDIANS,
@@ -111,7 +113,7 @@ function mergeSlabs(group: THREE.Group) {
 
 // shafts: the faint light cones under the lamps (see-through, so they cost pixels). lampGlow: strength of the
 // light painted on the ground.
-export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): THREE.Group {
+export function buildStreet({ shafts: withShafts, lampGlow }: { shafts: boolean; lampGlow: number }): Street {
   const g = new THREE.Group();
   const asphaltM = mat(C.asphalt, C.asphaltRoughness); // dry asphalt: matte. Wet shine comes only from the puddles (world/puddles.ts)
   const sidewalkM = pavementMaterial(C.sidewalk, 0.9);
@@ -198,21 +200,19 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   const arms: Box[] = [];
   const heads: Box[] = [];
   const pools: Box[] = [];
-  const lampPositions: { x: number; z: number }[] = [];
   const lampHeads: LampHead[] = [];
   const POLE_H = LAMP.poleHeight;
   for (const a of AVENUES) {
     for (const s of [-1, 1]) {
       const off = s > 0 ? LAMP.stagger : 0;
-      for (let x = -LAMP.range; x <= LAMP.range; x += LAMP.spacing) {
+      for (let x = -LAMPS.range; x <= LAMPS.range; x += LAMP.spacing) {
         const lx = x + off;
-        if (nearJunction(a.z, lx, LAMP.junctionClear) || Math.abs(lx) > BEND_X) continue;
+        if (nearJunction(a.z, lx, LAMPS.junctionClear) || Math.abs(lx) > BEND_X) continue;
         const pz = a.z + s * (AV_HALF + 0.9);
         poles.push({ x: lx, y: POLE_H / 2, z: pz, sx: 0.28, sy: POLE_H, sz: 0.28 });
         arms.push({ x: lx, y: POLE_H, z: pz - s * 1.3, sx: 0.12, sy: 0.12, sz: 2.6 });
         heads.push({ x: lx, y: POLE_H - 0.08, z: pz - s * 2.4, sx: 0.5, sy: 0.14, sz: 1.0 });
         pools.push({ x: lx, y: 0.045, z: pz - s * 3, sx: 1, sy: 1, sz: 1 });
-        lampPositions.push({ x: lx, z: pz });
         lampHeads.push({ x: lx, y: POLE_H - 0.3, z: pz - s * 2.4 });
       }
     }
@@ -224,17 +224,16 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
     arms.push({ x: px - s * 1.3, y: POLE_H, z: lz, sx: 2.6, sy: 0.12, sz: 0.12 });
     heads.push({ x: px - s * 2.4, y: POLE_H - 0.08, z: lz, sx: 1.0, sy: 0.14, sz: 0.5 });
     pools.push({ x: px - s * 3, y: 0.045, z: lz, sx: 1, sy: 1, sz: 1 });
-    lampPositions.push({ x: px, z: lz });
     lampHeads.push({ x: px - s * 2.4, y: POLE_H - 0.3, z: lz });
   };
   for (const s of [-1, 1]) {
     const off = s > 0 ? LAMP.stagger : 0;
     for (const xc of CONNECTOR_X) {
-      for (let z = LAMP.crossStart + off; z <= AV2_Z - LAMP.crossStart; z += LAMP.spacing) crossLamp(xc, s, z);
+      for (let z = LAMPS.crossStart + off; z <= AV2_Z - LAMPS.crossStart; z += LAMP.spacing) crossLamp(xc, s, z);
     }
-    for (let z = LAMP.crossStart + off; z <= CROSS_LEN - LAMP.crossEndMargin; z += LAMP.spacing) crossLamp(NORTH_STUB_X, s, -z);
+    for (let z = LAMPS.crossStart + off; z <= CROSS_LEN - LAMPS.crossEndMargin; z += LAMP.spacing) crossLamp(NORTH_STUB_X, s, -z);
     for (const xc of [-SIDE_X, SIDE_X]) {
-      for (let z = bendZ0 + LAMP.sideStart + off; z <= bendZ1; z += LAMP.spacing) crossLamp(xc, s, z, AV_HALF);
+      for (let z = bendZ0 + LAMPS.sideStart + off; z <= bendZ1; z += LAMP.spacing) crossLamp(xc, s, z, AV_HALF);
     }
   }
   // one in the middle of every bend, on the outer kerb
@@ -244,7 +243,6 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
     arms.push({ ...at(1.3), y: POLE_H, sx: 0.12, sy: 0.12, sz: 2.6 });
     heads.push({ ...at(2.4), y: POLE_H - 0.08, sx: 0.5, sy: 0.14, sz: 1.0 });
     pools.push({ ...at(3), y: 0.045, sx: 1, sy: 1, sz: 1 });
-    lampPositions.push({ x: at(0).x, z: at(0).z });
     lampHeads.push({ x: at(2.4).x, y: POLE_H - 0.3, z: at(2.4).z });
   }
   g.add(instanced(new THREE.CylinderGeometry(0.5, 0.5, 1, 8), mat(C.pole, 0.5, 0.6), poles));
@@ -322,8 +320,5 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   g.add(fencePanelMesh);
   g.add(glowBoxes(fenceCaps, box));
 
-  g.userData.lampPositions = lampPositions;
-  g.userData.lampHeads = lampHeads;
-  g.userData.poles = [...poles, ...sigPoles].map((p) => rectFromCentre(p.x, p.z, p.sx, p.sz)); // lamp and signal posts, for the cars
-  return g;
+  return { group: g, lampHeads, poles: [...poles, ...sigPoles].map((p) => rectFromCentre(p.x, p.z, p.sx, p.sz)) };
 }

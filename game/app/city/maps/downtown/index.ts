@@ -1,0 +1,24 @@
+import type { CityMap } from "../types";
+import { ACCENTS, KEY_LIGHT } from "./lights";
+import { buildNeon } from "./neon";
+import { parkingSpots } from "./parking";
+import { FENCES, LOTS, NAV, onKerb, SIDEWALK_W, START, VIEWS } from "./plan";
+import { PUDDLE_ROADS } from "./puddles";
+import { buildStreet } from "./street";
+
+// Downtown: a closed ring of two long avenues joined by three streets, towers all around.
+export const DOWNTOWN: CityMap = {
+  lots: LOTS,
+  fences: FENCES,
+  nav: NAV,
+  sidewalk: SIDEWALK_W,
+  onKerb,
+  parkingSpots,
+  start: START,
+  views: VIEWS,
+  keyLight: KEY_LIGHT,
+  accents: ACCENTS,
+  puddles: PUDDLE_ROADS,
+  buildStreet,
+  buildNeon,
+};

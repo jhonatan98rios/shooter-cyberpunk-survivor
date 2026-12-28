@@ -10,7 +10,7 @@ import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createSmoke } from "../fx/smoke";
 import { LOT_Y } from "../config/world";
-import { ROADS, SIDEWALK_W } from "../maps/downtown/plan";
+import type { CityMap } from "../maps/types";
 import { dressModel, type Lots, type Placed } from "../world/lots";
 import { blastDamage, isAt, isOnStreet, isRammed, isUnder, reach } from "./building";
 import { createDust, type Dust } from "./dust";
@@ -68,7 +68,8 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld;
   rects: Rect[]; // footprints: solid blocks are added while they lie on a street
-  lots: Lots;
+  map: Pick<CityMap, "lots" | "nav" | "sidewalk">;
+  lots: Lots; // of this map
   quality: Quality;
   person: () => { x: number; z: number }; // the player
   onFall: (crush: { under: Under; hit: Set<object> }) => void; // every frame of a fall: hurt whoever is under it and not in `hit` yet
@@ -77,7 +78,7 @@ type Opts = {
   onShadow: () => void; // what casts a shadow has changed
 };
 
-export function createBuildings({ world, hits, rects, lots, quality, person, onFall, onCharge, onGone, onShadow }: Opts): Buildings {
+export function createBuildings({ world, hits, rects, map, lots, quality, person, onFall, onCharge, onGone, onShadow }: Opts): Buildings {
   const smoke = createSmoke(world, { count: BUILDINGS.smokeCards[quality.simpleMaterials ? "simple" : "full"], fog: true, tint: BUILDINGS.smokeTint });
   const shadows = quality.shadows !== "off";
   const buildings: Building[] = [];
@@ -130,7 +131,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
       const r = footprint(q, size, 0.8); // turned blocks do not fill their boxes
       const inside = p.x > r.x0 - 0.5 && p.x < r.x1 + 0.5 && p.z > r.z0 - 0.5 && p.z < r.z1 + 0.5;
       const known = b.rects.some((o) => Math.abs(o.x0 - r.x0) < 0.5 && Math.abs(o.z0 - r.z0) < 0.5);
-      return isOnStreet(r, ROADS, SIDEWALK_W) && (known || !inside) ? [r] : [];
+      return isOnStreet(r, map.nav.roads, map.sidewalk) && (known || !inside) ? [r] : [];
     }));
   }
 
@@ -186,7 +187,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
         fall.dispose();
         blockStreet(b);
         setSolid(b, true);
-        b.onStreet = fall.blocks.filter((q) => isOnStreet(footprint(q, reach(q, size)), ROADS, SIDEWALK_W)).map((block) => ({ block, from: block.position.y, to: LOT_Y + BUILDINGS.street.leftover - reach(block, size).y }));
+        b.onStreet = fall.blocks.filter((q) => isOnStreet(footprint(q, reach(q, size)), map.nav.roads, map.sidewalk)).map((block) => ({ block, from: block.position.y, to: LOT_Y + BUILDINGS.street.leftover - reach(block, size).y }));
         b.cleared = b.onStreet.length === 0;
         enter(b, "ruin");
       }
@@ -218,7 +219,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
     async load(loader, city) {
       const [module, ...loaded] = await Promise.all([
         import("@dimforge/rapier3d-compat"),
-        ...Object.entries(DESTRUCTIBLE).map(async ([asset, type]) => {
+        ...Object.entries(DESTRUCTIBLE).filter(([asset]) => map.lots.some((l) => l.asset === asset)).map(async ([asset, type]) => {
           const { scene } = await loader.loadAsync(type.model);
           dressModel(scene);
           if (quality.simpleMaterials) simplifyMaterials(scene);

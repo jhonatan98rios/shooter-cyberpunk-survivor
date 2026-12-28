@@ -8,11 +8,10 @@ import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H } from "../config/world";
-import { onKerb } from "../maps/downtown/plan";
 import { Car, runOverDamage, type Pose } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
-import { parkingSpots } from "../maps/downtown/parking";
+import type { CityMap } from "../maps/types";
 
 // Every car in the city: loads the models, parks the Panameras, moves the cars that roll and draws them all.
 // Each part of a model is one InstancedMesh for all the cars of that type, so the draw calls do not depend on how many
@@ -44,6 +43,7 @@ type Opts = {
   visitors: readonly { type: CarType; count: number }[]; // types that spawn() can bring, and how many of each at once
   viewer: { x: number; z: number }; // live: only cars near it smoke
   hits: HitWorld; // bullets hit the cars: one hitbox each
+  map: Pick<CityMap, "onKerb" | "parkingSpots">;
   rects: Rect[]; // what cars crash into
   poles: Rect[]; // and lamp posts, which people walk past
   simpleMaterials: boolean;
@@ -61,7 +61,7 @@ type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.Instanced
 
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
-export function createFleet({ world, visitors, viewer, hits, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
+export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
   const cars: Car[] = [];
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
   const heightOf = (car: Car) => heights.get(car) ?? 0;
@@ -174,7 +174,7 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
     const car = new Car(type, pose);
     const box = new THREE.Mesh(kinds.get(type)!.hitGeo, hitMat);
     cars.push(car);
-    heights.set(car, onKerb(car.x, car.z) ? KERB_H : 0);
+    heights.set(car, map.onKerb(car.x, car.z) ? KERB_H : 0);
     hitboxes.set(car, box);
     place(car);
     hits.addHitbox(box, {
@@ -201,7 +201,7 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
     cars,
     ground: heightOf,
     async load(loader) {
-      const spots = parkingSpots(PANAMERA);
+      const spots = map.parkingSpots(PANAMERA);
       await Promise.all([addKind(loader, PANAMERA, spots.length), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
       for (const spot of spots) add(PANAMERA, spot);
     },
@@ -224,7 +224,7 @@ export function createFleet({ world, visitors, viewer, hits, rects, poles, simpl
       time += dt;
       for (const car of moveCars(dt, cars, solids.flat(), drivers, onCrash)) {
         const y = heights.get(car)!;
-        heights.set(car, y + ((onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
+        heights.set(car, y + ((map.onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
         place(car);
       }
       // a car broken by one of these explosions blows up in the next frame
