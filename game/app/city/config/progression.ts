@@ -11,6 +11,7 @@ export const LEVELING = {
     armor: 0.02, // share of the incoming damage removed
     move: 0.015, // share of the base speed added
   },
+  heal: 0.5, // share of his maximum health a level gives back
   limits: {
     armor: 0.4,
     move: 0.25, // at most this share added
@@ -19,13 +20,13 @@ export const LEVELING = {
 
 // XP to go from level N to the next: first + step * (N - 1).
 export const XP = {
-  first: 4,
-  step: 4,
+  first: 8,
+  step: 8,
 } as const;
 
 // The cards of a level-up (game/upgrades.ts).
 export const UPGRADES = {
-  health: 0.2, // share of the level's maximum health added by each health card
+  health: 0.1, // share of the level's maximum health added by each health card
   drawRatio: 0.5, // chance of a weapon to be on offer / chance of the one before it in the queue (game/draw.ts)
   guard: 400, // ms the cards ignore clicks after the menu opens
 } as const;

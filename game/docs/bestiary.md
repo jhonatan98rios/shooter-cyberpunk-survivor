@@ -58,7 +58,7 @@ The heights are for a man standing straight; walking and shooting they stoop and
 ## 2. Threat stars
 
 - A horde lasts 45 s: continuous spawning with a peak at the end. The street does not need to be cleared.
-- Every 2 hordes survived add a star. The fifth arrives at 6:00.
+- Every 4 hordes survived add a star. The fifth arrives at 12:00.
 - Lower tiers keep coming, mixed with the new ones.
 - Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality.
 - At the limit nobody comes and the spawn clock stands still. Then each new enemy takes one of the free places, at the star's pace.
@@ -94,7 +94,7 @@ One enemy is about 8,000 triangles (the officer 13,300).
 
 ## 3. Player progression
 
-XP is awarded on the kill, with no pickup. Going from level N to the next costs `4 + 4 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +20% maximum health. The table is without cards.
+XP is awarded on the kill, with no pickup. Going from level N to the next costs `8 + 8 * (N - 1)` XP. Attributes grow automatically, as in the table. On top of that the player takes one card per level: a new weapon drawn at random (four slots, he starts with the pistol; when full, it replaces one he chooses) or +10% maximum health. The table is without cards.
 
 | Attribute | Per level | Level 1 | Level 16 | Level 50 (the last) |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@ XP is awarded on the kill, with no pickup. Going from level N to the next costs 
 The magazine and the rate of fire never change with the level: they are limits of the weapon, not of who holds it. An expert aims for more damage and reloads faster.
 
 - Holding the trigger keeps firing.
-- Health regenerates after 3 s without damage, and a level-up fills it up.
+- Health regenerates after 3 s without damage, and a level-up gives back half of the maximum.
 - Releasing the mouse pauses the game.
 
 ### Balance estimate
@@ -127,7 +127,7 @@ Assumes the player lands 40% of the possible damage. "Needed" is the damage per 
 
 ### Simulated runs
 
-> Measured before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star, the extra health and the weaker guns of 2026-12-24, and before levels stopped raising the magazine and the rate of fire (2026-12-25). Not repeated since.
+> Measured before stars took twice as long, levels cost twice the XP and levels and cards gave less health (2026-12-28), before the balance pass of 2026-12-23 (slower pistols, tougher strong enemies, easier first stars) and before the limit per star, the extra health and the weaker guns of 2026-12-24, and before levels stopped raising the magazine and the rate of fire (2026-12-25). Not repeated since.
 
 Headless runs with the real rules and simple bots, 6 runs each, 32 enemies at most. Median time of death; not a replacement for real playtests.
 

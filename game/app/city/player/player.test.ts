@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
+import { LEVELING } from "../config/progression";
 import { Player } from "./player";
 import { statsAt } from "./stats";
 
@@ -74,13 +75,16 @@ describe("Player", () => {
     expect(p.alive).toBe(true);
     expect(p.hp).toBe(PLAYER.hp);
   });
-  test("a level-up raises the maximum and fills his health up to it", () => {
+  test("a level-up raises the maximum and gives back a share of it, never more than he lacks", () => {
     const { p, events } = make();
-    p.takeDamage(60);
+    p.takeDamage(PLAYER.hp - 10);
     p.levelUp(3);
-    expect(p.stats.maxHp).toBeGreaterThan(PLAYER.hp);
-    expect(p.hp).toBe(p.stats.maxHp);
-    expect(events.heals).toEqual([p.stats.maxHp]);
+    const max = p.stats.maxHp;
+    expect(max).toBeGreaterThan(PLAYER.hp);
+    expect(p.hp).toBe(10 + max * LEVELING.heal);
+    p.levelUp(3);
+    expect(p.hp).toBe(max);
+    expect(events.heals).toEqual([10 + max * LEVELING.heal, max]);
     p.reset();
     expect(p.stats.maxHp).toBe(PLAYER.hp);
   });
@@ -88,9 +92,9 @@ describe("Player", () => {
     const { p } = make();
     p.takeDamage(60);
     p.addHealthCard();
-    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.2, PLAYER.hp * 1.2 - 60]);
+    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.1, PLAYER.hp * 1.1 - 60]);
     p.addHealthCard();
-    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.4, PLAYER.hp * 1.4 - 60]);
+    expect([p.stats.maxHp, p.hp]).toEqual([PLAYER.hp * 1.2, PLAYER.hp * 1.2 - 60]);
     p.levelUp(2);
     expect(p.stats).toEqual(statsAt(2, 2));
     p.reset();

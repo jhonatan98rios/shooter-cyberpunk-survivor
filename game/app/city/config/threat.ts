@@ -4,7 +4,7 @@ export const HORDE = {
   time: 45, // s
   peak: { at: 30, rate: 1.5 }, // from this second of the horde on, spawning speeds up by this much...
   calmRate: 0.75, // ...and before it, it is slower, so a whole horde averages the star's rate
-  perStar: 2, // hordes survived per star gained
+  perStar: 4, // hordes survived per star gained
   opening: 2, // enemies on their way as soon as the run starts
 } as const;
 

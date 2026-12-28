@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
+import { LEVELING } from "../config/progression";
 import type { Target } from "../core/target";
 import { NO_IMPLANTS, statsAt, type PlayerStats } from "./stats";
 
@@ -91,11 +92,11 @@ export class Player implements Target {
     this.events.onHeal(this.hp);
   }
 
-  // New attributes for a new level, and all his health back.
+  // New attributes for a new level, and part of his health back.
   levelUp(level: number) {
     this.level = level;
     this.stats = statsAt(level, this.healthCards, this.implants);
-    this.heal(this.stats.maxHp);
+    this.heal(this.stats.maxHp * LEVELING.heal);
   }
 
   // The health card: a higher maximum, and the difference as health.
