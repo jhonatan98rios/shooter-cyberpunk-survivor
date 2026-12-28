@@ -72,7 +72,7 @@ describe("director", () => {
   test("a full street gets nobody, and a place that gets free is taken at the star's pace", () => {
     const d = createDirector(mulberry32(4));
     const full = placesAt(1);
-    expect(sum(run(d, 20, full))).toBe(0);
+    expect(sum(run(d, HORDE.peak.at / 2, full))).toBe(0); // the rest is still before the peak
     const oneLess = full.map((n, tier) => (tier === 0 ? n - 1 : n));
     const wait = 60 / (STARS[0].perMinute * HORDE.calmRate);
     expect(sum(run(d, wait - 0.2, oneLess))).toBe(0);

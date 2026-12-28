@@ -57,8 +57,8 @@ The heights are for a man standing straight; walking and shooting they stoop and
 
 ## 2. Threat stars
 
-- A horde lasts 45 s: continuous spawning with a peak at the end. The street does not need to be cleared.
-- Every 4 hordes survived add a star. The fifth arrives at 12:00.
+- A horde lasts 30 s: continuous spawning with a peak in the last 10 s. The street does not need to be cleared.
+- Every 4 hordes survived add a star. The fifth arrives at 8:00.
 - Lower tiers keep coming, mixed with the new ones.
 - Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality.
 - At the limit nobody comes and the spawn clock stands still. Then each new enemy takes one of the free places, at the star's pace.
@@ -74,7 +74,7 @@ The heights are for a man standing straight; walking and shooting they stoop and
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 
-**Winning a map:** surviving 4 hordes (3:00) at five stars, so 15:00 into the run (`WIN` in `config/threat.ts`). By the last of them enemies have 52% more health and 33% more damage. The player gets the badge of the map and the next map opens, both saved at once. The game then waits for his choice: **flee** ends the run, pays it and goes back to the menu; **fight** goes on with the same run, which is paid when he dies. It should hardly be possible in the first map without things from the shop.
+**Winning a map:** surviving 4 hordes (2:00) at five stars, so 10:00 into the run (`WIN` in `config/threat.ts`). By the last of them enemies have 52% more health and 33% more damage. The player gets the badge of the map and the next map opens, both saved at once. The game then waits for his choice: **flee** ends the run, pays it and goes back to the menu; **fight** goes on with the same run, which is paid when he dies. It should hardly be possible in the first map without things from the shop.
 
 ### Attack helicopter (five stars)
 
@@ -123,9 +123,9 @@ Assumes the player lands 40% of the possible damage. "Needed" is the damage per 
 | 3 stars | 12 | 42 |
 | 4 stars | 12 | 91 |
 | 5 stars | 13 | 188 |
-| 5 stars, +1:30 | 13 | 249 |
-| 5 stars, +3:00 | 14 | 329 |
-| 5 stars, +4:30 | 14 | 436 |
+| 5 stars, +1:00 | 13 | 249 |
+| 5 stars, +2:00 | 14 | 329 |
+| 5 stars, +3:00 | 14 | 436 |
 
 ### Simulated runs
 
