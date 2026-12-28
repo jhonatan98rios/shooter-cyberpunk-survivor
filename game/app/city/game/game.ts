@@ -128,6 +128,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const rects: Rect[] = [
     ...map.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)),
     ...(lotRects ?? []).flat(),
+    ...(map.props ?? []).flatMap(shapeOf),
   ];
   const hits = createHitWorld(); // bullets hit the buildings (added as they are placed), the street and the ground
 
@@ -615,6 +616,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   if (lightning) scene.add(lightning.mesh);
   const rainSound = rain ? createRainSound() : null;
   const lots = createLots(scene, map.lots, hits, lotRects ? [] : rects, quality, RENDER.puddles.mirrorRange);
+  const props = createLots(scene, map.props ?? [], hits, [], quality, RENDER.puddles.mirrorRange); // apart: the lots are what can fall
 
   let cityShadow = false; // the static shadow map has to be drawn again
   const buildings = createBuildings({
@@ -672,6 +674,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const city = lots.load(loader, () => disposed);
       const [placed] = await Promise.all([
         city,
+        props.load(loader, () => disposed),
         buildings.load(loader, city).catch((err) => console.error("the fractured buildings failed to load", err)),
         weapon.load(loader, scene.environment as THREE.Texture | null).catch((err) => console.error("weapon failed to load", err)),
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
@@ -736,11 +739,13 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     if (warmed) {
       lots.cull(camera);
+      props.cull(camera);
       if (cityShadow) {
         cityShadow = false;
         for (const p of neon.points) p.off = p.lot >= 0 && !buildings.stands(p.lot);
         haze?.refresh();
         lots.showAll();
+        props.showAll();
         gfx.redrawShadows();
       }
       fleet.draw(camera);
@@ -795,6 +800,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       controls.dispose();
       draco.dispose();
       lots.dispose();
+      props.dispose();
       puddles?.dispose();
       haze?.dispose();
       rain?.dispose();

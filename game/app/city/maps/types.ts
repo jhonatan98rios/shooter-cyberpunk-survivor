@@ -13,6 +13,7 @@ import type { Lot } from "./lot";
 
 export type CityMap = {
   lots: readonly Lot[]; // the buildings
+  props?: readonly Lot[]; // other models that stand around, solid as ASSETS.solids says. Nothing breaks them
   openLots?: boolean; // people get as far as their walls and onto their flat roofs (ASSETS.solids); without, no farther than the footprint
   fences: readonly { x: number; z: number; sx: number; sz: number }[]; // the other walls nobody gets through: middle and size
   nav: Nav; // the roads: who drives or flies follows them

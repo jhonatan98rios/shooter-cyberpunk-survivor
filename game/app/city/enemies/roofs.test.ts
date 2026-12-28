@@ -13,7 +13,7 @@ import type { EnemyType } from "./types";
 
 const DT = 1 / 30;
 const world = () => {
-  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.lots.flatMap(shapeOf)];
+  const rects: Rect[] = [...SUBURB.fences.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz)), ...SUBURB.lots.flatMap(shapeOf), ...SUBURB.props!.flatMap(shapeOf)];
   return { rects, nav: SUBURB.footNav!, roofs: createRoofs(rects, SUBURB.footNav!) };
 };
 // its main roofs: the first shape of every building, and every one of the mansion

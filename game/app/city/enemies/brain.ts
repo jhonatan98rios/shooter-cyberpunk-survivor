@@ -15,7 +15,8 @@ import type { Roofs, Step } from "./roofs";
 // with `enemy.shotDone`). He only wants to while he holds a turn (fire-turns.ts); `ready` says he could use one.
 // Chasing: with a clear line to the target he walks at it, at his own flank offset to one side so a squad does
 // not walk in a single file. Otherwise he follows the junctions that `findPath` gives (nav.ts); with none left
-// and still no line (a target in an alley or behind a fence) he walks along his road to the point level with it.
+// and still no line (a target in an alley or behind a fence) he walks along his road to the point level with it, or around
+// what hides it if that is only something low.
 // Separation and the circle-vs-rectangle slide stay on as a safety. If he makes no progress for `stuckTime`
 // he recalculates his route; after a second such period `e.stuck` is set.
 // Target on a roof (roofs.ts): whoever can jump climbs after him and shoots on the way; the others stay below, spread
@@ -158,10 +159,34 @@ function keepPost(e: Enemy, target: TargetPoint, dist: number, los: boolean, dt:
   return p;
 }
 
+// Somebody crouching behind something low, like a skip, is out of sight from the middle of the road, and would be for ever:
+// the nearest place to walk to from which he can be seen. Null when it is a building that hides him.
+function aroundLow(e: Enemy, target: TargetPoint, rects: readonly Rect[]): TargetPoint | null {
+  const high = rects.filter((r) => !r.ledge || r.top! > LOW.height);
+  if (high.length === rects.length || !hasLineOfSight({ x: e.x, z: e.z, y: e.feet + EYES }, target, high, e.type.radius)) return null;
+  let best: TargetPoint | null = null;
+  let bestD = Infinity;
+  for (const away of LOW.away) {
+    for (let k = 0; k < LOW.around; k++) {
+      const a = (k / LOW.around) * 2 * Math.PI;
+      const p = { x: target.x + Math.sin(a) * away, z: target.z + Math.cos(a) * away };
+      const d = Math.hypot(p.x - e.x, p.z - e.z);
+      if (d >= bestD || !hasLineOfSight({ ...p, y: EYES }, target, rects, e.type.radius) || !hasLineOfSight({ x: e.x, z: e.z }, p, rects, e.type.radius)) continue;
+      best = p;
+      bestD = d;
+    }
+  }
+  return best;
+}
+const LOW = { height: 2, away: [3, 6, 9, 12], around: 16 }; // m: what is not higher counts as low; m from the target, and places on each circle
+
 // The point a chasing enemy walks to.
 function chaseGoal(nav: Nav, e: Enemy, target: TargetPoint, dist: number, los: boolean, rects: Rect[]): TargetPoint {
   const t = e.type;
   if (los) {
+    // First all the way to the place he was going to: at the edge of the cover the next step could hide the target again.
+    if (e.around && Math.hypot(e.around.x - e.x, e.around.z - e.z) > POST_REACHED && hasLineOfSight({ ...e.around, y: EYES }, target, rects, t.radius)) return e.around;
+    e.around = null;
     // In the open: aim at a point `flank` metres to the side of the target, perpendicular to the approach.
     // If that point is not in sight (a wall beside the target), aim at the target itself.
     if (dist < 1e-4) return target;
@@ -173,7 +198,9 @@ function chaseGoal(nav: Nav, e: Enemy, target: TargetPoint, dist: number, los: b
     e.path = nav.findPath(e, target);
     e.pathIdx = 0;
     e.repathT = t.repathInterval;
+    e.around = aroundLow(e, target, rects);
   }
+  if (e.around) return e.around; // before any junction: on the sidewalk the nearest road can be an alley, which would lead him back
   // A waypoint is done when he is within waypointRadius of it, or when he is already past it, inside the
   // corridor of the leg to the next one (a new route near a junction must not send him back to its centre).
   for (let w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]; w; w = e.path[e.pathIdx], next = e.path[e.pathIdx + 1]) {

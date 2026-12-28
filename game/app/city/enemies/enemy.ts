@@ -60,6 +60,7 @@ export class Enemy {
   // Navigation (brain.ts): junctions to walk through while the target is out of sight
   path: Point[] = [];
   pathIdx = 0; // next waypoint in `path`
+  around: { x: number; z: number } | null = null; // where the target can be seen from, when something low hides it
   repathT: number; // s until the route is recalculated (staggered per slot)
   stuckT = 0; // s into the current progress check
   stuckX = 0; // where the check started
@@ -94,6 +95,7 @@ export class Enemy {
     this.yaw = Math.atan2(target.x - p.x, target.z - p.z);
     this.path = [];
     this.pathIdx = 0;
+    this.around = null;
     this.stuckT = this.lostT = this.detour.t = 0;
     this.stuckWarn = this.stuck = false;
     this.post = this.way = null;

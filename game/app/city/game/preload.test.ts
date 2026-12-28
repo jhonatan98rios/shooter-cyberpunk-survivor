@@ -2,13 +2,13 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOTS } from "../maps/downtown/plan";
-import { LOTS as SUBURB_LOTS } from "../maps/suburb/plan";
+import { SUBURB } from "../maps/suburb";
 import { gameFiles, preload } from "./preload";
 
 const app = join(import.meta.dir, "../..");
 const realFetch = globalThis.fetch;
 const GAME_FILES = gameFiles(LOTS);
-const EVERY_FILE = [...new Set([...GAME_FILES, ...gameFiles(SUBURB_LOTS)])];
+const EVERY_FILE = [...new Set([...GAME_FILES, ...gameFiles([...SUBURB.lots, ...SUBURB.props!])])];
 const settle = () => new Promise((r) => setTimeout(r, 5));
 
 afterEach(() => {

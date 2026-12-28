@@ -71,9 +71,14 @@ The way up the mansion is over a wing (3.5 m), then the main roof (6.5 m), then 
 
 | Model | Source | State |
 |---|---|---|
-| Skip 01: a skip that overflows, for the parking strip | `art/props/suburb_trash.py` | Waiting for review, not in the game |
-| Pile 01: bags around a dead fridge, for the sidewalk | `art/props/suburb_trash.py` | Waiting for review, not in the game |
+| Skip 01: a skip that overflows, for the parking strip | `art/props/suburb_trash.py` | In the game, 4 of them |
+| Pile 01: bags around a dead fridge, for the sidewalk | `art/props/suburb_trash.py` | In the game, 16 of them |
 
 The city stopped the collection on purpose. Its notice is on the skip (COLLECTION SUSPENDED, THIS AREA IS NO LONGER SERVED), and the people have painted their answer under it: WE STILL LIVE HERE.
+
+- Baked by `art/buildings/export_suburb.py` like the houses, with a colour texture of 1024 px. The words are part of `Details`, so they stay sharp. The glow texture is black: it is there because the light tiers keep the textures of what glows only.
+- The places are a list in `maps/suburb/garbage.ts`. `garbage.test.ts` keeps them clear of parked cars, the lane of the police, lamps, crossings, ways on foot, and neon lights, which burn them out from closer than 3 m.
+- Nothing breaks them, and they are not lots (`CityMap.props`). Their solids are ledges: the player can stand on them with the super jump, enemies walk around them.
+- They are cover: whoever crouches behind one cannot be seen from the middle of the street. Enemies walk to a place from which they can see him (`aroundLow` in `enemies/brain.ts`).
 
 Not started: graffiti, old cars, other houses.

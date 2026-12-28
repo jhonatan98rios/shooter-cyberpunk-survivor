@@ -17,7 +17,9 @@ export type AssetKey =
   | "house_03"
   | "market_01"
   | "workshop_01"
-  | "mansion_01";
+  | "mansion_01"
+  | "skip_01"
+  | "pile_01";
 
 // `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
 // vertices are all below this local Y are cut at load time.
@@ -104,5 +106,16 @@ export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: n
     { x: [13.3, 14.7], d: [20.53, 22.93], top: 7.8, ledge: true }, // the generator
     { x: [-14.8, -11.2], d: [10.8, 11.2], top: 7.5, ledge: true }, // the sandbags of the lookout
     { x: [8, 12.8], d: [24.83, 26.63], top: 11.6, ledge: true }, // the water tanks
+  ] },
+  // Its garbage (maps/suburb/garbage.ts). Lower than PLAYER.jump.step he just walks over it.
+  skip_01: { file: "suburb/skip_01", w: 4.91, d: 3.16, h: 2.44, wall: { front: 0.78, side: 0.8, back: 0.44 }, solids: [
+    { x: [-1.62, 1.67], d: [0.78, 2.6], top: 1.5, ledge: true }, // up to the bags in it
+    { x: [-2.25, -1.62], d: [0.5, 2.1], top: 0.5, ledge: true }, // bags beside it
+    { x: [1.67, 2.25], d: [0.65, 1.95], top: 0.45, ledge: true },
+  ] },
+  pile_01: { file: "suburb/pile_01", w: 2.72, d: 1.4, h: 1.83, wall: { front: 0.2, side: 0.05, back: 0 }, solids: [
+    { x: [0.07, 0.75], d: [0.62, 1.34], top: 1.42, ledge: true }, // the fridge
+    { x: [-1.3, 0.07], d: [0.3, 1.34], top: 0.8, ledge: true }, // bags
+    { x: [0.75, 1.3], d: [0.35, 1.34], top: 0.4, ledge: true }, // the crate and one more
   ] },
 };

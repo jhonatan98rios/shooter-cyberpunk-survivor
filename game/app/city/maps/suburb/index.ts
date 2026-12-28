@@ -1,5 +1,6 @@
 import { Vector2 } from "three";
 import type { CityMap } from "../types";
+import { GARBAGE } from "./garbage";
 import { ACCENTS, buildNeon } from "./neon";
 import { parkingSpots } from "./parking";
 import { FENCES, FOOT_NAV, LOTS, NAV, onKerb, RING, SIDEWALK_W, START, VIEWS } from "./plan";
@@ -8,6 +9,7 @@ import { buildStreet } from "./street";
 // The suburb: two parallel streets of low houses, for running over the roofs.
 export const SUBURB: CityMap = {
   lots: LOTS,
+  props: GARBAGE,
   openLots: true,
   fences: FENCES,
   nav: NAV,
