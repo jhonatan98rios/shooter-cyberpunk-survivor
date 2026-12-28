@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { shapeOf } from "../maps/lot";
+import type { MapName } from "../maps/names";
 import type { CityMap } from "../maps/types";
 import { buildEnvironment, createLightPools } from "../world/neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
@@ -84,6 +85,8 @@ export type Game = {
   setMode: (m: Mode) => void;
   restart: () => void;
   takeUpgrade: (u: Upgrade, slot?: number) => void; // a card of the level-up menu. slot: the weapon to drop when he has no free one
+  flee: () => void; // after winning: the run is over and paid. The caller leaves the page
+  fight: () => void; // after winning: the run goes on
   selectWeapon: (id: WeaponId) => void;
   setResolution: (r: ResolutionName) => void;
   stats: () => PerfSample & RenderStats; // averages since the last call
@@ -92,11 +95,11 @@ export type Game = {
 
 // The map and the quality tier are fixed for the life of the game (lights and materials decide the shaders): to change
 // one, dispose the game and create a new one.
-export type GameOptions = { map: CityMap; quality: QualityName; resolution: ResolutionName; off?: EffectName[] };
+export type GameOptions = { map: CityMap; name: MapName; quality: QualityName; resolution: ResolutionName; off?: EffectName[] };
 
 export function createGame(container: HTMLElement, hud: HudStore, options: GameOptions, onFeedback: (f: Feedback) => void): Game {
   hud.reset();
-  const { map } = options;
+  const { map, name } = options;
   let disposed = false;
   let raf = 0;
   const state = { mode: "orbit" as Mode };
@@ -134,6 +137,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   const feedback: Feedback = { hurt: 0, hit: 0, hitKill: false, stick: null };
   const touchMode = wantsTouch();
+  const menuOpen = () => !!hud.get().upgrade || !!hud.get().win; // the world waits for his choice
   const inputEvents = {
     onEngageChange: (engaged: boolean) => hud.set({ engaged }),
     onTrigger: (down: boolean) => weapon.trigger(down),
@@ -142,7 +146,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       stance.aim(on);
       optics.aim(on);
     },
-    onAimTwice: () => player.alive && !driving.car() && !hud.get().upgrade && optics.press(),
+    onAimTwice: () => player.alive && !driving.car() && !menuOpen() && optics.press(),
     onReload: () => weapon.reload(),
     onCrouch: () => {
       if (player.alive && !driving.car()) stance.toggle();
@@ -153,23 +157,23 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       else driving.enter();
     },
     onJump: () => {
-      if (!hud.get().canJump || !player.alive || driving.car() || hud.get().upgrade || hook.press() || !movement.jump()) return;
+      if (!hud.get().canJump || !player.alive || driving.car() || menuOpen() || hook.press() || !movement.jump()) return;
       if (stance.crouched()) stance.toggle();
       jumpFx.takeOff(feet());
     },
     onDash: () => {
-      if (hud.get().dash === null || !player.alive || driving.car() || hud.get().upgrade || !dash.start(camera.rotation.y)) return;
+      if (hud.get().dash === null || !player.alive || driving.car() || menuOpen() || !dash.start(camera.rotation.y)) return;
       hook.stop();
       if (stance.crouched()) stance.toggle();
       player.invulnerable = true;
       playDash();
     },
     onHack: () => {
-      if (!hud.get().upgrade) hacks.press();
+      if (!menuOpen()) hacks.press();
     },
     onSlot: (i: number) => {
       const id = weapon.ammo().owned[i];
-      if (id && !hud.get().upgrade) weapon.select(id);
+      if (id && !menuOpen()) weapon.select(id);
     },
     onCycle: (step: 1 | -1) => weapon.cycle(step),
   };
@@ -205,6 +209,23 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       else showDeath();
     },
   });
+  // He has survived long enough: the badge is his whatever comes next, and the world waits for his choice.
+  let won = false; // in this run
+  const win = () => {
+    won = true;
+    showMoney();
+    hud.set({ win: { first: profile.win(name) }, threat: director.threat() });
+    input.release();
+  };
+  const flee = () => {
+    if (hud.get().win) payOut();
+  };
+  const fight = () => {
+    if (!hud.get().win) return;
+    hud.set({ win: null });
+    input.engage(); // this runs inside the click on the button
+    if (touchMode) void enterFullscreen();
+  };
   let blownUp = false; // what is hurting him right now is an explosion
   const blowUp = (hurt: () => void) => {
     blownUp = true;
@@ -503,6 +524,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (swarm) drones.send(swarm, director.boost());
       const threat = director.threat();
       if (Math.floor(threat.time) !== Math.floor(hud.get().threat.time)) hud.set({ threat });
+      if (threat.won && !won) win();
     }
     // they share the turns to shoot with the ones on foot
     drones.update(dt, Math.floor(director.shooters() * DRONES.turnShare));
@@ -543,10 +565,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     optics.begin(valueAt("eyes", levels.eyes));
     hacks.begin({ ...picked, ram: valueAt("ram", levels.ram), speed: valueAt("speed", levels.speed) });
     buildings.reset();
+    won = false;
     choices = 0;
     queue = WEAPON_ORDER;
     weaponDraw(); // the weapon he starts with leaves the queue
-    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null, hack: hacks.hud(), canJump: owned.includes("superJump"), dash: owned.includes("dash") ? 1 : null, hook: hook.hud(), eyes: optics.charge() });
+    hud.set({ hp: player.hp, maxHp: player.stats.maxHp, progress: progression.get(), upgrade: null, win: null, threat: director.threat(), kills: 0, money: 0, dead: false, car: null, boss: null, building: null, hack: hacks.hud(), canJump: owned.includes("superJump"), dash: owned.includes("dash") ? 1 : null, hook: hook.hud(), eyes: optics.charge() });
     startPose();
   };
   const restart = () => {
@@ -572,7 +595,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       gfx.setViewmodel(true);
     } else {
       choices = 0;
-      hud.set({ upgrade: null });
+      hud.set({ upgrade: null, win: null });
       driving.drop();
       dash.reset();
       hook.begin(false);
@@ -717,10 +740,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const dt = (now - last) / 1000;
     const lastFrame = last;
     last = now;
-    if (state.mode === "fps" && choices > 0 && player.alive && !hud.get().upgrade) openUpgrade();
+    if (state.mode === "fps" && choices > 0 && player.alive && !menuOpen()) openUpgrade();
     // not engaged is a real pause (Esc or a lost pointer lock, the touch pause button, the app in the
     // background): the world waits
-    const paused = !input.engaged() || !!hud.get().upgrade; // the menu: the pointer lock ends a little later
+    const paused = !input.engaged() || menuOpen(); // the menu: the pointer lock ends a little later
     if (state.mode === "fps" && paused) onFeedback(feedback);
     else if (state.mode === "fps") {
       simulate(dt);
@@ -777,6 +800,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     setMode,
     restart,
     takeUpgrade,
+    flee,
+    fight,
     selectWeapon: weapon.select,
     setResolution: gfx.setResolution,
     stats: () => ({ ...perf.sample(), ...gfx.stats() }),

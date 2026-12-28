@@ -74,6 +74,8 @@ The heights are for a man standing straight; walking and shooting they stoop and
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 
+**Winning a map:** surviving 4 hordes (3:00) at five stars, so 15:00 into the run (`WIN` in `config/threat.ts`). By the last of them enemies have 52% more health and 33% more damage. The player gets the badge of the map and the next map opens, both saved at once. The game then waits for his choice: **flee** ends the run, pays it and goes back to the menu; **fight** goes on with the same run, which is paid when he dies. It should hardly be possible in the first map without things from the shop.
+
 ### Attack helicopter (five stars)
 
 The first one comes 20 s after the fifth star, then another 60 to 90 s after each crash. One at a time, instead of 5 normal spawns. It does not count for the limit. Numbers in `config/helicopter.ts`.

@@ -3,7 +3,7 @@ import { ENEMIES } from "../config/enemies";
 import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
-import { ENDLESS, HORDE, STARS } from "../config/threat";
+import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
 import { mulberry32 } from "../core/math";
 import { createDirector, type Director } from "./director";
 import { placesAt } from "./places";
@@ -37,7 +37,7 @@ describe("star table", () => {
 describe("director", () => {
   test("a run opens with 1 star, horde 1 and somebody on the way", () => {
     const d = createDirector(mulberry32(1));
-    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0 });
+    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0, won: false });
     expect(d.update(DT, NOBODY).length).toBe(HORDE.opening);
   });
   test("two hordes survived give a star, up to five", () => {
@@ -124,9 +124,9 @@ describe("director", () => {
   });
   test("reset starts a new run", () => {
     const d = createDirector(mulberry32(5));
-    run(d, 400);
+    run(d, STAR_TIME * STARS.length);
     d.reset();
-    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0 });
+    expect(d.threat()).toEqual({ stars: 1, horde: 1, time: 0, lastStarTime: 0, won: false });
   });
 });
 
@@ -175,6 +175,20 @@ describe("police cars", () => {
     const n = run(d, 5, alive);
     expect(n[0]).toBeGreaterThan(0);
     expect(sum(n)).toBe(n[0]); // the crew has the places of the troopers
+  });
+});
+
+describe("winning", () => {
+  test("after enough hordes at the last star, and it stays won until a new run", () => {
+    const d = createDirector(mulberry32(21));
+    run(d, STAR_TIME * (STARS.length - 1) + WIN.hordes * HORDE.time - 1);
+    expect(d.threat()).toMatchObject({ stars: STARS.length, won: false });
+    run(d, 2);
+    expect(d.threat().won).toBe(true);
+    run(d, HORDE.time * 3);
+    expect(d.threat().won).toBe(true);
+    d.reset();
+    expect(d.threat().won).toBe(false);
   });
 });
 

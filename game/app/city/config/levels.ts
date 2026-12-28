@@ -10,4 +10,13 @@ export const LEVELS: readonly Level[] = [
   { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp" },
 ];
 
+const before = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) - 1];
+export const nextLevel = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) + 1];
+
+// The level he has to win first, null when this one is open. badges: the maps he has won.
+export function lockedBy(map: MapName, badges: readonly MapName[]): Level | null {
+  const needs = before(map);
+  return needs && !badges.includes(needs.map) ? needs : null;
+}
+
 export const levelUrl = ({ map }: Level) => (map === "downtown" ? "/city?mode=fps" : `/city?map=${map}&mode=fps`);

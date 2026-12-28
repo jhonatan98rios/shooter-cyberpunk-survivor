@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ITEM_IDS, ITEMS, SHOP_TAB_IDS, UPGRADE_IDS, UPGRADES, type ShopItem } from "../config/economy";
-import { changed, EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, seen, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
+import { changed, EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, seen, valueAt, withBadge, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const LV = (l: Partial<typeof EMPTY_PROFILE.levels>) => ({ ...EMPTY_PROFILE.levels, ...l });
 const PRICE = ITEMS.carHack.price;
@@ -26,6 +26,19 @@ describe("resolveProfile", () => {
 
   test("one saved before there were levels still loads", () => {
     expect(resolveProfile('{"money":70,"owned":["carHack"]}')).toEqual(has({ money: 70, owned: ["carHack"] }));
+  });
+});
+
+describe("badges", () => {
+  test("one for each map won, once, and saved with the rest", () => {
+    const p = withBadge(has({ money: 5 }), "downtown")!;
+    expect(p).toEqual(has({ money: 5, badges: ["downtown"] }));
+    expect(withBadge(p, "downtown")).toBeNull();
+    expect(resolveProfile(JSON.stringify(p))).toEqual(p);
+  });
+  test("damaged or unknown ones are left out", () => {
+    expect(resolveProfile('{"badges":["moon","suburb",3,"suburb"]}').badges).toEqual(["suburb"]);
+    expect(resolveProfile('{"badges":"suburb"}').badges).toEqual([]);
   });
 });
 

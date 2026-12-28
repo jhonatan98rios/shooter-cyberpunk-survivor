@@ -4,7 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { LEVELS, levelUrl } from "../config/levels";
+import { LEVELS, levelUrl, lockedBy } from "../config/levels";
+import { HORDE, WIN } from "../config/threat";
+import { Badge } from "./Badge";
+import { clock } from "./Hud";
+import { useProfile } from "./ShopMenu";
 
 // "Play" in the main menu. With one level it starts it; with more it opens a carousel to choose one.
 
@@ -41,6 +45,8 @@ function LevelCarousel({ onClose }: { onClose: () => void }) {
   const row = useRef<HTMLUListElement>(null);
   const play = useRef<HTMLAnchorElement>(null);
   const level = LEVELS[at];
+  const { badges } = useProfile();
+  const needs = lockedBy(level.map, badges);
 
   useEffect(() => play.current?.focus({ preventScroll: true }), []);
 
@@ -78,6 +84,8 @@ function LevelCarousel({ onClose }: { onClose: () => void }) {
             <li key={map} className={`level-card ${i === at ? "level-card-on" : ""}`}>
               {/* a click on a card at the side brings it to the middle; the buttons below do the same for the keyboard */}
               <Image src={picture} alt="" fill unoptimized draggable={false} onClick={() => go(i)} className="object-cover" />
+              {lockedBy(map, badges) && <Lock />}
+              {badges.includes(map) && <Badge name={name} className="pointer-events-none absolute top-3 right-3 h-1/4" />}
               <span className="level-name">{name}</span>
             </li>
           ))}
@@ -87,17 +95,34 @@ function LevelCarousel({ onClose }: { onClose: () => void }) {
       </div>
       <p aria-live="polite" className="min-h-10 max-w-xl px-4 text-center text-sm text-white/80">
         <span className="sr-only">{level.name}. </span>
-        {level.description}
+        {needs ? `Locked. Survive ${clock(WIN.hordes * HORDE.time)} at five stars in ${needs.name} to open it.` : level.description}
       </p>
       <div className="flex w-full max-w-md gap-4 px-6">
         <button type="button" onClick={onClose} className="menu-item">
           Back
         </button>
-        <Link ref={play} href={levelUrl(level)} className="menu-item menu-item-main">
-          Play
-        </Link>
+        {needs ? (
+          <button type="button" disabled className="menu-item opacity-40">
+            Locked
+          </button>
+        ) : (
+          <Link ref={play} href={levelUrl(level)} className="menu-item menu-item-main">
+            Play
+          </Link>
+        )}
       </div>
     </div>
+  );
+}
+
+function Lock() {
+  return (
+    <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/65">
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-1/3 text-white/80">
+        <path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" strokeWidth="2" />
+        <rect x="5" y="11" width="14" height="10" rx="1.5" fill="currentColor" />
+      </svg>
+    </span>
   );
 }
 

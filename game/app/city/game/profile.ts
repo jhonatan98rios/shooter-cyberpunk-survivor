@@ -1,16 +1,17 @@
 import { INFINITE_MONEY, ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type Upgrade, type UpgradeId } from "../config/economy";
 import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId, type HackId } from "../config/hacks";
+import { isMapName, type MapName } from "../maps/names";
 
-// What the player keeps between runs: his money, what he bought, the level of each upgrade and the hacks he takes along. Kept in localStorage, with the same store shape
+// What the player keeps between runs: his money, what he bought, the level of each upgrade, the hacks he takes along and the maps he has won. Kept in localStorage, with the same store shape
 // as settings.ts, for useSyncExternalStore.
 
 export type Levels = Record<UpgradeId, number>; // 0: none bought
 export type Picked = { car: CarHackId | null; drone: DroneHackId | null }; // the version of each hack for the next run; null: he has none
-export type Profile = { money: number; owned: readonly ItemId[]; levels: Levels; picked: Picked };
+export type Profile = { money: number; owned: readonly ItemId[]; levels: Levels; picked: Picked; badges: readonly MapName[] }; // badges: the maps he has won
 
 const KEY = "cyberpsycho-profile";
 const levelsFrom = (level: (id: UpgradeId) => number) => Object.fromEntries(UPGRADE_IDS.map((id) => [id, level(id)])) as Levels;
-export const EMPTY_PROFILE: Profile = { money: 0, owned: [], levels: levelsFrom(() => 0), picked: { car: null, drone: null } };
+export const EMPTY_PROFILE: Profile = { money: 0, owned: [], levels: levelsFrom(() => 0), picked: { car: null, drone: null }, badges: [] };
 
 const needsOf = (id: ItemId): string | undefined => (ITEMS[id] as ShopItem).needs;
 export const isHack = (id: ItemId): id is HackId => id in RAM_OF; // else it works by itself and takes no RAM
@@ -45,10 +46,14 @@ export function resolveProfile(saved: string | null): Profile {
     owned: has,
     levels,
     picked: { car: pick(isCar), drone: pick(isDrone) },
+    badges: Array.isArray(p.badges) ? [...new Set(p.badges.filter(isMapName))] : [], // not in the first profiles
   };
 }
 
 export const withMoney = (p: Profile, amount: number): Profile => ({ ...p, money: p.money + amount });
+
+// Null when he has it already.
+export const withBadge = (p: Profile, map: MapName): Profile | null => (p.badges.includes(map) ? null : { ...p, badges: [...p.badges, map] });
 
 // What the shop shows: a version stays hidden until he owns the hack it belongs to.
 export const inShop = (owned: readonly ItemId[]): ItemId[] => ITEM_IDS.filter((id) => !needsOf(id) || owned.some((o) => o === needsOf(id)));
@@ -145,6 +150,8 @@ export const profile = {
   earn(amount: number) {
     if (amount > 0) save(withMoney(latest(), amount));
   },
+  // He won this map. False when he had before.
+  win: (map: MapName): boolean => change((p) => withBadge(p, map)),
   // False when he has it already or cannot pay for it.
   buy: (id: ItemId): boolean => change((p) => withItem(p, id)),
   // False at the last level, when it needs a hack and he has none, or when he cannot pay for it.

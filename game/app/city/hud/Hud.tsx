@@ -131,7 +131,7 @@ export function BuildingBar({ building, raised, touch }: { building: BuildingHud
   );
 }
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // Threat stars, horde, time, kills and money, at the top centre. low: leaves the top line free for the fps monitor.
 // touch: small, placed by TouchCorner.

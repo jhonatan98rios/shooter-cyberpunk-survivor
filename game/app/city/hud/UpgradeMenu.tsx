@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UPGRADES } from "../config/progression";
 import { WEAPON_LIMIT, WEAPONS, type WeaponId } from "../config/weapons";
 import type { HudState } from "../game/hud-store";
 import type { Upgrade } from "../game/upgrades";
 import type { PlayerStats } from "../player/stats";
 import type { Loadout } from "../weapons/loadout";
+import { useReady } from "./use-ready";
 
 // The level-up menu: what the level gave, and one card to take. The game waits while it is open.
 
@@ -40,18 +41,8 @@ export function UpgradeMenu({ menu, owned, onPick }: { menu: Menu; owned: Loadou
   );
 }
 
-// False for a moment after a screen opens: a click or tap meant for the game, or for the screen before, must not choose.
-function useReady() {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), UPGRADES.guard);
-    return () => clearTimeout(t);
-  }, []);
-  return ready;
-}
-
 function Cards({ menu, onPick }: { menu: Menu; onPick: (u: Upgrade) => void }) {
-  const ready = useReady();
+  const ready = useReady(UPGRADES.guard);
   const lines = STAT_LINES.map(([label, show]) => [label, show(menu.from), show(menu.to)]).filter(([, a, b]) => a !== b);
   return (
     <>
@@ -89,7 +80,7 @@ function Cards({ menu, onPick }: { menu: Menu; onPick: (u: Upgrade) => void }) {
 }
 
 function SwapScreen({ id, owned, onDrop, onBack }: { id: WeaponId; owned: Loadout; onDrop: (slot: number) => void; onBack: () => void }) {
-  const ready = useReady();
+  const ready = useReady(UPGRADES.guard);
   return (
     <>
       <div>

@@ -14,6 +14,7 @@ import { HackPromptLine, ImplantPanel } from "./hud/HackHud";
 import { PerfMonitor } from "./hud/PerfMonitor";
 import { SettingsButton, useSettings } from "./hud/SettingsMenu";
 import { UpgradeMenu } from "./hud/UpgradeMenu";
+import { WinMenu } from "./hud/WinMenu";
 import { WeaponBar } from "./hud/WeaponBar";
 import { drawStick, RotateOverlay, TouchControls } from "./hud/TouchControls";
 
@@ -38,7 +39,7 @@ export default function CityAvenue() {
   const stickBaseRef = useRef<HTMLDivElement>(null);
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
-  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
+  const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, win, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off, map } = useSettings();
   const { money: balance } = useProfile();
   const shownMoney = INFINITE_MONEY ? balance : money; // while playing. Else what this run has made
@@ -53,7 +54,7 @@ export default function CityAvenue() {
     if (!container) return;
     // read from the store, not from the render: on the first render React still has the server's values
     const { quality, resolution, off, map } = settings.get();
-    const game = createGame(container, hud, { map: MAPS[map], quality, resolution, off }, (f) => {
+    const game = createGame(container, hud, { map: MAPS[map], name: map, quality, resolution, off }, (f) => {
       if (hurtRef.current) hurtRef.current.style.opacity = String(f.hurt);
       if (hitRef.current) {
         hitRef.current.style.opacity = String(f.hit);
@@ -76,7 +77,7 @@ export default function CityAvenue() {
     <div className="game-surface relative h-dvh w-screen bg-[#1b1636] text-white">
       <div ref={containerRef} className="absolute inset-0" />
       {/* pointer-coarse: a phone must not show it while the page loads, before the game says it is touch */}
-      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 pointer-coarse:hidden ${touch || playing || upgrade ? "hidden" : ""}`}>
+      <div className={`absolute left-4 top-4 z-10 flex flex-col gap-2 pointer-coarse:hidden ${touch || playing || upgrade || win ? "hidden" : ""}`}>
         <div className="pointer-events-none rounded-md bg-black/50 px-3 py-2 text-sm tracking-wide text-cyan-300 uppercase">
           Avenue (test)
         </div>
@@ -128,17 +129,18 @@ export default function CityAvenue() {
               {!driving && <AmmoCounter ammo={ammo} touch />}
             </TouchCorner>
           )}
-          {!dead && !driving && !upgrade && (!touch || playing) && <WeaponBar current={ammo.weapon} owned={ammo.owned} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
+          {!dead && !driving && !upgrade && !win && (!touch || playing) && <WeaponBar current={ammo.weapon} owned={ammo.owned} touch={touch} onSelect={(id) => gameRef.current?.selectWeapon(id)} />}
           {touchPlay && (
             <TouchControls input={() => gameRef.current?.touch} toggles={toggles} crouched={crouched} pedals={pedals} car={car} hack={!!hack} jump={canJump} hook={hook} canHack={!!hack?.prompt?.ready} baseRef={stickBaseRef} knobRef={stickKnobRef} />
           )}
           {touch && portrait && <RotateOverlay onTap={() => gameRef.current?.landscape()} />}
           {dead && <DeathScreen threat={threat} level={progress.level} kills={kills} money={money} balance={balance} onRestart={() => gameRef.current?.restart()} />}
           {upgrade && !dead && <UpgradeMenu key={`${upgrade.level}-${upgrade.choices}`} menu={upgrade} owned={ammo.owned} onPick={(u, slot) => gameRef.current?.takeUpgrade(u, slot)} />}
-          {!engaged && !dead && !upgrade && <StartOverlay touch={touch} hack={!!hack} jump={canJump} dash={dash !== null} hook={!!hook} eyes={eyes !== null} />}
+          {win && !dead && <WinMenu map={map} first={win.first} threat={threat} money={money} onFlee={() => gameRef.current?.flee()} onFight={() => gameRef.current?.fight()} />}
+          {!engaged && !dead && !upgrade && !win && <StartOverlay touch={touch} hack={!!hack} jump={canJump} dash={dash !== null} hook={!!hook} eyes={eyes !== null} />}
         </>
       )}
-      {!touchPlay && !upgrade && (
+      {!touchPlay && !upgrade && !win && (
         <div className="absolute bottom-4 left-4 z-20 flex gap-2 sm:bottom-6 sm:left-6">
           <Link
             href="/"

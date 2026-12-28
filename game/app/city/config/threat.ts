@@ -12,6 +12,9 @@ export const HORDE = {
 // at the last level, so five stars always win in the long run.
 export const ENDLESS = { health: 1.15, damage: 1.1 } as const;
 
+// He wins the map once he has survived this many hordes at the last star. The run may go on.
+export const WIN = { hordes: 4 } as const;
+
 // Who may be alive at the same time (game/places.ts). Star N brings tier N of the map (config/enemies.ts Foes).
 export const PLACES = {
   newest: 3, // of the star's own tier

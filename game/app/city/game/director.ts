@@ -1,4 +1,4 @@
-import { ENDLESS, HORDE, STARS } from "../config/threat";
+import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
 import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
@@ -12,8 +12,8 @@ import { placesAt } from "./places";
 // a police car, the helicopter and the drones come on top of that.
 // Pure, so it is unit tested. Numbers are in config/threat.ts.
 
-// horde counts from 1; time is s since the run began, lastStarTime s since the last star came (0 before)
-export type Threat = { stars: number; horde: number; time: number; lastStarTime: number };
+// horde counts from 1; time is s since the run began, lastStarTime s since the last star came (0 before). won: he has survived long enough at the last star
+export type Threat = { stars: number; horde: number; time: number; lastStarTime: number; won: boolean };
 
 const LAST_STAR_HORDE = HORDE.perStar * (STARS.length - 1); // hordes to survive for the last star
 
@@ -110,7 +110,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1): D
     relief(tier, alive) {
       return pickTier(alive.map((n, i) => (i === tier ? n - 1 : n)), tier + 1);
     },
-    threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time) }),
+    threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time), won: horde() >= LAST_STAR_HORDE + WIN.hordes }),
     boost() {
       const n = Math.max(0, horde() - LAST_STAR_HORDE);
       return { health: ENDLESS.health ** n, damage: ENDLESS.damage ** n };
