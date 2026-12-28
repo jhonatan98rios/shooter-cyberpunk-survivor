@@ -1,4 +1,4 @@
-import { ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type Upgrade, type UpgradeId } from "../config/economy";
+import { INFINITE_MONEY, ITEM_IDS, ITEMS, UPGRADE_IDS, UPGRADES, type ItemId, type ShopItem, type ShopTab, type Upgrade, type UpgradeId } from "../config/economy";
 import { CAR_HACKS, DRONE_HACKS, RAM, RAM_OF, type CarHackId, type DroneHackId, type HackId } from "../config/hacks";
 
 // What the player keeps between runs: his money, what he bought, the level of each upgrade and the hacks he takes along. Kept in localStorage, with the same store shape
@@ -87,7 +87,15 @@ const BASE: Record<UpgradeId, number> = { ram: RAM.start, speed: RAM.speed, armo
 // What an upgrade gives at a level (config/economy.ts tells in what unit).
 export const valueAt = (id: UpgradeId, level: number): number => (level > 0 ? UPGRADES[id].levels[level - 1].value : BASE[id]);
 
-let state: Profile | null = null;
+// What the game sees of a saved profile, and what is saved after a change of what it saw: with infinite money his own balance stays as it was.
+export const seen = (saved: Profile, infinite: boolean): Profile => (infinite ? { ...saved, money: Infinity } : saved);
+export const changed = (saved: Profile, change: (p: Profile) => Profile | null, infinite: boolean): Profile | null => {
+  const next = change(seen(saved, infinite));
+  return next && infinite ? { ...next, money: saved.money } : next;
+};
+
+let real: Profile | null = null; // as it is saved
+let state: Profile | null = null; // as the game sees it
 let kept = true; // the last change was saved. If not (private mode), it lasts until the page is closed
 const subs = new Set<() => void>();
 
@@ -96,12 +104,17 @@ function read(): Profile {
     return resolveProfile(window.localStorage.getItem(KEY));
   } catch {
     kept = false;
-    return state ?? EMPTY_PROFILE;
+    return real ?? EMPTY_PROFILE;
   }
 }
 
+function set(next: Profile): Profile {
+  real = next;
+  return (state = seen(next, INFINITE_MONEY));
+}
+
 function save(next: Profile) {
-  state = next;
+  set(next);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
     kept = true;
@@ -112,36 +125,31 @@ function save(next: Profile) {
 }
 
 // Before a change: another tab may have earned or spent since.
-const latest = () => (kept ? read() : (state ?? EMPTY_PROFILE));
+const latest = () => (kept ? read() : (real ?? EMPTY_PROFILE));
+
+// False when `f` has nothing to change.
+function change(f: (p: Profile) => Profile | null): boolean {
+  const next = changed(latest(), f, INFINITE_MONEY);
+  if (next) save(next);
+  return !!next;
+}
 
 const onStorage = (e: StorageEvent) => {
   if (e.key !== KEY && e.key !== null) return; // null: everything was cleared
-  state = read();
+  set(read());
   subs.forEach((f) => f());
 };
 
 export const profile = {
-  get: (): Profile => (state ??= read()),
+  get: (): Profile => state ?? set(read()),
   earn(amount: number) {
     if (amount > 0) save(withMoney(latest(), amount));
   },
   // False when he has it already or cannot pay for it.
-  buy(id: ItemId): boolean {
-    const next = withItem(latest(), id);
-    if (next) save(next);
-    return !!next;
-  },
+  buy: (id: ItemId): boolean => change((p) => withItem(p, id)),
   // False at the last level, when it needs a hack and he has none, or when he cannot pay for it.
-  upgrade(id: UpgradeId): boolean {
-    const next = withLevel(latest(), id);
-    if (next) save(next);
-    return !!next;
-  },
-  pick(id: ItemId): boolean {
-    const next = withPick(latest(), id);
-    if (next) save(next);
-    return !!next;
-  },
+  upgrade: (id: UpgradeId): boolean => change((p) => withLevel(p, id)),
+  pick: (id: ItemId): boolean => change((p) => withPick(p, id)),
   subscribe(fn: () => void) {
     if (subs.size === 0) window.addEventListener("storage", onStorage);
     subs.add(fn);

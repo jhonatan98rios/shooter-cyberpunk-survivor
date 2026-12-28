@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { ITEM_IDS, ITEMS, SHOP_TAB_IDS, UPGRADE_IDS, UPGRADES, type ShopItem } from "../config/economy";
-import { EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
+import { changed, EMPTY_PROFILE, inShop, onTab, profile, resolveProfile, seen, valueAt, withItem, withLevel, withMoney, withPick } from "./profile";
 
 const LV = (l: Partial<typeof EMPTY_PROFILE.levels>) => ({ ...EMPTY_PROFILE.levels, ...l });
 const PRICE = ITEMS.carHack.price;
@@ -170,5 +170,19 @@ describe("the saved profile", () => {
     profile.earn(50);
     profile.earn(50);
     expect(profile.get()).toEqual(has({ money: 200, owned: ["carHack"] }));
+  });
+});
+
+describe("infinite money, for testing", () => {
+  const poor = has({ money: 7 });
+  test("he can buy anything, and his own balance stays", () => {
+    expect(seen(poor, true).money).toBe(Infinity);
+    expect(changed(poor, (p) => withItem(p, "superJump"), true)).toEqual({ ...poor, owned: ["superJump"] });
+    expect(changed(poor, (p) => withLevel(p, "armor"), true)).toEqual({ ...poor, levels: LV({ armor: 1 }) });
+  });
+  test("off, nothing changes", () => {
+    expect(seen(poor, false)).toBe(poor);
+    expect(changed(poor, (p) => withItem(p, "superJump"), false)).toBeNull();
+    expect(changed(has({ money: 700 }), (p) => withItem(p, "superJump"), false)!.money).toBe(100);
   });
 });

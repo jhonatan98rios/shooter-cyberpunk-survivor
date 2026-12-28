@@ -5,6 +5,9 @@ export const PAY = {
   horde: 10, // $ for each horde survived
 } as const;
 
+// For testing: the shop sells everything and takes nothing off his balance. Only with `bun dev`, never in a build.
+export const INFINITE_MONEY = process.env.NODE_ENV === "development";
+
 // Passive implants only change numbers; active ones change how he plays.
 export const SHOP_TABS = { hacks: "Hacks", passive: "Passive implants", active: "Active implants" } as const;
 export type ShopTab = keyof typeof SHOP_TABS;
