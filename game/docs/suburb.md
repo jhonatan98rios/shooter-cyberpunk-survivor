@@ -67,4 +67,13 @@ One market, one workshop, one grocery with neon; the three houses repeat. The ma
 
 The way up the mansion is over a wing (3.5 m), then the main roof (6.5 m), then the third floor (9.6 m). `ASSETS.mansion_01.solids` cuts the main roof into four parts around the third floor, because the enemies jump from one roof to another only where they lie side by side. The portal is solid for people, as the porches are: whoever got under the balcony could jump through it.
 
-Not started: graffiti, skips, garbage, old cars, other houses.
+### Garbage
+
+| Model | Source | State |
+|---|---|---|
+| Skip 01: a skip that overflows, for the parking strip | `art/props/suburb_trash.py` | Waiting for review, not in the game |
+| Pile 01: bags around a dead fridge, for the sidewalk | `art/props/suburb_trash.py` | Waiting for review, not in the game |
+
+The city stopped the collection on purpose. Its notice is on the skip (COLLECTION SUSPENDED, THIS AREA IS NO LONGER SERVED), and the people have painted their answer under it: WE STILL LIVE HERE.
+
+Not started: graffiti, old cars, other houses.
