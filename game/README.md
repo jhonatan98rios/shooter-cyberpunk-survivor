@@ -109,7 +109,7 @@ CyberpunkPsychoSurvivor/
 │   │   └── city/              Route `/city`: a closed ring of avenues, three connector streets across it, 132 building lots
 │   │       ├── page.tsx
 │   │       ├── CityAvenue.tsx The /city page: HUD around the game, and the development toolbar (desktop only)
-│   │       ├── maps/          types.ts (what a map is: `CityMap`), index.ts and names.ts (the maps `?map=` can choose), lot.ts (a place for one building), build.ts (small builders for any street). One folder per map, which nothing but index.ts, the menu and the preload names. suburb/: a sketch (plan.ts, street.ts, index.ts). downtown/: index.ts (the map), plan.ts (street dimensions, lot sequences, fences, roads, start, camera presets: pure), street.ts (asphalt, kerbs, median, markings, crosswalks, lamps, signals), neon.ts (light of the signs, LED lines), parking.ts (where cars stand: pure), puddles.ts (where they may lie), lights.ts (key light, coloured lights)
+│   │       ├── maps/          types.ts (what a map is: `CityMap`), index.ts and names.ts (the maps `?map=` can choose), lot.ts (a place for one building), build.ts (small builders for any street). One folder per map, which nothing but index.ts, the menu and the preload names. kerbside.ts (cars parked along a road). suburb/: index.ts, plan.ts (houses, crossings, lamps, ways on foot: pure), street.ts, asphalt.ts, neon.ts, strings.ts (bulbs over the street), parking.ts. downtown/: index.ts (the map), plan.ts (street dimensions, lot sequences, fences, roads, start, camera presets: pure), street.ts (asphalt, kerbs, median, markings, crosswalks, lamps, signals), neon.ts (light of the signs, LED lines), parking.ts (where cars stand: pure), puddles.ts (where they may lie), lights.ts (key light, coloured lights)
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
 │   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
@@ -291,16 +291,21 @@ Numbers in `config/cover.ts` and `PLAYER.crouch`.
 
 People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on the ground or is behind a wall or a car does not count. Ready again after 6 s, shown on the HUD; with nobody there nothing is spent.
 
-### The suburb (sketch)
+### The suburb
 
-`/city?map=suburb&mode=fps`, the second level of the menu. One flat street, 300 m long, with two rows of plain blocks on each side, for trying out how it feels to run over roofs. The models come later.
+`/city?map=suburb&mode=fps`, the second level of the menu. One flat street, 300 m long, with two rows of houses on each side and roofs to run over. The houses are plain blocks until their models are made.
 
 - Houses are 4 to 6 m high and the shops among them (every fifth building of the front rows) 6.5 to 8 m, 1.5 to 5 m apart. From the street the super jump gets him onto the ones of 4 m, about one in four; the higher ones only from another roof.
 - The east end is closed by the house of the crime boss, 8 m high with two wings of 4 m, and the west end by two houses. A concrete wall goes around everything; he does not get over it.
 - Without the super jump a house is a wall, and the map is flat. The grapple hook does not hold on to houses.
 - Steps of up to 0.6 m between roofs need no jump. No damage from a fall.
-- No cars, and nobody comes (`CityMap.peaceful`): enemies still see and walk in two dimensions, so they cannot deal with roofs yet.
-- Houses take no damage.
+- The street has all the effects of downtown, in worn amber, green and red: lamps (three of them faulty, `world/lamps.ts`), coloured light and mist at the fronts, kerb LEDs, strings of bulbs, crossings with beacons, worn wet asphalt, parked cars. No traffic.
+- Enemies from the third star on (`EnemyType.leap`) have the super jump: they climb after him and jump from roof to roof (`enemies/roofs.ts`, pure). There is no warning. The weaker ones surround the house and shoot from below as soon as they see him. When he goes down, so do they.
+- Sight, drones, rockets, falling bodies and spawning know the height of a roof (`Rect.top`). On a map without such roofs none of this changes anything.
+- People on foot have ways the cars do not: yards, back lanes and alleys (`CityMap.footNav`).
+- Houses can be brought down (`HOUSES` in `config/buildings.ts`): 900 health for a house, 1800 for a shop, 2700 for the mansion, which is one, two and three missiles. Their pieces are made in code (`buildings/house-model.ts`). Enemies on the roof die. The player has the 0.9 s of the charges to jump off, or he loses 50% of his full health, and with a chance of 35% he is buried: another 70%. What is left is 0.9 m high and can be walked over with a jump.
+
+**Every map needs all of this before it counts as done:** lamps with cones and light on the ground, coloured light, mist, glow, LEDs, wet street with reflections, rain and storm, shadows. Check it next to downtown in all four quality tiers, and measure that it is not slower.
 
 ### Grapple hook
 
