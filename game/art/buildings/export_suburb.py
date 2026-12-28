@@ -20,9 +20,10 @@ The garbage (props/suburb_trash.py: Skip01, Pile01) is made the same way, but wi
 middle and no skirt. It has no lamps: its glow is black, and there only because the light tiers of the game keep the
 textures of what glows and paint everything else in one colour.
 
-The old cars (props/suburb_cars.py: OldCar01) are made like the garbage and go to public/3D/cars. What has no wear is a detail,
+The old cars (props/suburb_cars.py: OldCar01, OldTruck01) are made like the garbage and go to public/3D/cars. What has no wear is a detail,
 but for the glass. Each wheel is a mesh of its own with its origin in its middle (Wheel_FL ...), painted like the details.
-Their wrecks come from cars/build_wreck.py.
+What only some of them carry is one more mesh, Load. Their other colours (SKINS) are only another colour texture for the Body,
+<id>_<colour>.webp next to the model. Their wrecks come from cars/build_wreck.py.
 """
 
 import json
@@ -35,7 +36,7 @@ import numpy as np
 
 GAME = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 PROPS = {'Skip01': 'skip_01', 'Pile01': 'pile_01'}
-CARS = {'OldCar01': 'old_car_01'}
+CARS = {'OldCar01': 'old_car_01', 'OldTruck01': 'old_truck_01'}
 CAR = sys.argv[-1] in CARS
 PROP = CAR or sys.argv[-1] in PROPS
 SOURCE = os.path.join(GAME, 'art/props/suburb_cars.py' if CAR else 'art/props/suburb_trash.py' if PROP else 'art/buildings/suburb_houses.py')
@@ -126,6 +127,21 @@ def colour(m):
     tree.links.new(mix.outputs[0], node.inputs[0])
 
 
+def repaint(m, old, new, shift):
+    """Another colour for a worn paint, with its rust in other places."""
+    for node in m.node_tree.nodes:
+        for i in node.inputs:
+            v = getattr(i, 'default_value', None)
+            if not hasattr(v, '__len__') or isinstance(v, str) or len(v) < 3:
+                continue
+            for k in (1, 0.84):
+                if all(abs(a - b * k) < 1e-4 for a, b in zip(v, old['paint'])):
+                    v[0], v[1], v[2] = (c * k for c in new)
+                    break
+            if node.type == 'VECT_MATH' and tuple(v) == (old['shift'], 0, 0):
+                v[0] = shift
+
+
 def surface(m):
     p = principled(m)
     emission(m).inputs[0].default_value = (0, p.inputs['Roughness'].default_value, p.inputs['Metallic'].default_value, 1)
@@ -166,6 +182,14 @@ def picture(name, px, data=False):
     return image
 
 
+def save_webp(file, px):
+    image = picture('skin', px)
+    settings = bpy.context.scene.render.image_settings
+    settings.file_format, settings.color_mode, settings.quality = 'WEBP', 'RGB', 90
+    bpy.context.scene.view_settings.view_transform = 'Standard'
+    image.save_render(os.path.join(GAME, 'public/3D/cars', file))
+
+
 def run(name):
     own = H['build'](name)
     scene = bpy.context.scene
@@ -184,6 +208,8 @@ def run(name):
             if o.name[:8] in ('Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'):
                 wheels.setdefault(o.name[:8], []).append(o)
         rolling = [o for parts in wheels.values() for o in parts]
+        cargo = [o for o in own if o.name.startswith(H['LOADS'][name])]
+        rolling += cargo
         thin = [o for o in own if o not in rolling and not principled(o.data.materials[0]).inputs['Base Color'].links and kind(o) not in ('glass', 'headlamp')]
     else:
         rolling = []
@@ -202,12 +228,15 @@ def run(name):
             d.color = base
     details = join(thin, 'Details')
     wheels = [join(parts, name) for name, parts in wheels.items()]
+    loads = [join(cargo, 'Load')] if CAR else []
+    for o in loads:
+        o.hide_render = True  # no shadow of it on a car without
     for o in wheels:
         middle = [(min(v.co[i] for v in o.data.vertices) + max(v.co[i] for v in o.data.vertices)) / 2 for i in range(3)]
         for v in o.data.vertices:
             v.co = [a - b for a, b in zip(v.co, middle)]
         o.location = middle
-    body = join([o for o in scene.collection.objects if o.type == 'MESH' and o is not details and o not in wheels], 'Body')
+    body = join([o for o in scene.collection.objects if o.type == 'MESH' and o is not details and o not in wheels + loads], 'Body')
 
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
@@ -215,6 +244,13 @@ def run(name):
     bpy.ops.object.mode_set(mode='OBJECT')
 
     base = bake(body, SIZE['colour'], colour)
+    if CAR:
+        paint = next(m for m in body.data.materials if m.name.endswith('_paint'))
+        now = dict(H['H']['HOUSES'][name])
+        for skin, (new, shift) in H['SKINS'][name].items():
+            repaint(paint, now, new, shift)
+            now = {'paint': new, 'shift': shift}
+            save_webp(f'{IDS[name]}_{skin}.webp', bake(body, SIZE['colour'], colour))
     rough = bake(body, SIZE['surface'], surface, samples=1)
     if PROP:
         glow = np.zeros((SIZE['glow'], SIZE['glow'], 3), np.float32)
@@ -248,7 +284,7 @@ def run(name):
     node.layer_name = 'Col'
     d.node_tree.links.new(node.outputs[0], q.inputs['Base Color'])
 
-    for o, mat in ((body, m), (details, d), *((w, d) for w in wheels)):
+    for o, mat in ((body, m), (details, d), *((o, d) for o in wheels + loads)):
         o.data.materials.clear()
         o.data.materials.append(mat)
         for f in o.data.polygons:
@@ -256,15 +292,15 @@ def run(name):
         mat.use_backface_culling = False
         for v in o.data.vertices:
             v.co.y -= depth / 2
-    for o in (details, *wheels):
+    for o in (details, *wheels, *loads):
         while o.data.uv_layers:
             o.data.uv_layers.remove(o.data.uv_layers[0])
     target = os.path.join(GAME, 'public/3D/cars' if CAR else 'public/3D/suburb', IDS[name] + '.glb')
     os.makedirs(os.path.dirname(target), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', use_active_scene=True, export_animations=False, export_cameras=False,
                               export_lights=False, export_yup=True, export_vertex_color='MATERIAL', export_tangents=False)
-    box = [[f([v.co[i] for o in (body, details) for v in o.data.vertices]) for i in range(3)] for f in (min, max)]
-    tris = {o.name: sum(len(f.vertices) - 2 for f in o.data.polygons) for o in (body, details, *wheels)}
+    box = [[f([v.co[i] for o in (body, details, *loads) for v in o.data.vertices]) for i in range(3)] for f in (min, max)]
+    tris = {o.name: sum(len(f.vertices) - 2 for f in o.data.polygons) for o in (body, details, *wheels, *loads)}
     print('EXPORT_OK', name, json.dumps({'min': [round(x, 2) for x in box[0]], 'max': [round(x, 2) for x in box[1]], 'triangles': tris, 'KB': os.path.getsize(target) // 1024}))
 
 

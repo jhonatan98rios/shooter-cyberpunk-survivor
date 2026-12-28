@@ -22,6 +22,11 @@ H, turned = T["H"], T["turned"]
 H["HOUSES"].update({"OldCar01": {"floors": 1, "paint": (0.10, 0.24, 0.33), "dirt": (0.10, 0.065, 0.04), "shift": 31, "lit": set()},
                     "OldTruck01": {"floors": 1, "paint": (0.115, 0.19, 0.085), "dirt": (0.10, 0.065, 0.04), "shift": 12, "lit": set()}})
 RUST = (0.13, 0.045, 0.018)
+# The other colours: paint, and where its rust sits (like "shift")
+SKINS = {"OldCar01": {"mustard": ((0.42, 0.24, 0.045), 67), "white": ((0.50, 0.49, 0.44), 104)},
+         "OldTruck01": {"red": ((0.30, 0.035, 0.022), 58), "navy": ((0.032, 0.065, 0.16), 93)}}
+# What only some of them carry, by the start of the names. The words go with it: a car without is just somebody's car
+LOADS = {"OldCar01": ("Words", "Drum", "Jerrycan", "Rope"), "OldTruck01": ("Door_cover", "Door_a", "Door_b", "Tail_words", "Generator", "Cable", "Solar", "Rope")}
 FRONT, REAR, R, ARCH = -1.27, 1.23, 0.30, 0.365  # the axles, a wheel and the hole around it
 LONG = 2.1                                       # half its length
 

@@ -43,6 +43,7 @@ RED = (0.16, 0.012, 0.014)  # what is left of the paint
 WHITE = (0.30, 0.29, 0.27)
 LAMP_RED = (0.30, 0.012, 0.010)
 LAMP_BLUE = (0.012, 0.030, 0.26)
+OLD_PAINT = (0.075, 0.07, 0.06)  # for the old cars, which come in several colours
 STEEL = (0.065, 0.062, 0.06)
 FLAMES = ((1.0, 0.10, 0.008), (1.0, 0.32, 0.02), (1.0, 0.78, 0.22))  # outside to core
 # base (x, y, z), radius, height
@@ -132,7 +133,7 @@ CARS = {
     "old_car": Car(
         file="old_car_01",
         glass=None,
-        paint=(0.035, 0.085, 0.115),
+        paint=OLD_PAINT,
         painted=lambda r: r.y > 1.2 and r.z < 0.72 or r.x < -0.7 and r.y > 0.3,
         y=(-2.1, -1.95, -1.27, -0.93, -0.71, 0.19, 0.95, 1.23, 2.1),
         z=(0.0, 0.17, 0.23, 0.90, 1.37),
@@ -141,6 +142,19 @@ CARS = {
         sink=0.10,
         door_paint=True,
         script=("props/suburb_cars.py", "OldCar01"),
+    ),
+    "old_truck": Car(
+        file="old_truck_01",
+        glass=None,
+        paint=OLD_PAINT,
+        painted=lambda r: r.y > 1.2 and r.z < 0.85 or r.x < -0.7 and r.y > 0.3,
+        y=(-2.35, -2.2, -1.50, -0.84, -0.78, 0.27, 0.36, 1.40, 2.35),
+        z=(0.0, 0.40, 0.46, 1.09, 1.70),
+        axle=0.76,
+        rim=1.1,
+        sink=0.13,
+        door_paint=True,
+        script=("props/suburb_cars.py", "OldTruck01"),
     ),
 }
 
@@ -574,6 +588,10 @@ def build(key):
     else:
         scene = bpy.data.scenes.new(name)
     bpy.context.window.scene = scene
+    for block in (bpy.data.objects, bpy.data.meshes, bpy.data.materials):  # the game looks for these names: free them of the car built before
+        for x in block:
+            if x.name in ("Wreck", "Fire", "Car_Wreck", "Car_Fire"):
+                x.name += "_before"
     objects = []
     for name, kind, fill in (("Wreck", "wreck", build_wreck), ("Fire", "unlit", build_fire)):
         rng.seed(SEED)
