@@ -231,4 +231,5 @@ def main():
     bpy.ops.export_scene.gltf(filepath=OUT + ".glb", export_format="GLB", export_yup=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
