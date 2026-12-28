@@ -293,10 +293,12 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 
 ### The suburb
 
-`/city?map=suburb&mode=fps`, the second level of the menu. One flat street, 300 m long, with two rows of houses on each side and roofs to run over. The houses are plain blocks until their models are made.
+`/city?map=suburb&mode=fps`, the second level of the menu. Two parallel streets, 260 m long and 43 m apart, joined at both ends by a street, so that cars can go around, and by four lanes through the block between them. Two rows of houses along each side, with roofs to run over. The houses are plain blocks until their models are made; six groceries and the housing block are models of downtown.
 
 - Houses are 4 to 6 m high and the shops among them (every fifth building of the front rows) 6.5 to 8 m, 1.5 to 5 m apart. From the street the super jump gets him onto the ones of 4 m, about one in four; the higher ones only from another roof.
-- The east end is closed by the house of the crime boss, 8 m high with two wings of 4 m, and the west end by two houses. A concrete wall goes around everything; he does not get over it.
+- The housing block closes the east end, the house of the crime boss, 8 m high with two wings of 4 m, the west end. A concrete wall goes around everything; he does not get over it.
+- Buildings with a model are lots, as downtown, but open ones (`CityMap.openLots`): people get as far as the walls and onto flat roofs, which are listed by hand in `ASSETS.solids`. The roof of a grocery is 4.2 m high with a wall of 1.6 m around it, so it is reached from a neighbour; enemies climb it too, and jump over the wall to get down. The yard of the housing block can be entered; its roofs, 28 m and more, cannot be reached.
+- A grocery that comes down (2700 health, as downtown) does the same to whoever is on it as a house, and leaves 2.4 m to stand on. The ruin of the housing block closes its whole lot.
 - Without the super jump a house is a wall, and the map is flat. The grapple hook does not hold on to houses.
 - Steps of up to 0.6 m between roofs need no jump. No damage from a fall.
 - The street has all the effects of downtown, in worn amber, green and red: lamps (three of them faulty, `world/lamps.ts`), coloured light and mist at the fronts, kerb LEDs, strings of bulbs, crossings with beacons, worn wet asphalt, parked cars. No traffic.
