@@ -1,18 +1,21 @@
 // 2D collision on the ground plane: circles (people) against axis-aligned rectangles (buildings,
 // fences). Shared by the player and the enemies. No physics engine needed.
 
-export type Rect = { x0: number; x1: number; z0: number; z1: number };
+// top: m, a flat roof somebody can stand on. None: it is in the way at any height.
+export type Rect = { x0: number; x1: number; z0: number; z1: number; top?: number };
 
 export function rectFromCentre(x: number, z: number, sx: number, sz: number): Rect {
   return { x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2 };
 }
 
 // Pushes a circle out of every rectangle it overlaps. Returns true if it moved.
-export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rect[]): boolean {
+// reach: m, a roof up to this height does not stop it. Without it every rectangle does.
+export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rect[], reach = -Infinity): boolean {
   let moved = false;
   for (let pass = 0; pass < 4; pass++) {
     let any = false;
     for (const q of rects) {
+      if (q.top !== undefined && q.top <= reach) continue;
       const cx = Math.max(q.x0, Math.min(p.x, q.x1));
       const cz = Math.max(q.z0, Math.min(p.z, q.z1));
       const dx = p.x - cx;
@@ -40,6 +43,19 @@ export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rec
     if (!any) break;
   }
   return moved;
+}
+
+// The highest roof under a circle, out of the ones not above `reach` m: exactly those resolveCircle lets it onto.
+// 0, the street, when there is none.
+export function roofUnder(p: { x: number; z: number }, r: number, rects: readonly Rect[], reach: number): number {
+  let best = 0;
+  for (const { x0, x1, z0, z1, top } of rects) {
+    if (top === undefined || top > reach || top <= best) continue;
+    const dx = p.x - Math.max(x0, Math.min(p.x, x1));
+    const dz = p.z - Math.max(z0, Math.min(p.z, z1));
+    if (dx * dx + dz * dz < r * r) best = top;
+  }
+  return best;
 }
 
 // How much of the way from a to b is free before the first rectangle, 0..1. Rectangles around `a` itself do not count.

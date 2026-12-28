@@ -216,3 +216,58 @@ describe("surfing on a car", () => {
     expect(m.position()[1] - z).toBeGreaterThan(speed * 0.3 * 0.6);
   });
 });
+
+describe("roofs", () => {
+  const STILL = { forward: 0, strafe: 0, run: false };
+  const RUN = { forward: 1, strafe: 0, run: true };
+  const house = (z0: number, z1: number, top: number) => ({ x0: -5, x1: 5, z0, z1, top });
+  // He starts at z = 0, looking down -Z at the houses.
+  const setup = (...houses: ReturnType<typeof house>[]) => {
+    const m = createMovement(new THREE.PerspectiveCamera(), houses);
+    m.enter(0, 0, 0);
+    const go = (s: number, intent: typeof RUN, until = () => false) => {
+      for (let t = 0; t < s && !until(); t += 1 / 60) m.update(1 / 60, intent);
+    };
+    return { m, go };
+  };
+  test("on foot a house is a wall", () => {
+    const { m, go } = setup(house(-20, -5, 3));
+    go(3, RUN);
+    expect([m.position()[1], m.feet()]).toEqual([-5 + PLAYER.radius, 0]);
+  });
+  for (const top of [3, 4]) {
+    test(`the super jump gets him onto a house of ${top} m, and he walks off its far side`, () => {
+      const { m, go } = setup(house(-20, -4, top));
+      m.jump();
+      go(3, RUN, () => !m.airborne());
+      expect(m.feet()).toBe(top);
+      go(0.5, RUN);
+      expect([m.feet(), m.airborne()]).toEqual([top, false]);
+      go(3, RUN, () => m.airborne());
+      expect(m.position()[1]).toBeLessThan(-20); // nothing pushed him off early
+      go(2, STILL, () => !m.airborne());
+      expect(m.feet()).toBe(0);
+    });
+  }
+  test("a house of 5 m is too high from the street, but not from the roof of a lower one across an alley", () => {
+    const { m, go } = setup(house(-20, -4, 5));
+    m.jump();
+    go(3, RUN);
+    expect(m.feet()).toBe(0);
+    const b = setup(house(-14, -4, 3), house(-30, -18, 5));
+    b.m.jump();
+    b.go(3, RUN, () => !b.m.airborne());
+    b.go(3, RUN, () => b.m.position()[1] < -13);
+    b.m.jump();
+    b.go(3, RUN, () => !b.m.airborne());
+    expect(b.m.feet()).toBe(5);
+  });
+  test("a small step between two roofs needs no jump, a higher one is a wall", () => {
+    const { m, go } = setup(house(-10, -4, 3), house(-16, -10, 3.5), house(-30, -16, 5));
+    m.jump();
+    go(3, RUN, () => !m.airborne());
+    go(3, RUN);
+    expect(m.feet()).toBe(3.5);
+    expect(m.position()[1]).toBeCloseTo(-16 + PLAYER.radius, 6);
+  });
+});

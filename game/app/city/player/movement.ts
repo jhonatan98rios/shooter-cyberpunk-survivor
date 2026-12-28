@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { PLAYER } from "../config/player";
-import { resolveCircle, type Rect } from "../core/collision";
+import { resolveCircle, roofUnder, type Rect } from "../core/collision";
 import { Pushback } from "../core/pushback";
 import type { MoveIntent } from "./input";
 import { createJump } from "./jump";
 import type { Carried } from "./surf";
 
 // Walking and the super jump (jump.ts): move intent in, camera position out. Collision is a circle against
-// the rectangles of buildings and fences (core/collision.ts). Speeds are in config/player.ts.
+// the rectangles of buildings and fences (core/collision.ts); one with a roof he can reach holds him instead. Speeds are in config/player.ts.
 // The intent is analog (a touch stick pushed halfway walks at half speed); it is capped at length 1
 // so diagonal keys are not faster than straight ones.
 
@@ -20,7 +20,7 @@ export type Movement = {
   perch: () => void; // he stands where the cable took him
   fling: (up: number) => void; // m/s: thrown up from there
   airborne: () => boolean;
-  feet: () => number; // m above the street: in the air, or on a car
+  feet: () => number; // m above the street: in the air, on a car or on a roof
   teleport: (x: number, z: number) => void;
   nudge: (dx: number, dz: number) => void; // moves by a delta in 0.25 m steps with collision (tests)
   shove: (vx: number, vz: number) => void; // m/s: something threw him, he slides on top of his own steps
@@ -30,7 +30,7 @@ export type Movement = {
 
 // speedScale multiplies both speeds (the player's attributes). pushOut: moves the point out of things that are not
 // rectangles on the map (cars) and higher than `reach` m. eyeHeight: m over his feet, lower when he crouches.
-// floor: m, what he stands on or falls onto there, out of what is not higher than `reach`
+// floor: m, what he stands on or falls onto there besides roofs, out of what is not higher than `reach`
 export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], speedScale: () => number = () => 1, pushOut: (p: { x: number; z: number }, radius: number, reach: number) => boolean = () => false, eyeHeight: () => number = () => PLAYER.eyeHeight, floor: (p: { x: number; z: number }, reach: number) => number = () => 0): Movement {
   const right = new THREE.Vector3();
   const forward = new THREE.Vector3();
@@ -53,7 +53,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
     const pushed = pushOut(p, PLAYER.radius, jump.reach()); // walls last: a car never pushes him into one
-    if (resolveCircle(p, PLAYER.radius, rects) || pushed) {
+    if (resolveCircle(p, PLAYER.radius, rects, jump.reach()) || pushed) {
       camera.position.x = p.x;
       camera.position.z = p.z;
     }
@@ -98,9 +98,10 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
         camera.position.x += vel.x * dt;
         camera.position.z += vel.z * dt;
       }
-      push.step(camera.position, PLAYER.radius, rects, dt);
+      push.step(camera.position, PLAYER.radius, rects, dt, jump.reach());
       clampSolid();
-      const landed = jump.update(dt, floor(camera.position, jump.reach()));
+      const reach = jump.reach();
+      const landed = jump.update(dt, Math.max(floor(camera.position, reach), roofUnder(camera.position, PLAYER.radius, rects, reach)));
       camera.position.y = jump.feet() + eyeHeight();
       if (stood && jump.airborne()) leap(); // he walked off it, or it went away
       if (dt > 0) speed += (Math.hypot((camera.position.x - x) / dt + ride.x, (camera.position.z - z) / dt + ride.z) - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));

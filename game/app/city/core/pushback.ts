@@ -25,8 +25,8 @@ export class Pushback {
     this.vx = this.vz = 0;
   }
 
-  // Moves p, a circle of radius r.
-  step(p: { x: number; z: number }, r: number, rects: Rect[], dt: number) {
+  // Moves p, a circle of radius r. reach: as in resolveCircle.
+  step(p: { x: number; z: number }, r: number, rects: Rect[], dt: number, reach?: number) {
     if (!this.active) return;
     const left = Math.exp(-DECAY * dt);
     const t = (1 - left) / DECAY; // s at the current speed that cover the same ground
@@ -34,7 +34,7 @@ export class Pushback {
     for (let i = 0; i < n; i++) {
       p.x += (this.vx * t) / n;
       p.z += (this.vz * t) / n;
-      resolveCircle(p, r, rects);
+      resolveCircle(p, r, rects, reach);
     }
     this.vx *= left;
     this.vz *= left;
