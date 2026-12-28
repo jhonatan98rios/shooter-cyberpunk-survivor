@@ -3,7 +3,7 @@ import { DRONES as D } from "../config/drones";
 import { PISTOL } from "../config/weapons";
 import { DRONE_HACKS } from "../config/hacks";
 import { mulberry32 } from "../core/math";
-import { FENCES, LOTS } from "../maps/downtown/plan";
+import { FENCES, LOTS, NAV } from "../maps/downtown/plan";
 import { footprint } from "../maps/lot";
 import { rectFromCentre } from "../core/collision";
 import type { Point } from "../enemies/nav";
@@ -14,7 +14,7 @@ const city = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f
 const inside = (p: Point) => city.some((r) => p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1);
 
 function setup(from: Point[], prey: Point, { sees = true, mayShoot = true, rects = city } = {}) {
-  const drones = from.map((at, i) => new DronePilot(at, undefined, mulberry32(i + 1)));
+  const drones = from.map((at, i) => new DronePilot(NAV, at, undefined, mulberry32(i + 1)));
   const log = { shots: 0, crashes: 0 };
   const run = (s: number, each?: () => void) => {
     for (let t = 0; t < s; t += DT) {
@@ -106,7 +106,7 @@ describe("a hacked drone", () => {
   const prey = { x: -100, z: 5 };
   const foe = { x: -108, y: 1.2, z: 3 };
   function hacked(id: keyof typeof DRONE_HACKS, target: typeof foe | null) {
-    const d = new DronePilot({ x: -92, z: 5 }, undefined, mulberry32(3));
+    const d = new DronePilot(NAV, { x: -92, z: 5 }, undefined, mulberry32(3));
     const log = { shots: 0, crashes: 0, at: [0, 0, 0], ally: 0 };
     const senses = { prey, sees: true, mayShoot: true, others: [d], rects: city };
     for (let t = 0; t < 1.5; t += DT) d.update(DT, senses, { shoot() {}, crash() {} });
@@ -140,7 +140,7 @@ describe("a hacked drone", () => {
     }
   });
   test("an ally can still be shot down", () => {
-    const d = new DronePilot({ x: -92, z: 5 });
+    const d = new DronePilot(NAV, { x: -92, z: 5 });
     d.hijack(DRONE_HACKS.droneAlly, foe);
     expect([d.takeDamage(1e3), d.state, d.takeDamage(1)]).toEqual([true, "falling", false]);
   });

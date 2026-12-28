@@ -6,6 +6,7 @@
 // This file is the source of truth for the numbers (see also README.md §6-§7).
 import { ASSETS, type AssetKey } from "../../config/assets";
 import type { Rect } from "../../core/collision";
+import { createNav, type Road } from "../../enemies/nav";
 import { footprint, type Lot, type Side } from "../lot";
 
 // ---- Avenue cross-section (z) ----------------------------------------------------------------
@@ -390,29 +391,18 @@ export const LOT_GROUNDS: Rect[] = [
   { x0: RING_OUT_X, x1: PAVED_X, z0: -BUILD_LINE, z1: AV2_Z + BUILD_LINE },
 ];
 
-// The road a point is nearest to, with that road's extent along its axis (for spawning and AI). Avenues first,
-// then side avenues and connectors; ties (inside a crossing) go to the first. axis "x": road runs along X, centre is its z.
-export type Road = { axis: "x" | "z"; centre: number; min: number; max: number; half: number };
+// The roads, for spawning and AI. Avenues first, then side avenues and connectors: where two are equally near (inside a
+// crossing) the first counts. axis "x": the road runs along X, centre is its z.
+// The enemies walk along them (enemies/nav.ts): a node at every junction, every bend and the end of the stub.
+const joining = [-SIDE_X, ...CONNECTOR_X, SIDE_X].sort((a, b) => a - b); // every street that joins A1 and A2, side avenues included
+const acrossAvenues = (x: number) => AVENUES.map((a) => ({ x, z: a.z }));
 export const ROADS: Road[] = [
-  ...AVENUES.map((a): Road => ({ axis: "x", centre: a.z, min: -SIDE_X, max: SIDE_X, half: AV_HALF })),
-  ...[-SIDE_X, SIDE_X].map((x): Road => ({ axis: "z", centre: x, min: CONNECTOR_Z0, max: CONNECTOR_Z1, half: AV_HALF })),
-  ...CONNECTOR_X.map((x): Road => ({ axis: "z", centre: x, min: CONNECTOR_Z0, max: CONNECTOR_Z1, half: CROSS_HALF })),
-  { axis: "z", centre: NORTH_STUB_X, min: -CROSS_LEN, max: -AV_HALF, half: CROSS_HALF },
+  ...AVENUES.map((a): Road => ({ axis: "x", centre: a.z, min: -SIDE_X, max: SIDE_X, half: AV_HALF, nodes: joining.map((x) => ({ x, z: a.z })), straight: [-BEND_X, BEND_X] })),
+  ...[-SIDE_X, SIDE_X].map((x): Road => ({ axis: "z", centre: x, min: CONNECTOR_Z0, max: CONNECTOR_Z1, half: AV_HALF, nodes: acrossAvenues(x) })),
+  ...CONNECTOR_X.map((x): Road => ({ axis: "z", centre: x, min: CONNECTOR_Z0, max: CONNECTOR_Z1, half: CROSS_HALF, nodes: acrossAvenues(x) })),
+  { axis: "z", centre: NORTH_STUB_X, min: -CROSS_LEN, max: -AV_HALF, half: CROSS_HALF, nodes: [{ x: NORTH_STUB_X, z: -CROSS_LEN }, { x: NORTH_STUB_X, z: 0 }] },
 ];
-export function nearestRoad(x: number, z: number): { axis: "x" | "z"; centre: number; min: number; max: number } {
-  let best = ROADS[0];
-  let bestD = Infinity;
-  for (const r of ROADS) {
-    const along = r.axis === "x" ? x : z;
-    const across = r.axis === "x" ? z : x;
-    const d = Math.hypot(Math.max(r.min - along, 0, along - r.max), Math.max(Math.abs(across - r.centre) - r.half, 0));
-    if (d < bestD) {
-      bestD = d;
-      best = r;
-    }
-  }
-  return { axis: best.axis, centre: best.centre, min: best.min, max: best.max };
-}
+export const NAV = createNav(ROADS);
 
 // ---- Fences closing the gaps ----------------------------------------------------------------
 // The 2-3 m service passages between buildings (and the open stretches at the ends of each run) would let

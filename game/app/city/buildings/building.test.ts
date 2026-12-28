@@ -4,7 +4,7 @@ import { PANAMERA } from "../config/cars";
 import { Car } from "../cars/car";
 import { moveCars } from "../cars/motion";
 import { ASSETS } from "../config/assets";
-import { AV_HALF, LOTS, SIDEWALK_W } from "../maps/downtown/plan";
+import { AV_HALF, LOTS, ROADS, SIDEWALK_W } from "../maps/downtown/plan";
 import { DESTRUCTIBLE } from "../config/buildings";
 import { EXPLOSIONS } from "../config/explosions";
 import { WEAPONS } from "../config/weapons";
@@ -73,9 +73,9 @@ describe("blocks", () => {
   });
   test("only what reaches past the building line is on the street", () => {
     const line = AV_HALF + SIDEWALK_W; // the first avenue runs along x at z = 0
-    expect(isOnStreet({ x0: -60, x1: -55, z0: line + 1, z1: line + 9 }, SIDEWALK_W)).toBe(false);
-    expect(isOnStreet({ x0: -60, x1: -55, z0: line - 1, z1: line + 9 }, SIDEWALK_W)).toBe(false); // hangs over a little
-    expect(isOnStreet({ x0: -60, x1: -55, z0: line - 4, z1: line + 9 }, SIDEWALK_W)).toBe(true);
-    expect(isOnStreet({ x0: -60, x1: -55, z0: -2, z1: 2 }, SIDEWALK_W)).toBe(true);
+    expect(isOnStreet({ x0: -60, x1: -55, z0: line + 1, z1: line + 9 }, ROADS, SIDEWALK_W)).toBe(false);
+    expect(isOnStreet({ x0: -60, x1: -55, z0: line - 1, z1: line + 9 }, ROADS, SIDEWALK_W)).toBe(false); // hangs over a little
+    expect(isOnStreet({ x0: -60, x1: -55, z0: line - 4, z1: line + 9 }, ROADS, SIDEWALK_W)).toBe(true);
+    expect(isOnStreet({ x0: -60, x1: -55, z0: -2, z1: 2 }, ROADS, SIDEWALK_W)).toBe(true);
   });
 });

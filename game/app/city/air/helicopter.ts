@@ -12,7 +12,7 @@ import { simplifyMaterials } from "../core/simple-materials";
 import type { Target } from "../core/target";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import type { Boost } from "../enemies/enemy";
-import { hasLineOfSight } from "../enemies/nav";
+import { hasLineOfSight, type Nav } from "../enemies/nav";
 import type { Explosion } from "../fx/explosions";
 import { createPuffs, type PuffStyle } from "../fx/puffs";
 import { createTracers } from "../fx/tracers";
@@ -38,6 +38,7 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld;
   rects: Rect[]; // buildings and fences: a cheap first look for a clear line
+  nav: Nav; // the roads of the map
   cover: Cover; // the cars: they stop its bullets, but it shoots all the same
   onCover: (at: THREE.Vector3, normal: THREE.Vector3) => void; // a bullet hit one
   target: Target;
@@ -56,7 +57,7 @@ const FLAME: PuffStyle = { life: [0.4, 0.8], size: [0.35, 0.9], rise: [1.5, 3.5]
 const SMOKE_COLOR = new THREE.Color(0.06, 0.06, 0.08);
 const FLAME_COLOR = new THREE.Color(4, 1.3, 0.3);
 
-export function createHelicopter({ world, hits, rects, cover, onCover, target, explode, onCrash, shine: shineColor, simpleMaterials, liveShadows }: Opts): Helicopter {
+export function createHelicopter({ world, hits, rects, nav, cover, onCover, target, explode, onCrash, shine: shineColor, simpleMaterials, liveShadows }: Opts): Helicopter {
   const root = new THREE.Group();
   root.rotation.order = "YXZ";
   let rotors: { main?: THREE.Object3D; tail?: THREE.Object3D } = {};
@@ -326,7 +327,7 @@ export function createHelicopter({ world, hits, rects, cover, onCover, target, e
       if (!loaded || pilot) return false;
       track(0);
       prey.vx = prey.vz = 0;
-      pilot = new Pilot(target.position, boost);
+      pilot = new Pilot(nav, target.position, boost);
       sees = false;
       hits.addHitbox(body, { part: "body", applyDamage: (amount) => hurt(amount, false) });
       hits.addHitbox(tail, { part: "head", applyDamage: (amount) => hurt(amount, true) });

@@ -1,7 +1,6 @@
 import { HELICOPTER as H } from "../config/helicopter";
 import { angleDiff, randIn, turnToward } from "../core/math";
-import { findPath, NAV_NODES, pathLength, type Point } from "../enemies/nav";
-import { nearestRoad, ROADS } from "../maps/downtown/plan";
+import type { Nav, Point, Road } from "../enemies/nav";
 
 // One attack helicopter: where it flies, when it attacks, its health and its fall. It stays over the roads, goes back
 // and forth along the player's road at a distance and now and then flies over him to his other side. When he turns a
@@ -16,17 +15,14 @@ export type PilotEvents = {
   crash: () => void; // it hit the ground: once
 };
 
-type Road = ReturnType<typeof nearestRoad>;
 const along = (r: Road, p: Point) => (r.axis === "x" ? p.x : p.z);
 const across = (r: Road, p: Point) => (r.axis === "x" ? p.z : p.x) - r.centre;
-const same = (a: Road, b: Road) => a.axis === b.axis && a.centre === b.centre && a.min === b.min;
-const halfOf = (r: Road) => ROADS.find((q) => same(q, r))!.half;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 // The junction it comes from: about H.arrival.path away from him by road.
-export function arrivalPoint(target: Point): Point {
-  const off = (n: Point) => Math.abs(pathLength(target, n) - H.arrival.path);
-  return NAV_NODES.reduce((a, b) => (off(b) < off(a) ? b : a));
+export function arrivalPoint(nav: Nav, target: Point): Point {
+  const off = (n: Point) => Math.abs(nav.pathLength(target, n) - H.arrival.path);
+  return nav.nodes.reduce((a, b) => (off(b) < off(a) ? b : a));
 }
 
 export class Pilot {
@@ -43,6 +39,7 @@ export class Pilot {
   readonly damage: number; // multiplies what its weapons do
   state: "flying" | "falling" | "crashed" = "flying";
   arriving = true; // not over the player's road yet
+  private nav: Nav;
   private rng: () => number;
   private road: Road; // the one the player is on
   private path: Point[]; // junctions still ahead
@@ -58,14 +55,15 @@ export class Pilot {
   private rocketT: number = H.rockets.first;
   private second: { t: number; at: Point } | null = null;
 
-  constructor(target: Point, boost: { health: number; damage: number }, rng: () => number = Math.random) {
+  constructor(nav: Nav, target: Point, boost: { health: number; damage: number }, rng: () => number = Math.random) {
+    this.nav = nav;
     this.rng = rng;
     this.maxHp = this.hp = H.health * boost.health;
     this.damage = boost.damage;
-    ({ x: this.x, z: this.z } = arrivalPoint(target));
+    ({ x: this.x, z: this.z } = arrivalPoint(nav, target));
     this.yaw = Math.atan2(target.x - this.x, target.z - this.z);
-    this.road = nearestRoad(target.x, target.z);
-    this.path = findPath(this, target);
+    this.road = nav.nearestRoad(target.x, target.z);
+    this.path = nav.findPath(this, target);
     this.side = along(this.road, this) >= along(this.road, target) ? 1 : -1;
     this.passT = randIn(H.passEvery, rng);
   }
@@ -97,11 +95,11 @@ export class Pilot {
 
   private fly(dt: number, prey: Prey) {
     // Which road he is on. At a junction he is on two: the one it already follows counts.
-    if (Math.abs(across(this.road, prey)) > halfOf(this.road) + 6 || along(this.road, prey) < this.road.min - 12 || along(this.road, prey) > this.road.max + 12) {
-      const next = nearestRoad(prey.x, prey.z);
-      if (!same(next, this.road)) {
+    if (Math.abs(across(this.road, prey)) > this.road.half + 6 || along(this.road, prey) < this.road.min - 12 || along(this.road, prey) > this.road.max + 12) {
+      const next = this.nav.nearestRoad(prey.x, prey.z);
+      if (next !== this.road) {
         this.road = next;
-        this.path = same(nearestRoad(this.x, this.z), next) ? [] : findPath(this, prey);
+        this.path = this.nav.nearestRoad(this.x, this.z) === next ? [] : this.nav.findPath(this, prey);
         const from = this.path.at(-1) ?? this;
         this.side = along(next, from) >= along(next, prey) ? 1 : -1; // it stays on the side it comes from
       }
@@ -151,7 +149,7 @@ export class Pilot {
     const [near, far] = H.range;
     const range = (near + far) / 2 + ((far - near) / 2) * Math.sin(this.time * 0.5);
     const p = clamp(at + this.side * range, r.min, r.max);
-    const q = r.centre + halfOf(r) * H.sway * Math.sin(this.time * 0.37);
+    const q = r.centre + r.half * H.sway * Math.sin(this.time * 0.37);
     return r.axis === "x" ? { x: p, z: q } : { x: q, z: p };
   }
 

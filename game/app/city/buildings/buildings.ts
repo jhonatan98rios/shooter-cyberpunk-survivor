@@ -10,7 +10,7 @@ import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import { createSmoke } from "../fx/smoke";
 import { LOT_Y } from "../config/world";
-import { SIDEWALK_W } from "../maps/downtown/plan";
+import { ROADS, SIDEWALK_W } from "../maps/downtown/plan";
 import { dressModel, type Lots, type Placed } from "../world/lots";
 import { blastDamage, isAt, isOnStreet, isRammed, isUnder, reach } from "./building";
 import { createDust, type Dust } from "./dust";
@@ -130,7 +130,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
       const r = footprint(q, size, 0.8); // turned blocks do not fill their boxes
       const inside = p.x > r.x0 - 0.5 && p.x < r.x1 + 0.5 && p.z > r.z0 - 0.5 && p.z < r.z1 + 0.5;
       const known = b.rects.some((o) => Math.abs(o.x0 - r.x0) < 0.5 && Math.abs(o.z0 - r.z0) < 0.5);
-      return isOnStreet(r, SIDEWALK_W) && (known || !inside) ? [r] : [];
+      return isOnStreet(r, ROADS, SIDEWALK_W) && (known || !inside) ? [r] : [];
     }));
   }
 
@@ -186,7 +186,7 @@ export function createBuildings({ world, hits, rects, lots, quality, person, onF
         fall.dispose();
         blockStreet(b);
         setSolid(b, true);
-        b.onStreet = fall.blocks.filter((q) => isOnStreet(footprint(q, reach(q, size)), SIDEWALK_W)).map((block) => ({ block, from: block.position.y, to: LOT_Y + BUILDINGS.street.leftover - reach(block, size).y }));
+        b.onStreet = fall.blocks.filter((q) => isOnStreet(footprint(q, reach(q, size)), ROADS, SIDEWALK_W)).map((block) => ({ block, from: block.position.y, to: LOT_Y + BUILDINGS.street.leftover - reach(block, size).y }));
         b.cleared = b.onStreet.length === 0;
         enter(b, "ruin");
       }

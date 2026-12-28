@@ -2,7 +2,7 @@ import { DRONES as D } from "../config/drones";
 import type { DroneHack } from "../config/hacks";
 import { clearShare, resolveCircle, type Rect } from "../core/collision";
 import { angleDiff, randIn, turnToward } from "../core/math";
-import { findPath, hasLineOfSight, type Point } from "../enemies/nav";
+import { hasLineOfSight, type Nav, type Point } from "../enemies/nav";
 
 // One combat drone: where it flies, when it attacks, its health and its fall. It circles the player at a few metres,
 // between the buildings, and comes along the roads while there is a building between them. Pure, so it is unit
@@ -55,6 +55,7 @@ export class DronePilot {
   readonly maxHp: number;
   readonly damage: number; // multiplies what its gun does
   state: "flying" | "ally" | "diving" | "falling" | "crashed" = "flying"; // ally and diving: hacked
+  private nav: Nav;
   private rng: () => number;
   private hack: DroneHack | null = null;
   private hackT = 0; // s left as an ally, or s it has dived
@@ -68,7 +69,8 @@ export class DronePilot {
   private shots = 0; // left in the burst
   private gunT: number; // s until the next shot, or until it may aim again
 
-  constructor(at: Point, boost: { health: number; damage: number } = { health: 1, damage: 1 }, rng: () => number = Math.random) {
+  constructor(nav: Nav, at: Point, boost: { health: number; damage: number } = { health: 1, damage: 1 }, rng: () => number = Math.random) {
+    this.nav = nav;
     this.rng = rng;
     this.maxHp = this.hp = D.health * boost.health;
     this.damage = boost.damage;
@@ -171,7 +173,7 @@ export class DronePilot {
     }
     let near = 0; // m from the goal it may slow down in
     if (!hasLineOfSight(this, prey, rects)) {
-      const path = findPath(this, prey);
+      const path = this.nav.findPath(this, prey);
       const next = path.find((n) => Math.hypot(n.x - this.x, n.z - this.z) > D.nodeRadius);
       if (next) {
         goal = next;

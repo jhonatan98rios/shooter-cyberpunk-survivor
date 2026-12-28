@@ -3,7 +3,7 @@ import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
 import { OFFICER } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { rectFromCentre } from "../core/collision";
-import { AV2_Z, ASPHALT, FENCES, LOTS } from "../maps/downtown/plan";
+import { AV2_Z, ASPHALT, FENCES, LOTS, NAV } from "../maps/downtown/plan";
 import { footprint } from "../maps/lot";
 import { Car } from "./car";
 import { moveCars } from "./motion";
@@ -16,7 +16,7 @@ const parked = () => parkingSpots(PANAMERA).map((s) => new Car(PANAMERA, s));
 
 // Brings a car to `target` and plays until it stops.
 function come(type: typeof POLICE_CAR, target: { x: number; z: number }, facing: { x: number; z: number }, others = parked(), extra: Car[] = []) {
-  const from = arrival(type, target, facing, HIDE, RECTS, others);
+  const from = arrival(NAV, type, target, facing, HIDE, RECTS, others);
   if (!from) return null;
   const car = new Car(type, from.pose);
   car.vx = Math.sin(car.yaw) * PATROL.cruise;
@@ -56,7 +56,7 @@ describe("Pilot", () => {
   }
   test("the turn is abrupt: done within 2.5 s of the handbrake", () => {
     const target = { x: -100, z: 5 };
-    const from = arrival(POLICE_CAR, target, { x: 1, z: 0 }, HIDE, RECTS, [])!;
+    const from = arrival(NAV, POLICE_CAR, target, { x: 1, z: 0 }, HIDE, RECTS, [])!;
     const car = new Car(POLICE_CAR, from.pose);
     const pilot = new Pilot(from.lane);
     let t = 0;
@@ -69,7 +69,7 @@ describe("Pilot", () => {
   });
   test("a wreck in its lane: it stops before it and does not crash into it", () => {
     const target = { x: -100, z: 5 };
-    const lane = arrival(POLICE_CAR, target, { x: 1, z: 0 }, HIDE, RECTS, [])!.lane;
+    const lane = arrival(NAV, POLICE_CAR, target, { x: 1, z: 0 }, HIDE, RECTS, [])!.lane;
     const wreck = new Car(PANAMERA, { x: -45, z: lane.centre, yaw: 0 }); // it got there after the car set off
     const r = come(POLICE_CAR, target, { x: 1, z: 0 }, [], [wreck])!;
     expect(r.pilot.phase).toBe("stopped");
@@ -89,16 +89,16 @@ describe("Pilot", () => {
 
 describe("arrival", () => {
   test("comes from ahead, far away, when there is room", () => {
-    const a = arrival(POLICE_CAR, { x: 0, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, [])!;
+    const a = arrival(NAV, POLICE_CAR, { x: 0, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, [])!;
     expect(a.pose.x).toBe(PATROL.from.ahead[0]);
     expect(a.lane.dir).toBe(-1);
   });
   test("comes from behind when the road ends ahead", () => {
-    const a = arrival(POLICE_CAR, { x: 400, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, [])!;
+    const a = arrival(NAV, POLICE_CAR, { x: 400, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, [])!;
     expect(a.pose.x).toBe(400 - PATROL.from.behind[0]);
   });
   test("nowhere to come from: null", () => {
     const wall = [-9, -6, -3, 0, 3, 6, 9].flatMap((z) => [-60, 60].map((x) => new Car(PANAMERA, { x, z, yaw: 0 })));
-    expect(arrival(POLICE_CAR, { x: 0, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, wall)).toBeNull();
+    expect(arrival(NAV, POLICE_CAR, { x: 0, z: 0 }, { x: 1, z: 0 }, HIDE, RECTS, wall)).toBeNull();
   });
 });

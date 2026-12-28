@@ -5,6 +5,7 @@ import { POLICE_CAR, POLICE_RANGER, type CarType } from "../config/cars";
 import { ENEMIES } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import type { Exit } from "../enemies/squad";
+import { NAV } from "../maps/downtown/plan";
 import { createPatrols, postBehind } from "./patrols";
 
 const ONE = { health: 1, damage: 1 };
@@ -25,7 +26,7 @@ function setup() {
       },
       remove: (car) => cars.splice(cars.indexOf(car), 1),
     },
-    rects: [], target: () => target, facing: () => facing,
+    rects: [], nav: NAV, target: () => target, facing: () => facing,
     getOut: (tier, _, from) => out.push({ tier, from }),
     onLost: (tier) => lost.push(tier),
   });

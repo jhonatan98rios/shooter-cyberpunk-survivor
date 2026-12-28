@@ -5,6 +5,7 @@ import { OFFICER } from "../config/enemies";
 import { mulberry32 } from "../core/math";
 import type { Rect } from "../core/collision";
 import { createCover, type P3 } from "../cover/probe";
+import { NAV } from "../maps/downtown/plan";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
 import { Reposition } from "./reposition";
@@ -28,7 +29,7 @@ function setup({ at = [{ x: 2.05, z: 0 }], player = { x: -9, z: 0 }, chestY = ST
   const run = (s: number, each?: () => void) => {
     for (let t = 0; t < s; t += DT) {
       enemies.forEach((e, i) => {
-        think(e, player, true, enemies, rects, DT);
+        think(NAV, e, player, true, enemies, rects, DT);
         for (const c of cars) c.pushOut(e, e.type.radius, e.type.walkSpeed * 0.5 * DT);
         free[i] = lines[i].update(player, chest, enemies, DT);
       });

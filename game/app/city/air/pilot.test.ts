@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { HELICOPTER as H } from "../config/helicopter";
 import { mulberry32 } from "../core/math";
-import { pathLength, type Point } from "../enemies/nav";
+import type { Point } from "../enemies/nav";
 import { ASSETS } from "../config/assets";
-import { LOTS } from "../maps/downtown/plan";
+import { LOTS, NAV } from "../maps/downtown/plan";
 import { footprint } from "../maps/lot";
 import { arrivalPoint, Pilot, type Prey } from "./pilot";
 
@@ -13,7 +13,7 @@ const high = LOTS.filter((l) => ASSETS[l.asset].h > H.altitude).map(footprint); 
 const still = (p: Point): Prey => ({ ...p, vx: 0, vz: 0, alive: true });
 
 function setup(at: Point, seed = 1) {
-  const pilot = new Pilot(at, ONE, mulberry32(seed));
+  const pilot = new Pilot(NAV, at, ONE, mulberry32(seed));
   const log = { shots: 0, rockets: [] as { t: number; pod: number; at: Point }[], crashes: 0 };
   let t = 0;
   const run = (s: number, prey: Prey | (() => Prey), sees = true, each?: () => void) => {
@@ -36,7 +36,7 @@ const PLACES: Point[] = [{ x: -100, z: 5 }, { x: 300, z: 160 }, { x: 0, z: 80 },
 describe("helicopter flight", () => {
   test("comes from far away and reaches the player from everywhere on the map", () => {
     for (const at of PLACES) {
-      expect(pathLength(at, arrivalPoint(at))).toBeGreaterThanOrEqual(80);
+      expect(NAV.pathLength(at, arrivalPoint(NAV, at))).toBeGreaterThanOrEqual(80);
       const { pilot, run } = setup(at);
       run(40, still(at));
       expect(pilot.arriving).toBe(false);
@@ -108,7 +108,7 @@ describe("helicopter attacks", () => {
 
 describe("helicopter health", () => {
   test("the five-star bonus counts, and it falls to the ground and crashes once", () => {
-    const pilot = new Pilot(PLACES[0], { health: 2, damage: 1.5 });
+    const pilot = new Pilot(NAV, PLACES[0], { health: 2, damage: 1.5 });
     expect([pilot.hp, pilot.damage]).toEqual([H.health * 2, 1.5]);
     const g = setup(PLACES[0]);
     g.run(20, still(PLACES[0]));

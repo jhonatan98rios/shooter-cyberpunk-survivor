@@ -2,7 +2,7 @@ import { resolveCircle, type Rect } from "../core/collision";
 import { randIn, turnToward } from "../core/math";
 import type { Enemy } from "./enemy";
 import { PATROL } from "../config/patrols";
-import { findPath, hasLineOfSight, roadPoint } from "./nav";
+import { hasLineOfSight, type Nav } from "./nav";
 
 // What a living enemy does each frame. Three states (`e.state`), a plain switch:
 //   chase   no line of sight to the target, or still farther than stopDist: walk toward it.
@@ -20,7 +20,7 @@ import { findPath, hasLineOfSight, roadPoint } from "./nav";
 
 export type TargetPoint = { x: number; z: number }; // ground position of the target
 
-export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number): { dist: number; ready: boolean; wantsShot: boolean } {
+export function think(nav: Nav, e: Enemy, target: TargetPoint, targetAlive: boolean, others: readonly (Enemy | undefined)[], rects: Rect[], dt: number): { dist: number; ready: boolean; wantsShot: boolean } {
   const t = e.type;
   const dist = Math.hypot(target.x - e.x, target.z - e.z);
   const los = hasLineOfSight(e, target, rects, t.radius);
@@ -34,7 +34,7 @@ export function think(e: Enemy, target: TargetPoint, targetAlive: boolean, other
   switch (e.state) {
     case "chase":
       e.strafeDir = 0;
-      goal = post ?? chaseGoal(e, target, dist, los, rects);
+      goal = post ?? chaseGoal(nav, e, target, dist, los, rects);
       walk(e, goal, t.walkSpeed, others, rects, dt);
       break;
     case "engage":
@@ -88,7 +88,7 @@ function keepPost(e: Enemy, target: TargetPoint, dist: number, los: boolean, dt:
 }
 
 // The point a chasing enemy walks to.
-function chaseGoal(e: Enemy, target: TargetPoint, dist: number, los: boolean, rects: Rect[]): TargetPoint {
+function chaseGoal(nav: Nav, e: Enemy, target: TargetPoint, dist: number, los: boolean, rects: Rect[]): TargetPoint {
   const t = e.type;
   if (los) {
     // In the open: aim at a point `flank` metres to the side of the target, perpendicular to the approach.
@@ -99,7 +99,7 @@ function chaseGoal(e: Enemy, target: TargetPoint, dist: number, los: boolean, re
   }
 
   if (e.repathT <= 0) {
-    e.path = findPath(e, target);
+    e.path = nav.findPath(e, target);
     e.pathIdx = 0;
     e.repathT = t.repathInterval;
   }
@@ -122,7 +122,7 @@ function chaseGoal(e: Enemy, target: TargetPoint, dist: number, los: boolean, re
   // No junctions to follow and still no line of sight: along the road to the point level with the target
   // (walking straight at it would only push him against the obstacle). He waits there; the stuck check
   // moves him if the target does not come into sight.
-  return roadPoint(target);
+  return nav.roadPoint(target);
 }
 
 // Standing and shooting, with side steps: a step of `strafe.time` one way (random side), then a pause of

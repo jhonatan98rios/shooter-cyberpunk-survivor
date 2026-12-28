@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { FENCES, VIEWS, type ViewName } from "../maps/downtown/plan";
+import { FENCES, NAV, VIEWS, type ViewName } from "../maps/downtown/plan";
 import { buildStreet } from "../maps/downtown/street";
 import { buildNeon } from "../maps/downtown/neon";
 import { PUDDLE_ROADS } from "../maps/downtown/puddles";
@@ -329,15 +329,15 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     return tier === null ? null : { type: ENEMIES[tier], boost: director.boost() };
   };
   const shine = new THREE.Color(...EYES_FX.color);
-  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ shine, types: ENEMIES, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: NAV, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
-  const helicopter = createHelicopter({ shine, world: scene, hits, rects, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
+  const helicopter = createHelicopter({ shine, world: scene, hits, rects, nav: NAV, cover, onCover, target: player, explode: weapon.explode, onCrash: () => {
     director.helicopterDown();
     gotKill(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
-  const drones = createDrones({ shine, world: scene, hits, rects, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const drones = createDrones({ shine, world: scene, hits, rects, nav: NAV, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -362,7 +362,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   });
   const look = new THREE.Vector3();
   const patrols = createPatrols({
-    fleet, rects,
+    fleet, rects, nav: NAV,
     target: () => player.position,
     facing: () => player.facing(look),
     getOut: (tier, boost, from) => squad.spawn(ENEMIES[tier], boost, from),

@@ -6,7 +6,7 @@ import { PATROL as P, type PatrolCar } from "../config/patrols";
 import { ENEMIES } from "../config/enemies";
 import type { Rect } from "../core/collision";
 import type { Boost, Post } from "../enemies/enemy";
-import type { Point } from "../enemies/nav";
+import type { Nav, Point } from "../enemies/nav";
 import { isInView } from "../enemies/spawn";
 import type { Exit } from "../enemies/squad";
 
@@ -28,6 +28,7 @@ export type Patrols = {
 type Opts = {
   fleet: Pick<Fleet, "cars" | "spawn" | "remove">;
   rects: Rect[];
+  nav: Nav; // the roads of the map
   target: () => Point;
   facing: () => Point;
   getOut: (tier: number, boost: Boost, from: Exit) => void;
@@ -50,7 +51,7 @@ export function postBehind(car: Car, along: number, radius: number): Post {
   };
 }
 
-export function createPatrols({ fleet, rects, target, facing, getOut, onLost }: Opts): Patrols {
+export function createPatrols({ fleet, rects, nav, target, facing, getOut, onLost }: Opts): Patrols {
   let patrols: Patrol[] = [];
   const { hideAngle } = ENEMIES[0].spawn;
 
@@ -76,7 +77,7 @@ export function createPatrols({ fleet, rects, target, facing, getOut, onLost }: 
     send(stars, crew, boost) {
       const kind = P.cars.findLast((c) => c.fromStar <= stars);
       if (!kind || patrols.filter((p) => !p.car.broken && !far(p.car)).length >= P.maxNear) return false;
-      const from = arrival(kind.type, target(), facing(), hideAngle, rects, fleet.cars);
+      const from = arrival(nav, kind.type, target(), facing(), hideAngle, rects, fleet.cars);
       const car = from && fleet.spawn(kind.type, from.pose);
       if (!car) return false;
       car.vx = Math.sin(car.yaw) * P.cruise;

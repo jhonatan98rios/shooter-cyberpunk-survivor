@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import { BUILDINGS } from "../config/buildings";
 import { blastAt, type Blast } from "../core/blast";
 import type { Rect } from "../core/collision";
-import { ROADS } from "../maps/downtown/plan";
+import type { Road } from "../enemies/nav";
 import type { FallingBlock } from "./fall";
 
 // The rules of buildings that take damage. Pure, so they are unit tested; buildings.ts puts them in the world.
@@ -37,9 +37,9 @@ export function reach(b: Pick<FallingBlock, "block" | "rotation">, out: THREE.Ve
   );
 }
 
-// Does this footprint reach more than `overlap` metres into a street, sidewalks included?
-export function isOnStreet(r: Rect, sidewalk: number, overlap: number = BUILDINGS.street.overlap): boolean {
-  return ROADS.some(({ axis, centre, min, max, half }) => {
+// Does this footprint reach more than `overlap` metres into one of the roads, sidewalks (this wide) included?
+export function isOnStreet(r: Rect, roads: readonly Road[], sidewalk: number, overlap: number = BUILDINGS.street.overlap): boolean {
+  return roads.some(({ axis, centre, min, max, half }) => {
     const [a0, a1, c0, c1] = axis === "x" ? [r.x0, r.x1, r.z0, r.z1] : [r.z0, r.z1, r.x0, r.x1];
     return Math.min(a1, max) - Math.max(a0, min) > 0 && Math.min(c1, centre + half + sidewalk) - Math.max(c0, centre - half - sidewalk) > overlap;
   });

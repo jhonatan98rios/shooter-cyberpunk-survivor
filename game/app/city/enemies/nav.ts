@@ -1,9 +1,8 @@
 import type { Rect } from "../core/collision";
-import { AVENUES, CONNECTOR_X, CONNECTOR_Z0, CROSS_LEN, NORTH_STUB_X, nearestRoad, SIDE_X } from "../maps/downtown/plan";
 
-// Navigation for enemies. The map is a few long straight roads, so the "navmesh" is a road graph:
-// nodes are the junction centres and the four bends (plus the end of the north stub), edges are the road pieces between
-// neighbouring nodes. `findPath` tells an enemy which junctions to walk through to reach a target on
+// Navigation for enemies. A map is a few long straight roads, so the "navmesh" is a road graph: nodes are the junction
+// centres, bends and dead ends, edges are the road pieces between neighbouring nodes. Each map lists its roads
+// (maps/), `createNav` makes the graph. `findPath` tells an enemy which junctions to walk through to reach a target on
 // another road; `hasLineOfSight` tells it when it can stop following them and walk straight.
 // Pure (no Three.js), so it is unit tested. Units: metres.
 
@@ -46,88 +45,121 @@ export function hasLineOfSight(a: Point, b: Point, rects: readonly Rect[], radiu
 }
 
 // ---- Road graph ------------------------------------------------------------------------------
-// A Line is one road (the same ones `nearestRoad` reports) with the nodes that sit on it, sorted along it.
-type Line = { axis: "x" | "z"; centre: number; min: number; nodes: number[] };
+export type Road = {
+  axis: "x" | "z"; //  the way it runs
+  centre: number; //   of its asphalt, on the other axis
+  min: number; //      from here ...
+  max: number; //      ... to here along its axis
+  half: number; //     from the centre to a kerb
+  nodes: Point[]; //   junctions, bends and dead ends on it, in order from min to max. Roads that meet share a point
+  straight?: [number, number]; // the part of it that is not a bend, when that is not all of it
+};
 
-const xs = [-SIDE_X, ...CONNECTOR_X, SIDE_X].sort((a, b) => a - b); // every street that joins A1 and A2, side avenues included
-export const NAV_NODES: Point[] = [];
-const addNode = (x: number, z: number) => NAV_NODES.push({ x, z }) - 1;
+export type Nav = {
+  roads: readonly Road[];
+  nodes: readonly Point[];
+  edges: readonly Edge[];
+  nearestRoad: (x: number, z: number) => Road; // on a tie the first one in `roads`
+  // Junction centres to walk through, in order, to get from `from` to `to`; empty when both are on the same road
+  // (walk straight) or when there is no way.
+  findPath: (from: Point, to: Point) => Point[];
+  // How far it is to walk from `from` to `to` along the roads: the straight distance on the same road, otherwise
+  // the length of the route through the junctions. Never shorter than the straight line.
+  pathLength: (from: Point, to: Point) => number;
+  roadPoint: (p: Point) => Point;
+};
 
-const avenueNodes = AVENUES.map((a) => xs.map((x) => addNode(x, a.z)));
-const LINES: Line[] = [
-  ...AVENUES.map((a, i): Line => ({ axis: "x", centre: a.z, min: -SIDE_X, nodes: avenueNodes[i] })),
-  ...xs.map((x, i): Line => ({ axis: "z", centre: x, min: CONNECTOR_Z0, nodes: avenueNodes.map((row) => row[i]) })), // A1 then A2: ascending z
-  { axis: "z", centre: NORTH_STUB_X, min: -CROSS_LEN, nodes: [addNode(NORTH_STUB_X, -CROSS_LEN), avenueNodes[0][xs.indexOf(NORTH_STUB_X)]] },
-];
+type Edge = readonly [number, number, number]; // node, node, length in metres
 
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-type Edge = [number, number, number]; // node, node, length in metres
-export const NAV_EDGES: Edge[] = LINES.flatMap((l) => l.nodes.slice(1).map((n, i): Edge => [l.nodes[i], n, dist(NAV_NODES[l.nodes[i]], NAV_NODES[n])]));
 
-const lineOf = (r: ReturnType<typeof nearestRoad>) => LINES.find((l) => l.axis === r.axis && l.centre === r.centre && l.min === r.min) as Line;
+export function createNav(roads: readonly Road[]): Nav {
+  const nodes: Point[] = [];
+  const indexOf = (p: Point) => {
+    const i = nodes.findIndex((n) => n.x === p.x && n.z === p.z);
+    return i < 0 ? nodes.push(p) - 1 : i;
+  };
+  const nodesOn = new Map(roads.map((r) => [r, r.nodes.map(indexOf)])); // per road, sorted along it
+  const edges: Edge[] = [...nodesOn.values()].flatMap((on) => on.slice(1).map((n, i): Edge => [on[i], n, dist(nodes[on[i]], nodes[n])]));
 
-// The nodes a point on `line` can walk to directly: the one behind it and the one ahead (just one past the ends).
-function neighbours(line: Line, p: Point): number[] {
-  const along = line.axis === "x" ? p.x : p.z;
-  const at = (n: number) => (line.axis === "x" ? NAV_NODES[n].x : NAV_NODES[n].z);
-  let behind = -1;
-  let ahead = -1;
-  for (const n of line.nodes) {
-    if (at(n) <= along) behind = n;
-    else if (ahead < 0) ahead = n;
-  }
-  return [behind, ahead].filter((n) => n >= 0);
-}
-
-// The route from `from` to `to` through the junctions, and how long it is. Each point is attached to the road it is
-// nearest to. Same road: no waypoints and the straight distance. Infinity (and no waypoints) when there is no way.
-function route(from: Point, to: Point): { path: Point[]; length: number } {
-  const ra = nearestRoad(from.x, from.z);
-  const rb = nearestRoad(to.x, to.z);
-  if (ra.axis === rb.axis && ra.centre === rb.centre && ra.min === rb.min) return { path: [], length: dist(from, to) };
-
-  // two extra nodes for the endpoints, joined to the nodes next to them on their road
-  const n = NAV_NODES.length;
-  const pts = [...NAV_NODES, from, to];
-  const edges: Edge[] = [...NAV_EDGES];
-  for (const [id, p, r] of [[n, from, ra], [n + 1, to, rb]] as const) for (const m of neighbours(lineOf(r), p)) edges.push([id, m, dist(p, pts[m])]);
-
-  // Dijkstra: tiny graph, so a linear scan for the closest unvisited node is enough
-  const best = pts.map(() => Infinity);
-  const prev = pts.map(() => -1);
-  const done = pts.map(() => false);
-  best[n] = 0;
-  for (;;) {
-    let u = -1;
-    for (let i = 0; i < pts.length; i++) if (!done[i] && best[i] < Infinity && (u < 0 || best[i] < best[u])) u = i;
-    if (u < 0 || u === n + 1) break;
-    done[u] = true;
-    for (const [a, b, len] of edges) {
-      const v = a === u ? b : b === u ? a : -1;
-      if (v >= 0 && best[u] + len < best[v]) {
-        best[v] = best[u] + len;
-        prev[v] = u;
+  function nearestRoad(x: number, z: number): Road {
+    let best = roads[0];
+    let bestD = Infinity;
+    for (const r of roads) {
+      const along = r.axis === "x" ? x : z;
+      const across = r.axis === "x" ? z : x;
+      const d = Math.hypot(Math.max(r.min - along, 0, along - r.max), Math.max(Math.abs(across - r.centre) - r.half, 0));
+      if (d < bestD) {
+        bestD = d;
+        best = r;
       }
     }
+    return best;
   }
-  if (prev[n + 1] < 0) return { path: [], length: Infinity };
-  const path: Point[] = [];
-  for (let v = prev[n + 1]; v !== n; v = prev[v]) path.unshift(pts[v]);
-  return { path, length: best[n + 1] };
-}
 
-// Junction centres to walk through, in order, to get from `from` to `to`; empty when both are on the same road
-// (walk straight) or when there is no way.
-export const findPath = (from: Point, to: Point): Point[] => route(from, to).path;
+  // The nodes a point on `road` can walk to directly: the one behind it and the one ahead (just one past the ends).
+  function neighbours(road: Road, p: Point): number[] {
+    const along = road.axis === "x" ? p.x : p.z;
+    const at = (n: number) => (road.axis === "x" ? nodes[n].x : nodes[n].z);
+    let behind = -1;
+    let ahead = -1;
+    for (const n of nodesOn.get(road)!) {
+      if (at(n) <= along) behind = n;
+      else if (ahead < 0) ahead = n;
+    }
+    return [behind, ahead].filter((n) => n >= 0);
+  }
 
-// How far it is to walk from `from` to `to` along the roads: the straight distance on the same road, otherwise
-// the length of the route through the junctions. Never shorter than the straight line.
-export const pathLength = (from: Point, to: Point): number => route(from, to).length;
+  // The route from `from` to `to` through the junctions, and how long it is. Each point is attached to the road it is
+  // nearest to. Same road: no waypoints and the straight distance. Infinity (and no waypoints) when there is no way.
+  function route(from: Point, to: Point): { path: Point[]; length: number } {
+    const ra = nearestRoad(from.x, from.z);
+    const rb = nearestRoad(to.x, to.z);
+    if (ra === rb) return { path: [], length: dist(from, to) };
 
-// Where to walk along the road `p` is nearest to when `p` itself is not in sight (a target in an alley or behind a
-// fence): the point on that road's centre line level with `p`. The road is open, so he gets as near as he can.
-export function roadPoint(p: Point): Point {
-  const r = nearestRoad(p.x, p.z);
-  const clamp = (v: number) => Math.min(r.max, Math.max(r.min, v));
-  return r.axis === "x" ? { x: clamp(p.x), z: r.centre } : { x: r.centre, z: clamp(p.z) };
+    // two extra nodes for the endpoints, joined to the nodes next to them on their road
+    const n = nodes.length;
+    const pts = [...nodes, from, to];
+    const all: Edge[] = [...edges];
+    for (const [id, p, r] of [[n, from, ra], [n + 1, to, rb]] as const) for (const m of neighbours(r, p)) all.push([id, m, dist(p, pts[m])]);
+
+    // Dijkstra: tiny graph, so a linear scan for the closest unvisited node is enough
+    const best = pts.map(() => Infinity);
+    const prev = pts.map(() => -1);
+    const done = pts.map(() => false);
+    best[n] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < pts.length; i++) if (!done[i] && best[i] < Infinity && (u < 0 || best[i] < best[u])) u = i;
+      if (u < 0 || u === n + 1) break;
+      done[u] = true;
+      for (const [a, b, len] of all) {
+        const v = a === u ? b : b === u ? a : -1;
+        if (v >= 0 && best[u] + len < best[v]) {
+          best[v] = best[u] + len;
+          prev[v] = u;
+        }
+      }
+    }
+    if (prev[n + 1] < 0) return { path: [], length: Infinity };
+    const path: Point[] = [];
+    for (let v = prev[n + 1]; v !== n; v = prev[v]) path.unshift(pts[v]);
+    return { path, length: best[n + 1] };
+  }
+
+  return {
+    roads,
+    nodes,
+    edges,
+    nearestRoad,
+    findPath: (from, to) => route(from, to).path,
+    pathLength: (from, to) => route(from, to).length,
+    // Where to walk along the road `p` is nearest to when `p` itself is not in sight (a target in an alley or behind a
+    // fence): the point on that road's centre line level with `p`. The road is open, so he gets as near as he can.
+    roadPoint(p) {
+      const r = nearestRoad(p.x, p.z);
+      const clamp = (v: number) => Math.min(r.max, Math.max(r.min, v));
+      return r.axis === "x" ? { x: clamp(p.x), z: r.centre } : { x: r.centre, z: clamp(p.z) };
+    },
+  };
 }

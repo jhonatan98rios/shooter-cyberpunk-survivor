@@ -13,7 +13,7 @@ import type { Target } from "../core/target";
 import { disposeObject, type WarmItem } from "../core/three-utils";
 import type { Cover } from "../cover/probe";
 import type { Boost } from "../enemies/enemy";
-import { hasLineOfSight } from "../enemies/nav";
+import { hasLineOfSight, type Nav } from "../enemies/nav";
 import { spawnPoint } from "../enemies/spawn";
 import type { Explosion } from "../fx/explosions";
 import { createPuffs, type PuffStyle } from "../fx/puffs";
@@ -42,6 +42,7 @@ type Opts = {
   world: THREE.Scene;
   hits: HitWorld;
   rects: Rect[]; // buildings and fences
+  nav: Nav; // the roads of the map
   cover: Cover; // cars stop their bullets
   onCover: (at: THREE.Vector3, normal: THREE.Vector3) => void;
   target: Target;
@@ -60,7 +61,7 @@ type Member = Drone & { view: View; sees: boolean; sightT: number; puffT: number
 const SMOKE: PuffStyle = { life: [0.5, 0.9], size: [0.1, 0.4], rise: [0.4, 1], drift: 0.4 };
 const SMOKE_COLOR = new THREE.Color(0.09, 0.09, 0.11);
 
-export function createDrones({ world, hits, rects, cover, onCover, target, people, explode, onKill, shine, simpleMaterials, liveShadows }: Opts): Drones {
+export function createDrones({ world, hits, rects, nav, cover, onCover, target, people, explode, onKill, shine, simpleMaterials, liveShadows }: Opts): Drones {
   let model: THREE.Group | null = null;
   let highlight: Highlight = () => {};
   let members: Member[] = [];
@@ -99,7 +100,7 @@ export function createDrones({ world, hits, rects, cover, onCover, target, peopl
     return view;
   }
 
-  const place = () => spawnPoint(target.position, target.facing(look), Math.floor(Math.random() * OFFICER.spawn.lanes), OFFICER.spawn, Math.random, rects);
+  const place = () => spawnPoint(nav, target.position, target.facing(look), Math.floor(Math.random() * OFFICER.spawn.lanes), OFFICER.spawn, Math.random, rects);
 
   function hurt(m: Member, amount: number): HitResult | null {
     if (!m.pilot.up) return null;
@@ -221,7 +222,7 @@ export function createDrones({ world, hits, rects, cover, onCover, target, peopl
       if (!model) return;
       const at = place();
       for (let i = 0; i < count; i++) {
-        const pilot = new DronePilot({ x: at.x + rand(-2, 2), z: at.z + rand(-2, 2) }, boost);
+        const pilot = new DronePilot(nav, { x: at.x + rand(-2, 2), z: at.z + rand(-2, 2) }, boost);
         const view = idle.pop() ?? makeView();
         const m: Member = { pilot, view, box: view.box, sees: false, sightT: rand(0, D.sightEvery), puffT: 0, foe: null, foeSeen: false };
         hits.addHitbox(m.view.box, { part: "body", applyDamage: (amount) => hurt(m, amount) });

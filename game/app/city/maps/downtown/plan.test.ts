@@ -20,7 +20,7 @@ import {
   bendPoint,
   onKerb,
   ringDistance,
-  nearestRoad,
+  NAV,
 } from "./plan";
 import { footprint } from "../lot";
 
@@ -153,19 +153,19 @@ describe("the ring", () => {
 
 describe("nearestRoad", () => {
   test("picks the avenue or connector under the point", () => {
-    expect(nearestRoad(100, 3)).toEqual({ axis: "x", centre: 0, min: -440, max: 440 });
-    expect(nearestRoad(-100, AV2_Z - 5)).toEqual({ axis: "x", centre: AV2_Z, min: -440, max: 440 });
-    expect(nearestRoad(221, 80)).toEqual({ axis: "z", centre: 220, min: AV_HALF, max: AV2_Z - AV_HALF });
-    expect(nearestRoad(-3, 60)).toEqual({ axis: "z", centre: 0, min: AV_HALF, max: AV2_Z - AV_HALF });
+    expect(NAV.nearestRoad(100, 3)).toMatchObject({ axis: "x", centre: 0, min: -440, max: 440 });
+    expect(NAV.nearestRoad(-100, AV2_Z - 5)).toMatchObject({ axis: "x", centre: AV2_Z, min: -440, max: 440 });
+    expect(NAV.nearestRoad(221, 80)).toMatchObject({ axis: "z", centre: 220, min: AV_HALF, max: AV2_Z - AV_HALF });
+    expect(NAV.nearestRoad(-3, 60)).toMatchObject({ axis: "z", centre: 0, min: AV_HALF, max: AV2_Z - AV_HALF });
   });
   test("the side avenues are roads too", () => {
-    expect(nearestRoad(SIDE_X + 3, 80)).toEqual({ axis: "z", centre: SIDE_X, min: AV_HALF, max: AV2_Z - AV_HALF });
+    expect(NAV.nearestRoad(SIDE_X + 3, 80)).toMatchObject({ axis: "z", centre: SIDE_X, min: AV_HALF, max: AV2_Z - AV_HALF });
   });
   test("the north stub reaches down to -CROSS_LEN", () => {
-    expect(nearestRoad(2, -100)).toEqual({ axis: "z", centre: 0, min: -CROSS_LEN, max: -AV_HALF });
+    expect(NAV.nearestRoad(2, -100)).toMatchObject({ axis: "z", centre: 0, min: -CROSS_LEN, max: -AV_HALF });
   });
   test("a point on a sidewalk resolves to the nearer road", () => {
-    expect(nearestRoad(60, AV2_Z + 15).centre).toBe(AV2_Z);
+    expect(NAV.nearestRoad(60, AV2_Z + 15).centre).toBe(AV2_Z);
   });
 });
 

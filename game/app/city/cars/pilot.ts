@@ -2,9 +2,8 @@ import { PATROL as P } from "../config/patrols";
 import type { CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import { angleDiff } from "../core/math";
-import type { Point } from "../enemies/nav";
+import type { Nav, Point } from "../enemies/nav";
 import { isInView } from "../enemies/spawn";
-import { BEND_X, nearestRoad, ROADS } from "../maps/downtown/plan";
 import type { Car, Pedals, Pose } from "./car";
 
 // The police at the wheel: down the right-hand lane of one road towards the target, then the handbrake and a sharp
@@ -76,12 +75,11 @@ export class Pilot {
 
 // Where a car of this type can come from now: on the target's road, facing him, out of his sight or far away, with
 // its lane free. Null when there is no such place.
-export function arrival(type: CarType, target: Point, facing: Point, hideAngle: number, rects: readonly Rect[], cars: readonly Car[]): { pose: Pose; lane: Lane } | null {
-  const near = nearestRoad(target.x, target.z);
-  const road = ROADS.find((r) => r.axis === near.axis && r.centre === near.centre && r.min === near.min)!;
-  const limit = road.axis === "x" ? BEND_X : Infinity; // it keeps to the straight part of an avenue
-  const lo = Math.max(road.min, -limit) + P.endMargin;
-  const hi = Math.min(road.max, limit) - P.endMargin;
+export function arrival(nav: Nav, type: CarType, target: Point, facing: Point, hideAngle: number, rects: readonly Rect[], cars: readonly Car[]): { pose: Pose; lane: Lane } | null {
+  const road = nav.nearestRoad(target.x, target.z);
+  const [from, to] = road.straight ?? [road.min, road.max];
+  const lo = from + P.endMargin;
+  const hi = to - P.endMargin;
   const pos = road.axis === "x" ? target.x : target.z;
   const ahead = Math.sign(road.axis === "x" ? facing.x : facing.z) || 1;
   const spots = [...P.from.ahead.map((d) => ({ d, side: ahead, far: true })), ...P.from.behind.map((d) => ({ d, side: -ahead, far: false }))];

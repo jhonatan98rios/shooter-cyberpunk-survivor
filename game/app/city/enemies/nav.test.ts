@@ -2,11 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
-import { ASPHALT, AV2_Z, FENCES, LOTS, SIDE_X } from "../maps/downtown/plan";
+import { ASPHALT, AV2_Z, FENCES, LOTS, NAV, SIDE_X } from "../maps/downtown/plan";
 import { footprint } from "../maps/lot";
 import { think } from "./brain";
 import { Enemy } from "./enemy";
-import { findPath, hasLineOfSight, NAV_EDGES, NAV_NODES, pathLength, roadPoint } from "./nav";
+import { hasLineOfSight } from "./nav";
+
+const { nodes: NAV_NODES, edges: NAV_EDGES, findPath, pathLength, roadPoint } = NAV;
 
 // What the game collides with: building footprints and fences (game.ts adds the same two).
 const worldRects = (): Rect[] => [
@@ -200,7 +202,7 @@ describe("everybody reaches the target", () => {
       const stuckLog: string[] = [];
       while (time < MAX_TIME && !enemies.every(arrived)) {
         for (const e of enemies) {
-          think(e, target, true, enemies, RECTS, DT);
+          think(NAV, e, target, true, enemies, RECTS, DT);
           if (e.stuck && !stuckLog.some((l) => l.startsWith(`${e.slot} `))) stuckLog.push(`${e.slot} ${starts[e.slot].where} (${starts[e.slot].x},${starts[e.slot].z}) at (${e.x.toFixed(1)},${e.z.toFixed(1)}) t=${time.toFixed(0)}`); // the game would respawn him
         }
         time += DT;

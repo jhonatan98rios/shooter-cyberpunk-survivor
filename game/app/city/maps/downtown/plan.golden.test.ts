@@ -2,8 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "bun:test";
 import { parkingSpots } from "./parking";
 import { PANAMERA } from "../../config/cars";
-import { NAV_NODES } from "../../enemies/nav";
-import { ASPHALT, BENDS, FENCES, JUNCTIONS, LOT_GROUNDS, LOTS, MEDIANS, ROADS, SIDEWALKS, VIEWS } from "./plan";
+import { ASPHALT, BENDS, FENCES, JUNCTIONS, LOT_GROUNDS, LOTS, MEDIANS, NAV, ROADS, SIDEWALKS, VIEWS } from "./plan";
 
 // The downtown map exactly as it is: how many of each thing, and a fingerprint of all their numbers. A change to the code
 // around the map must not move a single one. After a change to the map itself, on purpose, write the new values here.
@@ -16,7 +15,7 @@ describe("downtown stays as it is", () => {
     ["lots", LOTS, 132, "960751aebed570b6"],
     ["fences", FENCES, 141, "2624f65ee4fb05c1"],
     ["roads", roads, 8, "0d4c3b31c62aa809"],
-    ["junctions the enemies walk through", NAV_NODES, 11, "e413719e0ed7554d"],
+    ["junctions the enemies walk through", NAV.nodes, 11, "e413719e0ed7554d"],
     ["parked cars", parkingSpots(PANAMERA), 86, "97f24af04d126383"],
     ["asphalt", ASPHALT, 12, "91e13d8d0904fec4"],
     ["sidewalks", SIDEWALKS, 24, "f91048df47862c17"],

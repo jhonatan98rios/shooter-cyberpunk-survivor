@@ -13,6 +13,7 @@ import { createTracers, type Tracers } from "../fx/tracers";
 import { think } from "./brain";
 import { Enemy, hitChance, type Boost, type Post } from "./enemy";
 import { giveTurns, type Shooter } from "./fire-turns";
+import type { Nav } from "./nav";
 import { Reposition } from "./reposition";
 import { isInView, spawnPoint } from "./spawn";
 import { loadModel, sourceFor, type SkinnedModel, type SkinnedSource } from "./load-skinned";
@@ -48,6 +49,7 @@ type Opts = {
   cover?: Cover; // the cars, which stop bullets too
   onCover?: (at: THREE.Vector3, normal: THREE.Vector3) => void; // a bullet hit one
   rects: Rect[]; // building footprints and fences: collision and line of sight for the brains
+  nav: Nav; // the roads of the map: where they come from and the way to the target
   pushOut?: (p: { x: number; z: number }, radius: number, slide: number) => boolean; // keeps them out of the cars; slide: m he may move along one
   block?: (p: { x: number; z: number }, radius: number) => void; // the same, only cars standing still: one that slides on the ground stops at them
   runOver?: (p: { x: number; z: number }, radius: number, dt: number) => { damage: number; push: { x: number; z: number }; credit: boolean } | null; // a car has just hit him: health he loses, m/s he is shoved at, does the player get the kill
@@ -73,7 +75,7 @@ type Kit = { source: SkinnedSource; shared: SharedAssets; tracers: Tracers; idle
 type Member = { enemy: Enemy; view: EnemyView; kit: Kit; line: Reposition | null }; // line: keeps him from shooting into the car he is behind
 
 export function createSquad(opts: Opts): Squad {
-  const { target, world, hits, rects } = opts;
+  const { target, world, hits, rects, nav } = opts;
 
   const models = new Map<string, SkinnedModel>(); // by file
   const kits = new Map<EnemyType, Kit>(); // empty until loaded
@@ -171,7 +173,7 @@ export function createSquad(opts: Opts): Squad {
   function place(e: Enemy) {
     const S = e.type.spawn;
     const lead = target.evasion >= S.lead.evasion && Math.random() < S.lead.chance;
-    e.place(spawnPoint(target.position, target.facing(tmpA), e.slot % S.lanes, S, Math.random, rects, lead), target.position);
+    e.place(spawnPoint(nav, target.position, target.facing(tmpA), e.slot % S.lanes, S, Math.random, rects, lead), target.position);
   }
 
   function freeSlot(): number {
@@ -261,7 +263,7 @@ export function createSquad(opts: Opts): Squad {
         continue;
       }
 
-      const { dist, ready, wantsShot } = think(e, target.position, target.alive, enemies, rects, dt);
+      const { dist, ready, wantsShot } = think(nav, e, target.position, target.alive, enemies, rects, dt);
       const crash = opts.runOver?.(e, e.type.radius, dt);
       if (crash) {
         strike(m, crash.damage, crash.push, crash.credit);
