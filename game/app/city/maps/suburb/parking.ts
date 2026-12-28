@@ -1,5 +1,5 @@
 import type { Pose } from "../../cars/car";
-import { OLD_CAR, PANAMERA, PARKING, type CarType } from "../../config/cars";
+import { OLD_CAR, OLD_TRUCK, PANAMERA, PARKING, type CarType } from "../../config/cars";
 import { mulberry32 } from "../../core/math";
 import { parkAlong } from "../kerbside";
 import type { Parked } from "../types";
@@ -19,6 +19,17 @@ export function parkingSpots(type: CarType): Pose[] {
 
 // People here drive old cars. The two others are not from the neighbourhood.
 const SPORTS_CARS = [3, 16]; // one on each street
+const TRUCK_EVERY = 3;
+// The looks of an old car: six neighbours of a type are all different.
+const looks = (n: number) => ({ skin: n % 3, load: n % 2 === 0 });
 
 // The places have room for the longest type, so any of them fits.
-export const parkedCars = (): Parked[] => parkingSpots(PANAMERA).map((pose, i) => ({ type: SPORTS_CARS.includes(i) ? PANAMERA : OLD_CAR, pose }));
+export function parkedCars(): Parked[] {
+  let cars = 0;
+  let trucks = 0;
+  return parkingSpots(PANAMERA).map((pose, i) => {
+    if (SPORTS_CARS.includes(i)) return { type: PANAMERA, pose };
+    if ((cars + trucks) % TRUCK_EVERY === 1) return { type: OLD_TRUCK, pose, look: looks(trucks++) };
+    return { type: OLD_CAR, pose, look: looks(cars++) };
+  });
+}

@@ -5,6 +5,8 @@ export type CarType = {
   wreck: string; // GLB that replaces it once it has blown up, same origin. The node called Fire burns
   half: { x: number; z: number }; // half the width and length of the body
   hitbox: readonly { size: readonly [number, number, number]; y: number; z: number }[]; // boxes that stop bullets: hull and cabin
+  load?: CarType["hitbox"][number]; // the same for what only some of them carry: the node called Load
+  skins?: readonly string[]; // other colours: textures that take the place of the one of the node called Body
   engine: { y: number; z: number }; // m: where the smoke comes out, on the bonnet
   health: number;
   mass: number; // kg: how the blow of a crash is shared
@@ -87,8 +89,9 @@ export const OLD_CAR: CarType = {
   hitbox: [
     { size: [1.7, 0.7, 4.35], y: 0.57, z: 0 },
     { size: [1.35, 0.47, 1.9], y: 1.15, z: -0.3 },
-    { size: [1.15, 0.45, 0.95], y: 1.65, z: -0.33 }, // the drums of water on its roof
   ],
+  load: { size: [1.15, 0.45, 0.95], y: 1.65, z: -0.33 }, // the drums of water on its roof
+  skins: ["/3D/cars/old_car_01_mustard.webp", "/3D/cars/old_car_01_white.webp"],
   engine: { y: 0.92, z: 1.4 },
   health: 450,
   mass: 1200,
@@ -99,6 +102,31 @@ export const OLD_CAR: CarType = {
   maxSpeed: 25, // 90 km/h
   reverseSpeed: 7,
   steer: { max: 0.6, atSpeed: 0.09, rate: 6 },
+  grip: { road: 7, handbrake: 1.4 },
+};
+
+// The old pickup: heavy, takes long to get going, and hard to stop once it does.
+export const OLD_TRUCK: CarType = {
+  ...PANAMERA,
+  model: "/3D/cars/old_truck_01.glb",
+  wreck: "/3D/cars/old_truck_01_wreck.glb",
+  half: { x: 0.94, z: 2.48 },
+  hitbox: [
+    { size: [1.86, 0.8, 4.95], y: 0.72, z: 0 },
+    { size: [1.5, 0.62, 1.1], y: 1.4, z: 0.2 },
+  ],
+  load: { size: [1.6, 0.25, 1.75], y: 1.245, z: -1.45 }, // on the bed: generator, drum of cable, solar panel
+  skins: ["/3D/cars/old_truck_01_red.webp", "/3D/cars/old_truck_01_navy.webp"],
+  engine: { y: 1.12, z: 1.6 },
+  health: 750,
+  mass: 2100,
+  wheelbase: 2.9,
+  wheelRadius: 0.36,
+  accel: 7.5,
+  brake: 18,
+  maxSpeed: 26, // 94 km/h
+  reverseSpeed: 7,
+  steer: { max: 0.58, atSpeed: 0.09, rate: 5 },
   grip: { road: 7, handbrake: 1.4 },
 };
 

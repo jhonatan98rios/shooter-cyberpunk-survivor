@@ -47,7 +47,7 @@ function enter(car: Car, ground: number, from: P3, to: P3): number {
   const a = car.toLocal(from);
   const b = car.toLocal(to);
   let first = Infinity;
-  for (const { size: [sx, sy, sz], y, z } of car.type.hitbox) {
+  for (const { size: [sx, sy, sz], y, z } of car.hitbox) {
     let t0 = 0;
     let t1 = 1;
     for (const [p, q, mid, half] of [[a.x, b.x, 0, sx / 2], [from.y, to.y, ground + y, sy / 2], [a.z, b.z, z, sz / 2]] as const) {

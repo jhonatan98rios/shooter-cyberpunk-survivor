@@ -86,10 +86,14 @@ The city stopped the collection on purpose. Its notice is on the skip (COLLECTIO
 | Model | Source | State |
 |---|---|---|
 | Old car 01: a faded blue sedan of no brand, 4.2 × 1.7 m | `art/props/suburb_cars.py` | In the game: `public/3D/cars/old_car_01.glb` and its wreck |
-| Old truck 01: a faded green pickup of no brand, 4.9 × 1.8 m | `art/props/suburb_cars.py` | Waiting for review, not in the game |
+| Old truck 01: a faded green pickup of no brand, 4.9 × 1.8 m | `art/props/suburb_cars.py` | In the game: `public/3D/cars/old_truck_01.glb` and its wreck |
 
 They are older than their owners and still run, because somebody repairs them: a door from another car, plastic for the window that broke, a bumper on a wire. The drums on the roof are for water, which the neighbourhood fetches itself. NOT FOR SALE is about the car and about the land. The truck belongs to BLOCK 9 LIGHT CO., the power company the neighbourhood made for itself: a generator, a drum of cable and a solar panel in the bed, two lamps for work in the dark, and STILL ON on the tailgate. Each wheel is an object of its own, so a car can stand there or be made to drive.
 
-In the game (`OLD_CAR` in `config/cars.ts`): the old car takes 18 of the 20 parking places, a sports car the other two (`maps/suburb/parking.ts`). It is stolen, driven and blown up like any other, but slower (90 km/h), lighter and with 450 health instead of 800. The drums are solid: one can stand on them. The bake is `art/buildings/export_suburb.py -- OldCar01`, the wreck `art/cars/build_wreck.py -- export old_car`, which takes the shell from the script of the model and not from the GLB.
+In the game (`OLD_CAR` and `OLD_TRUCK` in `config/cars.ts`): 12 old cars and 6 old trucks take 18 of the 20 parking places, sports cars the other two (`maps/suburb/parking.ts`). They are stolen, driven and blown up like any other. The car is slower than a sports car (90 km/h), lighter, and has 450 health instead of 800. The truck is heavy (2.1 t, 750 health), takes long to get going and pushes the others away.
+
+Looks: three colours each (car: blue, mustard, white; truck: green, red, navy), with their load and without, so six of a type in a row are all different. The words come and go with the load: without it, it is just somebody's car. A load is solid, and one can stand on it. A colour is only one more texture (`SKINS` in the script, `CarType.skins`), with its rust in other places, and the load is one mesh of the model (`LOADS`, `CarType.load`). A wreck has no colour of its own and is the same for all.
+
+To make them again: `art/buildings/export_suburb.py -- OldCar01` (or `OldTruck01`), then `art/textures_to_webp.py` on the GLB. The wrecks: `art/cars/build_wreck.py -- export old_car old_truck`, which takes the shell from the script of the model and not from the GLB.
 
 Not started: graffiti, other houses.

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { OLD_CAR, PANAMERA } from "../../config/cars";
+import { OLD_CAR, OLD_TRUCK, PANAMERA } from "../../config/cars";
 import { resolveCircle } from "../../core/collision";
 import { faultyLevel } from "../../world/lamps";
 import { parkedCars, parkingSpots } from "./parking";
@@ -25,14 +25,22 @@ describe("the street of the suburb", () => {
       expect(Math.hypot(x - START.x, z - START.z)).toBeGreaterThan(3);
     }
   });
-  test("they are old cars, but for two, and every one fits its place", () => {
+  test("they are old cars and trucks, but for two, and every one fits its place", () => {
     const cars = parkedCars();
     expect(cars.filter((c) => c.type === PANAMERA).length).toBe(2);
-    expect(cars.filter((c) => c.type === OLD_CAR).length).toBe(cars.length - 2);
+    expect(cars.filter((c) => c.type === OLD_TRUCK).length).toBe(6);
+    expect(cars.filter((c) => c.type === OLD_CAR).length).toBe(cars.length - 8);
     expect(cars.map((c) => c.pose)).toEqual(parkingSpots(PANAMERA));
     for (const { type } of cars) {
       expect(type.half.x).toBeLessThanOrEqual(PANAMERA.half.x);
       expect(type.half.z).toBeLessThanOrEqual(PANAMERA.half.z);
+    }
+  });
+  test("every colour is there, with a load and without", () => {
+    for (const type of [OLD_CAR, OLD_TRUCK]) {
+      const looks = parkedCars().flatMap((c) => (c.type === type ? [`${c.look!.skin} ${c.look!.load}`] : []));
+      expect([...new Set(looks)].sort()).toEqual(["0 false", "0 true", "1 false", "1 true", "2 false", "2 true"]);
+      expect(type.skins!.length).toBe(2);
     }
   });
   test("lamps stand on the sidewalk, clear of the houses", () => {

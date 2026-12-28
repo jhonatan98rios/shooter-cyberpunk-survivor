@@ -18,7 +18,7 @@ const AT_ONCE = 4;
 // Everything the game downloads to play on a map with these lots and types of parked cars, the heavy kinds first.
 export const gameFiles = (lots: readonly Lot[], parked: readonly CarType[] = [PANAMERA]): string[] => [
   ...new Set([
-    ...[...PATROL.cars.map((c) => c.type), ...parked].flatMap((t) => [t.model, t.wreck]),
+    ...[...PATROL.cars.map((c) => c.type), ...parked].flatMap((t) => [t.model, t.wreck, ...(t.skins ?? [])]),
     ...ENEMIES.map((t) => t.model),
     ...lots.map((l) => `/3D/${ASSETS[l.asset].file}.glb`),
     ...Object.entries(DESTRUCTIBLE).filter(([asset]) => lots.some((l) => l.asset === asset)).map(([, t]) => t.model),

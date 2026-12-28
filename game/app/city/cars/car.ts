@@ -10,6 +10,8 @@ import type { HitResult } from "../core/hits";
 export type Pedals = { throttle: number; steer: number; handbrake: boolean; fullLock?: boolean };
 export type Pose = { x: number; z: number; yaw: number }; // yaw 0 faces +Z
 
+export type Look = { skin: number; load: boolean }; // skin 0: the colour of the model, 1..: of CarType.skins. load: carries it
+
 type P = { x: number; z: number };
 const PARKED: Pedals = { throttle: 0, steer: 0, handbrake: true };
 const STRIDE = 0.4; // m: how far a person may have walked into the car in one frame
@@ -23,6 +25,8 @@ export function runOverDamage(speed: number): number {
 export class Car {
   readonly type: CarType;
   readonly home: Pose;
+  readonly look: Look;
+  readonly hitbox: CarType["hitbox"]; // with its load
   x = 0;
   z = 0;
   yaw = 0;
@@ -36,9 +40,11 @@ export class Car {
   occupied = false; // somebody else is in it: the player cannot steal it
   private exploded = false;
 
-  constructor(type: CarType, home: Pose) {
+  constructor(type: CarType, home: Pose, look: Look = { skin: 0, load: false }) {
     this.type = type;
     this.home = home;
+    this.look = look;
+    this.hitbox = look.load && type.load ? [...type.hitbox, type.load] : type.hitbox;
     this.reset();
   }
 
@@ -180,20 +186,20 @@ export class Car {
 
   // m above its wheels of the bonnet, the lowest part one can stand on.
   get hullTop() {
-    const { size, y } = this.type.hitbox[0];
+    const { size, y } = this.hitbox[0];
     return y + size[1] / 2;
   }
 
   // Its highest part: how high above its wheels, and where along the car, m.
   get roof() {
-    return this.type.hitbox.map(({ size, y, z }) => ({ top: y + size[1] / 2, z })).reduce((a, b) => (b.top > a.top ? b : a));
+    return this.hitbox.map(({ size, y, z }) => ({ top: y + size[1] / 2, z })).reduce((a, b) => (b.top > a.top ? b : a));
   }
 
   // The highest part over p that is not above `reach`, m above its wheels; null when there is none.
   topAt(p: P, reach: number): number | null {
     const l = this.toLocal(p);
     let top: number | null = null;
-    for (const { size, y, z } of this.type.hitbox) {
+    for (const { size, y, z } of this.hitbox) {
       const at = y + size[1] / 2;
       if (at > reach || Math.abs(l.x) > size[0] / 2 || Math.abs(l.z - z) > size[2] / 2) continue;
       top = Math.max(top ?? 0, at);

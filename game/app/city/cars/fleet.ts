@@ -8,7 +8,7 @@ import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H } from "../config/world";
-import { Car, runOverDamage, type Pose } from "./car";
+import { Car, runOverDamage, type Look, type Pose } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
 import type { CityMap } from "../maps/types";
@@ -53,11 +53,12 @@ type Opts = {
   onExplode: (car: Car, at: THREE.Vector3) => void; // one ran out of health, whoever did it. at: its middle, valid during the call
 };
 
-// offset: null for the body, else where the wheel's centre is. broken: part of the wreck. fire: its flames
-type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 | null; fire: boolean };
+// offset: null for the body, else where the wheel's centre is. broken: part of the wreck. fire: its flames.
+// skin: only for the cars of this colour. load: only for those that carry it
+type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 | null; fire: boolean; skin: number | null; load: boolean };
 
-// A type of car: its meshes, with room for `count` cars, and the shape of its hitbox.
-type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.InstancedMesh | null; hitGeo: THREE.BufferGeometry };
+// A type of car: its meshes, with room for `count` cars, and the shape of its hitbox without and with its load.
+type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.InstancedMesh | null; hitGeo: { empty: THREE.BufferGeometry; loaded: THREE.BufferGeometry } };
 
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
@@ -84,6 +85,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
   const solids = [rects, poles];
   const damageFx = createDamageFx(world);
   const models: THREE.Object3D[] = [];
+  const skins: THREE.Material[] = []; // copies of a material of a model, each with its own colour texture
   let time = 0; // s, moves the flames
   const hitMat = new THREE.MeshBasicMaterial();
 
@@ -113,9 +115,10 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
 
   // The cars of one state ("broken" or not) that are in view go to the front of the buffers.
   const fill = (parts: readonly Part[], broken: boolean, seen: readonly Car[]) => {
-    const list = seen.filter((c) => c.broken === broken);
-    for (const { mesh, broken: b, offset, fire } of parts) {
+    const same = seen.filter((c) => c.broken === broken);
+    for (const { mesh, broken: b, offset, fire, skin, load } of parts) {
       if (b !== broken) continue;
+      const list = same.filter((c) => (skin === null || c.look.skin === skin) && (!load || c.look.load));
       list.forEach((car, i) => {
         m.copy(hitboxes.get(car)!.matrixWorld);
         if (offset) {
@@ -131,9 +134,23 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     }
   };
 
+  const inColour = (mat: THREE.Material, map: THREE.Texture) => {
+    const m = mat.clone() as THREE.MeshStandardMaterial;
+    const own = m.map!;
+    map.flipY = own.flipY;
+    map.colorSpace = own.colorSpace;
+    map.wrapS = own.wrapS;
+    map.wrapT = own.wrapT;
+    map.anisotropy = own.anisotropy;
+    m.map = map;
+    skins.push(m);
+    return m;
+  };
+
   // Loads the models of a type, with room for `count` cars.
   const addKind = async (loader: GLTFLoader, type: CarType, count: number) => {
-    const [{ scene: whole }, { scene: wreck }] = await Promise.all([loader.loadAsync(type.model), loader.loadAsync(type.wreck)]);
+    const textures = new THREE.TextureLoader(loader.manager);
+    const [{ scene: whole }, { scene: wreck }, ...colours] = await Promise.all([loader.loadAsync(type.model), loader.loadAsync(type.wreck), ...(type.skins ?? []).map((url) => textures.loadAsync(url))]);
     const parts: Part[] = [];
     const addPart = (o: THREE.Mesh, broken: boolean) => {
       const mat = o.material as THREE.Material;
@@ -143,13 +160,16 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       const offset = isWheel ? new THREE.Vector3().setFromMatrixPosition(o.matrixWorld) : null;
       o.geometry.applyMatrix4(o.matrixWorld);
       if (offset) o.geometry.translate(-offset.x, -offset.y, -offset.z); // it turns around its own centre
-      const mesh = new THREE.InstancedMesh(o.geometry, mat, count);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.frustumCulled = false; // draw() does it, car by car
-      mesh.castShadow = liveShadows && !fire && !mat.transparent;
-      mesh.receiveShadow = !fire;
-      parts.push({ mesh, broken, offset, fire });
-      world.add(mesh);
+      const painted = !broken && o.name === "Body" && colours.length > 0;
+      [mat, ...(painted ? colours.map((map) => inColour(mat, map)) : [])].forEach((look, skin) => {
+        const mesh = new THREE.InstancedMesh(o.geometry, look, count);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false; // draw() does it, car by car
+        mesh.castShadow = liveShadows && !fire && !mat.transparent;
+        mesh.receiveShadow = !fire;
+        parts.push({ mesh, broken, offset, fire, skin: painted ? skin : null, load: !broken && o.name === "Load" });
+        world.add(mesh);
+      });
     };
     for (const scene of [whole, wreck]) {
       if (simpleMaterials) simplifyMaterials(scene);
@@ -167,13 +187,14 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       blob.frustumCulled = false;
       world.add(blob);
     }
-    const hitGeo = mergeGeometries(type.hitbox.map((b) => new THREE.BoxGeometry(...b.size).translate(0, b.y, b.z)));
+    const boxes = (list: CarType["hitbox"]) => mergeGeometries(list.map((b) => new THREE.BoxGeometry(...b.size).translate(0, b.y, b.z)));
+    const hitGeo = { empty: boxes(type.hitbox), loaded: boxes(type.load ? [...type.hitbox, type.load] : type.hitbox) };
     kinds.set(type, { type, count, parts, blob, hitGeo });
   };
 
-  const add = (type: CarType, pose: Pose): Car => {
-    const car = new Car(type, pose);
-    const box = new THREE.Mesh(kinds.get(type)!.hitGeo, hitMat);
+  const add = (type: CarType, pose: Pose, look?: Look): Car => {
+    const car = new Car(type, pose, look);
+    const box = new THREE.Mesh(kinds.get(type)!.hitGeo[car.look.load ? "loaded" : "empty"], hitMat);
     cars.push(car);
     heights.set(car, map.onKerb(car.x, car.z) ? KERB_H : 0);
     hitboxes.set(car, box);
@@ -206,7 +227,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       const counts = new Map<CarType, number>();
       for (const { type } of places) counts.set(type, (counts.get(type) ?? 0) + 1);
       await Promise.all([...[...counts].map(([type, count]) => addKind(loader, type, count)), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
-      for (const { type, pose } of places) parked.add(add(type, pose));
+      for (const { type, pose, look } of places) parked.add(add(type, pose, look));
     },
     spawn(type, pose) {
       const kind = kinds.get(type);
@@ -292,9 +313,14 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
           disposeObject(blob);
           blob.dispose();
         }
-        hitGeo.dispose();
+        hitGeo.empty.dispose();
+        hitGeo.loaded.dispose();
       }
       models.forEach(disposeObject);
+      for (const m of skins) {
+        (m as THREE.MeshStandardMaterial).map?.dispose();
+        m.dispose();
+      }
       hitMat.dispose();
     },
   };

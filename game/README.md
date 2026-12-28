@@ -187,6 +187,9 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cars/porsche_panamera_wreck.glb` | 3.5 × 1.6 × 5.3 | Burnt-out wreck with flames, made from the car by `art/cars/build_wreck.py` |
 | `cars/old_car_01.glb` | 1.79 × 1.92 × 4.41 | Old sedan of the suburb, our own (`art/props/suburb_cars.py`, baked by `art/buildings/export_suburb.py`). Parked and driven |
 | `cars/old_car_01_wreck.glb` | 3.6 × 1.6 × 5.5 | Its wreck, made by `art/cars/build_wreck.py` |
+| `cars/old_truck_01.glb` | 2.16 × 2.03 × 4.97 | Old pickup of the suburb, made the same way |
+| `cars/old_truck_01_wreck.glb` | 3.7 × 2.0 × 5.0 | Its wreck |
+| `cars/old_*_<colour>.webp` | | The other colours of the two: they replace the texture of `Body` |
 | `cars/police_car.glb` | 2.37 × 1.80 × 5.69 | Police sedan as downloaded: front at +X, one mesh. Source, not loaded by the game |
 | `cars/ford_ranger_raptor_police.glb` | 2.17 × 1.97 × 5.36 at scale 0.0259 | Police pickup as downloaded: not in metres, one mesh. Source, not loaded by the game |
 | `cars/police_car_rigged.glb`, `cars/ford_ranger_raptor_police_rigged.glb` | 2.37 × 1.80 × 5.69, 2.18 × 1.97 × 5.36 | What the game drives: metres, front +Z, origin on the ground, wheels as separate nodes. Made by `art/cars/rig_police.py` |
@@ -234,7 +237,7 @@ Notes:
 
 `game/app/city/cars/`, numbers in `config/cars.ts`. Model: `game/public/3D/cars/porsche_panamera.glb` ("Porsche Panamera | Low Poly Stylized" by kulonee, CC-BY-4.0, source <https://sketchfab.com/3d-models/porsche-panamera-low-poly-stylized-f38a3a838e134e5981dea90f235be6c2>; credit required). The police cars are also CC-BY-4.0, credit required: "POLICE CAR - LOW POLY" by Jasmin Daniel (<https://sketchfab.com/3d-models/police-car-low-poly-0f5b12ea1f474887b9664fd7a171c17a>) and "2019 Ford Ranger Raptor POLICE (Cities Skylines)" by TSB3DMODELS (<https://sketchfab.com/3d-models/2019-ford-ranger-raptor-police-cities-skylines-47ce3eac47524efc85363cca7513751a>).
 
-- 86 cars are parked along the straight kerbs of downtown, always in the same places (`PARKING.seed`). Each map says which types stand where (`CityMap.parkedCars`): the suburb has 18 old cars (`OLD_CAR`) and two sports cars. The only moving traffic is the police (below). A new run puts them back, repaired.
+- 86 cars are parked along the straight kerbs of downtown, always in the same places (`PARKING.seed`). Each map says which types stand where (`CityMap.parkedCars`): the suburb has 12 old cars, 6 old trucks (`OLD_CAR`, `OLD_TRUCK`, in three colours, with and without a load) and two sports cars. The only moving traffic is the police (below). A new run puts them back, repaired.
 - `E` (Hack on touch) hacks the car under the crosshair, up to 40 m away, for a player who bought the hack (`hacks/`, numbers in `config/hacks.ts`). It loads for 3 s, one second per RAM, while he does what he likes; then the car drives in anticlockwise circles for 3 s and runs people over, with the kills counted for him. A second hack can load only if it fits in the RAM that is free.
 - With the drone hack the same key takes a drone near the crosshair (3°), before any car behind it. It falls and explodes, and pays as a kill; one shot down while the hack loads cancels it.
 - Each hack has versions, one of each taken into a run (`CAR_HACKS`, `DRONE_HACKS`). Car: Longer circles 4 s (4 RAM), Explosive blinks faster and faster and explodes after 3 s (5 RAM). Drone: Kamikaze dives at the nearest enemy (3 RAM), Ally shoots at enemies for 3 s and then dives (5 RAM). With no enemy in sight within 32 m the drone falls.
