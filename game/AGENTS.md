@@ -118,7 +118,7 @@ These apply to everything under `game/`:
 
 ### Assets
 
-- Source GLBs for the city are in `game/public/3D/`. Real footprints are in [README.md](README.md) §6 and in `ASSETS` in `game/app/city/plan.ts`.
+- Source GLBs for the city are in `game/public/3D/`. Real footprints are in [README.md](README.md) §6 and in `ASSETS` in `game/app/city/config/assets.ts`.
 - `*_optimized` GLBs require a `DRACOLoader`. Without it, the scene loads empty and the error is silent.
 - Every city GLB has a `Ground_Plane` slab (or `Asphalt_grp`, `Ground_Plane_1..3` on the police station) that is not part of the building. Strip meshes whose name starts with `Ground_Plane` or `Asphalt` before measuring or placing. The front of every model is **+Z**.
 - `neon_grocery.glb` real size is 49.9 × 26 × 30.6 m, placed at scale 1.0.
