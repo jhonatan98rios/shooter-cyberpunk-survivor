@@ -102,7 +102,7 @@ export const LOTS: Lot[] = [
     const [out, inner] = s < 0 ? (["N", "S"] as const) : (["S", "N"] as const);
     const front = s * (STREET_Z + HOUSE_LINE);
     return [
-      ...row(`${out}F`, front, out, between(slots(s), -FRONT_X + 2, FRONT_X - 2), DEEP[s], rng, s < 0 ? { span: 0, at: 3, asset: "market_01" } : undefined),
+      ...row(`${out}F`, front, out, between(slots(s), -FRONT_X + 2, FRONT_X - 2), DEEP[s], rng, s < 0 ? { span: 0, at: 2, asset: "market_01" } : undefined),
       ...DEEP[s].map((q, i): Lot => (q.asset === "grocery" ? { id: `${out}G`, asset: q.asset, side: out, c: q.c, line: front, w: ASSETS.grocery.w, d: ASSETS.grocery.d, y: GROUND.grocery } : put(`${out}D${i + 1}`, q.asset, out, q.c, front))),
       ...row(`${out}B`, s * (STREET_Z + BACK_LINE), out, between(slots(s), WEST + 6, EAST - 6), DEEP[s], rng),
       ...row(`${out}I`, s * (STREET_Z - HOUSE_LINE), inner, between(cuts(LANES, LANE_HALF), -BLOCK_X, BLOCK_X), [], rng, s > 0 ? { span: 2, at: 1, asset: "workshop_01" } : undefined),
