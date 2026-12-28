@@ -35,7 +35,8 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 | Model | Source | State |
 |---|---|---|
 | House 01: beige, wide, one floor, slab, water tank | `art/buildings/suburb_houses.py` | Approved, not in the game |
-| House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | For review, not in the game |
-| House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | For review, not in the game |
+| House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | Approved, not in the game |
+| House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | Approved, not in the game |
+| Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | For review, not in the game |
 
 Not started: graffiti, skips, garbage, old cars, other houses, broken versions.

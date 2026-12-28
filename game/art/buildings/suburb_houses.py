@@ -2,15 +2,17 @@
 
 House01: one floor, beige. House02: the same house in white, with a second floor and a balcony over the porch.
 House03: 4 m wide, 14 m deep, three floors that lean to one side, the last one of bare brick, never finished.
+Market01: a small shop, the owner lives above it. One LED strip over a painted sign, nothing else.
 Run inside Blender (exec, or the text editor), then build("House02") and, for the pictures, stage("House02"). Each house
 has its own scene of the same name; no other is touched.
 Units: metres. Front towards -Y, x along the street, ground at z = 0. The look is procedural and has to be baked for the game.
 """
 import math
+import random
 import bpy
 import bmesh
 from types import SimpleNamespace
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 W, D = 13.0, 9.0          # of the walls of House01 and House02
 X0, X1 = -W / 2, W / 2
@@ -25,7 +27,8 @@ PARAPET = 0.4
 HOUSES = {
     "House01": {"floors": 1, "paint": (0.62, 0.49, 0.33), "dirt": (0.13, 0.10, 0.07), "shift": 0, "lit": {(0, 0)}},
     "House02": {"floors": 2, "paint": (0.74, 0.73, 0.69), "dirt": (0.13, 0.12, 0.10), "shift": 37, "lit": {(0, 1), (1, 0)}},
-    "House03": {"floors": 3, "paint": (0.30, 0.43, 0.36), "dirt": (0.09, 0.09, 0.07), "shift": 81, "lit": {(1, 0), (2, 1)}, "narrow": True},
+    "House03": {"floors": 3, "paint": (0.30, 0.43, 0.36), "dirt": (0.09, 0.09, 0.07), "shift": 81, "lit": {(1, 0), (2, 1)}, "shape": "narrow"},
+    "Market01": {"floors": 2, "paint": (0.66, 0.43, 0.12), "dirt": (0.12, 0.09, 0.06), "shift": 143, "lit": {(1, 0)}, "shape": "market"},
 }
 
 
@@ -33,7 +36,7 @@ def kit(NAME):
     """An empty scene for the house, its materials and the mesh helpers."""
     spec = HOUSES[NAME]
     floors = spec["floors"]
-    PRE = "H" + str(int(NAME[-2:])) + "_"
+    PRE = NAME[0] + str(int(NAME[-2:])) + "_"
     TOP_CEIL, TOP = CEIL + (floors - 1) * STOREY, ROOF + (floors - 1) * STOREY
 
     scene = bpy.data.scenes.get(NAME) or bpy.data.scenes.new(NAME)
@@ -195,6 +198,8 @@ def kit(NAME):
         for kind, a0, a1, h0, h1 in holes:
             for p, q in (((a0, h0), (a1, h0)), ((a1, h0), (a1, h1)), ((a1, h1), (a0, h1)), ((a0, h1), (a0, h0))):
                 quad(at(*p), at(*q), at(*q, -DEEP), at(*p, -DEEP))
+            if kind == "open":
+                continue
             f = 0.05
             if kind == "door":
                 block("frame", a0, a0 + f, h0, h1, -DEEP, -0.04); block("frame", a1 - f, a1, h0, h1, -DEEP, -0.04)
@@ -228,6 +233,32 @@ def kit(NAME):
         for kind, mat in (("frame", FRAME), ("iron", IRON), ("glass", GLASS), ("lit", CURTAIN), ("sill", CONCRETE), ("wood", WOOD), ("metal", METAL)):
             boxes(kind.capitalize(), mat, parts[kind])
 
+    def railing(path, f0, f1):
+        """Bars along a path of points, with a rail at the bottom and at the top."""
+        rail = []
+        for (px, py), (qx, qy) in zip(path, path[1:]):
+            n = round((abs(qx - px) + abs(qy - py)) / 0.13)
+            rail += [(px + (qx - px) * i / n - 0.008, px + (qx - px) * i / n + 0.008, py + (qy - py) * i / n - 0.008, py + (qy - py) * i / n + 0.008, f0, f1) for i in range(1, n + 1)]
+            gx, gy = (0, 0.02) if py == qy else (0.02, 0)
+            rail += [(min(px, qx) - gx, max(px, qx) + gx, min(py, qy) - gy, max(py, qy) + gy, h, h + 0.04) for h in (f0 + 0.08, f1)]
+        boxes("Railing", IRON, rail)
+
+    def text(name, words, mat, size, x, y, z, tilt=0.0):
+        """Flat letters on a wall that faces the street, centred on x."""
+        c = bpy.data.curves.new(name, "FONT")
+        c.body, c.size, c.align_x, c.align_y, c.resolution_u = words, size, "CENTER", "CENTER", 2
+        o = bpy.data.objects.new(name, c)
+        scene.collection.objects.link(o)
+        bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(o); bpy.data.curves.remove(c)
+        for v in me.vertices:
+            u, h = v.co.x * math.cos(tilt) - v.co.y * math.sin(tilt), v.co.x * math.sin(tilt) + v.co.y * math.cos(tilt)
+            v.co = (x + u, y, z + h)
+        me.materials.clear(); me.materials.append(mat)
+        o = bpy.data.objects.new(name, me)
+        scene.collection.objects.link(o)
+
     def water_tank(tx, ty, z):
         bm = bmesh.new()
         tube(bm, (tx, ty, z), (tx, ty, z + 0.85), 0.70, 24, 0.84)
@@ -244,7 +275,7 @@ def kit(NAME):
 
 def build(NAME):
     k = kit(NAME)
-    (narrow if HOUSES[NAME].get("narrow") else wide)(k)
+    {"wide": wide, "narrow": narrow, "market": market}[HOUSES[NAME].get("shape", "wide")](k)
     own = [o for o in k.scene.collection.objects if not o.name.startswith(("Stage", "Cam"))]
     print(NAME, "objects", len(own), "triangles", sum(len(p.vertices) - 2 for o in own for p in o.data.polygons))
     return own
@@ -385,13 +416,7 @@ def narrow(kit):
     ys = (y0, 4.4, 9.1, ND - c)
     z0 = base[2]
     boxes("Columns", CONCRETE, [(x, x + c + o, y - (o if y == y0 else 0), y + c + (o if y == ys[-1] else 0), z0, TOP_CEIL) for y in ys for x in (x0 - o, x1 - c)])
-    rail, f0, f1 = [], ROOF + 0.05, ROOF + 1.05
-    for (px, py), (qx, qy) in (((a + 0.05, 0), (a + 0.05, -0.85)), ((a + 0.05, -0.85), (b - 0.05, -0.85)), ((b - 0.05, -0.85), (b - 0.05, 0))):
-        n = round((abs(qx - px) + abs(qy - py)) / 0.13)
-        rail += [(px + (qx - px) * i / n - 0.008, px + (qx - px) * i / n + 0.008, py + (qy - py) * i / n - 0.008, py + (qy - py) * i / n + 0.008, f0, f1) for i in range(1, n + 1)]
-        gx, gy = (0, 0.02) if py == qy else (0.02, 0)
-        rail += [(min(px, qx) - gx, max(px, qx) + gx, min(py, qy) - gy, max(py, qy) + gy, h, h + 0.04) for h in (f0 + 0.08, f1)]
-    boxes("Railing", IRON, rail)
+    kit.railing([(a + 0.05, 0), (a + 0.05, -0.85), (b - 0.05, -0.85), (b - 0.05, 0)], ROOF + 0.05, ROOF + 1.05)
 
     # ---- roof: a wall of brick, and rods sticking out of the columns for a floor that never came ----
     t, top = 0.15, TOP + PARAPET
@@ -465,11 +490,153 @@ def narrow(kit):
                 v.co.x, v.co.z = lean(v.co.x, v.co.z)
 
 
+# ---- Market01 ----
+MW, MD = 8.0, 9.0
+
+
+def market(kit):
+    TOP_CEIL, TOP = kit.TOP_CEIL, kit.TOP
+    wall, boxes, tube, add, material = kit.wall, kit.boxes, kit.tube, kit.add, kit.material
+    WALL, CONCRETE, RED, IRON, PVC, METAL, LAMP, WOOD = kit.WALL, kit.CONCRETE, kit.RED, kit.IRON, kit.PVC, kit.METAL, kit.LAMP, kit.WOOD
+    rng = random.Random(7)
+    a, b = -MW / 2, MW / 2
+    F, HIGH = 0.12, 2.6  # the floor of the shop and the top of its two openings
+    bays = [(a + 0.45, a + 2.95), (a + 3.3, a + 5.8)]
+    win = lambda u, w, f, kind="glass": (kind, u, u + w, f + 1.0, f + 2.2)
+
+    # ---- walls: the shop with the door to the stairs beside it, and the home of the owner ----
+    U = ROOF + 0.05
+    wall((a, 0), (1, 0), MW, [("open", x0 - a, x1 - a, F, HIGH) for x0, x1 in bays] + [("door", 6.95, 7.8, F, F + 2.15)])
+    wall((b, 0), (0, 1), MD, [win(5.0, 1.2, F)])
+    wall((b, MD), (-1, 0), MW, [("door", 1.0, 1.9, F, F + 2.15), ("glass", 4.6, 5.6, F + 1.5, F + 2.2)])
+    wall((a, MD), (0, -1), MD, [("glass", 2.0, 2.8, F + 1.5, F + 2.2)])
+    wall((a, 0), (1, 0), MW, [win(0.7, 1.9, U, "lit"), ("door", 3.4, 4.3, U, U + 2.15), win(5.4, 1.6, U)], ROOF, TOP_CEIL)
+    wall((b, 0), (0, 1), MD, [win(1.6, 1.4, U), win(5.4, 1.4, U)], ROOF, TOP_CEIL)
+    wall((b, MD), (-1, 0), MW, [win(0.9, 1.5, U), ("glass", 3.6, 4.3, U + 1.5, U + 2.2), win(5.4, 1.5, U)], ROOF, TOP_CEIL)
+    wall((a, MD), (0, -1), MD, [win(1.8, 1.4, U), win(5.8, 1.4, U)], ROOF, TOP_CEIL)
+    kit.finish_walls()
+
+    # ---- slabs; the one between the floors reaches over the sidewalk and is the balcony ----
+    e, out = 0.1, 1.2
+    boxes("Floor_slab", CONCRETE, [(a - e, b + e, -out, MD + e, CEIL, ROOF)])
+    boxes("Balcony_floor", RED, [(a, b, -out + 0.03, 0, ROOF, U)])
+    boxes("Slab", CONCRETE, [(a - 0.3, b + 0.3, -0.55, MD + 0.3, TOP_CEIL, TOP)])
+    boxes("Shop_step", CONCRETE, [(a + 0.3, b - 0.3, -0.3, 0, 0, F)])
+    kit.railing([(a + 0.05, 0), (a + 0.05, -out + 0.07), (b - 0.05, -out + 0.07), (b - 0.05, 0)], U, U + 1.0)
+    t, top, c = 0.15, TOP + PARAPET, 0.04
+    boxes("Parapet", WALL, [(a, b, 0, t, TOP, top), (a, b, MD - t, MD, TOP, top), (a, a + t, t, MD - t, TOP, top), (b - t, b, t, MD - t, TOP, top)])
+    boxes("Coping", CONCRETE, [(a - c, b + c, -c, t + c, top, top + 0.05), (a - c, b + c, MD - t - c, MD + c, top, top + 0.05),
+                               (a - c, a + t + c, t + c, MD - t - c, top, top + 0.05), (b - t - c, b + c, t + c, MD - t - c, top, top + 0.05)])
+
+    # ---- the shop: a room of 3.4 m behind the openings ----
+    x0, x1, y0, y1 = a + 0.1, a + 6.2, 0.16, 3.6
+    boxes("Shop_room", material("room", (0.55, 0.53, 0.46), 0.9), [(x0, x1, y1, y1 + 0.05, F, CEIL), (x0 - 0.05, x0, y0, y1, F, CEIL), (x1, x1 + 0.05, y0, y1, F, CEIL), (x0, x1, y0, y1, CEIL - 0.05, CEIL - 0.01)])
+    boxes("Shop_floor", material("tiles", (0.33, 0.30, 0.26), 0.5), [(x0, x1, y0, y1, F - 0.05, F)])
+    boxes("Shop_tubes", material("tube", (1, 1, 1), 0.4, emit=((0.92, 1.0, 0.9), 40)), [(x - 0.6, x + 0.6, 1.4, 1.46, CEIL - 0.12, CEIL - 0.07) for x in (a + 1.7, a + 4.5)])
+    goods = {n: (material("goods_" + n, col, 0.5), []) for n, col in (("red", (0.45, 0.04, 0.03)), ("yellow", (0.65, 0.40, 0.04)), ("green", (0.07, 0.26, 0.09)), ("white", (0.62, 0.60, 0.55)), ("blue", (0.05, 0.13, 0.38)))}
+    shelves = []
+    for sx0, sx1 in ((x0 + 0.45, x0 + 2.85), (x0 + 3.15, x0 + 5.8)):  # against the back wall. Not everything is in stock
+        shelves += [(x - 0.02, x + 0.02, y1 - 0.4, y1, F, F + 2.05) for x in (sx0, sx1)]
+        for h in (0.1, 0.6, 1.1, 1.6):
+            shelves.append((sx0, sx1, y1 - 0.4, y1, F + h - 0.03, F + h))
+            x = sx0 + 0.06
+            while x < sx1 - 0.3:
+                kind, w, tall, n = rng.choice(list(goods)), rng.uniform(0.09, 0.2), rng.uniform(0.16, 0.36), rng.choice((1, 2, 2, 3))
+                if rng.random() < 0.22:
+                    x += 0.3
+                    continue
+                for _ in range(n):
+                    if x + w < sx1 - 0.04:
+                        goods[kind][1].append((x, x + w - 0.015, y1 - 0.36, y1 - 0.12, F + h, F + h + tall))
+                    x += w
+    boxes("Shelves", METAL, shelves)
+    boxes("Counter", WOOD, [(x1 - 2.0, x1 - 0.25, 1.35, 1.85, F, F + 0.95), (x1 - 2.05, x1 - 0.2, 1.3, 1.9, F + 0.95, F + 1.0)])
+    boxes("Till", IRON, [(x1 - 1.0, x1 - 0.6, 1.45, 1.75, F + 1.0, F + 1.18), (x1 - 0.95, x1 - 0.65, 1.62, 1.72, F + 1.18, F + 1.4)])
+
+    # ---- roller shutters: the left one is up, the right one half down ----
+    bm = bmesh.new()
+    for (s0, s1), low in zip(bays, (HIGH - 0.22, F + 1.45)):
+        n = round((HIGH - low) / 0.045)
+        for i in range(n):  # slats, seen as a zigzag
+            h0, h1 = HIGH - i * (HIGH - low) / n, HIGH - (i + 1) * (HIGH - low) / n
+            d0, d1 = (-0.06, -0.035) if i % 2 else (-0.035, -0.06)
+            bm.faces.new([bm.verts.new(q) for q in ((s0, 0.11 + d0, h0), (s0, 0.11 + d1, h1), (s1, 0.11 + d1, h1), (s1, 0.11 + d0, h0))])
+    SHUTTER = material("shutter", (0.36, 0.37, 0.37), 0.5, 0.5, wear=((0.14, 0.075, 0.04), 0.7, None))
+    add("Shutters", bm, SHUTTER)
+    boxes("Shutter_frames", METAL, [(x - 0.03, x + 0.03, 0.02, 0.12, F, HIGH) for bay in bays for x in bay] + [(bays[1][0], bays[1][1], 0.04, 0.09, F + 1.4, F + 1.45), (bays[0][0], bays[0][1], 0.04, 0.09, HIGH - 0.27, HIGH - 0.22)])
+
+    # ---- the sign: painted by hand on a board, one LED strip over it ----
+    PAINT = material("letters", (0.72, 0.68, 0.55), 0.7)
+    sx, front = a + 3.1, -out - 0.06
+    boxes("Sign", material("sign", (0.05, 0.15, 0.10), 0.7, wear=((0.10, 0.09, 0.07), 0.5, None)), [(sx - 2.7, sx + 2.7, front, -out, 2.78, 3.4)])
+    kit.text("Sign_name", "ZÉ'S MARKET", PAINT, 0.5, sx, front - 0.006, 3.03)
+    boxes("Sign_rail", IRON, [(sx - 2.7, sx + 2.7, front - 0.09, front, 3.4, 3.43)])
+    boxes("Sign_led", material("led", (0.3, 1, 0.6), 0.4, emit=((0.16, 1.0, 0.45), 16)), [(sx - 2.65, sx + 2.65, front - 0.08, front - 0.05, 3.375, 3.4)])
+    CARD = material("card", (0.42, 0.33, 0.21), 0.9)
+    INK = material("ink", (0.05, 0.03, 0.03), 0.8)
+    boxes("Card", CARD, [(bays[1][0] + 0.75, bays[1][0] + 1.75, 0.0, 0.015, 1.85, 2.3)])
+    kit.text("Card_words", "NO CREDIT TODAY\nTRY TOMORROW", INK, 0.095, bays[1][0] + 1.25, -0.006, 2.075)
+    boxes("Banner", material("cloth", (0.60, 0.57, 0.49), 0.95), [(b - 2.45, b - 0.35, -out + 0.02, -out + 0.03, U + 0.3, U + 0.92)])
+    kit.text("Banner_words", "NOT FOR SALE", material("banner_ink", (0.42, 0.03, 0.025), 0.8), 0.27, b - 1.4, -out + 0.012, U + 0.6, 0.03)
+
+    # ---- on the sidewalk, under the balcony: crates of fruit, water in jugs, a chest freezer ----
+    crates, fruit = [], {"orange": (material("orange", (0.70, 0.22, 0.02), 0.6), bmesh.new()), "lime": (material("lime", (0.16, 0.33, 0.04), 0.6), bmesh.new())}
+    for x, z, kind in ((a + 0.02, 0, None), (a + 0.02, 0.3, "orange"), (a + 2.98, 0, None), (a + 2.98, 0.3, "lime")):
+        y, w, d, h = -0.82, 0.62 if x < a + 1 else 0.6, 0.44, 0.28
+        crates += [(x, x + w, y, y + d, z, z + 0.02)]
+        for s0 in (0.03, 0.12, 0.21):
+            crates += [(x, x + w, y, y + 0.015, z + s0, z + s0 + 0.06), (x, x + w, y + d - 0.015, y + d, z + s0, z + s0 + 0.06), (x, x + 0.015, y, y + d, z + s0, z + s0 + 0.06), (x + w - 0.015, x + w, y, y + d, z + s0, z + s0 + 0.06)]
+        if kind:
+            for i in range(6):
+                for j in range(4):
+                    m = Matrix.Translation((x + 0.07 + i * (w - 0.14) / 5, y + 0.07 + j * (d - 0.14) / 3, z + 0.24 + rng.uniform(0, 0.05)))
+                    bmesh.ops.create_icosphere(fruit[kind][1], subdivisions=1, radius=0.052, matrix=m)
+    boxes("Crates", WOOD, crates)
+    for kind, (mat, bm) in fruit.items():
+        add("Fruit_" + kind, bm, mat, smooth=True)
+    bm = bmesh.new()
+    for i, (x, z) in enumerate(((0, 0), (0.33, 0), (0.66, 0), (0.17, 0.46), (0.5, 0.46))):  # water is what sells here
+        cx, cy = b - 1.95 + x, -0.5 + 0.02 * (i % 2)
+        tube(bm, (cx, cy, z), (cx, cy, z + 0.36), 0.14, 12)
+        tube(bm, (cx, cy, z + 0.36), (cx, cy, z + 0.43), 0.14, 12, 0.04)
+        tube(bm, (cx, cy, z + 0.43), (cx, cy, z + 0.47), 0.035, 8)
+    add("Water_jugs", bm, material("jug", (0.10, 0.30, 0.48), 0.12), smooth=True)
+    fx = bays[1][0] + 0.75
+    boxes("Freezer", material("freezer", (0.58, 0.58, 0.55), 0.45, wear=((0.16, 0.10, 0.06), 0.6, None)), [(fx, fx + 1.15, -0.85, -0.25, 0.06, 0.86)])
+    boxes("Freezer_lid", METAL, [(fx - 0.02, fx + 1.17, -0.87, -0.23, 0.86, 0.91), (fx + 0.05, fx + 1.1, -0.8, -0.3, 0, 0.06)])
+
+    # ---- roof and pipes ----
+    tx, ty, s = b - 1.7, MD - 1.7, 0.95
+    boxes("Tank_stand", WALL, [(tx - s, tx + s, ty - s, ty + s, TOP, TOP + 1.0)])
+    boxes("Tank_slab", CONCRETE, [(tx - s - 0.08, tx + s + 0.08, ty - s - 0.08, ty + s + 0.08, TOP + 1.0, TOP + 1.1)])
+    kit.water_tank(tx, ty, TOP + 1.1)
+    bm = bmesh.new()
+    for x, y in ((a - 0.06, 0.5), (b + 0.06, MD - 0.4)):
+        tube(bm, (x, y, 0.05), (x, y, TOP_CEIL), 0.045)
+    add("Pipes", bm, PVC, smooth=True)
+    bm = bmesh.new()
+    ax, ay = a + 1.2, MD - 1.0
+    tube(bm, (ax, ay, TOP), (ax, ay, TOP + 2.3), 0.02, 6)
+    tube(bm, (ax - 0.55, ay, TOP + 2.2), (ax + 0.55, ay, TOP + 2.2), 0.012, 4)
+    for i in range(6):
+        l, x = 0.42 - i * 0.05, ax - 0.5 + i * 0.2
+        tube(bm, (x, ay - l, TOP + 2.2), (x, ay + l, TOP + 2.2), 0.008, 4)
+    tube(bm, (b + 0.05, 0.7, 1.9), (b + 0.05, 0.7, TOP_CEIL), 0.025, 6)
+    add("Antenna", bm, METAL)
+    boxes("Meters", METAL, [(b, b + 0.17, 0.5, 0.9, 1.35, 1.9)])
+    lamps = [(a + 6.65, 2.05), (a + 3.15, U + 1.87)]
+    boxes("Lamp_bases", IRON, [(x - 0.06, x + 0.06, -0.05, 0, z, z + 0.25) for x, z in lamps])
+    boxes("Lamps", LAMP, [(x - 0.05, x + 0.05, -0.15, -0.05, z + 0.03, z + 0.2) for x, z in lamps])
+    for n, (mat, items) in goods.items():
+        boxes("Goods_" + n, mat, items)
+
+
 def stage(NAME):
     """Neutral studio light and two cameras, Cam_front and Cam_back, for the review pictures."""
     scene = bpy.data.scenes[NAME]
     up = (HOUSES[NAME]["floors"] - 1) * STOREY
-    slim = HOUSES[NAME].get("narrow")
+    shape = HOUSES[NAME].get("shape", "wide")
+    slim = shape == "narrow"
     for o in [o for o in scene.collection.all_objects if o.name.startswith(("Stage", "Cam"))]:
         bpy.data.objects.remove(o, do_unlink=True)
 
@@ -511,6 +678,10 @@ def stage(NAME):
     if slim:
         scene.camera = camera("Cam_front", (4.6, -16.5, 3.0), (0.75, 2.5, 5.3), 38)
         camera("Cam_back", (15, 24, 14.5), (0.5, 6.6, 5.0), 42)
+    elif shape == "market":
+        scene.camera = camera("Cam_front", (3.4, -13.2, 2.2), (0.0, 1.0, 3.35), 32)
+        camera("Cam_back", (-13, 18, 11.5), (0, 4.3, 3.6), 30)
+        camera("Cam_shop", (-0.6, -5.6, 1.7), (-0.75, 1.0, 1.75), 26)
     else:
         scene.camera = camera("Cam_front", (3.6 + up / 2, -14.5 - up, 2.5 + up / 2), (0.1, 2, 1.95 + up * 0.55), 31)
         camera("Cam_back", (15 + up / 2, 20 + up / 2, 9.5 + up), (0, 4.5, 1.6 + up / 2), 34)
