@@ -1,0 +1,95 @@
+"""Puts one of the masks on an enemy in place of its head.
+
+Run from the game/ folder, after build_masks.py: <enemy> <mask>
+    blender -b --factory-startup --python-exit-code 1 --python art/masks/fit_mask.py -- tactical assault
+        reads public/3D/enemies/<enemy>.glb, writes art/masks/out/<enemy>_<mask>.glb; the enemy itself is not touched
+
+Steps: delete what hangs on the Head bone, put the mask there at the size of the old head, tie it to that bone, join. The
+lenses take the neon of the enemy.
+Skeleton and clips stay as they are. Units: metres, -Y is the front.
+"""
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+ROOT = os.environ.get("MASK_ROOT") or os.getcwd()
+OUT = os.path.join(ROOT, "art/masks/out")
+
+# ---------------------------------------------------------------- tuning: edit these
+SCALE = 1.08  # of the mask: the bodies are a little bigger than life
+MIDDLE = Vector((0.0, 0.004, 1.765))  # where the middle of the head goes, body at rest
+MASK_TRIS = 3000  # after decimating
+
+
+def tris(mesh):
+    return sum(len(p.vertices) - 2 for p in mesh.polygons)
+
+
+def load(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def cut_head(body):
+    """Delete the faces whose corners all follow the Head bone."""
+    head = body.vertex_groups["Head"].index
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    weights = bm.verts.layers.deform.active
+    on_head = {v for v in bm.verts if v[weights].get(head, 0) > 0.5}
+    faces = [f for f in bm.faces if all(v in on_head for v in f.verts)]
+    bmesh.ops.delete(bm, geom=faces, context="FACES")
+    bm.to_mesh(body.data)
+    bm.free()
+    return len(faces)
+
+
+def main():
+    enemy, mask_name = sys.argv[sys.argv.index("--") + 1:][:2]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps = 24
+    objs = load(os.path.join(ROOT, f"public/3D/enemies/{enemy}.glb"))
+    rig = next(o for o in objs if o.type == "ARMATURE")
+    body = next(o for o in objs if o.type == "MESH" and o.vertex_groups)
+    mask = next(o for o in load(os.path.join(OUT, f"mask_{mask_name}.glb")) if o.type == "MESH")
+    bpy.context.view_layer.update()
+
+    before, cut = tris(body.data), cut_head(body)
+    bpy.context.view_layer.objects.active = mask
+    if tris(mask.data) > MASK_TRIS:
+        m = mask.modifiers.new("d", "DECIMATE")
+        m.ratio = MASK_TRIS / tris(mask.data)
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    place = Matrix.Translation(MIDDLE) @ Matrix.Scale(SCALE, 4) @ mask.matrix_world
+    mask.parent = None
+    mask.matrix_world = place
+    mask.vertex_groups.new(name="Head").add(range(len(mask.data.vertices)), 1.0, "REPLACE")
+    mask.data.uv_layers[0].name = body.data.uv_layers[0].name  # or joining makes a second layer
+    neon = next(m for m in body.data.materials if "neon" in m.name)  # the lenses glow like his gun
+    for i, material in enumerate(mask.data.materials):
+        if "neon" in material.name:
+            mask.data.materials[i] = neon
+    count = tris(mask.data)
+
+    bpy.ops.object.select_all(action="DESELECT")
+    mask.select_set(True)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.join()
+    print(f"FIT {enemy}: {before} - {cut} head + {count} mask = {tris(body.data)} triangles")
+
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    body.select_set(True)
+    path = os.path.join(OUT, f"{enemy}_{mask_name}.glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_animation_mode="NLA_TRACKS", export_image_format="AUTO")
+    print(f"DONE {path} {os.path.getsize(path) // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()
