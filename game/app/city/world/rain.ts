@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { RENDER } from "../config/render";
 import { mulberry32 } from "../core/math";
-import { KERB_H, onKerb } from "../plan";
+import { KERB_H } from "../config/world";
+import { onKerb } from "../maps/downtown/plan";
 
 // Rain, on every quality tier but the lowest. Sharp thin streaks in the ink-and-flat-colour style of
 // the game: a box of them travels with the camera and wraps around it, moved in the vertex shader, one draw call.

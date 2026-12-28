@@ -2,7 +2,7 @@ import type * as THREE from "three";
 import { BUILDINGS } from "../config/buildings";
 import { blastAt, type Blast } from "../core/blast";
 import type { Rect } from "../core/collision";
-import { ROADS } from "../plan";
+import { ROADS } from "../maps/downtown/plan";
 import type { FallingBlock } from "./fall";
 
 // The rules of buildings that take damage. Pure, so they are unit tested; buildings.ts puts them in the world.

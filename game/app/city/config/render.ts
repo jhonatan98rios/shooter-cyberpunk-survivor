@@ -1,8 +1,8 @@
 // Renderer, camera, lights and post-processing. Night scene under a sky that is always covered (nuclear winter: no sun,
 // no moon). The sky itself stays black: the city does not light the clouds. A cool key light and a dim sky fill
 // only keep shapes readable, then
-// everything else is neon, lamps and an environment map of coloured panels (see neon.ts).
-import { AV2_Z } from "../plan";
+// everything else is neon, lamps and an environment map of coloured panels (see world/neon.ts).
+import { AV2_Z } from "../maps/downtown/plan";
 
 export const RENDER = {
   sky: 0x171136, // fog and sky share one colour: the fog is what makes distant neon glow

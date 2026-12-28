@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { ASSETS, LOT_Y, LOTS, type AssetKey, type Side } from "../plan";
+import { ASSETS, type AssetKey } from "../config/assets";
+import { LOT_Y } from "../config/world";
+import { LOTS } from "../maps/downtown/plan";
+import type { Side } from "../maps/lot";
 import type { Rect } from "../core/collision";
 import type { HitWorld } from "../core/hits";
 import { disposeObject } from "../core/three-utils";

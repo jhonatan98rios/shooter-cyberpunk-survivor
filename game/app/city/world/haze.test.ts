@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { NeonPoint } from "../neon";
+import type { NeonPoint } from "./neon";
 import { hazeCards } from "./haze";
 
 const lamp = { x: 1, y: 8.7, z: 2 };

@@ -5,7 +5,8 @@ import { ENEMIES } from "../config/enemies";
 import { HELICOPTER } from "../config/helicopter";
 import { PATROL } from "../config/patrols";
 import { HANDS, WEAPONS } from "../config/weapons";
-import { ASSETS, LOTS } from "../plan";
+import { ASSETS } from "../config/assets";
+import { LOTS } from "../maps/downtown/plan";
 
 // Downloads what the city needs while the player is still in the menu, so the first load finds it in the browser's
 // cache. Only the download: nothing is decoded here, and the game loads everything itself, preloaded or not.

@@ -1,5 +1,5 @@
 import type { FallStyle } from "../buildings/fall";
-import type { AssetKey } from "../plan";
+import type { AssetKey } from "./assets";
 
 // Buildings that can be brought down. Units: metres, seconds, m/s.
 

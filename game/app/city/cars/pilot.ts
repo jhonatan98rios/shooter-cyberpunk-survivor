@@ -4,7 +4,7 @@ import type { Rect } from "../core/collision";
 import { angleDiff } from "../core/math";
 import type { Point } from "../enemies/nav";
 import { isInView } from "../enemies/spawn";
-import { BEND_X, nearestRoad, ROADS } from "../plan";
+import { BEND_X, nearestRoad, ROADS } from "../maps/downtown/plan";
 import type { Car, Pedals, Pose } from "./car";
 
 // The police at the wheel: down the right-hand lane of one road towards the target, then the handbrake and a sharp

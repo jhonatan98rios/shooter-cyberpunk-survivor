@@ -1,5 +1,5 @@
 import type { Rect } from "../core/collision";
-import { AVENUES, CONNECTOR_X, CONNECTOR_Z0, CROSS_LEN, NORTH_STUB_X, nearestRoad, SIDE_X } from "../plan";
+import { AVENUES, CONNECTOR_X, CONNECTOR_Z0, CROSS_LEN, NORTH_STUB_X, nearestRoad, SIDE_X } from "../maps/downtown/plan";
 
 // Navigation for enemies. The map is a few long straight roads, so the "navmesh" is a road graph:
 // nodes are the junction centres and the four bends (plus the end of the north stub), edges are the road pieces between

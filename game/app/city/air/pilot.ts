@@ -1,7 +1,7 @@
 import { HELICOPTER as H } from "../config/helicopter";
 import { angleDiff, randIn, turnToward } from "../core/math";
 import { findPath, NAV_NODES, pathLength, type Point } from "../enemies/nav";
-import { nearestRoad, ROADS } from "../plan";
+import { nearestRoad, ROADS } from "../maps/downtown/plan";
 
 // One attack helicopter: where it flies, when it attacks, its health and its fall. It stays over the roads, goes back
 // and forth along the player's road at a distance and now and then flies over him to his other side. When he turns a

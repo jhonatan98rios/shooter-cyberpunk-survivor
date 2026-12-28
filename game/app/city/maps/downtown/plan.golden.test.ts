@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, test } from "bun:test";
-import { parkingSpots } from "./cars/parking";
-import { PANAMERA } from "./config/cars";
-import { NAV_NODES } from "./enemies/nav";
+import { parkingSpots } from "./parking";
+import { PANAMERA } from "../../config/cars";
+import { NAV_NODES } from "../../enemies/nav";
 import { ASPHALT, BENDS, FENCES, JUNCTIONS, LOT_GROUNDS, LOTS, MEDIANS, ROADS, SIDEWALKS, VIEWS } from "./plan";
 
 // The downtown map exactly as it is: how many of each thing, and a fingerprint of all their numbers. A change to the code

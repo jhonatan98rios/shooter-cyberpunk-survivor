@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { glowBoxes, NEON, type Glow, type LampHead } from "./neon";
-import { LAMP, MARKINGS, STREET_COLORS as C } from "./config/world";
-import { rectFromCentre } from "./core/collision";
-import { radialTexture, shaftTexture } from "./core/textures";
-import { layPavement, pavementMaterial } from "./world/pavement";
+import { KERB_H, LAMP, LOT_Y, MARKINGS, STREET_COLORS as C } from "../../config/world";
+import { rectFromCentre } from "../../core/collision";
+import { radialTexture, shaftTexture } from "../../core/textures";
+import { glowBoxes, NEON, type Glow, type LampHead } from "../../world/neon";
+import { layPavement, pavementMaterial } from "../../world/pavement";
 import {
   AVENUE_ASPHALT,
   AVENUES,
@@ -22,10 +22,8 @@ import {
   FENCES,
   FENCE_H,
   JUNCTIONS,
-  KERB_H,
   LANE_W,
   LOT_GROUNDS,
-  LOT_Y,
   MEDIANS,
   MEDIAN_HALF,
   NORTH_STUB_X,
@@ -253,7 +251,7 @@ export function buildStreet({ shafts: withShafts = true, lampGlow = 1 } = {}): T
   g.add(instanced(box, mat(C.pole, 0.5, 0.6), arms));
   g.add(glowBoxes(heads.map((h) => ({ ...h, color: C.lampHead, gain: 3.5 })), box));
   // Soft glow on the ground under each head and a faint light shaft in the air. Real light comes from
-  // the pooled SpotLights near the viewer (neon.ts); these two only sell the far lamps.
+  // the pooled SpotLights near the viewer (world/neon.ts); these two only sell the far lamps.
   const poolMat = new THREE.MeshBasicMaterial({
     map: radialTexture(),
     color: LAMP.groundGlow.color,

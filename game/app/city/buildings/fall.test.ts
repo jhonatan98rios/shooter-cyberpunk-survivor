@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { BUILDINGS, DESTRUCTIBLE } from "../config/buildings";
-import { ASSETS } from "../plan";
+import { ASSETS } from "../config/assets";
 import { reach } from "./building";
 import { createFall } from "./fall";
 import { createRubble, prepareFractured, type Fractured } from "./fractured";

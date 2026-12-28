@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { OFFICER } from "../config/enemies";
 import { rectFromCentre, type Rect } from "../core/collision";
 import { mulberry32 } from "../core/math";
-import { AV2_Z, CONNECTOR_Z0, CONNECTOR_Z1, FENCES, footprint, LOTS, nearestRoad, ROADS, SIDE_X } from "../plan";
+import { AV2_Z, CONNECTOR_Z0, CONNECTOR_Z1, FENCES, LOTS, nearestRoad, ROADS, SIDE_X } from "../maps/downtown/plan";
+import { footprint } from "../maps/lot";
 import { hasLineOfSight, pathLength } from "./nav";
 import { isSpawnAcceptable, spawnPoint } from "./spawn";
 

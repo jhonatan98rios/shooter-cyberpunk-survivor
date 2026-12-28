@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { AV2_Z, AV_HALF, BEND_X, BUILD_LINE, CONNECTOR_X, CROSS_HALF, CROSS_LEN, NORTH_STUB_X, SIDE_X } from "../plan";
 import { RENDER } from "../config/render";
+import type { Rect } from "../core/collision";
 
 // Wet-street puddles with real reflections. One planar mirror (three's Reflector) lies just above
 // the asphalt and covers the whole road area. Its fragment shader draws the mirrored scene only
@@ -11,22 +11,22 @@ import { RENDER } from "../config/render";
 // Only the max quality tier has puddles: without the mirror they look fake and still cost a transparent layer.
 // Numbers in config/render.ts (RENDER.puddles).
 
-const PuddleShader = {
+// Where the asphalt of a map is, for the shader.
+export type RoadMask = {
+  area: Rect; // the mirror covers it
+  uniforms: Record<string, THREE.IUniform>;
+  declare: string; // GLSL that declares them
+  mask: string; // GLSL inside main(): from `vec2 p` (world x and z) it makes `float road`, 1 on the asphalt and 0 off it
+};
+
+const puddleShader = (roads: RoadMask) => ({
   name: "PuddleShader",
   uniforms: {
     color: { value: null as THREE.Color | null }, // set by Reflector: reflection tint
     tDiffuse: { value: null as THREE.Texture | null }, // set by Reflector: the mirrored scene
     textureMatrix: { value: null as THREE.Matrix4 | null }, // set by Reflector
     time: { value: 0 },
-    avHalf: { value: AV_HALF },
-    // the ring of avenues, as in plan.ts ringDistance: centre (z), half size of the rectangle its bends turn around, bend radius
-    ringZ: { value: AV2_Z / 2 },
-    ringHalf: { value: new THREE.Vector2(BEND_X, AV2_Z / 2 - BUILD_LINE) },
-    ringBend: { value: BUILD_LINE },
-    crossX: { value: [...CONNECTOR_X, NORTH_STUB_X] }, // connector centres (x); the stub shares x with a connector
-    crossZ0: { value: -CROSS_LEN }, // connector band applies between these z
-    crossZ1: { value: AV2_Z },
-    crossHalf: { value: CROSS_HALF },
+    ...roads.uniforms,
     scale: { value: RENDER.puddles.scale },
     threshold: { value: RENDER.puddles.threshold },
     strength: { value: RENDER.puddles.strength },
@@ -51,14 +51,7 @@ const PuddleShader = {
     uniform vec3 color;
     uniform sampler2D tDiffuse;
     uniform float time;
-    uniform float avHalf;
-    uniform float ringZ;
-    uniform vec2 ringHalf;
-    uniform float ringBend;
-    uniform float crossX[4];
-    uniform float crossZ0;
-    uniform float crossZ1;
-    uniform float crossHalf;
+${roads.declare}
     uniform float scale;
     uniform float threshold;
     uniform float strength;
@@ -112,14 +105,7 @@ const PuddleShader = {
     void main() {
       vec2 p = vWorld.xz;
       float puddle = smoothstep(threshold, threshold + 0.05, fbm(p * scale));
-      // Road only: the ring of avenues and the cross-street bands, a little inside the kerbs.
-      vec2 q = abs(p - vec2(0.0, ringZ)) - ringHalf;
-      float ring = abs(min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - ringBend);
-      float road = 1.0 - smoothstep(avHalf - 1.0, avHalf - 0.4, ring);
-      float inCross = step(crossZ0, p.y) * step(p.y, crossZ1);
-      for (int i = 0; i < 4; i++) {
-        road = max(road, inCross * (1.0 - smoothstep(crossHalf - 1.0, crossHalf - 0.4, abs(p.x - crossX[i]))));
-      }
+${roads.mask}
       vec3 toCam = cameraPosition - vWorld;
       float dist = length(toCam);
       float fade = 1.0 - smoothstep(fadeStart, fadeEnd, dist);
@@ -149,7 +135,7 @@ const PuddleShader = {
       #include <colorspace_fragment>
     }
   `,
-};
+});
 
 export type Puddles = {
   mesh: THREE.Mesh;
@@ -159,21 +145,18 @@ export type Puddles = {
   dispose: () => void;
 };
 
-// Plane extent in z: the north stub end to A2's south kerb.
-const Z0 = -CROSS_LEN;
-const Z1 = AV2_Z + AV_HALF;
-
 // rain: drops draw rings in the water
-export function createPuddles(rain: boolean): Puddles {
+export function createPuddles(roads: RoadMask, rain: boolean): Puddles {
   const P = RENDER.puddles;
-  const geo = new THREE.PlaneGeometry(2 * (SIDE_X + AV_HALF), Z1 - Z0);
+  const { x0, x1, z0, z1 } = roads.area;
+  const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
   const mesh = new Reflector(geo, {
     color: P.tint,
     textureWidth: P.textureWidth,
     textureHeight: P.textureHeight,
     clipBias: 0.003,
     multisample: P.samples,
-    shader: PuddleShader,
+    shader: puddleShader(roads),
   });
   // The Reflector draws its image from onBeforeRender, in the middle of the main render. three.js then keeps a
   // second set of light state for the nested render, and every lit material looks changed twice per frame: its
@@ -181,7 +164,7 @@ export function createPuddles(rain: boolean): Puddles {
   const draw = mesh.onBeforeRender;
   mesh.onBeforeRender = () => {};
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set(0, 0.015, (Z0 + Z1) / 2); // after the rotation the plane lies in x/z, centred between the stub end and A2's far kerb
+  mesh.position.set((x0 + x1) / 2, 0.015, (z0 + z1) / 2); // after the rotation the plane lies in x/z
   mesh.renderOrder = -1; // before the additive lamp glows lying on the road
   mesh.raycast = () => {}; // not solid: bullets pass through to the asphalt
   const m = mesh.material as THREE.ShaderMaterial;

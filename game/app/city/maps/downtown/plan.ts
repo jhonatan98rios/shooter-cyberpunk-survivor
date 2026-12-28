@@ -4,6 +4,9 @@
 // Perpendicular streets at x = CONNECTOR_X join A1 and A2. The x = 0 street also continues north of A1 as a dead end.
 // North side = z < 0, south side = z > 0. Every building FRONT faces the street it belongs to.
 // This file is the source of truth for the numbers (see also README.md §6-§7).
+import { ASSETS, type AssetKey } from "../../config/assets";
+import type { Rect } from "../../core/collision";
+import { footprint, type Lot, type Side } from "../lot";
 
 // ---- Avenue cross-section (z) ----------------------------------------------------------------
 export const MEDIAN_HALF = 2; //        median strip 4 m
@@ -63,51 +66,12 @@ export const BEND_KERB_IN = BUILD_LINE - AV_HALF; //  6: kerb radius inside the 
 export const BEND_KERB_OUT = BUILD_LINE + AV_HALF; // 30: outside
 
 // How far a point is from the centre line of the ring: less than AV_HALF is on its asphalt, less than MEDIAN_HALF on
-// the median. The centre line is a rectangle with corners rounded by BUILD_LINE. world/puddles.ts has the same in GLSL.
+// the median. The centre line is a rectangle with corners rounded by BUILD_LINE. puddles.ts has the same in GLSL.
 export function ringDistance(x: number, z: number): number {
   const qx = Math.abs(x) - BEND_X;
   const qz = Math.abs(z - AV2_Z / 2) - (AV2_Z / 2 - BUILD_LINE);
   return Math.abs(Math.min(Math.max(qx, qz), 0) + Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - BUILD_LINE);
 }
-
-// ---- Heights ---------------------------------------------------------------------------------
-export const KERB_H = 0.16; //          sidewalk top above asphalt
-export const LOT_Y = 0.14; //           lot ground top; buildings stand here
-
-// ---- Assets: REAL footprints (ground slab stripped), front = +Z in the model --------------------
-// w = width along the street, d = depth, h = height. Measured with the ground slab removed (see README.md §6).
-export type AssetKey =
-  | "money_tower"
-  | "tower"
-  | "brutalist"
-  | "building"
-  | "construction"
-  | "fastfood"
-  | "grocery"
-  | "neon_mall"
-  | "soviet"
-  | "bank"
-  | "police";
-
-// `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
-// vertices are all below this local Y are cut at load time.
-// `wall`: where the walls really stand near the ground, as metres inside the footprint (steps, canopies and signs
-// reach further out). The side walls are `side` in, and start `front` behind the front edge; the back wall is `back` in.
-// Measured on the GLBs between 0.6 and 5 m up, both sides alike: the larger number. Only fences use it.
-export type Wall = { front: number; side: number; back: number };
-export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; trimBelow?: number; dropRods?: string }> = {
-  money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, wall: { front: 2.5, side: 0.5, back: 0.4 }, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
-  tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4, wall: { front: 2, side: 1.6, back: 1.1 } },
-  brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6, wall: { front: 1, side: 0.7, back: 0 } },
-  building: { file: "cyberpunk_building_v2", w: 16, d: 14, h: 24.7, wall: { front: 2.5, side: 2.3, back: 2.3 } },
-  construction: { file: "building_under_construction", w: 35.6, d: 22, h: 19.7, wall: { front: 9.5, side: 8.3, back: 1.8 } },
-  fastfood: { file: "future_fastfood", w: 19.8, d: 14.1, h: 11.9, wall: { front: 2, side: 1, back: 0.6 } },
-  grocery: { file: "cyberpunk_grocery_v2", w: 27, d: 17, h: 10, wall: { front: 7, side: 5.6, back: 1.1 } },
-  neon_mall: { file: "neon_grocery", w: 49.9, d: 30.6, h: 26, wall: { front: 8, side: 2.4, back: 1.6 } },
-  soviet: { file: "soviet_u_block_optimized", w: 85.3, d: 29.8, h: 39.7, wall: { front: 3.5, side: 0.7, back: 2.6 } },
-  bank: { file: "cyberpunk_bank_v2", w: 60.4, d: 44.7, h: 56, wall: { front: 5.5, side: 5.3, back: 3 } },
-  police: { file: "future_police_station", w: 46.6, d: 25.2, h: 35.1, wall: { front: 4, side: 1.2, back: 1.2 } },
-};
 
 // ---- Lot sequences ---------------------------------------------------------------------------
 // gap = free metres before the lot (0 = shared wall; 2-3 m = service passage between buildings).
@@ -142,31 +106,6 @@ const NE: Seq = [
   { asset: "tower", gap: 3 },
   { asset: "brutalist", gap: 2 },
 ];
-
-export type Side = "N" | "S" | "E" | "W";
-
-// side = where the lot sits; its front always faces the street it belongs to.
-//   N / S: on an avenue, north / south of it (front faces the avenue, front edge on z = line)
-//   E / W: on a connector or side avenue, east / west of it (front faces the street, front edge on x = line)
-export type Lot = {
-  id: string;
-  asset: AssetKey;
-  side: Side;
-  c: number; //    centre along the street (x for N/S, z for E/W)
-  line: number; // ABSOLUTE coordinate of the front edge on the perpendicular axis (z for N/S, x for E/W)
-  w: number; //    planned width along the street
-  d: number; //    depth away from the street
-};
-
-export type Rect = { x0: number; x1: number; z0: number; z1: number };
-
-// Ground footprint of a lot: the front edge is on `line`, the depth runs away from the street.
-export function footprint(l: Lot): Rect {
-  if (l.side === "N") return { x0: l.c - l.w / 2, x1: l.c + l.w / 2, z0: l.line - l.d, z1: l.line };
-  if (l.side === "S") return { x0: l.c - l.w / 2, x1: l.c + l.w / 2, z0: l.line, z1: l.line + l.d };
-  if (l.side === "E") return { x0: l.line, x1: l.line + l.d, z0: l.c - l.w / 2, z1: l.c + l.w / 2 };
-  return { x0: l.line - l.d, x1: l.line, z0: l.c - l.w / 2, z1: l.c + l.w / 2 };
-}
 
 // ---- Junctions -------------------------------------------------------------------------------
 // Every connector meets A1 from the south and A2 from the north. The x = NORTH_STUB_X street also crosses A1

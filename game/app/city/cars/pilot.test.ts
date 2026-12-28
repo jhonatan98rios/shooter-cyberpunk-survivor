@@ -3,10 +3,11 @@ import { PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
 import { OFFICER } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { rectFromCentre } from "../core/collision";
-import { AV2_Z, ASPHALT, FENCES, footprint, LOTS } from "../plan";
+import { AV2_Z, ASPHALT, FENCES, LOTS } from "../maps/downtown/plan";
+import { footprint } from "../maps/lot";
 import { Car } from "./car";
 import { moveCars } from "./motion";
-import { parkingSpots } from "./parking";
+import { parkingSpots } from "../maps/downtown/parking";
 import { arrival, Pilot } from "./pilot";
 
 const RECTS = [...LOTS.map(footprint), ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];

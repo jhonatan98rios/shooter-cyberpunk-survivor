@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Rect } from "../../core/collision";
 import {
   ASPHALT,
   AV2_Z,
@@ -19,10 +20,9 @@ import {
   bendPoint,
   onKerb,
   ringDistance,
-  footprint,
   nearestRoad,
-  type Rect,
 } from "./plan";
+import { footprint } from "../lot";
 
 // Layout invariants: buildings never overlap each other, ids are unique, fences seal gaps without
 // sitting inside a building.

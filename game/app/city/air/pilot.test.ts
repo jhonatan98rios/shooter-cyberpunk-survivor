@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { HELICOPTER as H } from "../config/helicopter";
 import { mulberry32 } from "../core/math";
 import { pathLength, type Point } from "../enemies/nav";
-import { ASSETS, footprint, LOTS } from "../plan";
+import { ASSETS } from "../config/assets";
+import { LOTS } from "../maps/downtown/plan";
+import { footprint } from "../maps/lot";
 import { arrivalPoint, Pilot, type Prey } from "./pilot";
 
 const ONE = { health: 1, damage: 1 };

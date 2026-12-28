@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RENDER } from "../config/render";
 import type { Quality } from "../config/quality";
 import { mulberry32 } from "../core/math";
-import type { LampHead, LedRun, NeonPoint } from "../neon";
+import type { LampHead, LedRun, NeonPoint } from "./neon";
 
 // Light in the damp night air: a soft halo around every lamp head, and low mist on the street in the colour of the
 // light next to it: lamps, shopfronts and the LED lines of the medians. Fake and cheap: flat cards turned to the camera

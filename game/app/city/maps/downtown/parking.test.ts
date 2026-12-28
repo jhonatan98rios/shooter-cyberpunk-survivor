@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { PANAMERA, PARKING } from "../config/cars";
-import { ASPHALT, footprint, LOTS, nearJunction, AVENUES, onKerb, SIDE_X } from "../plan";
-import { Car } from "./car";
+import { PANAMERA, PARKING } from "../../config/cars";
+import { ASPHALT, LOTS, nearJunction, AVENUES, onKerb, SIDE_X } from "./plan";
+import { footprint } from "../lot";
+import { Car } from "../../cars/car";
 import { parkingSpots } from "./parking";
 
 const spots = parkingSpots(PANAMERA);

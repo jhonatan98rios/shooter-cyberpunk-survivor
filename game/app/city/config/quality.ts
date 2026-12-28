@@ -20,7 +20,7 @@ export type Quality = {
   shadowMap: number; // sun shadow map size, texels per side
   outline: boolean; // ink outline pass: one extra render of the scene
   puddles: boolean; // reflecting puddles: one extra render of the scene
-  lightSpots: number; // pooled spot lights that follow the viewer (neon.ts)
+  lightSpots: number; // pooled spot lights that follow the viewer (world/neon.ts)
   lightPoints: number; // pooled point lights that follow the viewer
   accents: 4 | 2 | 0; // coloured lights at the two crossings
   muzzleLight: boolean; // the player's shots light the street

@@ -7,11 +7,12 @@ import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
-import { KERB_H, onKerb } from "../plan";
+import { KERB_H } from "../config/world";
+import { onKerb } from "../maps/downtown/plan";
 import { Car, runOverDamage, type Pose } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
-import { parkingSpots } from "./parking";
+import { parkingSpots } from "../maps/downtown/parking";
 
 // Every car in the city: loads the models, parks the Panameras, moves the cars that roll and draws them all.
 // Each part of a model is one InstancedMesh for all the cars of that type, so the draw calls do not depend on how many

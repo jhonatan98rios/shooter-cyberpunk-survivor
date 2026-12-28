@@ -13,7 +13,7 @@ import type { Input } from "../player/input";
 import type { Movement } from "../player/movement";
 import type { Stance } from "../player/stance";
 import type { PlayerStats } from "../player/stats";
-import type { FENCES, ViewName } from "../plan";
+import type { FENCES, ViewName } from "../maps/downtown/plan";
 import type { Weapon } from "../weapons/weapon";
 import type { Lots, PlacedInfo } from "../world/lots";
 import type { WeaponId } from "../config/weapons";

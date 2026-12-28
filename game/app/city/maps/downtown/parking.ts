@@ -1,7 +1,7 @@
-import { PARKING, type CarType } from "../config/cars";
-import { mulberry32, rand, randIn } from "../core/math";
-import { AV2_Z, AV_HALF, AVENUES, avenueSpans, BEND_X, BUILD_LINE, CONNECTOR_X, CONNECTOR_Z0, CONNECTOR_Z1, CROSS_HALF, CROSS_LEN, NORTH_STUB_X, SIDE_X } from "../plan";
-import type { Pose } from "./car";
+import { PARKING, type CarType } from "../../config/cars";
+import { mulberry32, rand, randIn } from "../../core/math";
+import { AV2_Z, AV_HALF, AVENUES, avenueSpans, BEND_X, BUILD_LINE, CONNECTOR_X, CONNECTOR_Z0, CONNECTOR_Z1, CROSS_HALF, CROSS_LEN, NORTH_STUB_X, SIDE_X } from "./plan";
+import type { Pose } from "../../cars/car";
 
 // Where cars are parked: along every straight kerb, facing the way the traffic goes (it drives on the right), with
 // random gaps from a fixed seed. Pure, so it is unit tested.

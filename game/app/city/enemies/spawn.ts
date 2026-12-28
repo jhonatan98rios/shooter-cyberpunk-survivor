@@ -1,6 +1,6 @@
 import type { Rect } from "../core/collision";
 import { rand } from "../core/math";
-import { nearestRoad, ROADS, type Road } from "../plan";
+import { nearestRoad, ROADS, type Road } from "../maps/downtown/plan";
 import { hasLineOfSight, pathLength, type Point } from "./nav";
 import type { EnemyType } from "./types";
 

@@ -1,4 +1,7 @@
-// Street dressing and light pools. Layout of the avenue itself (lots, widths, views) is in plan.ts.
+// Heights of the ground, street dressing and light pools, for every map. The layout of a map (lots, widths, views) is in maps/.
+
+export const KERB_H = 0.16; // m, sidewalk top above asphalt
+export const LOT_Y = 0.14; //  m, lot ground top; buildings stand here
 
 export const STREET_COLORS = {
   asphalt: 0x2b2e38,
