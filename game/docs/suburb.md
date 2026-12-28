@@ -81,4 +81,12 @@ The city stopped the collection on purpose. Its notice is on the skip (COLLECTIO
 - Nothing breaks them, and they are not lots (`CityMap.props`). Their solids are ledges: the player can stand on them with the super jump, enemies walk around them.
 - They are cover: whoever crouches behind one cannot be seen from the middle of the street. Enemies walk to a place from which they can see him (`aroundLow` in `enemies/brain.ts`).
 
-Not started: graffiti, old cars, other houses.
+### Old cars
+
+| Model | Source | State |
+|---|---|---|
+| Old car 01: a faded blue sedan of no brand, 4.2 × 1.7 m | `art/props/suburb_cars.py` | Waiting for review, not in the game |
+
+They are older than their owners and still run, because somebody repairs them: a door from another car, plastic for the window that broke, a bumper on a wire. The drums on the roof are for water, which the neighbourhood fetches itself. NOT FOR SALE is about the car and about the land. Each wheel is an object of its own, so a car can stand there or be made to drive.
+
+Not started: graffiti, other houses.
