@@ -33,8 +33,9 @@ exec(compile(open(SOURCE).read(), SOURCE, 'exec'), H)
 SKIRT = 0.2                                  # m
 SIZE = {'colour': 2048, 'glow': 1024, 'surface': 512}  # px
 AO = {'distance': 0.9, 'least': 0.45}        # m; light left in the deepest corner
-GLOW_MAX = 3.5                               # the strongest lamp; the studio has much stronger ones
-LIGHT = 1.0                                  # of what the lamps throw on the walls
+GLOW_MAX = 2.5                               # the strongest lamp; the studio has much stronger ones
+LUMINANCE = 1.2                              # of any lamp at most, as RENDER.emissiveMaxLuminance in the game: more would bloom over the signs
+LIGHT_MAX = 0.9                              # of what the lamps throw on the walls: next to them it levels off, or a sign under its LED would be white
 THIN = {'frame', 'iron', 'pvc', 'cable', 'metal', 'rust'}  # materials of the details ...
 KEEP = {'Shelves', 'Shutter_frames', 'Freezer_lid', 'Car_engine', 'Car_hubs', 'Rack', 'Till', 'Tools', 'Compressor_motor'}  # ... but for these
 GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props'}  # what reaches the ground of the lot
@@ -97,7 +98,7 @@ def emission(m):
 def colour(m):
     tree, node, base = m.node_tree, emission(m), principled(m).inputs['Base Color']
     ao = tree.nodes.new('ShaderNodeAmbientOcclusion')
-    ao.samples, ao.inputs['Distance'].default_value = 8, AO['distance']
+    ao.samples, ao.inputs['Distance'].default_value = 2, AO['distance']
     ramp = tree.nodes.new('ShaderNodeMapRange')
     ramp.inputs['To Min'].default_value = AO['least']
     tree.links.new(ao.outputs['AO'], ramp.inputs['Value'])
@@ -118,12 +119,23 @@ def surface(m):
 
 def lamps(m):
     p = principled(m)
-    k = min(GLOW_MAX, p.inputs['Emission Strength'].default_value) / GLOW_MAX
+    r, g, b = p.inputs['Emission Color'].default_value[:3]
+    bright = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    k = min(GLOW_MAX, LUMINANCE / max(bright, 1e-3), p.inputs['Emission Strength'].default_value) / GLOW_MAX
     emission(m).inputs[0].default_value = (*(c * k for c in p.inputs['Emission Color'].default_value[:3]), 1)
 
 
 def studio(m):
     m.node_tree.links.new(principled(m).outputs[0], output(m).inputs['Surface'])
+
+
+def smooth(px):
+    """Takes the grain out of a bake: the middle one of 3 x 3 pixels, and then a small blur."""
+    around = lambda p: np.stack([np.roll(p, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    px = np.median(around(px), 0)
+    for _ in range(2):
+        px = around(px).mean(0)
+    return px
 
 
 def srgb(x):
@@ -173,8 +185,10 @@ def run(name):
     base = bake(body, SIZE['colour'], colour)
     rough = bake(body, SIZE['surface'], surface, samples=1)
     glow = bake(body, SIZE['glow'], lamps, samples=4)
-    light = bake(body, SIZE['glow'], studio, 'DIFFUSE', 96, pass_filter={'DIRECT', 'INDIRECT', 'COLOR'})
-    glow = np.clip(glow + light * LIGHT / GLOW_MAX, 0, 1)
+    light = smooth(bake(body, SIZE['glow'], studio, 'DIFFUSE', 64, pass_filter={'DIRECT', 'INDIRECT'}))
+    n = SIZE['colour'] // SIZE['glow']
+    paint = base.reshape(SIZE['glow'], n, SIZE['glow'], n, 3).mean((1, 3))
+    glow = np.clip(glow + paint * light / (1 + light / LIGHT_MAX) / GLOW_MAX, 0, 1)
 
     m = bpy.data.materials.new('Suburb_Body')
     m.use_nodes = True
