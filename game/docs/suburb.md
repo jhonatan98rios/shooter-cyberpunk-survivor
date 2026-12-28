@@ -39,6 +39,9 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 | House 03: 4 m wide, 14 m deep, three floors that lean over the alley, the last one of bare brick | `art/buildings/suburb_houses.py` | In the game |
 | Market 01: Zé's market, a small shop that is no chain; he lives above it and sells to the neighbourhood | `art/buildings/suburb_houses.py` | In the game |
 | Workshop 01: Tonho's tires and repairs, the building of Market 01 in blue. The broken car half out of it is part of the model and cannot be stolen | `art/buildings/suburb_houses.py` | In the game |
+| Mansion 01: the house of the drug boss at the end of the street, 30 × 28 m with its forecourt | `art/buildings/suburb_houses.py` | Waiting for review, not in the game |
+
+The drug boss is not an enemy in the game, at least for now. His house is built like its neighbours, slabs and plaster, with a lot of money on top: black stone, gold, a pool on the roof. It is painted every year, and water and power never fail there. A lookout of sandbags, cameras and slits for windows say what he lives from; the gate stands open. The golden jaguars are there because animals are close to legends in this world.
 
 ### Broken versions
 
@@ -62,4 +65,4 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 
 One market, one workshop, one grocery with neon; the three houses repeat. The market is on the north street close to the start, the workshop on the inner side of the south street, the grocery 37 m farther east across that street.
 
-Not started: the house of the crime boss, graffiti, skips, garbage, old cars, other houses.
+Not started: graffiti, skips, garbage, old cars, other houses.

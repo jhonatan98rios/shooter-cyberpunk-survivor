@@ -4,6 +4,8 @@ House01: one floor, beige. House02: the same house in white, with a second floor
 House03: 4 m wide, 14 m deep, three floors that lean to one side, the last one of bare brick, never finished.
 Market01: a small shop, the owner lives above it. One LED strip over a painted sign, nothing else.
 Workshop01: the same building as a workshop for tires and repairs, with a broken car half out of it. The car is part of the model.
+Mansion01: the house of the drug boss, at the end of the street. The slabs and the plaster of its neighbours with a lot of
+money on top: black stone, gold, a pool on the roof. Water and power never fail here.
 Run inside Blender (exec, or the text editor), then build("House02") and, for the pictures, stage("House02"). Each house
 has its own scene of the same name; no other is touched.
 Units: metres. Front towards -Y, x along the street, ground at z = 0. The look is procedural and has to be baked for the game.
@@ -33,6 +35,7 @@ HOUSES = {
                  "sign": ("ZÉ'S MARKET", 0.5, (0.05, 0.15, 0.10)), "led": ((0.3, 1, 0.6), (0.16, 1.0, 0.45)), "card": ("NO CREDIT TODAY\nTRY TOMORROW", 0.095), "banner": ("NOT FOR SALE", 0.27)},
     "Workshop01": {"floors": 2, "paint": (0.17, 0.27, 0.40), "dirt": (0.06, 0.055, 0.05), "shift": 211, "lit": {(1, 1)}, "shape": "workshop",
                    "sign": ("TONHO'S TIRES & REPAIR", 0.4, (0.24, 0.035, 0.025)), "led": ((1, 0.6, 0.25), (1.0, 0.36, 0.06)), "card": ("IF IT ROLLS\nWE FIX IT", 0.15), "banner": ("WE ARE STAYING", 0.24)},
+    "Mansion01": {"floors": 2, "paint": (0.76, 0.68, 0.53), "dirt": (0.16, 0.13, 0.10), "shift": 307, "kept": True, "lit": set(), "shape": "mansion"},
 }
 
 
@@ -40,7 +43,7 @@ def kit(NAME):
     """An empty scene for the house, its materials and the mesh helpers."""
     spec = HOUSES[NAME]
     floors = spec["floors"]
-    PRE = NAME[0] + str(int(NAME[-2:])) + "_"
+    PRE = ("Man" if NAME.startswith("Mansion") else NAME[0]) + str(int(NAME[-2:])) + "_"
     TOP_CEIL, TOP = CEIL + (floors - 1) * STOREY, ROOF + (floors - 1) * STOREY
 
     scene = bpy.data.scenes.get(NAME) or bpy.data.scenes.new(NAME)
@@ -134,8 +137,9 @@ def kit(NAME):
         L(bump.outputs[0], p.inputs["Normal"])
         return m
 
-    WALL = material("wall", spec["paint"], 0.9, wear=(spec["dirt"], 0.6, (0.36, 0.33, 0.29)))
-    CONCRETE = material("concrete", (0.40, 0.385, 0.36), 0.92, wear=((0.09, 0.085, 0.075), 0.65, None))
+    kept = spec.get("kept")  # painted every year: hardly any dirt, no bare patches
+    WALL = material("wall", spec["paint"], 0.9, wear=(spec["dirt"], 0.16 if kept else 0.6, None if kept else (0.36, 0.33, 0.29)))
+    CONCRETE = material("concrete", (0.40, 0.385, 0.36), 0.92, wear=((0.09, 0.085, 0.075), 0.4 if kept else 0.65, None))
     RED = material("floor", (0.27, 0.065, 0.04), 0.45, wear=((0.10, 0.05, 0.04), 0.5, None))  # red waxed cement
     WOOD = material("wood", (0.16, 0.07, 0.03), 0.55)
     FRAME = material("frame", (0.62, 0.61, 0.58), 0.4, 0.3)
@@ -280,7 +284,7 @@ def kit(NAME):
 
 def build(NAME):
     k = kit(NAME)
-    {"wide": wide, "narrow": narrow, "market": market, "workshop": workshop}[HOUSES[NAME].get("shape", "wide")](k)
+    {"wide": wide, "narrow": narrow, "market": market, "workshop": workshop, "mansion": mansion}[HOUSES[NAME].get("shape", "wide")](k)
     own = [o for o in k.scene.collection.objects if not o.name.startswith(("Stage", "Cam"))]
     print(NAME, "objects", len(own), "triangles", sum(len(p.vertices) - 2 for o in own for p in o.data.polygons))
     return own
@@ -806,6 +810,317 @@ def workshop(kit):
     add("Tub_water", bm, material("water", (0.03, 0.05, 0.05), 0.04))
 
 
+# ---- Mansion01 ----
+GW, GD = 30.0, 28.0   # with its forecourt
+FORE = 10.0           # how deep that is: the wings on both sides of it reach the street, the main house starts behind it
+WING = 7.0            # x where the wings begin, on both sides
+PENT = (3.0, 13.0, 18.5, 26.5)  # a third floor on a part of the roof: x0, x1, y0, y1
+
+
+def big_cat(kit, name, x, y, z, mat, size=1.0, mirror=1):
+    """A jaguar that sits and looks at the street, about 1.5 m high. Balls and tubes that are melted into one."""
+    bm = bmesh.new()
+
+    def ball(cx, cy, cz, rx, ry, rz, tilt=0.0):
+        m = Matrix.Translation((cx, cy, cz)) @ Matrix.Rotation(tilt, 4, "X") @ Matrix.Diagonal((rx, ry, rz, 1))
+        bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=1, matrix=m)
+    ball(0, 0.22, 0.34, 0.27, 0.34, 0.33)                 # rump
+    ball(0, 0.02, 0.60, 0.22, 0.24, 0.42, 0.42)           # back
+    ball(0, -0.15, 0.74, 0.25, 0.23, 0.30, 0.1)           # chest
+    ball(0, -0.17, 0.98, 0.19, 0.20, 0.21, 0.25)         # neck
+    ball(0, -0.27, 1.17, 0.205, 0.20, 0.17)               # head
+    ball(0, -0.46, 1.12, 0.12, 0.11, 0.085)              # muzzle
+    ball(0, -0.42, 1.04, 0.095, 0.11, 0.055)              # jaw
+    for s in (-1, 1):
+        ball(s * 0.15, -0.20, 1.31, 0.055, 0.035, 0.05)     # ears
+        ball(s * 0.13, -0.32, 1.11, 0.085, 0.09, 0.08)     # cheeks
+        ball(s * 0.23, 0.14, 0.24, 0.12, 0.29, 0.22)      # thighs
+        ball(s * 0.25, -0.17, 0.06, 0.08, 0.17, 0.06)     # hind paws
+        ball(s * 0.14, -0.17, 0.66, 0.10, 0.12, 0.19)     # shoulders
+        kit.tube(bm, (s * 0.13, -0.24, 0.05), (s * 0.13, -0.19, 0.66), 0.078, 12, 0.105)
+        ball(s * 0.13, -0.29, 0.055, 0.08, 0.12, 0.055)   # paws
+    path = [(0.05, 0.50, 0.08), (0.24, 0.52, 0.06), (0.40, 0.36, 0.06), (0.43, 0.12, 0.06), (0.38, -0.06, 0.07)]
+    for p, q in zip(path, path[1:]):
+        kit.tube(bm, p, q, 0.045, 10)
+        ball(*q, 0.046, 0.046, 0.046)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me)
+    kit.scene.collection.objects.link(o)
+    for kind, values in (("REMESH", {"mode": "VOXEL", "voxel_size": 0.022}), ("SMOOTH", {"iterations": 5, "factor": 0.5}), ("DECIMATE", {"ratio": 0.12})):
+        mod = o.modifiers.new(kind, kind)
+        for k, v in values.items():
+            setattr(mod, k, v)
+    kit.scene.view_layers[0].update()
+    done = bpy.data.meshes.new_from_object(o.evaluated_get(kit.scene.view_layers[0].depsgraph))
+    bpy.data.objects.remove(o)
+    done.transform(Matrix.Translation((x, y, z)) @ Matrix.Diagonal((size * mirror, size, size, 1)))
+    if mirror < 0:
+        done.flip_normals()
+    done.materials.clear(); done.materials.append(mat)
+    for f in done.polygons:
+        f.use_smooth = True
+    kit.scene.collection.objects.link(bpy.data.objects.new(name, done))
+
+
+def mansion(kit):
+    wall, boxes, tube, add, material = kit.wall, kit.boxes, kit.tube, kit.add, kit.material
+    WALL, CONCRETE, IRON, METAL, LAMP, WOOD, GLASS = kit.WALL, kit.CONCRETE, kit.IRON, kit.METAL, kit.LAMP, kit.WOOD, kit.GLASS
+    STONE = material("stone", (0.022, 0.021, 0.024), 0.22)       # polished black stone
+    GOLD = material("gold", (0.80, 0.50, 0.13), 0.28, 0.9)
+    MARBLE = material("marble", (0.72, 0.70, 0.66), 0.3)
+    LED = material("led", (1, 0.15, 0.1), 0.4, emit=((1.0, 0.05, 0.03), 9))
+    WARM = material("window_lit", (0.5, 0.3, 0.14), 0.3, emit=((1.0, 0.42, 0.12), 0.75))
+    DRAPE = material("drape", (0.30, 0.03, 0.03), 0.9, emit=((1.0, 0.10, 0.03), 0.12))
+    a, b, y0, y1 = -GW / 2, GW / 2, FORE, GD
+    TOP, U = ROOF + STOREY, ROOF + 0.05
+    PTOP = TOP + STOREY
+
+    # ---- walls ----
+    side = lambda f: [("glass", 1.6, 3.2, f + 0.9, f + 2.3), ("glass", 6.0, 7.6, f + 0.9, f + 2.3), ("glass", 11.0, 12.6, f + 0.9, f + 2.3), ("glass", 14.8, 16.4, f + 0.9, f + 2.3)]
+    for z0, z1, f in ((0.0, CEIL, FLOOR), (ROOF, ROOF + STOREY - 0.25, U)):
+        up = z0 > 0
+        # the main house: openings at x from the middle, the front is filled by hand below
+        front = [("open", 15 + p, 15 + q, f + (0.0 if door else 0.7), f + 2.55) for p, q, door in ((-1.5, 1.5, True), *(() if not up else ((-13.4, -8.6, False), (-6.6, -3.6, False), (3.6, 6.6, False), (8.6, 13.4, False))), *(() if up else ((-6.4, -3.6, False), (3.6, 6.4, False))))]
+        wall((a, y0), (1, 0), GW, front, z0, z1)
+        wall((b, y0), (0, 1), y1 - y0, side(f), z0, z1)
+        wall((b, y1), (-1, 0), GW, [("glass", u, u + 1.8, f + 0.9, f + 2.3) for u in (2, 6.5, 19, 24)] + [("glass" if up else "door", 14, 15.1, f + (0.9 if up else 0), f + 2.3)], z0, z1)
+        wall((a, y1), (0, -1), y1 - y0, side(f), z0, z1)
+    # the wings: a garage on the left, the guards on the right
+    wall((a, 0), (1, 0), -WING - a, [("open", 0.7, 3.7, 0.05, 2.6), ("open", 4.3, 7.3, 0.05, 2.6)])
+    wall((-WING, 0), (0, 1), FORE, [("door", 6.6, 7.6, FLOOR, FLOOR + 2.15), ("glass", 2.0, 3.6, 1.3, 2.4)])
+    wall((a, FORE), (0, -1), FORE, [("glass", 3.0, 4.6, 1.5, 2.4)])
+    slit = lambda u: ("glass", u, u + 1.1, 1.45, 1.85)
+    wall((WING, 0), (1, 0), b - WING, [slit(1.1), slit(3.45), slit(5.8)])
+    wall((WING, FORE), (0, -1), FORE, [("door", 2.4, 3.4, FLOOR, FLOOR + 2.15), slit(5.0), slit(7.6)])
+    wall((b, 0), (0, 1), FORE, [slit(2.0), slit(6.0)])
+    # the third floor
+    p0, p1, q0, q1 = PENT
+    wall((p0, q0), (1, 0), p1 - p0, [("open", 0.8, 6.2, TOP + 0.1, TOP + 2.5), ("door", 7.6, 8.6, TOP + 0.05, TOP + 2.2)], TOP, PTOP - 0.25)
+    wall((p1, q0), (0, 1), q1 - q0, [("glass", 1.5, 3.1, TOP + 0.9, TOP + 2.3), ("glass", 5.0, 6.6, TOP + 0.9, TOP + 2.3)], TOP, PTOP - 0.25)
+    wall((p1, q1), (-1, 0), p1 - p0, [("glass", 2, 3.6, TOP + 0.9, TOP + 2.3), ("glass", 6, 7.6, TOP + 0.9, TOP + 2.3)], TOP, PTOP - 0.25)
+    wall((p0, q1), (0, -1), q1 - q0, [("glass", 2, 4.4, TOP + 0.9, TOP + 2.3)], TOP, PTOP - 0.25)
+    kit.finish_walls()
+
+    # ---- big windows without grilles: dark mirrors in gold frames, some with the light on ----
+    panes, lit, frames, drapes = [], [], [], []
+
+    def big(x0, x1, z0, z1, y, n, on=False):
+        (lit if on else panes).append((x0, x1, y + 0.12, y + 0.16, z0, z1))
+        if on:  # curtains in folds, drawn half open
+            for s in (-1, 1):
+                for i in range(6):
+                    c = (x0 if s < 0 else x1) - s * (0.09 + i * (x1 - x0) * 0.045)
+                    drapes.append((c - 0.055, c + 0.055, y + (0.085 if i % 2 else 0.10), y + 0.12, z0, z1))
+        e = 0.05
+        frames.extend([(x0, x1, y + 0.03, y + 0.12, z0, z0 + e), (x0, x1, y + 0.03, y + 0.12, z1 - e, z1)])
+        frames.extend((x - e / 2, x + e / 2, y + 0.03, y + 0.12, z0 + e, z1 - e) for x in (x0 + e / 2, x1 - e / 2, *(x0 + (x1 - x0) * i / n for i in range(1, n))))
+    f = U
+    for x0, x1, n, on in ((-13.4, -8.6, 4, False), (-6.6, -3.6, 3, True), (3.6, 6.6, 3, False), (8.6, 13.4, 4, True)):
+        big(x0, x1, f + 0.7, f + 2.55, y0, n, on)
+    for x0, x1, on in ((-6.4, -3.6, True), (3.6, 6.4, True)):
+        big(x0, x1, FLOOR + 0.7, FLOOR + 2.55, y0, 3, on)
+    big(-1.5, 1.5, U, U + 2.55, y0, 4, True)
+    big(p0 + 0.8, p0 + 6.2, TOP + 0.1, TOP + 2.5, q0, 5, True)
+    boxes("Mirrors", GLASS, panes)
+    boxes("Windows_lit", WARM, lit)
+    boxes("Drapes", DRAPE, drapes)
+    boxes("Gold_frames", GOLD, frames)
+
+    # ---- slabs. The roofs are to run on: whatever stands there keeps to the edges ----
+    o = 0.45
+    boxes("Slabs", CONCRETE, [(a - 0.1, b + 0.1, y0 - 0.12, y1 + 0.1, CEIL, ROOF), (a - o, b + o, y0 - 0.9, y1 + o, TOP - 0.25, TOP), (p0 - 0.4, p1 + 0.4, q0 - 1.1, q1 + 0.4, PTOP - 0.25, PTOP)]
+          + [(min(s * WING, s * b) - (0.35), max(s * WING, s * b) + 0.35, -0.5, FORE - 0.12, CEIL, ROOF) for s in (-1, 1)])
+    boxes("Gold_edges", GOLD, [(a - o - 0.02, b + o + 0.02, y0 - 0.93, y0 - 0.9, TOP - 0.17, TOP - 0.08), (p0 - 0.42, p1 + 0.42, q0 - 1.13, q0 - 1.1, PTOP - 0.17, PTOP - 0.08)]
+          + [(min(s * WING, s * b) - 0.37, max(s * WING, s * b) + 0.37, -0.53, -0.5, CEIL + 0.08, CEIL + 0.17) for s in (-1, 1)])
+    t, h = 0.15, PARAPET
+    ring = lambda x0, x1, w0, w1, z, front=True: ([(x0, x1, w0, w0 + t, z, z + h)] if front else []) + [(x0, x1, w1 - t, w1, z, z + h), (x0, x0 + t, w0 + t * front, w1 - t, z, z + h), (x1 - t, x1, w0 + t * front, w1 - t, z, z + h)]
+    walls_up = ring(a, b, y0, y1, TOP) + ring(p0, p1, q0, q1, PTOP)
+    for s in (-1, 1):
+        x0, x1 = min(s * WING, s * b), max(s * WING, s * b)
+        walls_up += [(x0, x1, 0, t, ROOF, ROOF + h), (x0, x0 + t, t, y0 - 0.12, ROOF, ROOF + h), (x1 - t, x1, t, y0 - 0.12, ROOF, ROOF + h)]
+    boxes("Parapet", WALL, walls_up)
+    boxes("Coping", STONE, [(x0 - 0.04, x1 + 0.04, w0 - 0.04, w1 + 0.04, z1, z1 + 0.05) for x0, x1, w0, w1, z0, z1 in walls_up])
+
+    # ---- black stone on the front, the portal with its columns, the balcony over the door ----
+    skin = 0.05
+    stone = [(x0, x1, y0 - skin, y0, 0, CEIL) for x0, x1 in ((-WING, -6.4), (-3.6, -1.5), (1.5, 3.6), (6.4, WING))]
+    stone += [(x0, x1, y0 - skin, y0, z0, z1) for x0, x1 in ((-6.4, -3.6), (3.6, 6.4)) for z0, z1 in ((0, FLOOR + 0.7), (FLOOR + 2.55, CEIL))]
+    stone += [(-1.5, 1.5, y0 - skin, y0, FLOOR + 2.55, CEIL)]
+    stone += [(x0, x1, y0 - skin, y0, ROOF, TOP - 0.25) for x0, x1 in ((-3.0, -1.5), (1.5, 3.0), (-8.1, -7.1), (7.1, 8.1))]
+    stone += [(WING, b + 0.02, -skin, 0, 0, 0.7)]
+    stone += [(x0, x1, -skin, 0, 0, CEIL) for x0, x1 in ((a - 0.02, a + 0.7), (a + 3.7, a + 4.3), (a + 7.3, -WING))] + [(x0, x1, -skin, 0, 2.6, CEIL) for x0, x1 in ((a + 0.7, a + 3.7), (a + 4.3, a + 7.3))]
+    stone += [(min(s * 4.2, s * WING), max(s * 4.2, s * WING), -skin, 0, 0, 0.7) for s in (-1, 1)]
+    boxes("Stone", STONE, stone)
+    steps = [(-4.2 - k * 0.35, 4.2 + k * 0.35, y0 - 2.7 - k * 0.35, y0, 0, FLOOR - k * 0.09) for k in range(2)]
+    boxes("Portal_floor", MARBLE, steps)
+    boxes("Balcony", MARBLE, [(-4.2, 4.2, y0 - 2.6, y0, CEIL, ROOF + 0.05)])
+    boxes("Balcony_edge", GOLD, [(-4.23, 4.23, y0 - 2.63, y0 - 2.6, CEIL + 0.09, CEIL + 0.18)])
+    cols, rings = bmesh.new(), bmesh.new()
+    for x in (-3.8, -2.1, 2.1, 3.8):
+        c = y0 - 2.25
+        tube(cols, (x, c, FLOOR + 0.25), (x, c, CEIL - 0.25), 0.19, 20, 0.16)
+        for z0, z1, r in ((FLOOR, FLOOR + 0.12, 0.29), (FLOOR + 0.12, FLOOR + 0.25, 0.24), (CEIL - 0.25, CEIL - 0.12, 0.21), (CEIL - 0.12, CEIL, 0.28)):
+            tube(rings, (x, c, z0), (x, c, z1), r, 20)
+    add("Columns", cols, MARBLE, smooth=True)
+    add("Column_rings", rings, GOLD, smooth=True)
+    rail = bmesh.new()
+    path = [(-4.1, y0), (-4.1, y0 - 2.5), (4.1, y0 - 2.5), (4.1, y0)]
+    for (px, py), (qx, qy) in zip(path, path[1:]):
+        n = round((abs(qx - px) + abs(qy - py)) / 0.32)
+        for i in range(n + 1):
+            x, y = px + (qx - px) * i / n, py + (qy - py) * i / n
+            tube(rail, (x, y, U), (x, y, U + 0.45), 0.035, 8, 0.06)
+            tube(rail, (x, y, U + 0.45), (x, y, U + 0.9), 0.06, 8, 0.03)
+    add("Balusters", rail, MARBLE, smooth=True)
+    boxes("Balcony_rail", GOLD, [(-4.17, -4.03, y0 - 2.57, y0, U + 0.9, U + 0.98), (4.03, 4.17, y0 - 2.57, y0, U + 0.9, U + 0.98), (-4.03, 4.03, y0 - 2.57, y0 - 2.43, U + 0.9, U + 0.98)])
+    # the door: two leaves of dark wood with gold on them
+    d0, d1 = FLOOR, FLOOR + 2.55
+    boxes("Doors", WOOD, [(-1.5, -0.01, y0 + 0.06, y0 + 0.14, d0, d1), (0.01, 1.5, y0 + 0.06, y0 + 0.14, d0, d1)])
+    trim = []
+    for s in (-1, 1):
+        for z0, z1 in ((d0 + 0.2, d0 + 1.0), (d0 + 1.2, d1 - 0.2)):
+            x0, x1, e = min(s * 0.25, s * 1.3), max(s * 0.25, s * 1.3), 0.035
+            trim += [(x0, x1, y0 + 0.04, y0 + 0.06, z0, z0 + e), (x0, x1, y0 + 0.04, y0 + 0.06, z1 - e, z1), (x0, x0 + e, y0 + 0.04, y0 + 0.06, z0 + e, z1 - e), (x1 - e, x1, y0 + 0.04, y0 + 0.06, z0 + e, z1 - e)]
+        trim += [(s * 0.1 - 0.02, s * 0.1 + 0.02, y0 - 0.02, y0 + 0.02, d0 + 0.8, d0 + 1.5)]
+    boxes("Door_gold", GOLD, trim)
+
+    # ---- garage doors, the wall to the street with its gate, open, and a jaguar on each post ----
+    slats = bmesh.new()
+    for x0, x1 in ((a + 0.7, a + 3.7), (a + 4.3, a + 7.3)):
+        n = 22
+        for i in range(n):
+            z0, z1 = 0.05 + 2.55 * i / n, 0.05 + 2.55 * (i + 1) / n
+            d, e = (0.06, 0.10) if i % 2 else (0.10, 0.06)
+            slats.faces.new([slats.verts.new(q) for q in ((x0, d, z0), (x1, d, z0), (x1, e, z1), (x0, e, z1))])
+    add("Garage_doors", slats, material("garage", (0.05, 0.05, 0.055), 0.4, 0.5))
+    H1, G = 2.4, 3.4  # height of the wall, half the width of the gate
+    boxes("Street_wall", WALL, [(-WING, -G - 0.8, 0, 0.25, 0, H1), (G + 0.8, WING, 0, 0.25, 0, H1)])
+    boxes("Street_wall_stone", STONE, [(-WING, -G - 0.8, -0.05, 0.3, H1, H1 + 0.08), (G + 0.8, WING, -0.05, 0.3, H1, H1 + 0.08)] + [(min(s * G, s * (G + 0.8)), max(s * G, s * (G + 0.8)), -0.28, 0.52, 0, 2.6) for s in (-1, 1)])
+    boxes("Gate_post_caps", GOLD, [(min(s * G, s * (G + 0.8)) - 0.06, max(s * G, s * (G + 0.8)) + 0.06, -0.34, 0.58, 2.6, 2.7) for s in (-1, 1)])
+    for s in (-1, 1):
+        big_cat(kit, "Jaguar", s * (G + 0.4), 0.05, 2.7, GOLD, 1.0, s)
+    gate, tips = [], bmesh.new()
+    for s in (-1, 1):  # its leaves are folded back into the yard
+        x = s * (G + 0.1)
+        gate += [(x - 0.03, x + 0.03, 0.55, 3.75, z, z + 0.06) for z in (0.15, 1.2, 2.2)]
+        for i in range(17):
+            y = 0.6 + i * 0.19
+            gate.append((x - 0.012, x + 0.012, y - 0.012, y + 0.012, 0.1, 2.4))
+            tube(tips, (x, y, 2.4), (x, y, 2.58), 0.03, 6, 0.0)
+    for x in [sx * (G + 0.95 + i * 0.2) for sx in (-1, 1) for i in range(13)]:  # and spikes on the wall
+        tube(tips, (x, 0.12, H1 + 0.08), (x, 0.12, H1 + 0.42), 0.022, 5, 0.0)
+    boxes("Gate", IRON, gate)
+    add("Tips", tips, GOLD)
+    boxes("Yard_floor", material("yard", (0.17, 0.16, 0.16), 0.55, wear=((0.07, 0.065, 0.06), 0.4, None)), [(-WING, WING, 0, y0, 0, 0.03)])
+    palms, leaves = bmesh.new(), bmesh.new()
+    pots = []
+    for s in (-1, 1):  # two palms in pots. Plastic: nothing grows here
+        x, y = s * 5.7, y0 - 1.3
+        pots.append((x - 0.45, x + 0.45, y - 0.45, y + 0.45, 0, 0.7))
+        tube(palms, (x, y, 0.65), (x + s * 0.08, y - 0.05, 2.3), 0.09, 8, 0.055)
+        for i in range(9):
+            t_ = 2 * math.pi * i / 9 + s * 0.3
+            prev = None
+            for r, dz, w in ((0.0, 0.0, 0.05), (0.45, 0.28, 0.13), (0.85, 0.18, 0.11), (1.15, -0.2, 0.02)):
+                c = Vector((x + s * 0.08 + r * math.cos(t_), y - 0.05 + r * math.sin(t_), 2.3 + dz))
+                across = Vector((-math.sin(t_), math.cos(t_), 0)) * w
+                pair = (c - across, c + across)
+                if prev:
+                    leaves.faces.new([leaves.verts.new(q) for q in (prev[0], prev[1], pair[1], pair[0])])
+                prev = pair
+    boxes("Pots", STONE, pots)
+    add("Palm_trunks", palms, WOOD)
+    add("Palm_leaves", leaves, material("palm", (0.03, 0.13, 0.045), 0.6))
+
+    # ---- light: red lines along the slabs and the portal, lamps at the doors, floodlights ----
+    leds = [(-4.15, 4.15, y0 - 2.56, y0 - 2.53, CEIL - 0.03, CEIL), (a - 0.3, b + 0.3, y0 - 0.8, y0 - 0.77, TOP - 0.28, TOP - 0.25), (p0, p1, q0 - 1.0, q0 - 0.97, PTOP - 0.28, PTOP - 0.25)]
+    leds += [(min(s * WING, s * b), max(s * WING, s * b), -0.42, -0.39, CEIL - 0.03, CEIL) for s in (-1, 1)]
+    boxes("Leds", LED, leds)
+    spots = [(x, y0 - 0.02, 2.1) for x in (-2.55, 2.55)] + [(x, y0 - 0.02, ROOF + 1.95) for x in (-2.25, 2.25)]
+    boxes("Lamp_bases", GOLD, [(x - 0.07, x + 0.07, y - 0.09, y - 0.03, z - 0.05, z + 0.4) for x, y, z in spots])
+    boxes("Lamps", LAMP, [(x - 0.05, x + 0.05, y - 0.17, y - 0.09, z, z + 0.35) for x, y, z in spots] + [(s * 11 - 0.12, s * 11 + 0.12, -0.12, 0, 2.72, 2.85) for s in (-1, 1)])
+
+    # ---- on the roof: a pool on a deck, loungers, a barbecue, tanks, a generator, the lookout ----
+    z = TOP
+    px0, px1, py0, py1, deck = -13.6, -4.6, 21.6, 26.6, 0.62
+    e = 0.9
+    boxes("Deck", WOOD, [(px0, px1, py0, py0 + e, z, z + deck), (px0, px1, py1 - e, py1, z, z + deck), (px0, px0 + e, py0 + e, py1 - e, z, z + deck), (px1 - e, px1, py0 + e, py1 - e, z, z + deck), (px0 + 3.5, px0 + 5.5, py0 - 0.4, py0, z, z + 0.3)])
+    TILE = material("pool", (0.10, 0.42, 0.50), 0.2, emit=((0.05, 0.55, 0.70), 0.9))
+    boxes("Pool_water", TILE, [(px0 + e, px1 - e, py0 + e, py1 - e, z, z + deck - 0.1)])
+    w = 0.14
+    boxes("Pool_edge", MARBLE, [(px0 + e - w, px1 - e + w, py0 + e - w, py0 + e, z + deck, z + deck + 0.05), (px0 + e - w, px1 - e + w, py1 - e, py1 - e + w, z + deck, z + deck + 0.05),
+                                (px0 + e - w, px0 + e, py0 + e, py1 - e, z + deck, z + deck + 0.05), (px1 - e, px1 - e + w, py0 + e, py1 - e, z + deck, z + deck + 0.05)])
+    CLOTH = material("cushion", (0.45, 0.03, 0.035), 0.85)
+    beds, cushions = [], []
+    bm = bmesh.new()
+    for x in (-3.6, -2.4, -0.4):
+        beds += [(x, x + 0.7, 23.6, 25.6, z + 0.26, z + 0.31)] + [(x + u, x + u + 0.05, v, v + 0.05, z, z + 0.26) for u in (0.03, 0.62) for v in (23.7, 25.4)]
+        cushions.append((x + 0.03, x + 0.67, 23.62, 25.0, z + 0.31, z + 0.39))
+        v = [bm.verts.new((x + u, 25.0 + dy, z + dz)) for u in (0.03, 0.67) for dy, dz in ((0, 0.31), (0, 0.39), (0.55, 0.83), (0.6, 0.76))]
+        for q in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+            bm.faces.new([v[i] for i in q])
+    boxes("Loungers", MARBLE, beds)
+    boxes("Cushions", CLOTH, cushions)
+    add("Backrests", bm, CLOTH)
+    bm = bmesh.new()
+    tube(bm, (-1.1, 25.2, z), (-1.1, 25.2, z + 2.5), 0.035, 8)
+    add("Parasol_pole", bm, METAL)
+    bm = bmesh.new()
+    tube(bm, (-1.1, 25.2, z + 2.1), (-1.1, 25.2, z + 2.62), 1.45, 8, 0.04)
+    add("Parasol", bm, CLOTH)
+    BRICK = material("brick", (0.42, 0.17, 0.085), 0.9, wear=((0.05, 0.04, 0.04), 0.5, None), brick=True)
+    gx = 0.95
+    boxes("Barbecue", BRICK, [(gx, gx + 1.3, 26.6, 27.6, z, z + 0.9), (gx, gx + 0.15, 26.6, 27.6, z + 0.9, z + 1.6), (gx + 1.15, gx + 1.3, 26.6, 27.6, z + 0.9, z + 1.6), (gx + 0.15, gx + 1.15, 27.4, 27.6, z + 0.9, z + 1.6), (gx, gx + 1.3, 26.6, 27.6, z + 1.6, z + 1.75), (gx + 0.4, gx + 0.9, 27.0, 27.5, z + 1.75, z + 2.9)])
+    boxes("Coals", material("coals", (0.1, 0.02, 0.01), 0.9, emit=((1.0, 0.22, 0.04), 5)), [(gx + 0.17, gx + 1.13, 26.75, 27.38, z + 0.9, z + 0.95)])
+    boxes("Tank_stand", WALL, [(8.0, 12.8, q1 - 2.2, q1 - 0.4, PTOP, PTOP + 0.6)])
+    for x in (9.0, 11.8):  # two of them, and always full
+        kit.water_tank(x, q1 - 1.3, PTOP + 0.6)
+    boxes("Generator", material("generator", (0.33, 0.24, 0.03), 0.5, wear=((0.05, 0.04, 0.03), 0.6, None)), [(13.3, 14.7, 20.0, 22.4, z + 0.12, z + 1.25)])
+    boxes("Generator_parts", IRON, [(13.4, 14.6, 20.1, 22.3, z, z + 0.12)] + [(13.27, 13.3, 20.25 + i * 0.2, 20.35 + i * 0.2, z + 0.4, z + 1.05) for i in range(6)] + [(14.0, 14.12, 22.1, 22.22, z + 1.25, z + 1.9)])
+    # the lookout, a hut of sandbags under a sheet of metal over the corner of the street
+    bags = bmesh.new()
+    cx, cy = -12.9, y0 + 2.0
+    for row in range(5):
+        for (sx, sy), (ux, uy), n in (((-1.7, -1.55), (1, 0), 7), ((-1.7, -1.55), (0, 1), 6), ((1.45, -1.55), (0, 1), 6)):
+            for i in range(n):
+                if row == 4 and uy == 0 and i in (2, 3, 4):
+                    continue
+                g = (i + 0.5 * (row % 2)) * 0.5
+                m = Matrix.Translation((cx + sx + ux * g + 0.1, cy + sy + uy * g, z + 0.1 + row * 0.19)) @ Matrix.Rotation(0 if ux else math.pi / 2, 4, "Z") @ Matrix.Diagonal((0.28, 0.16, 0.115, 1))
+                bmesh.ops.create_uvsphere(bags, u_segments=8, v_segments=5, radius=1, matrix=m)
+    add("Sandbags", bags, material("sandbag", (0.27, 0.22, 0.13), 0.95), smooth=True)
+    bm = bmesh.new()
+    for x, y in ((-1.75, -1.7), (1.6, -1.7), (-1.75, 1.5), (1.6, 1.5)):
+        tube(bm, (cx + x, cy + y, z), (cx + x, cy + y, z + 2.25 - 0.1 * y), 0.04, 6)
+    # a searchlight on a stand at the edge, dishes and an aerial on the third floor
+    tube(bm, (cx + 3.0, y0 + 0.6, z), (cx + 3.0, y0 + 0.6, z + 1.2), 0.04, 6)
+    for x, r in ((4.4, 0.75), (6.2, 0.5)):
+        tube(bm, (x, 20.2, PTOP), (x, 20.2, PTOP + 0.7), 0.045, 6)
+        tube(bm, (x, 20.05, PTOP + 0.8), (x + 0.12, 19.35, PTOP + 1.15), 0.012, 4)
+    tube(bm, (12.3, 19.4, PTOP), (12.3, 19.4, PTOP + 4.2), 0.045, 6, 0.02)
+    for h_ in (2.6, 3.3, 3.9):
+        tube(bm, (11.8, 19.4, PTOP + h_), (12.8, 19.4, PTOP + h_), 0.012, 4)
+    add("Poles", bm, METAL)
+    bm = bmesh.new()
+    v = [bm.verts.new((cx + x, cy + y, z + 2.25 - 0.1 * y + o_)) for o_ in (0, 0.04) for x, y in ((-2.1, -2.1), (1.95, -2.1), (1.95, 1.8), (-2.1, 1.8))]
+    for q in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        bm.faces.new([v[i] for i in q])
+    add("Lookout_roof", bm, material("sheet", (0.30, 0.31, 0.31), 0.5, 0.5, wear=((0.17, 0.07, 0.03), 0.95, None)))
+    bm = bmesh.new()
+    tube(bm, (cx + 3.0, y0 + 0.75, z + 1.38), (cx + 3.0, y0 + 0.35, z + 1.28), 0.17, 14, 0.24)
+    for x, r in ((4.4, 0.75), (6.2, 0.5)):
+        tube(bm, (x, 20.12, PTOP + 0.75), (x + 0.05, 19.85, PTOP + 0.88), r * 0.35, 16, r)
+    add("Dishes", bm, material("dish", (0.42, 0.42, 0.41), 0.5, 0.2))
+    bm = bmesh.new()
+    tube(bm, (cx + 3.0, y0 + 0.35, z + 1.28), (cx + 3.0, y0 + 0.33, z + 1.275), 0.21, 14)
+    add("Searchlight", bm, material("searchlight", (1, 1, 1), 0.3, emit=((0.9, 0.95, 1.0), 9)))
+    # cameras that look at the gate and the street
+    eyes = [(-WING + 0.2, -0.3, 2.75), (WING - 0.2, -0.3, 2.75), (a + 0.3, -0.3, 2.75), (b - 0.3, -0.3, 2.75), (-7.0, y0 - 0.45, ROOF + 2.45), (7.0, y0 - 0.45, ROOF + 2.45)]
+    boxes("Cameras", IRON, [(x - 0.06, x + 0.06, y - 0.16, y + 0.16, z_, z_ + 0.12) for x, y, z_ in eyes] + [(x - 0.02, x + 0.02, y + 0.05, y + 0.45, z_ + 0.12, z_ + 0.16) for x, y, z_ in eyes])
+    boxes("Camera_leds", LED, [(x + 0.02, x + 0.045, y - 0.165, y - 0.16, z_ + 0.08, z_ + 0.1) for x, y, z_ in eyes])
+
+
 def stage(NAME):
     """Neutral studio light and two cameras, Cam_front and Cam_back, for the review pictures."""
     scene = bpy.data.scenes[NAME]
@@ -858,6 +1173,12 @@ def stage(NAME):
         camera("Cam_back", (-13, 18, 11.5), (0, 4.3, 3.6), 30)
         camera("Cam_car", (1.9, -5.2, 1.6), (-1.7, 0.2, 1.0), 30)
         camera("Cam_shop", (-0.6, -5.6, 1.7), (-0.75, 1.0, 1.75), 26)
+    elif shape == "mansion":
+        lamp("Stage_key", (16, -24, 20), (0, 8, 3), 6, 5600, (1, 0.93, 0.84))
+        lamp("Stage_back", (22, 46, 26), (0, 18, 5), 14, 5500, (0.85, 0.92, 1))
+        scene.camera = camera("Cam_front", (8.0, -19.5, 5.6), (0.2, 8.0, 3.3), 28)
+        camera("Cam_back", (-27, -8, 21), (0.5, 15, 4.0), 29)
+        camera("Cam_gate", (1.6, -5.2, 2.2), (-1.6, 5.0, 2.9), 24)
     else:
         scene.camera = camera("Cam_front", (3.6 + up / 2, -14.5 - up, 2.5 + up / 2), (0.1, 2, 1.95 + up * 0.55), 31)
         camera("Cam_back", (15 + up / 2, 20 + up / 2, 9.5 + up), (0, 4.5, 1.6 + up / 2), 34)
