@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlayButton } from "./city/hud/LevelMenu";
 import { MenuBackdrop } from "./city/hud/MenuBackdrop";
 import { SettingsButton } from "./city/hud/SettingsMenu";
 import { ShopButton } from "./city/hud/ShopMenu";
@@ -16,9 +17,7 @@ export default function Home() {
           <span>Survivor</span>
         </h1>
         <nav aria-label="Main menu" className="menu-list">
-          <Link href="/city?mode=fps" className="menu-item menu-item-main">
-            Play
-          </Link>
+          <PlayButton className="menu-item menu-item-main" />
           <ShopButton className="menu-item" />
           <Link href="/simulation" className="menu-item">
             Simulator
