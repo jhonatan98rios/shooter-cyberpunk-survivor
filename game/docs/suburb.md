@@ -34,6 +34,7 @@ The contrast with downtown is the point: low, wide, beige and handmade against t
 
 | Model | Source | State |
 |---|---|---|
-| House 01: beige, wide, one floor, slab, water tank | `art/buildings/house_01.py` | For review, not in the game |
+| House 01: beige, wide, one floor, slab, water tank | `art/buildings/suburb_houses.py` | Approved, not in the game |
+| House 02: the same in white, two floors, balcony over the porch | `art/buildings/suburb_houses.py` | For review, not in the game |
 
 Not started: graffiti, skips, garbage, old cars, other houses, broken versions.
