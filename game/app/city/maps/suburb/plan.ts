@@ -4,45 +4,60 @@ import { createNav } from "../../enemies/nav";
 import type { House, View } from "../types";
 
 // The suburb, a first sketch to try running over the roofs: one flat street along x with two rows of plain houses on
-// each side. Pure, so it is unit tested. Units: metres.
+// each side, shops among the first ones, and the house of the crime boss across its east end. Pure, so it is unit tested. Units: metres.
 
 export const STREET_HALF = 7; // the asphalt is 14 m wide, its middle on z = 0
 export const SIDEWALK_W = 3; // flat, no kerb
 export const HOUSE_LINE = STREET_HALF + SIDEWALK_W; // the fronts of the first row
 export const LENGTH = 150; // the street runs from x = -LENGTH to LENGTH
 
-const HEIGHTS = [3, 3.5, 4, 4.5, 5]; // the super jump reaches 4 m from the street, so the two highest need a lower roof first
-const WIDTH = [8, 13] as const; // along the street
+type Kind = { heights: readonly number[]; width: readonly [number, number] }; // width: along the street
+// The super jump reaches 4 m from the street: every other roof is reached over a lower one, so 4 comes twice as often.
+const HOUSE: Kind = { heights: [4, 4, 4.5, 5, 5.5, 6], width: [8, 13] };
+const SHOP: Kind = { heights: [6.5, 7, 7.5, 8], width: [13, 18] };
+const SHOP_EVERY = 5; // buildings of the first row
 const DEPTH = [8, 10] as const;
 const ALLEY = [1.5, 5] as const; // between two neighbours: he can jump over any of them
 const YARD = 3; // between the deepest house of the first row and the second row
 
-function row(side: 1 | -1, line: number, rng: () => number): House[] {
+function row(side: 1 | -1, line: number, shops: boolean, rng: () => number): House[] {
   const houses: House[] = [];
-  let last = -1; // two neighbours are never equally high
   for (let x = -LENGTH + 4; ; ) {
-    const sx = rand(WIDTH[0], WIDTH[1], rng);
+    const { heights, width } = shops && houses.length % SHOP_EVERY === 2 ? SHOP : HOUSE;
+    const sx = rand(width[0], width[1], rng);
     if (x + sx > LENGTH - 4) return houses;
     const sz = rand(DEPTH[0], DEPTH[1], rng);
-    const pick = Math.floor(rng() * (HEIGHTS.length - (last < 0 ? 0 : 1)));
-    last = last >= 0 && pick >= last ? pick + 1 : pick;
-    houses.push({ x: x + sx / 2, z: side * (line + sz / 2), sx, sz, h: HEIGHTS[last] });
+    const fit = heights.filter((h) => h !== houses.at(-1)?.h); // two neighbours are never equally high
+    houses.push({ x: x + sx / 2, z: side * (line + sz / 2), sx, sz, h: fit[Math.floor(rng() * fit.length)] });
     x += sx + rand(ALLEY[0], ALLEY[1], rng);
   }
 }
 
 const rng = mulberry32(9043);
 const BACK_LINE = HOUSE_LINE + DEPTH[1] + YARD;
-export const HOUSES: House[] = ([1, -1] as const).flatMap((side) => [...row(side, HOUSE_LINE, rng), ...row(side, BACK_LINE, rng)]);
+export const HOUSES: House[] = [
+  ...([1, -1] as const).flatMap((side) => [...row(side, HOUSE_LINE, true, rng), ...row(side, BACK_LINE, false, rng)]),
+  // two across the west end, behind his start
+  { x: -LENGTH - 6, z: -5.5, sx: 10, sz: 9, h: 4.5 },
+  { x: -LENGTH - 6, z: 5.5, sx: 10, sz: 9, h: 5.5 },
+];
+
+// The house of the crime boss closes the east end: a big block with two low wings around a forecourt. The way up is
+// over a wing.
+export const MANSION: House[] = [
+  { x: LENGTH + 23, z: 0, sx: 18, sz: 30, h: 8 },
+  ...[-1, 1].map((s) => ({ x: LENGTH + 9, z: s * 11, sx: 10, sz: 8, h: 4 })),
+];
 
 // The wall around it. He does not get over it, however high he jumps.
-export const EDGE_X = LENGTH + 2;
+export const WEST = -LENGTH - 16;
+export const EAST = LENGTH + 38;
 export const EDGE_Z = BACK_LINE + DEPTH[1] + 6;
-export const WALL_H = 6; // as drawn
+export const WALL_H = 4; // as drawn
 const WALL = 0.6; // thick
 export const FENCES = [
-  ...[-1, 1].map((s) => ({ x: s * EDGE_X, z: 0, sx: WALL, sz: 2 * EDGE_Z + WALL })),
-  ...[-1, 1].map((s) => ({ x: 0, z: s * EDGE_Z, sx: 2 * EDGE_X + WALL, sz: WALL })),
+  ...[WEST, EAST].map((x) => ({ x, z: 0, sx: WALL, sz: 2 * EDGE_Z + WALL })),
+  ...[-1, 1].map((s) => ({ x: (WEST + EAST) / 2, z: s * EDGE_Z, sx: EAST - WEST + WALL, sz: WALL })),
 ];
 
 export const NAV = createNav([{ axis: "x", centre: 0, min: -LENGTH, max: LENGTH, half: STREET_HALF, nodes: [{ x: -LENGTH, z: 0 }, { x: LENGTH, z: 0 }] }]);
