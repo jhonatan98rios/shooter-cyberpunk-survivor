@@ -867,7 +867,7 @@ def mansion(kit):
     wall, boxes, tube, add, material = kit.wall, kit.boxes, kit.tube, kit.add, kit.material
     WALL, CONCRETE, IRON, METAL, LAMP, WOOD, GLASS = kit.WALL, kit.CONCRETE, kit.IRON, kit.METAL, kit.LAMP, kit.WOOD, kit.GLASS
     STONE = material("stone", (0.022, 0.021, 0.024), 0.22)       # polished black stone
-    GOLD = material("gold", (0.80, 0.50, 0.13), 0.28, 0.9)
+    GOLD = material("gold", (0.80, 0.50, 0.13), 0.28, 0.45)  # half a metal: a whole one is black at night
     MARBLE = material("marble", (0.72, 0.70, 0.66), 0.3)
     LED = material("led", (1, 0.15, 0.1), 0.4, emit=((1.0, 0.05, 0.03), 9))
     WARM = material("window_lit", (0.5, 0.3, 0.14), 0.3, emit=((1.0, 0.42, 0.12), 0.75))
@@ -1000,6 +1000,7 @@ def mansion(kit):
     boxes("Gate_post_caps", GOLD, [(min(s * G, s * (G + 0.8)) - 0.06, max(s * G, s * (G + 0.8)) + 0.06, -0.34, 0.58, 2.6, 2.7) for s in (-1, 1)])
     for s in (-1, 1):
         big_cat(kit, "Jaguar", s * (G + 0.4), 0.05, 2.7, GOLD, 1.0, s)
+    boxes("Spots", LAMP, [(s * (G + 0.4) - 0.12, s * (G + 0.4) + 0.12, -0.33, -0.27, 2.71, 2.75) for s in (-1, 1)])  # at their feet
     gate, tips = [], bmesh.new()
     for s in (-1, 1):  # its leaves are folded back into the yard
         x = s * (G + 0.1)

@@ -38,8 +38,8 @@ LUMINANCE = 1.2                              # of any lamp at most, as RENDER.em
 LIGHT_MAX = 0.9                              # of what the lamps throw on the walls: next to them it levels off, or a sign under its LED would be white
 THIN = {'frame', 'iron', 'pvc', 'cable', 'metal', 'rust'}  # materials of the details ...
 KEEP = {'Shelves', 'Shutter_frames', 'Freezer_lid', 'Car_engine', 'Car_hubs', 'Rack', 'Till', 'Tools', 'Compressor_motor'}  # ... but for these
-GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props'}  # what reaches the ground of the lot
-IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01'}
+GROUNDED = {'Walls', 'Porch_floor', 'Back_step', 'Step', 'Shop_step', 'Props', 'Stone', 'Garage_doors', 'Street_wall', 'Street_wall_stone', 'Portal_floor', 'Pots', 'Yard_floor'}  # what reaches the ground of the lot
+IDS = {'House01': 'house_01', 'House02': 'house_02', 'House03': 'house_03', 'Market01': 'market_01', 'Workshop01': 'workshop_01', 'Mansion01': 'mansion_01'}
 
 
 def principled(m):
@@ -155,7 +155,7 @@ def picture(name, px, data=False):
 def run(name):
     own = H['build'](name)
     scene = bpy.context.scene
-    depth = {'wide': H['D'], 'narrow': H['ND']}.get(H['HOUSES'][name].get('shape', 'wide'), H['MD'])
+    depth = {'wide': H['D'], 'narrow': H['ND'], 'mansion': H['GD']}.get(H['HOUSES'][name].get('shape', 'wide'), H['MD'])
     scene.render.engine = 'CYCLES'
     scene.cycles.device, scene.cycles.use_denoising = 'CPU', False
     scene.world = bpy.data.worlds.new('Night')

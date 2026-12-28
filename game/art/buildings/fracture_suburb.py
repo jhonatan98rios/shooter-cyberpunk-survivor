@@ -30,6 +30,7 @@ THICK = 0.3    # m, of walls and slabs. More than the real ones: thin plates wou
 JITTER = 0.24  # share of its cell a seed moves
 CONCRETE, GLASS, DOOR, INSIDE = (0.30, 0.29, 0.27), (0.02, 0.024, 0.032), (0.12, 0.055, 0.026), (0.27, 0.25, 0.22)
 RED, BRICK, CAR = (0.20, 0.055, 0.035), (0.30, 0.125, 0.065), (0.42, 0.35, 0.25)
+STONE, MARBLE, POOL = (0.03, 0.029, 0.032), (0.55, 0.53, 0.50), (0.08, 0.32, 0.38)
 
 # piece: m, about how wide its pieces are. Larger ones for a larger building: with a hundred of them the physics is slow
 BUILDINGS = {
@@ -38,6 +39,7 @@ BUILDINGS = {
     'House03': {'id': 'house_03', 'title': 'House 03', 'piece': 3.9, 'seed': 20270112},
     'Market01': {'id': 'market_01', 'title': 'Market 01', 'piece': 3.1, 'seed': 20270113},
     'Workshop01': {'id': 'workshop_01', 'title': 'Workshop 01', 'piece': 3.1, 'seed': 20270114},
+    'Mansion01': {'id': 'mansion_01', 'title': 'Mansion 01', 'piece': 7.0, 'seed': 20270119},
 }
 
 
@@ -116,6 +118,40 @@ def record(name):
     return walls
 
 
+def mansion(walls, paint):
+    """The same for the big one. Both floors of a wall are one plate, or there would be too many pieces."""
+    CEIL, ROOF, STOREY, T = H['CEIL'], H['ROOF'], H['STOREY'], THICK
+    TOP, W, D, FORE, WING = ROOF + STOREY, H['GW'], H['GD'], H['FORE'], H['WING']
+    (p0, p1, q0, q1), PTOP, rim = H['PENT'], TOP + STOREY, H['PARAPET'] + 0.05
+    a, b = -W / 2, W / 2
+
+    def color(kind, z):  # the big doors are holes of the model that something else fills
+        return DOOR if kind == 'door' else STONE if kind == 'open' and z < 0.1 else GLASS
+    # around: the main house, the third floor; the wings have no back wall
+    plates = []
+    for origin, u, length, holes, z0, z1, _ in walls:
+        if z0 == ROOF:
+            continue
+        up = [w for w in walls if w[4] == ROOF and w[:3] == (origin, u, length)]
+        top = (PTOP if z0 == TOP else TOP if up else ROOF) + rim
+        flat = [(color(k, c), i, j, c, d) for w in [holes, *(w[3] for w in up)] for k, i, j, c, d in w]
+        # the walls along y end where they meet one along x
+        ends = [any(o[1][0] and o[4] == z0 and abs(o[0][1] - y) < 0.01 and min(o[0][0], o[0][0] + o[1][0] * o[2]) - 0.01 < origin[0] < max(o[0][0], o[0][0] + o[1][0] * o[2]) + 0.01 for o in walls) for y in (origin[1], origin[1] + u[1] * length)]
+        meets_front = [abs(y - FORE) < 0.01 and z0 == 0 and length == FORE for y in (origin[1], origin[1] + u[1] * length)]  # a wing ends at the face of the main house
+        start, end = (T if u[1] and hit and not wing else 0 for hit, wing in zip(ends, meets_front))
+        plates.append(Plate((origin[0] + u[0] * start, origin[1] + u[1] * start, z0), (*u, 0), (0, 0, 1), length - start - end, top - z0, paint, INSIDE, [(c, i - start, j - start, k - z0, m - z0) for c, i, j, k, m in flat]))
+    plates += [slab(a + T, b - T, FORE + T, D - T, z) for z in (ROOF, TOP)] + [slab(p0 + T, p1 - T, q0 + T, q1 - T, PTOP)]
+    plates += [slab(x0 + T, x1 - T, T, FORE, ROOF) for x0, x1 in ((a, -WING), (WING, b))] + [slab(-4.2, 4.2, FORE - 2.6, FORE, ROOF, MARBLE)]
+    whole = [box(x - 0.18, x + 0.18, FORE - 2.43, FORE - 2.07, 0, ROOF - T, MARBLE) for x in (-3.8, -2.1, 2.1, 3.8)]
+    for s in (-1, 1):
+        x0, x1 = sorted((s * 3.4, s * 4.2))
+        whole.append(box(x0, x1, -0.28, 0.52, 0, 2.6, STONE))
+        x0, x1 = sorted((s * 4.2, s * WING))
+        whole.append(box(x0, x1, 0, THICK, 0, 2.4, paint))
+    whole.append(box(-12.7, -5.5, 22.5, 25.7, TOP, TOP + 0.5, POOL))
+    return plates, whole, None, D
+
+
 def describe(name):
     """Everything the building is broken into: plates to cut, and whole pieces as lists of (corners, colour)."""
     spec = H['HOUSES'][name]
@@ -125,6 +161,8 @@ def describe(name):
     TOP = ROOF + (floors - 1) * STOREY
     EDGE = TOP + H['PARAPET'] + 0.05
     walls = record(name)
+    if shape == 'mansion':
+        return mansion(walls, paint)
     T = THICK
 
     def inner(w):  # the walls behind a porch end under its ceiling; the others go up to the next floor, or are the parapet too
