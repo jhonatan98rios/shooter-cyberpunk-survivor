@@ -5,9 +5,8 @@ export const PAY = {
   horde: 10, // $ for each horde survived
 } as const;
 
-// For testing: the shop sells everything and takes nothing off his balance. On in every build while
-// this is a prototype without players: set it to false before anybody else plays. The unit tests check the real prices.
-export const INFINITE_MONEY = process.env.NODE_ENV !== "test";
+// For testing: with true the shop sells everything and takes nothing off his balance, in every build.
+export const INFINITE_MONEY: boolean = false;
 
 // Passive implants only change numbers; active ones change how he plays.
 export const SHOP_TABS = { hacks: "Hacks", passive: "Passive implants", active: "Active implants" } as const;
