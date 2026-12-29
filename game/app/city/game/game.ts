@@ -89,6 +89,7 @@ export type Game = {
   fight: () => void; // after winning: the run goes on
   selectWeapon: (id: WeaponId) => void;
   setResolution: (r: ResolutionName) => void;
+  setCovered: (on: boolean) => void; // a cutscene hides the game: it draws nothing, so the video has the machine for itself
   stats: () => PerfSample & RenderStats; // averages since the last call
   dispose: () => void;
 };
@@ -693,6 +694,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // Nothing is drawn until the shader programs are built (gfx.warmup, below): drawing earlier would
   // compile them one by one, each one stalling the page.
   let warmed = false;
+  let covered = false;
 
   (async () => {
     try {
@@ -764,7 +766,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (flash) lightning.flash(flash, camera);
       lightning.update(played, camera.position);
     }
-    if (warmed) {
+    if (warmed && !covered) {
       lots.cull(camera);
       props.cull(camera);
       if (cityShadow) {
@@ -804,6 +806,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     fight,
     selectWeapon: weapon.select,
     setResolution: gfx.setResolution,
+    setCovered: (on) => {
+      covered = on;
+    },
     stats: () => ({ ...perf.sample(), ...gfx.stats() }),
     dispose() {
       if (!player.alive) payOut(); // he left between his death and the death screen

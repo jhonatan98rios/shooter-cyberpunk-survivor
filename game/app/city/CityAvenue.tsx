@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { INFINITE_MONEY } from "./config/economy";
+import { LEVELS } from "./config/levels";
 import { createGame, type Game } from "./game/game";
 import { createHudStore } from "./game/hud-store";
 import { settings } from "./game/settings";
 import { MAPS } from "./maps";
 import type { ViewName } from "./maps/downtown/plan";
 import { BossBar, AmmoCounter, BuildingBar, CarBar, Crosshair, DeathScreen, HealthBar, HitMarker, HurtFlash, ScopeOverlay, StartOverlay, ThreatBar, TouchCorner, TouchStatus, XpBar } from "./hud/Hud";
+import { Cutscene, Spinner } from "./hud/Cutscene";
 import { useProfile } from "./hud/ShopMenu";
 import { HackPromptLine, ImplantPanel } from "./hud/HackHud";
 import { PerfMonitor } from "./hud/PerfMonitor";
@@ -40,10 +42,14 @@ export default function CityAvenue() {
   const stickKnobRef = useRef<HTMLDivElement>(null);
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, win, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
-  const { quality, resolution, stats, off, map } = useSettings();
+  const { quality, resolution, stats, off, map, firstPerson } = useSettings();
   const { money: balance } = useProfile();
   const shownMoney = INFINITE_MONEY ? balance : money; // while playing. Else what this run has made
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game
+  const [watched, setWatched] = useState(false); // the cutscene of the level. Restart does not play it again
+  const endCutscene = useCallback(() => setWatched(true), []);
+  const cutscene = firstPerson && !watched && status !== "error" ? LEVELS.find((l) => l.map === map)?.cutscene : undefined;
+  const covered = !!cutscene;
   const getGame = useCallback(() => gameRef.current, []);
   const playing = mode === "fps" && engaged && !dead;
   const driving = !!car?.driving;
@@ -68,6 +74,13 @@ export default function CityAvenue() {
       gameRef.current = null;
     };
   }, [hud, run]);
+
+  useEffect(() => {
+    gameRef.current?.setCovered(covered);
+  }, [covered, run]);
+
+  // Next.js keeps this page as it was while he is in the menu: without this the next level would open without its cutscene
+  useLayoutEffect(() => () => setWatched(false), []);
 
   useEffect(() => {
     gameRef.current?.setResolution(settings.get().resolution);
@@ -140,7 +153,7 @@ export default function CityAvenue() {
           {!engaged && !dead && !upgrade && !win && <StartOverlay touch={touch} hack={!!hack} jump={canJump} dash={dash !== null} hook={!!hook} eyes={eyes !== null} />}
         </>
       )}
-      {!touchPlay && !upgrade && !win && (
+      {!touchPlay && !upgrade && !win && !cutscene && (
         <div className="absolute bottom-4 left-4 z-20 flex gap-2 sm:bottom-6 sm:left-6">
           <Link
             href="/"
@@ -155,11 +168,8 @@ export default function CityAvenue() {
         </div>
       )}
       {stats && <PerfMonitor game={getGame} quality={[quality, ...off].join(" -")} />}
-      {status === "loading" && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-cyan-300 uppercase tracking-widest">
-          Loading avenue…
-        </div>
-      )}
+      {status === "loading" && !cutscene && <Spinner />}
+      {cutscene && <Cutscene key={cutscene} src={cutscene} ready={status === "ready"} onDone={endCutscene} />}
       {status === "error" && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-6 text-center text-red-400">
           Failed to load the avenue: {message}

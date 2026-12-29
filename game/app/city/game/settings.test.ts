@@ -3,13 +3,13 @@ import { resolveSettings } from "./settings";
 
 describe("resolveSettings", () => {
   test("a touch screen starts on low at 720p, a mouse on max at native", () => {
-    expect(resolveSettings("", true, null)).toEqual({ quality: "low", resolution: "720p", stats: false, qualityForced: false, off: [], map: "downtown" });
-    expect(resolveSettings("", false, null)).toEqual({ quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown" });
+    expect(resolveSettings("", true, null)).toEqual({ quality: "low", resolution: "720p", stats: false, qualityForced: false, off: [], map: "downtown", firstPerson: false });
+    expect(resolveSettings("", false, null)).toEqual({ quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown", firstPerson: false });
   });
 
   test("what the player saved beats the device default", () => {
     const s = resolveSettings("", true, JSON.stringify({ quality: "medium", resolution: "720p", stats: true }));
-    expect(s).toEqual({ quality: "medium", resolution: "720p", stats: true, qualityForced: false, off: [], map: "downtown" });
+    expect(s).toEqual({ quality: "medium", resolution: "720p", stats: true, qualityForced: false, off: [], map: "downtown", firstPerson: false });
   });
 
   test("the URL beats what is saved", () => {
@@ -17,6 +17,7 @@ describe("resolveSettings", () => {
     expect(s.quality).toBe("high");
     expect(s.qualityForced).toBe(true);
     expect(s.stats).toBe(true);
+    expect(s.firstPerson).toBe(true);
   });
 
   test("?off= takes a list of effects and skips unknown ones", () => {

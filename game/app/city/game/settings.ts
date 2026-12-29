@@ -3,7 +3,7 @@ import { isMapName, type MapName } from "../maps/names";
 
 // The player's graphics settings: read from localStorage once, saved on every change. Same store shape as
 // hud-store.ts, for useSyncExternalStore. The URL wins over what is saved: `?quality=`, `?off=` and `?stats`.
-// `?map=` chooses the map and is never saved.
+// `?map=` chooses the map, `?mode=fps` starts in first person; neither is saved.
 
 export type Settings = {
   quality: QualityName;
@@ -12,10 +12,11 @@ export type Settings = {
   qualityForced: boolean; // the URL chose the quality: the menu cannot change it
   off: EffectName[]; // parts of the tier switched off by the URL, for testing
   map: MapName;
+  firstPerson: boolean; // the page opens in first person, as "Play" does (`?mode=fps`)
 };
 
 const KEY = "cyberpsycho-settings";
-export const SERVER_SETTINGS: Settings = { quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown" };
+export const SERVER_SETTINGS: Settings = { quality: "max", resolution: "native", stats: false, qualityForced: false, off: [], map: "downtown", firstPerson: false };
 
 // `search` is location.search, `coarsePointer` is matchMedia("(pointer: coarse)").matches, `saved` is the stored JSON.
 export function resolveSettings(search: string, coarsePointer: boolean, saved: string | null): Settings {
@@ -37,6 +38,7 @@ export function resolveSettings(search: string, coarsePointer: boolean, saved: s
     qualityForced: isQualityName(forced),
     off: (url.get("off") ?? "").split(",").filter(isEffectName),
     map: isMapName(map) ? map : "downtown",
+    firstPerson: url.get("mode") === "fps",
   };
 }
 
