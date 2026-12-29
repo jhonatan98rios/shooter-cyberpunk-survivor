@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { resolveSettings } from "../game/settings";
-import { LEVELS, levelUrl, lockedBy, nextLevel } from "./levels";
+import { LEVELS, levelUrl, lockedBy, nextLevel, openCutscenes } from "./levels";
 
 describe("the levels of the menu", () => {
   test("each opens its own map in first person", () => {
@@ -21,6 +21,13 @@ describe("the levels of the menu", () => {
       expect(nextLevel(LEVELS[i].map)).toBe(level);
     });
     expect(nextLevel(LEVELS.at(-1)!.map)).toBeUndefined();
+  });
+  test("only the videos of open levels are downloaded ahead", () => {
+    expect(openCutscenes([])).toEqual([LEVELS[0].cutscene]);
+    expect(openCutscenes(LEVELS.map((l) => l.map))).toEqual(LEVELS.map((l) => l.cutscene));
+  });
+  test("each cutscene has a version in its name: browsers never ask for it again", () => {
+    for (const { cutscene } of LEVELS) expect(cutscene).toMatch(/^\/cutscenes\/\w+\.v\d+\.mp4$/);
   });
   test("each has its picture and its cutscene", () => {
     for (const { picture, cutscene } of LEVELS) {

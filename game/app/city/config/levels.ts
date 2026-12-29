@@ -3,11 +3,13 @@ import type { MapName } from "../maps/names";
 // The levels "Play" offers in the main menu, in order. With only one it starts at once; with more the player chooses
 // (hud/LevelMenu.tsx).
 
-export type Level = { map: MapName; name: string; description: string; picture: string; cutscene: string }; // picture: 16:9. cutscene: the video that opens it
+export type Level = { map: MapName; name: string; description: string; picture: string; cutscene: string }; // picture: 16:9
+// cutscene: the video that opens it. Browsers keep it for a year without asking again (next.config.ts), so a changed video
+// needs a new name: raise the number.
 
 export const LEVELS: readonly Level[] = [
-  { map: "downtown", name: "Downtown", description: "Towers, neon and wide avenues. All of it can come down.", picture: "/menu/level-downtown.webp", cutscene: "/cutscenes/downtown.mp4" },
-  { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp", cutscene: "/cutscenes/suburb.mp4" },
+  { map: "downtown", name: "Downtown", description: "Towers, neon and wide avenues. All of it can come down.", picture: "/menu/level-downtown.webp", cutscene: "/cutscenes/downtown.v1.mp4" },
+  { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp", cutscene: "/cutscenes/suburb.v1.mp4" },
 ];
 
 const before = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) - 1];
@@ -18,5 +20,8 @@ export function lockedBy(map: MapName, badges: readonly MapName[]): Level | null
   const needs = before(map);
   return needs && !badges.includes(needs.map) ? needs : null;
 }
+
+// The videos of the levels he can play, for the menu to download ahead.
+export const openCutscenes = (badges: readonly MapName[]) => LEVELS.filter((l) => !lockedBy(l.map, badges)).map((l) => l.cutscene);
 
 export const levelUrl = ({ map }: Level) => (map === "downtown" ? "/city?mode=fps" : `/city?map=${map}&mode=fps`);
