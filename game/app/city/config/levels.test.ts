@@ -22,7 +22,9 @@ describe("the levels of the menu", () => {
     });
     expect(nextLevel(LEVELS.at(-1)!.map)).toBeUndefined();
   });
-  test("each has its picture", () => {
-    for (const { picture } of LEVELS) expect(existsSync(`${import.meta.dir}/../../../public${picture}`)).toBe(true);
+  test("each has its picture and its cutscene", () => {
+    for (const { picture, cutscene } of LEVELS) {
+      for (const file of [picture, cutscene]) expect(existsSync(`${import.meta.dir}/../../../public${file}`)).toBe(true);
+    }
   });
 });

@@ -3,11 +3,11 @@ import type { MapName } from "../maps/names";
 // The levels "Play" offers in the main menu, in order. With only one it starts at once; with more the player chooses
 // (hud/LevelMenu.tsx).
 
-export type Level = { map: MapName; name: string; description: string; picture: string }; // picture: 16:9
+export type Level = { map: MapName; name: string; description: string; picture: string; cutscene: string }; // picture: 16:9. cutscene: the video that opens it
 
 export const LEVELS: readonly Level[] = [
-  { map: "downtown", name: "Downtown", description: "Towers, neon and wide avenues. All of it can come down.", picture: "/menu/level-downtown.webp" },
-  { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp" },
+  { map: "downtown", name: "Downtown", description: "Towers, neon and wide avenues. All of it can come down.", picture: "/menu/level-downtown.webp", cutscene: "/cutscenes/downtown.mp4" },
+  { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp", cutscene: "/cutscenes/suburb.mp4" },
 ];
 
 const before = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) - 1];
