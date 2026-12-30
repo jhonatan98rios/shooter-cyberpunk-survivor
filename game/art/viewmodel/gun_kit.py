@@ -17,7 +17,7 @@ import bmesh
 import bpy
 import numpy as np
 from bpy_extras.mesh_utils import mesh_linked_uv_islands
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from baking import Nodes, bake, textured_material
 
@@ -177,11 +177,14 @@ def outline(bm):
 # ---------------------------------------------------------------- the weapon
 class Kit:
     """Collects pieces into one mesh, which `object` makes with its textures (`texture` px wide).
-    Pieces added while `part` is set become a child object with that name, which the game can move. All share the textures."""
+    Pieces added while `part` is set become a child object with that name, which the game can move. All share the textures.
+    pivots[part] = (its centre as modelled, where it sits in the weapon): for a part that turns, or is modelled away from
+    the body so the body does not darken it."""
 
     def __init__(self, texture=1024):
         self.texture = texture
         self.part = ""
+        self.pivots = {}
         self.pieces = []
         self.outlines = []  # side views, (y, z) loops, for the icon
 
@@ -228,6 +231,10 @@ class Kit:
                 collection.objects.link(piece)
                 piece.parent = ob
             keep_part(piece.data, i)
+            if part in self.pivots:
+                centre, place = self.pivots[part]
+                piece.data.transform(Matrix.Translation(-Vector(centre)))
+                piece.location = place
         return ob
 
 

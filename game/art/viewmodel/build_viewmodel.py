@@ -151,6 +151,7 @@ def place_hand(source, collection, weapon, socket, side, elbow):
 # One entry per weapon.
 #   at      where the handle is in camera space, for the preview (the game reads restPos)
 #   R, L    sockets: (position, rotation in degrees xyz, finger pose). At least one
+#   L_on    the moving part the left hand holds, if any. The part must have no pivot
 #   points  muzzle: tip of the barrel. sight: rear end of the line of sight, at the top of the sights.
 #           A weapon without points is a block-out: it can be previewed, not exported
 GRIP_SOCKET = ((0, 0, 0), (0, 0, 0), "grip")  # any handle made by guns.grip(k)
@@ -194,6 +195,7 @@ ARSENAL = {
     ),
     "shotgun": dict(
         build=guns.shotgun,
+        L_on="pump",
         at=(0.13, 0.36, -0.18),
         R=GRIP_SOCKET,
         L=((0, 0.28, 0.048), UNDER, "cradle"),
@@ -378,14 +380,17 @@ def export_models(names):
         gun = build_weapon(weapon["build"], name, col)
         for side in "RL":
             if side in weapon:
-                add_socket(gun, col, f"socket_{side}", *weapon[side])
+                holder = gun
+                if side == "L" and "L_on" in weapon:
+                    holder = next(o for o in gun.children if o.name == PREFIX + weapon["L_on"])
+                add_socket(holder, col, f"socket_{side}", *weapon[side])
         for point, at in weapon["points"].items():
             add_socket(gun, col, point, at)
         export([gun], os.path.join(out, name + ".glb"))
         export_icon(weapon["build"], os.path.join(out, name + ".svg"))
         tris = sum(len(p.vertices) - 2 for o in (gun, *gun.children) if o.type == "MESH" for p in o.data.polygons)
         print("exported:", name, tris, "triangles")
-        for o in (*gun.children, gun):  # frees the names (muzzle, socket_R...) for the next weapon
+        for o in (*gun.children_recursive, gun):  # frees the names (muzzle, socket_R...) for the next weapon
             bpy.data.objects.remove(o)
 
 

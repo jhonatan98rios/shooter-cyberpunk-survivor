@@ -11,7 +11,7 @@ import { createImpacts } from "../fx/impacts";
 import { createRockets } from "../fx/rockets";
 import { createTracers } from "../fx/tracers";
 import { neighbour, put, type Loadout } from "./loadout";
-import { playBlast, playClick, playShot } from "./sounds";
+import { playBlast, playClick, playPump, playShot } from "./sounds";
 import type { WeaponType } from "./types";
 import { createViewmodel, type ViewmodelOptions } from "./viewmodel";
 
@@ -65,7 +65,7 @@ type Opts = {
 export function createWeapon(opts: Opts): Weapon {
   const { camera, world, hits, canFire, onAmmo, onDamage } = opts;
 
-  const viewmodel = createViewmodel(camera, world, opts.view);
+  const viewmodel = createViewmodel(camera, world, { ...opts.view, onPump: playPump });
   const tracers = createTracers(world, { ...SHOT_FX.tracer, color: new THREE.Color(...SHOT_FX.tracer.color) });
   const impacts = createImpacts(world, SHOT_FX);
   const report = (results: HitResult[]) => {

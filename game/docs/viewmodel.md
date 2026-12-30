@@ -38,7 +38,7 @@ Metres, barrel along +Y in Blender (-Z in three.js), origin at the centre of the
 | `sight` | yes | Aiming: the game moves this point to the screen centre, replacing the hand-tuned `adsPos` |
 | `mag` | no | Planned: the magazine, for the reload. The game does not read it yet |
 
-Moving parts are separate objects. The game moves `slide` on each shot; others (a pump, a bolt) need code. Today only the pistol has one: the pieces added while `k.part = "slide"`. `app/city/weapons/hands.test.ts` checks every weapon in `WEAPONS` against this contract.
+Moving parts are separate objects. In `guns.py` they are the pieces added while `k.part` is set. The game moves `slide` on each shot (pistol). The shotgun has `pump`, with `socket_L` as its child (`L_on` in `ARSENAL`) so the hand goes with it, and `shell`, the empty one that flies out; `pump.ts` has the timing and `pump` in `config/weapons.ts` the numbers. Others (a bolt) need code. `app/city/weapons/hands.test.ts` checks every weapon in `WEAPONS` against this contract.
 
 ## Weapons and poses
 
@@ -54,7 +54,6 @@ Moving parts are separate objects. The game moves `slide` on each shot; others (
 
 - Balance the weapons and decide how the player gets them.
 - Reload: the left hand goes to the magazine (`mag`). Today the whole weapon dips.
-- Shotgun pump: it is part of the body now. It would have to be a piece of its own (`k.part`), with `socket_L` as its child for the hand to follow it.
 
 ## Checked and not checked
 
@@ -63,4 +62,5 @@ Moving parts are separate objects. The game moves `slide` on each shot; others (
 - Texture memory, computed: hand and each big weapon about 13 MB at `high` and `max` (three maps), 6 MB at `low` and `medium` (colour only); pistol, revolver and SMG 4 MB and 1.4 MB. Only weapons that were shown are in memory.
 - After the detailed weapons came in: seen at `max` (all ten, at the hip; aimed, all but the sniper) and at `medium`, 1170 x 540 (SMG, shotgun, missile launcher).
 - CPU time of one shot on the development PC at `max`: shotgun about 7 ms (nine rays), the others about 1 to 3 ms.
-- Not checked: the frame rate with the new weapons, the `high` tier, the mouse wheel (the test browser cannot lock the pointer).
+- Shotgun pump, stepped frame by frame at `max` and at `medium` (1170 x 540): hip, aimed, changing weapon and reloading half way.
+- Not checked: how the pump sounds, the frame rate with the new weapons, the `high` tier, the mouse wheel (the test browser cannot lock the pointer).

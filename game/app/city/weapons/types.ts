@@ -28,6 +28,7 @@ export type WeaponType = {
   aimFov: number; // degrees, vertical field of view when aiming
   scope?: boolean; // aiming hides the weapon and shows the scope picture
   slideTravel: number; // m the slide jumps back on a shot
+  pump?: PumpAction; // worked by the left hand after each shot. The model needs the nodes pump and shell
   sound: ShotSound;
 
   view: Record<
@@ -42,6 +43,17 @@ export type WeaponType = {
     number
   >;
   flash: { time: number; scale: Range; color: Vec3; handsLight: number; worldLight: number; worldLightRange: number };
+};
+
+export type PumpAction = {
+  delay: number; // s after the shot
+  back: number; // s to pull it back; the empty shell flies out at the end
+  hold: number; // s
+  forward: number; // s
+  travel: number; // m
+  pitch: number; // rad the weapon tips up while pulled
+  roll: number; // rad, negative leans it to the right and shows the hand
+  shell: { velocity: Vec3; spin: number; life: number }; // m/s right, up and forward; rad/s; s
 };
 
 export type ShotSound = {

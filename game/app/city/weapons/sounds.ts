@@ -25,6 +25,26 @@ export function playShot({ gain, length, bright, thump }: ShotSound) {
   });
 }
 
+// The two strokes of a pump: opening is duller, shutting is sharper and louder.
+export function playPump(opens: boolean) {
+  playSound(opens ? 0.22 : 0.3, 0.12, (a, out, t) => {
+    const src = noiseSource(a, 0.12, opens ? 0.022 : 0.014);
+    const bp = a.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = opens ? 1500 : 2300;
+    bp.Q.value = 1.2;
+    src.connect(bp).connect(out);
+    const o = a.createOscillator();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(opens ? 260 : 340, t);
+    o.frequency.exponentialRampToValueAtTime(110, t + 0.05);
+    o.connect(out);
+    src.start(t);
+    o.start(t);
+    o.stop(t + 0.05);
+  });
+}
+
 export function playClick(dry = false) {
   playSound(0.06, 0.04, (a, out, t) => {
     const o = a.createOscillator();

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HANDS, WEAPONS } from "../config/weapons";
 import { attachHands } from "./hands";
+import type { WeaponType } from "./types";
 
 // Checks the exported models: a weapon that breaks the rules in docs/viewmodel.md fails here.
 
@@ -22,6 +23,19 @@ for (const [name, type] of Object.entries(WEAPONS)) {
     expect(attachHands(scene, hand).size).toBeGreaterThan(0); // throws on an unknown pose
   });
 }
+
+test("the left hand holds the pump and goes with it", async () => {
+  for (const type of Object.values(WEAPONS) as WeaponType[]) {
+    if (!type.pump) continue;
+    const { scene } = await load(`${type.asset}.glb`);
+    expect(scene.getObjectByName("shell")).toBeDefined();
+    const pump = scene.getObjectByName("pump")!;
+    const wrist = attachHands(scene, hand).get("L")!.root;
+    const before = wrist.getWorldPosition(new THREE.Vector3());
+    pump.position.z += type.pump.travel;
+    expect(wrist.getWorldPosition(new THREE.Vector3()).z - before.z).toBeCloseTo(type.pump.travel, 5);
+  }
+});
 
 test("the left hand mirrors the right one", () => {
   const weapon = new THREE.Group();

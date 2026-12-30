@@ -4,12 +4,13 @@ import { JUMP_FX } from "../config/player";
 import type { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RENDER } from "../config/render";
 import { EXPLOSION_FX as X } from "../config/explosions";
-import { HANDS, WEAPONS, type WeaponId } from "../config/weapons";
+import { HANDS, SHOT_FX, WEAPONS, type WeaponId } from "../config/weapons";
 import { angleDiff, easeInOut, randIn } from "../core/math";
 import { glowTexture } from "../core/textures";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
 import { attachHands, type Hand, type HandSide } from "./hands";
+import { pumpAt, pumpOpens, pumpShuts } from "./pump";
 import type { WeaponType } from "./types";
 
 // The weapons in the player's hands (hands.ts), one shown at a time: their own scene, its pose animation and the muzzle
@@ -37,6 +38,7 @@ export type Viewmodel = {
 export type ViewmodelOptions = {
   simpleMaterials?: boolean; // cheap materials (low and medium quality tiers)
   muzzleLight?: boolean; // a shot lights the city; without it the city has one light less to shade
+  onPump?: (opens: boolean) => void; // the pump of the shotgun reached the back (true) or the front
 };
 
 const SCOPE_AT = 0.9; // the scope picture replaces the weapon when it is this much aimed
@@ -49,9 +51,10 @@ function pointAt(model: THREE.Object3D, name: string) {
   return o.getWorldPosition(new THREE.Vector3());
 }
 
-export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Object3D, { simpleMaterials = false, muzzleLight = true }: ViewmodelOptions = {}): Viewmodel {
+export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Object3D, { simpleMaterials = false, muzzleLight = true, onPump }: ViewmodelOptions = {}): Viewmodel {
   // One gun in the hands. Dual weapons have two, and they take turns.
-  type Gun = { group: THREE.Group; muzzle: THREE.Vector3; slide?: THREE.Object3D; slideRest: number; hands: Map<HandSide, Hand>; kick: number };
+  type Gun = { group: THREE.Group; muzzle: THREE.Vector3; slide?: THREE.Object3D; slideRest: number; hands: Map<HandSide, Hand>; kick: number; pump?: Pump };
+  type Pump = { part: THREE.Object3D; rest: number; shotT: number; shell: THREE.Object3D; port: THREE.Vector3 }; // shotT: s since the shot
   type Held = { root: THREE.Group; guns: Gun[]; adsPos: THREE.Vector3 };
   const held = new Map<WeaponId, Held>();
   let id: WeaponId = "pistol";
@@ -106,6 +109,46 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
   const restPos = new THREE.Vector3();
   const base = new THREE.Vector3();
   const elbow = new THREE.Vector3();
+  // The empty shell in the air. It is in the world, not in the hands: it falls down wherever he looks.
+  const flying = { shell: null as THREE.Object3D | null, velocity: new THREE.Vector3(), spin: 0, left: 0 };
+  const shells: THREE.Object3D[] = [];
+
+  function buildPump(model: THREE.Object3D): Pump {
+    const part = model.getObjectByName("pump");
+    const shell = model.getObjectByName("shell");
+    if (!part || !shell) throw new Error("a weapon with a pump needs the nodes pump and shell");
+    const port = shell.position.clone();
+    shell.visible = false;
+    scene.add(shell);
+    shells.push(shell);
+    return { part, rest: part.position.z, shotT: Infinity, shell, port };
+  }
+
+  function dropShell() {
+    if (flying.shell) flying.shell.visible = false;
+    flying.shell = null;
+  }
+
+  function eject(gun: Gun, { shell, port }: Pump, { velocity: [right, up, forward], spin, life }: NonNullable<WeaponType["pump"]>["shell"]) {
+    root.updateMatrixWorld(true);
+    gun.group.localToWorld(shell.position.copy(port));
+    gun.group.getWorldQuaternion(shell.quaternion);
+    flying.velocity.set(right * randIn([0.85, 1.15]), up * randIn([0.85, 1.15]), -forward).applyQuaternion(camera.quaternion);
+    flying.spin = spin * randIn([0.7, 1.3]);
+    flying.left = life;
+    flying.shell = shell;
+    shell.visible = true;
+  }
+
+  function updateShell(dt: number, moved: THREE.Vector3) {
+    if (!flying.shell) return;
+    flying.left -= dt;
+    if (flying.left <= 0) return dropShell();
+    flying.velocity.y -= SHOT_FX.sparks.gravity * dt;
+    flying.shell.position.add(moved).addScaledVector(flying.velocity, dt); // it keeps his speed
+    flying.shell.rotateX(flying.spin * dt);
+    flying.shell.rotateY(flying.spin * 0.3 * dt);
+  }
 
   function build(type: WeaponType, gltf: GLTF, hand: GLTF): Held {
     const root = new THREE.Group();
@@ -116,9 +159,10 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       const muzzle = pointAt(model, "muzzle"); // before it goes into the group: weapon space
       const hands = type.dual ? attachHands(model, hand, i ? [["L", "socket_R"]] : [["R", "socket_R"]]) : attachHands(model, hand);
       const slide = model.getObjectByName("slide");
+      const pump = type.pump && buildPump(model);
       group.add(model);
       root.add(group);
-      return { group, muzzle, slide, slideRest: slide?.position.z ?? 0, hands, kick: 0 };
+      return { group, muzzle, slide, slideRest: slide?.position.z ?? 0, hands, kick: 0, pump };
     });
     const sight = pointAt(gltf.scene, "sight");
     const adsPos = type.dual ? new THREE.Vector3(...type.restPos) : new THREE.Vector3(-sight.x, -sight.y, -type.adsDistance - sight.z);
@@ -147,6 +191,8 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       const from = held.get(id);
       const to = held.get(next);
       if (from) from.root.visible = false;
+      for (const g of from?.guns ?? []) if (g.pump) g.pump.shotT = Infinity; // put away half way: it is home when it comes back
+      dropShell();
       if (to) to.root.visible = true;
       id = next;
       nextGun = 0;
@@ -180,6 +226,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       // movement speed and look rate drive bob and sway
       const moved = tmp.copy(camera.position).sub(prevPos);
       moved.y = 0;
+      updateShell(dt, moved);
       speed = THREE.MathUtils.lerp(speed, dt > 0 ? Math.min(moved.length() / dt, V.speedCap) : 0, 1 - Math.exp(-V.speedSmooth * dt));
       prevPos.copy(camera.position);
       const yaw = camera.rotation.y;
@@ -229,6 +276,21 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
         g.group.position.set(gunX(type, i), -g.kick * V.kickLift * hip, g.kick * V.kickBack * kickAim);
         g.group.rotation.x = g.kick * V.kickPitch * kickAim;
         if (g.slide) g.slide.position.z = g.slideRest + g.kick * type.slideTravel;
+        g.group.rotation.z = 0;
+        if (g.pump && type.pump) {
+          const before = g.pump.shotT;
+          const now = (g.pump.shotT += dt);
+          const back = pumpAt(type.pump, now);
+          g.pump.part.position.z = g.pump.rest + back * type.pump.travel;
+          g.group.rotation.x += back * type.pump.pitch * kickAim;
+          g.group.rotation.z = back * type.pump.roll * kickAim;
+          const passed = (at: number) => before < at && now >= at;
+          if (passed(pumpOpens(type.pump))) {
+            eject(g, g.pump, type.pump.shell);
+            onPump?.(true);
+          }
+          if (passed(pumpShuts(type.pump))) onPump?.(false);
+        }
       });
       // the elbows move with the weapon but do not turn with it: the wrists bend
       root.updateMatrixWorld(true);
@@ -251,6 +313,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       prevPos.x += by.x;
       prevPos.z += by.z;
       prevYaw += by.turn;
+      flying.shell?.position.add(tmp.set(by.x, 0, by.z));
     },
     widen(degrees) {
       wider = degrees;
@@ -264,6 +327,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       const gun = guns[nextGun++ % Math.max(1, guns.length)];
       if (gun) {
         gun.kick = 1;
+        if (gun.pump) gun.pump.shotT = 0;
         gun.group.add(muzzle);
         muzzle.position.copy(gun.muzzle);
       }
@@ -281,6 +345,7 @@ export function createViewmodel(camera: THREE.PerspectiveCamera, world: THREE.Ob
       flashMat.dispose();
       flashTex.dispose();
       disposeObject(root);
+      shells.forEach(disposeObject);
       scene.environment = null; // owned by the world scene
     },
   };
