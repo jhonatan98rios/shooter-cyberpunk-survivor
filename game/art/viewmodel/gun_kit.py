@@ -176,7 +176,7 @@ def outline(bm):
 
 # ---------------------------------------------------------------- the weapon
 class Kit:
-    """Collects pieces into one mesh. Stands in for a Builder in build_viewmodel.py.
+    """Collects pieces into one mesh, which `object` makes with its textures (`texture` px wide).
     Pieces added while `part` is set become a child object with that name, which the game can move. All share the textures."""
 
     def __init__(self, texture=1024):

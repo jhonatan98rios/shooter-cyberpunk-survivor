@@ -221,7 +221,7 @@ Notes:
 
 ### Weapons
 
-`game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` animation, `hands.ts`, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Models: `game/public/3D/viewmodel/`, one rigged hand (mirrored for the left), and one GLB plus one SVG icon per weapon. Rules for a new one: [docs/viewmodel.md](docs/viewmodel.md).
+`game/app/city/weapons/` (`weapon.ts` rules, `viewmodel.ts` animation, `hands.ts`, `sounds.ts`), used by `game/app/city/game/game.ts` in FPS mode. Models: `game/public/3D/viewmodel/`, one rigged hand (mirrored for the left), and one GLB plus one SVG icon per weapon. Rules for a new one: [docs/viewmodel.md](docs/viewmodel.md). The weapons are our own design; the hand under the glove is cut from "Gangster 2255" by 00amza, CC-BY-4.0 (the body of the gangsters, see Enemies below); credit required.
 
 - Ten weapons, fixed stats in `WEAPONS` (`config/weapons.ts`): pistol, dual pistols, revolver, SMG, rifle, machine gun, shotgun, sniper, grenade launcher, missile launcher. A run starts with the pistol alone; the others come from upgrade cards, up to four carried (`WEAPON_LIMIT`). Among the pistols (dual, pistol, revolver) and among the automatics (SMG, machine gun, rifle), more damage per bullet means a slower gun. **Their numbers are a first guess**, made weaker once after playing.
 - Selector at the bottom centre (`hud/WeaponBar.tsx`): four slots, the free ones empty; keys `1` to `4`, mouse wheel, or a tap (on touch it is small and at the very bottom, beside Run, away from the move thumb; hidden while paused). Changing weapon cancels a reload; every weapon keeps its own magazine, with infinite reserve.

@@ -1,6 +1,12 @@
 """Procedural materials baked to textures, for build_hand.py and gun_kit.py."""
+import os
+import tempfile
+
 import bpy
 import numpy as np
+
+QUALITY = {"color": 88, "normal": 80, "orm": 85}  # WebP. The exporter copies these files as they are
+ORM_MAX = 512  # px: roughness, metal and occlusion are soft, half the size does not show
 
 
 class Nodes:
@@ -103,15 +109,11 @@ def bake(ob, looks, rich_material, name, size, reach=0.03):
     scene.world.light_settings.distance = reach
     ao = run("AO", samples=48)
     images = {}
+    orm = shrink(np.stack([ao[:, 0], rough[:, 0], metal[:, 0]], 1).reshape(size, size, 3), ORM_MAX)
     color = color * (0.45 + 0.55 * ao)  # the cheap materials have no occlusion map
     srgb = np.where(color <= 0.0031308, color * 12.92, 1.055 * np.clip(color, 0, None) ** (1 / 2.4) - 0.055)
-    for kind, data, space in (("color", srgb, "sRGB"), ("normal", normal, "Non-Color"), ("orm", np.stack([ao[:, 0], rough[:, 0], metal[:, 0]], 1), "Non-Color")):
-        im = bpy.data.images.new(f"{name}_{kind}", size, size)
-        im.colorspace_settings.name = space
-        im.pixels.foreach_set(np.hstack([np.clip(data, 0, 1), np.ones((len(data), 1))]).astype(np.float32).ravel())
-        im.update()
-        im.pack()
-        images[kind] = im
+    for kind, data, space in (("color", srgb.reshape(size, size, 3), "sRGB"), ("normal", normal.reshape(size, size, 3), "Non-Color"), ("orm", orm, "Non-Color")):
+        images[kind] = webp(f"{name}_{kind}", data, space, QUALITY[kind])
     for i, m in enumerate(old):
         ob.data.materials[i] = m
     for m in [r[0] for r in rich.values()] + [plain]:
@@ -119,6 +121,31 @@ def bake(ob, looks, rich_material, name, size, reach=0.03):
     bpy.data.images.remove(target)
     scene.render.engine = engine
     return images
+
+
+def shrink(data, most):
+    """Averages blocks of pixels until the side is at most `most`. Sizes are powers of two."""
+    k = max(1, len(data) // most)
+    side = len(data) // k
+    return data.reshape(side, k, side, k, -1).mean((1, 3))
+
+
+def webp(name, data, space, quality):
+    """An image packed as a WebP file of the given quality."""
+    size = len(data)
+    im = bpy.data.images.new(name, size, size)
+    im.colorspace_settings.name = space
+    im.pixels.foreach_set(np.dstack([np.clip(data, 0, 1), np.ones((size, size))]).astype(np.float32).ravel())
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, name + ".webp")
+        im.file_format = "WEBP"
+        im.save(filepath=path, quality=quality)
+        bpy.data.images.remove(im)
+        im = bpy.data.images.load(path)
+        im.pack()
+    im.name = name
+    im.colorspace_settings.name = space
+    return im
 
 
 def occlusion_group():

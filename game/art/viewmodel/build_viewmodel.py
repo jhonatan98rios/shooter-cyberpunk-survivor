@@ -19,7 +19,6 @@ import math
 import os
 import sys
 
-import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -28,7 +27,6 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_hand as hand_model  # noqa: E402
 import guns  # noqa: E402
-from gun_kit import Kit  # noqa: E402
 
 PREFIX = "VM_"
 
@@ -37,15 +35,7 @@ GRIP = Vector((-0.034, 0.080, 0.0))  # handle centre, measured from the wrist
 THUMB_IN = Vector((0, -0.62, 0.78))  # turning about it brings the thumb over the palm
 ELBOW = Vector((0.0, -0.27, 0.0))  # rest elbow, measured from the wrist
 
-MATERIALS = {  # name: (metallic, roughness, emission strength)
-    "gun": (0.45, 0.42, 0),
-    "gun_neon": (0.0, 0.5, 2.0),
-}
-COLORS = {  # name: (linear rgb, material). Parts of one material are one draw call: the colour is per vertex
-    "gun": ((0.05, 0.055, 0.07), "gun"),
-    "gun_light": ((0.17, 0.18, 0.22), "gun"),
-    "gun_neon": ((1.0, 0.08, 0.35), "gun_neon"),
-}
+NEON = (1.0, 0.08, 0.35)  # linear rgb
 
 # Finger poses, degrees of curl per joint. The same table works for both hands.
 # "thumb" is (curl x3); "thumb_side" lifts (+) or lowers (-) the whole thumb,
@@ -62,94 +52,18 @@ POSES = {
 
 
 # ---------------------------------------------------------------- helpers
-def material(name, rgb):
-    """Plain materials read their colour from the mesh; the neon ones have their own."""
-    m = bpy.data.materials.get(PREFIX + name)
-    if m:
-        return m
-    metallic, rough, glow = MATERIALS[name]
-    m = bpy.data.materials.new(PREFIX + name)
+def neon_material():
+    m = bpy.data.materials.new(PREFIX + "gun_neon")
     m.use_nodes = True
     m.use_backface_culling = True  # exported as single-sided
-    nodes = m.node_tree.nodes
-    b = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    b.inputs["Metallic"].default_value = metallic
-    b.inputs["Roughness"].default_value = rough
-    if glow:
-        b.inputs["Base Color"].default_value = (*rgb, 1)
-        b.inputs["Emission Color"].default_value = (*rgb, 1)
-        b.inputs["Emission Strength"].default_value = glow
-        m.diffuse_color = (*rgb, 1)
-    else:
-        color = nodes.new("ShaderNodeVertexColor")
-        color.layer_name = "Color"
-        m.node_tree.links.new(color.outputs["Color"], b.inputs["Base Color"])
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Metallic"].default_value = 0.0
+    b.inputs["Roughness"].default_value = 0.5
+    b.inputs["Base Color"].default_value = (*NEON, 1)
+    b.inputs["Emission Color"].default_value = (*NEON, 1)
+    b.inputs["Emission Strength"].default_value = 2.0
+    m.diffuse_color = (*NEON, 1)
     return m
-
-
-def frame(a, b, up):
-    """Rotation whose Y goes from a to b, with Z as near to `up` as possible."""
-    y = (b - a).normalized()
-    x = y.cross(up).normalized()
-    return Matrix((x, y, x.cross(y))).transposed()
-
-
-class Builder:
-    """Collects tapered prisms into one mesh. Every prism belongs to one bone and one colour."""
-
-    def __init__(self):
-        self.verts, self.faces, self.face_colors, self.groups = [], [], [], {}
-        self.bars = []  # the corners of each bar, for the icon
-
-    def loft(self, bone, color, a, b, size_a, size_b, up=Vector((0, 0, 1)), bevel=0.3, rings=None):
-        """Eight-sided bar from a to b. size = (width across, height along `up`)."""
-        a, b = Vector(a), Vector(b)
-        r = frame(a, b, Vector(up))
-        start = len(self.verts)
-        rings = rings or [(0, 1), (1, 1)]
-        for t, k in rings:
-            c = a.lerp(b, t)
-            w = (size_a[0] + (size_b[0] - size_a[0]) * t) * k / 2
-            h = (size_a[1] + (size_b[1] - size_a[1]) * t) * k / 2
-            e = min(w, h) * 2 * bevel
-            for x, z in ((w, h - e), (w - e, h), (e - w, h), (-w, h - e), (-w, e - h), (e - w, -h), (w - e, -h), (w, e - h)):
-                self.verts.append(c + r @ Vector((x, 0, z)))
-        n = len(rings)
-        faces = [tuple(start + i for i in range(8)), tuple(start + (n - 1) * 8 + i for i in reversed(range(8)))]
-        for j in range(n - 1):
-            p = start + j * 8
-            faces += [(p + i, p + 8 + i, p + 8 + (i + 1) % 8, p + (i + 1) % 8) for i in range(8)]
-        self.faces += faces
-        self.face_colors += [color] * len(faces)
-        self.bars.append(self.verts[start:])
-        self.groups.setdefault(bone, []).extend(range(start, len(self.verts)))
-
-    def object(self, name, collection):
-        me = bpy.data.meshes.new(PREFIX + name)
-        me.from_pydata([tuple(v) for v in self.verts], [], self.faces)
-        slots = list(dict.fromkeys(COLORS[c][1] for c in self.face_colors))
-        for slot in slots:
-            me.materials.append(material(slot, next(COLORS[c][0] for c in self.face_colors if COLORS[c][1] == slot)))
-        layer = me.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
-        for poly, c in zip(me.polygons, self.face_colors):
-            rgb, slot = COLORS[c]
-            poly.material_index = slots.index(slot)
-            for i in poly.loop_indices:
-                layer.data[i].color = (*rgb, 1) if slot == "gun" else (1, 1, 1, 1)  # neon: the material has it
-        ob = bpy.data.objects.new(PREFIX + name, me)
-        collection.objects.link(ob)
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(me)
-        bm.free()
-        for bone, idx in self.groups.items():
-            if bone:
-                ob.vertex_groups.new(name=bone).add(idx, 1.0, "REPLACE")
-        return ob
-
-
-CAP = [(0, 0.82), (0.14, 1), (0.86, 1), (1, 0.78)]  # rounded ends: gaps stay hidden when a joint bends
 
 
 # ---------------------------------------------------------------- the hand
@@ -234,24 +148,12 @@ def place_hand(source, collection, weapon, socket, side, elbow):
 
 
 # ---------------------------------------------------------------- weapons
-def bar(b, color, a, c, size, size2=None, **kw):
-    b.loft(None, color, a, c, size, size2 or size, **{"bevel": 0.2, **kw})
-
-
-class Parts(dict):
-    """p["body"] is the weapon; any other name is a separate moving piece (slide, pump, bolt...)."""
-
-    def __missing__(self, name):
-        self[name] = Builder()
-        return self[name]
-
-
 # One entry per weapon.
 #   at      where the handle is in camera space, for the preview (the game reads restPos)
 #   R, L    sockets: (position, rotation in degrees xyz, finger pose). At least one
 #   points  muzzle: tip of the barrel. sight: rear end of the line of sight, at the top of the sights.
 #           A weapon without points is a block-out: it can be previewed, not exported
-GRIP_SOCKET = ((0, 0, 0), (0, 0, 0), "grip")  # any handle made by handle(b)
+GRIP_SOCKET = ((0, 0, 0), (0, 0, 0), "grip")  # any handle made by guns.grip(k)
 R_ELBOW, L_ELBOW = (0.18, -0.38, -0.25), (-0.38, -0.38, -0.25)  # from the weapon; same as HANDS.elbow in config/weapons.ts
 UNDER = (0, -90, -55)  # left hand under a handguard
 ARSENAL = {
@@ -366,14 +268,8 @@ def build_scene(name, weapon):
 
 
 def build_weapon(build, name, col):
-    parts = Parts()
-    build(parts)
-    glow = material("gun_neon", COLORS["gun_neon"][0])
-    make = lambda b, part: b.object(part, col, PREFIX, glow) if isinstance(b, Kit) else b.object(part, col)
-    body = make(parts.pop("body"), name)
-    for part, b in parts.items():
-        make(b, part).parent = body
-    return body
+    """Moving pieces (slide...) come as children of the weapon."""
+    return build().object(name, col, PREFIX, neon_material())
 
 
 def clean():
@@ -437,42 +333,20 @@ def add_socket(weapon, col, name, position, rotation=(0, 0, 0), pose=None):
         e["pose"] = pose
 
 
-def export(objects, path, animations=False, textures=False):
+def export(objects, path, animations=False):
     """animations: it is the hand, the only one with clips."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         for x in (o, *o.children_recursive):
             x.name = x.name.removeprefix(PREFIX)  # the game looks nodes up by name
             x.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_texcoords=textures, export_image_format="WEBP" if textures else "AUTO", export_image_quality=88)
-
-
-def hull(points):
-    """Convex outline of 2D points (monotone chain)."""
-    points = sorted(set(points))
-
-    def half(pts):
-        out = []
-        for q in pts:
-            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (q[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0]) <= 0:
-                out.pop()
-            out.append(q)
-        return out[:-1]
-
-    return half(points) + half(points[::-1])
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_image_format="WEBP")
 
 
 def export_icon(build, path):
     """Side silhouette for the weapon selector: millimetres, barrel to the right, white."""
-    parts = Parts()
-    build(parts)
-    shapes = []
-    for b in parts.values():
-        if isinstance(b, Kit):
-            loops = [list(dict.fromkeys((round(y * 1000), round(-z * 1000)) for y, z in loop)) for loop in b.outlines]
-            shapes += [loop for loop in loops if len(loop) > 2]
-        else:
-            shapes += [hull([(round(v.y * 1000, 1), round(-v.z * 1000, 1)) for v in bar_]) for bar_ in b.bars]
+    loops = [list(dict.fromkeys((round(y * 1000), round(-z * 1000)) for y, z in loop)) for loop in build().outlines]
+    shapes = [loop for loop in loops if len(loop) > 2]
     xs, ys = [x for h in shapes for x, _ in h], [y for h in shapes for _, y in h]
     d = "".join("M" + "L".join(f"{x:g} {y:g}" for x, y in h) + "Z" for h in shapes)
     box = f"{min(xs):g} {min(ys):g} {max(xs) - min(xs):g} {max(ys) - min(ys):g}"
@@ -492,7 +366,7 @@ def export_models(names):
         rig, _ = build_hand(col)
         bpy.context.view_layer.update()
         add_pose_clips(rig)
-        export([rig], os.path.join(out, "hand.glb"), animations=True, textures=True)
+        export([rig], os.path.join(out, "hand.glb"), animations=True)
 
     for name in names:
         if name == "hand":
@@ -507,7 +381,7 @@ def export_models(names):
                 add_socket(gun, col, f"socket_{side}", *weapon[side])
         for point, at in weapon["points"].items():
             add_socket(gun, col, point, at)
-        export([gun], os.path.join(out, name + ".glb"), textures=len(gun.data.uv_layers) > 0)
+        export([gun], os.path.join(out, name + ".glb"))
         export_icon(weapon["build"], os.path.join(out, name + ".svg"))
         tris = sum(len(p.vertices) - 2 for o in (gun, *gun.children) if o.type == "MESH" for p in o.data.polygons)
         print("exported:", name, tris, "triangles")
