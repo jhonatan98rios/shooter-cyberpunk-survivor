@@ -7,6 +7,8 @@ A piece is a closed bmesh. Make it (prof, beam, lathe, loft, box), cut it (cut),
     polymer  grippy plastic
     rubber   butt pad
     steel    bare steel: barrel, screws
+    shell    dull red plastic: cartridges, the tip of a missile
+    glass    a lens
     neon     the glowing strip; it has no texture
 """
 import math
@@ -79,7 +81,7 @@ def ribbon(path, thick, width, rim=0.0008):
 def lathe(points, x=0.0, y=0.0, z=0.0, axis="Y", n=16):
     """A turned part: (along, radius) points, from the axis back to the axis (radius 0 at both ends)."""
     bm = bmesh.new()
-    at = (lambda a, u, v: (x + u, y + a, z + v)) if axis == "Y" else (lambda a, u, v: (x + a, y + u, z + v))
+    at = {"X": lambda a, u, v: (x + a, y + u, z + v), "Y": lambda a, u, v: (x + u, y + a, z + v), "Z": lambda a, u, v: (x + u, y + v, z + a)}[axis]
     rings = []
     for a, r in points:
         if r == 0:
@@ -174,10 +176,12 @@ def outline(bm):
 
 # ---------------------------------------------------------------- the weapon
 class Kit:
-    """Collects pieces into one mesh. Stands in for a Builder in build_viewmodel.py."""
+    """Collects pieces into one mesh. Stands in for a Builder in build_viewmodel.py.
+    Pieces added while `part` is set become a child object with that name, which the game can move. All share the textures."""
 
     def __init__(self, texture=1024):
         self.texture = texture
+        self.part = ""
         self.pieces = []
         self.outlines = []  # side views, (y, z) loops, for the icon
 
@@ -185,23 +189,26 @@ class Kit:
         for bm in pieces:
             bm.verts.index_update()
             verts = [v.co.copy() for v in bm.verts]
-            self.pieces.append((look, verts, [tuple(v.index for v in f.verts) for f in bm.faces]))
+            self.pieces.append((look, verts, [tuple(v.index for v in f.verts) for f in bm.faces], self.part))
             self.outlines += outline(bm)
             bm.free()
 
     def object(self, name, collection, prefix, neon):
-        looks = list(dict.fromkeys(look for look, _, _ in self.pieces))
-        verts, faces, slots = [], [], []
-        for look, v, f in self.pieces:
+        looks = list(dict.fromkeys(piece[0] for piece in self.pieces))
+        parts = list(dict.fromkeys(["", *(piece[3] for piece in self.pieces)]))
+        verts, faces, slots, owner = [], [], [], []
+        for look, v, f, part in self.pieces:
             start = len(verts)
             verts += v
             faces += [tuple(start + i for i in q) for q in f]
             slots += [looks.index(look)] * len(f)
+            owner += [parts.index(part)] * len(f)
         me = bpy.data.meshes.new(prefix + name)
         me.from_pydata([tuple(v) for v in verts], [], faces)
         for _ in looks:
             me.materials.append(None)
         me.polygons.foreach_set("material_index", slots)
+        me.attributes.new("part", "INT", "FACE").data.foreach_set("value", owner)
         ob = bpy.data.objects.new(prefix + name, me)
         collection.objects.link(ob)
         shade(ob)
@@ -214,7 +221,24 @@ class Kit:
         me.materials.append(neon)
         me.polygons.foreach_set("material_index", slot)
         me.attributes.remove(me.attributes["rest"])
+        for i, part in list(enumerate(parts))[::-1]:  # the body last: it is what the others are cut from
+            piece = ob
+            if part:
+                piece = bpy.data.objects.new(prefix + part, me.copy())
+                collection.objects.link(piece)
+                piece.parent = ob
+            keep_part(piece.data, i)
         return ob
+
+
+def keep_part(me, i):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    layer = bm.faces.layers.int["part"]
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != i], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    me.attributes.remove(me.attributes["part"])
 
 
 def select(ob):
@@ -311,6 +335,14 @@ def rich_material(look):
         rough = n.math("ADD", 0.62, n.math("MULTIPLY", grime, 0.16))
         metal = 0.0
         height = n.math("MULTIPLY", stipple, -0.00010)
+    elif look == "shell":
+        color = n.mix(edge(0.0010, 0.40, 0.62), n.mix(grime, (0.150, 0.018, 0.022), (0.210, 0.030, 0.032)), (0.36, 0.14, 0.13))
+        rough, metal = 0.50, 0.0
+        height = n.math("MULTIPLY", grain, 0.00006)
+    elif look == "glass":
+        color = n.mix(grime, (0.010, 0.030, 0.050), (0.014, 0.044, 0.070))
+        rough, metal = 0.08, 0.6
+        height = n.math("MULTIPLY", grain, 0.0)
     else:  # rubber
         color = n.mix(grime, (0.010, 0.010, 0.012), (0.022, 0.021, 0.022))
         rough, metal = 0.85, 0.0
