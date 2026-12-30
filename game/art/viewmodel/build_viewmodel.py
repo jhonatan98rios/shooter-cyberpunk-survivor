@@ -4,8 +4,8 @@ Run from the game/ folder. NAMES are entries of ARSENAL; none means all.
     blender -b --factory-startup --python art/viewmodel/build_viewmodel.py -- preview NAMES --out DIR [--draft]
         renders DIR/NAME.png: the game's camera, both sides and the front
     blender -b --factory-startup --python art/viewmodel/build_viewmodel.py -- export NAMES
-        writes public/3D/viewmodel/hand.glb, and one GLB and one SVG icon per weapon that has `points`.
-        The name "hand" alone writes just the hand
+        writes one GLB and one SVG icon per weapon that has `points` to public/3D/viewmodel/.
+        The name "hand" writes hand.glb: needed after a change to POSES
 Run inside an open Blender (no arguments) it builds one scene per weapon, named VM_*, to look at.
 
 One right hand (rigged, textured, made by build_hand.py) is used for both sides;
@@ -27,6 +27,8 @@ from mathutils import Matrix, Quaternion, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_hand as hand_model  # noqa: E402
+import guns  # noqa: E402
+from gun_kit import Kit  # noqa: E402
 
 PREFIX = "VM_"
 
@@ -55,7 +57,7 @@ POSES = {
     # wraps over the other hand (two-handed pistol)
     "support": dict(index=(52, 62, 36), middle=(48, 58, 30), ring=(48, 58, 30), pinky=(50, 58, 30), thumb=(2, 8, 6), thumb_side=-34, thumb_in=25),
     # holds a fat handguard, a pump or a tube from below
-    "cradle": dict(index=(34, 52, 34), middle=(34, 54, 36), ring=(36, 54, 36), pinky=(40, 54, 36), thumb=(0, 10, 10), thumb_side=26, thumb_in=54),
+    "cradle": dict(index=(34, 52, 34), middle=(34, 54, 36), ring=(36, 54, 36), pinky=(40, 54, 36), thumb=(0, 10, 10), thumb_side=2, thumb_in=22),
 }
 
 
@@ -276,22 +278,6 @@ def pistol(p):
     bar(slide, "gun_neon", (0, 0.1293, 0.0860), (0, 0.1302, 0.0860), (0.0030, 0.0035))
 
 
-def rifle(p):
-    b = p["body"]
-    handle(b)
-    trigger(b)
-    bar(b, "gun_light", (0, -0.07, 0.066), (0, 0.17, 0.066), (0.040, 0.054))  # receiver
-    bar(b, "gun", (0, -0.13, 0.072), (0, -0.07, 0.072), (0.022, 0.022), bevel=0.3)  # stock tube
-    bar(b, "gun", (0, -0.25, 0.052), (0, -0.13, 0.060), (0.034, 0.100), (0.030, 0.060))  # stock
-    bar(b, "gun", (0, 0.17, 0.066), (0, 0.36, 0.066), (0.044, 0.046), (0.038, 0.040))  # handguard
-    bar(b, "gun_light", (0, -0.05, 0.0955), (0, 0.35, 0.0905), (0.016, 0.007))  # top rail
-    bar(b, "gun", (0, 0.36, 0.068), (0, 0.46, 0.068), (0.015, 0.015), bevel=0.3)  # barrel
-    bar(b, "gun_light", (0, 0.45, 0.068), (0, 0.50, 0.068), (0.022, 0.022), bevel=0.3)  # muzzle brake
-    bar(b, "gun", (0, 0.125, -0.080), (0, 0.105, 0.045), (0.024, 0.050), (0.024, 0.046), up=(0, 1, 0))  # magazine
-    bar(b, "gun_neon", (0, 0.02, 0.080), (0, 0.15, 0.080), (0.0415, 0.004))
-    red_dot(b, 0.03, 0.098)
-
-
 def red_dot(b, y, z):
     """An open sight: the aim point is at z + 0.022."""
     bar(b, "gun", (0, y - 0.025, z + 0.004), (0, y + 0.025, z + 0.004), (0.026, 0.010))
@@ -450,7 +436,7 @@ ARSENAL = {
         points={"muzzle": (0, 0.292, 0.068), "sight": (0, 0.040, 0.112)},
     ),
     "rifle": dict(
-        build=rifle,
+        build=guns.rifle,
         at=(0.12, 0.33, -0.18),
         R=GRIP_SOCKET,
         L=((0, 0.27, 0.060), UNDER, "cradle"),
@@ -541,9 +527,11 @@ def build_scene(name, weapon):
 def build_weapon(build, name, col):
     parts = Parts()
     build(parts)
-    body = parts.pop("body").object(name, col)
+    glow = material("gun_neon", COLORS["gun_neon"][0])
+    make = lambda b, part: b.object(part, col, PREFIX, glow) if isinstance(b, Kit) else b.object(part, col)
+    body = make(parts.pop("body"), name)
     for part, b in parts.items():
-        b.object(part, col).parent = body
+        make(b, part).parent = body
     return body
 
 
@@ -608,14 +596,14 @@ def add_socket(weapon, col, name, position, rotation=(0, 0, 0), pose=None):
         e["pose"] = pose
 
 
-def export(objects, path, animations=False):
-    """animations: it is the hand, the only one with clips and with textures."""
+def export(objects, path, animations=False, textures=False):
+    """animations: it is the hand, the only one with clips."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         for x in (o, *o.children_recursive):
             x.name = x.name.removeprefix(PREFIX)  # the game looks nodes up by name
             x.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_texcoords=animations, export_image_format="WEBP" if animations else "AUTO", export_image_quality=88)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_texcoords=textures, export_image_format="WEBP" if textures else "AUTO", export_image_quality=88)
 
 
 def hull(points):
@@ -637,7 +625,13 @@ def export_icon(build, path):
     """Side silhouette for the weapon selector: millimetres, barrel to the right, white."""
     parts = Parts()
     build(parts)
-    shapes = [hull([(round(v.y * 1000, 1), round(-v.z * 1000, 1)) for v in bar_]) for b in parts.values() for bar_ in b.bars]
+    shapes = []
+    for b in parts.values():
+        if isinstance(b, Kit):
+            loops = [list(dict.fromkeys((round(y * 1000), round(-z * 1000)) for y, z in loop)) for loop in b.outlines]
+            shapes += [loop for loop in loops if len(loop) > 2]
+        else:
+            shapes += [hull([(round(v.y * 1000, 1), round(-v.z * 1000, 1)) for v in bar_]) for bar_ in b.bars]
     xs, ys = [x for h in shapes for x, _ in h], [y for h in shapes for _, y in h]
     d = "".join("M" + "L".join(f"{x:g} {y:g}" for x, y in h) + "Z" for h in shapes)
     box = f"{min(xs):g} {min(ys):g} {max(xs) - min(xs):g} {max(ys) - min(ys):g}"
@@ -653,10 +647,11 @@ def export_models(names):
     for o in list(bpy.data.objects):  # the start-up cube, light and camera
         bpy.data.objects.remove(o)
 
-    rig, _ = build_hand(col)
-    bpy.context.view_layer.update()
-    add_pose_clips(rig)
-    export([rig], os.path.join(out, "hand.glb"), animations=True)
+    if "hand" in names:
+        rig, _ = build_hand(col)
+        bpy.context.view_layer.update()
+        add_pose_clips(rig)
+        export([rig], os.path.join(out, "hand.glb"), animations=True, textures=True)
 
     for name in names:
         if name == "hand":
@@ -671,7 +666,7 @@ def export_models(names):
                 add_socket(gun, col, f"socket_{side}", *weapon[side])
         for point, at in weapon["points"].items():
             add_socket(gun, col, point, at)
-        export([gun], os.path.join(out, name + ".glb"))
+        export([gun], os.path.join(out, name + ".glb"), textures=len(gun.data.uv_layers) > 0)
         export_icon(weapon["build"], os.path.join(out, name + ".svg"))
         tris = sum(len(p.vertices) - 2 for o in (gun, *gun.children) if o.type == "MESH" for p in o.data.polygons)
         print("exported:", name, tris, "triangles")
@@ -694,7 +689,7 @@ def main(argv):
         raise SystemExit(f"unknown: {unknown or command}. Weapons: {', '.join(ARSENAL)}")
     clean()
     if command == "export":
-        export_models(names or list(ARSENAL))
+        export_models(names or ["hand", *ARSENAL])
     elif command == "preview":
         os.makedirs(out, exist_ok=True)
         for name in names or ARSENAL:

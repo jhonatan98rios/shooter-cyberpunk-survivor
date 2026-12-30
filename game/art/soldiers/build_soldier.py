@@ -27,7 +27,7 @@ ROOT = os.environ.get("SOLDIER_ROOT") or os.getcwd()
 PACK = os.path.join(ROOT, "public/3D/soldiers/3_soldier_low_poly_outdated.glb")
 AIM = os.path.join(ROOT, "public/3D/soldiers/animations/Firing Rifle (1).fbx")
 RUN = os.path.join(ROOT, "public/3D/soldiers/animations/Rifle Start Run.fbx")
-GUNS = os.path.join(ROOT, "public/3D/viewmodel")
+GUNS = os.path.join(ROOT, "art/soldiers/guns")  # plain copies of the player's first weapons: his own have textures, too heavy for a crowd
 OUT = os.path.join(ROOT, "public/3D/enemies")
 
 # ---------------------------------------------------------------- tuning: edit these
