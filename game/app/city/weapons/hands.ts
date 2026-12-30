@@ -27,11 +27,14 @@ function createHand(gltf: GLTF, side: HandSide, pose: string): Hand {
   if (!forearm?.parent) throw new Error("hand.glb has no forearm bone");
   const parent = forearm.parent;
   const dir = new THREE.Vector3();
+  const rest = forearm.quaternion.clone();
+  const restDir = UP.clone().applyQuaternion(rest);
   return {
     root,
     aimForearm(elbow) {
       parent.worldToLocal(dir.copy(elbow)).sub(forearm.position).normalize();
-      forearm.quaternion.setFromUnitVectors(UP, dir);
+      // from the rest pose, the shortest way: any other turn would twist the skin of the wrist and make it thin
+      forearm.quaternion.setFromUnitVectors(restDir, dir).multiply(rest);
     },
   };
 }

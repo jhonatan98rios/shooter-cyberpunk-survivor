@@ -62,3 +62,19 @@ test("forearms point at the elbow on both sides, also when the weapon is turned"
     expect(along.dot(elbow.sub(wrist).normalize())).toBeCloseTo(1, 5);
   }
 });
+
+test("the forearm bends at the wrist without twisting it", async () => {
+  for (const type of Object.values(WEAPONS)) {
+    const { scene } = await load(`${type.asset}.glb`);
+    for (const [side, h] of attachHands(scene, hand)) {
+      const forearm = h.root.getObjectByName("forearm")!;
+      const rest = forearm.quaternion.clone();
+      scene.updateMatrixWorld(true);
+      h.aimForearm(new THREE.Vector3(...HANDS.elbow[side]));
+      const turn = forearm.quaternion.clone().multiply(rest.clone().invert());
+      const along = new THREE.Vector3(0, 1, 0).applyQuaternion(rest);
+      const twist = 2 * Math.atan2(new THREE.Vector3(turn.x, turn.y, turn.z).dot(along), turn.w);
+      expect(Math.abs(twist)).toBeLessThan(0.01);
+    }
+  }
+});
