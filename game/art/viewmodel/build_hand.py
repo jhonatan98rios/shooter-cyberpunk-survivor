@@ -30,8 +30,9 @@ GAPS = (0.0225, 0.0, -0.0200)  # z between index and middle, middle and ring, ri
 WEB = 0.107  # y where the fingers part
 GLOVE = 0.0010  # m the glove stands off the skin
 TRIS = 3000  # of the glove
+WRIST = (1.36, 1.27)  # how much thicker and wider the wrist is than the one of the source, too thin for a glove this size
 STRAP = (-0.004, -0.025)  # y of the strap around the wrist
-SLEEVE = (-0.047, -0.460)  # y of its two ends
+SLEEVE = (-0.040, -0.460)  # y of its two ends
 TEXTURE = 1024
 NEON = (0.0, 0.8, 1.0)
 
@@ -67,6 +68,10 @@ def cut_hand():
         p = v.co - SOURCE_WRIST
         v.co = (p.z, -p.x, -p.y)
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -0.03, 0), plane_no=(0, 1, 0), clear_inner=True)
+    for v in bm.verts:  # from the heel of the hand back
+        k = 1 - float(smooth(-0.002, 0.052, v.co.y))
+        v.co.x = -0.003 + (v.co.x + 0.003) * (1 + (WRIST[0] - 1) * k)
+        v.co.z *= 1 + (WRIST[1] - 1) * k
     return bm
 
 
@@ -217,7 +222,7 @@ def band(tree, look, y0, y1, height, sides=24):
 def sleeve_point(y, a, grow=0.0):
     """The jacket: gets wider towards the elbow, bunches up at the wrist, and hangs in slanted folds."""
     t = max(0.0, (SLEEVE[0] - y) / (SLEEVE[0] - SLEEVE[1]))
-    rx, rz = 0.033 + 0.021 * t**0.8, 0.0385 + 0.019 * t**0.8
+    rx, rz = 0.0400 + 0.017 * t**0.8, 0.0450 + 0.015 * t**0.8
     c, s = math.cos(a), math.sin(a)
     bunch = math.exp(-((t - 0.09) / 0.07) ** 2)
     slant = y * 95 + 1.1 * math.sin(a + 0.6) + 1.6 * noise.noise(Vector((c * 1.3, s * 1.3, y * 9)))
@@ -258,7 +263,7 @@ def arm_plate():
 
 def smooth_sleeve(y, a, h):
     t = max(0.0, (SLEEVE[0] - y) / (SLEEVE[0] - SLEEVE[1]))
-    return Vector((math.cos(a) * (0.035 + 0.021 * t**0.8 + h), y, math.sin(a) * (0.0405 + 0.019 * t**0.8 + h)))
+    return Vector((math.cos(a) * (0.0420 + 0.017 * t**0.8 + h), y, math.sin(a) * (0.0470 + 0.015 * t**0.8 + h)))
 
 
 def make_pieces(tree):

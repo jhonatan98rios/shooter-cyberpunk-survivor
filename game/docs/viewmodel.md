@@ -56,6 +56,6 @@ Moving parts are separate objects. The game moves `slide` on each shot; others (
 ## Checked and not checked
 
 - Checked in the browser at `max`: hip and aimed view of all ten, each one kills a 300-health soldier, explosions, scope. At `low` with touch (892 x 412): start, tap a slot, aim, change weapon. No console errors.
-- Hand: 6,898 triangles each, 0.8 MB. Weapons: 420 to 650 triangles.
+- Hand: 6,910 triangles each, 0.8 MB. Weapons: 420 to 650 triangles.
 - CPU time of one shot on the development PC at `max`: shotgun about 7 ms (nine rays), the others about 1 to 3 ms.
 - Not checked: a real phone, the `medium` and `high` tiers, the mouse wheel (the test browser cannot lock the pointer).
