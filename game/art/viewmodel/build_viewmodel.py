@@ -1,13 +1,14 @@
 """The modular first-person hands and the weapons they hold. Plan and rules: docs/viewmodel.md.
 
 Run from the game/ folder. NAMES are entries of ARSENAL; none means all.
-    blender -b --factory-startup --python art/viewmodel/build_viewmodel.py -- preview NAMES --out DIR
+    blender -b --factory-startup --python art/viewmodel/build_viewmodel.py -- preview NAMES --out DIR [--draft]
         renders DIR/NAME.png: the game's camera, both sides and the front
     blender -b --factory-startup --python art/viewmodel/build_viewmodel.py -- export NAMES
-        writes public/3D/viewmodel/hand.glb, and one GLB and one SVG icon per weapon that has `points`
+        writes public/3D/viewmodel/hand.glb, and one GLB and one SVG icon per weapon that has `points`.
+        The name "hand" alone writes just the hand
 Run inside an open Blender (no arguments) it builds one scene per weapon, named VM_*, to look at.
 
-One right hand (rigged, rigid weights: each part follows exactly one bone) is used for both sides;
+One right hand (rigged, textured, made by build_hand.py) is used for both sides;
 the left one is the same mesh with X mirrored. A weapon only says WHERE each hand goes (a socket)
 and WHICH finger pose it uses. Units: metres. Blender axes: +Y is the barrel, +Z up, +X right.
 
@@ -23,49 +24,38 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_hand as hand_model  # noqa: E402
+
 PREFIX = "VM_"
 
 # ---------------------------------------------------------------- tuning: edit these
 GRIP = Vector((-0.034, 0.080, 0.0))  # handle centre, measured from the wrist
+THUMB_IN = Vector((0, -0.62, 0.78))  # turning about it brings the thumb over the palm
 ELBOW = Vector((0.0, -0.27, 0.0))  # rest elbow, measured from the wrist
 
 MATERIALS = {  # name: (metallic, roughness, emission strength)
-    "hand": (0.1, 0.7, 0),
     "gun": (0.45, 0.42, 0),
-    "hand_neon": (0.0, 0.5, 1.2),
     "gun_neon": (0.0, 0.5, 2.0),
 }
 COLORS = {  # name: (linear rgb, material). Parts of one material are one draw call: the colour is per vertex
-    "glove": ((0.045, 0.045, 0.065), "hand"),
-    "plate": ((0.17, 0.18, 0.23), "hand"),
-    "sleeve": ((0.050, 0.034, 0.085), "hand"),
-    "neon": ((0.0, 0.8, 1.0), "hand_neon"),
     "gun": ((0.05, 0.055, 0.07), "gun"),
     "gun_light": ((0.17, 0.18, 0.22), "gun"),
     "gun_neon": ((1.0, 0.08, 0.35), "gun_neon"),
 }
 
-# name: (knuckle position from the wrist, segment lengths, thickness)
-FINGERS = {
-    "index": ((0.000, 0.094, 0.030), (0.044, 0.027, 0.022), 0.0205),
-    "middle": ((0.002, 0.098, 0.009), (0.047, 0.030, 0.023), 0.0210),
-    "ring": ((0.001, 0.094, -0.012), (0.044, 0.028, 0.022), 0.0200),
-    "pinky": ((-0.002, 0.086, -0.032), (0.035, 0.022, 0.020), 0.0180),
-}
-THUMB = ((-0.012, 0.030, 0.030), (0.042, 0.034, 0.027), 0.0225)
-THUMB_DIR = Vector((-0.45, 0.70, 0.55)).normalized()
-THUMB_AXIS = Vector((0.25, -0.45, 0.86)).normalized()
-
 # Finger poses, degrees of curl per joint. The same table works for both hands.
-# "thumb" is (curl x3); "thumb_side" lifts (+) or lowers (-) the whole thumb.
+# "thumb" is (curl x3); "thumb_side" lifts (+) or lowers (-) the whole thumb,
+# "thumb_in" brings it over the palm.
 POSES = {
-    "open": dict(index=(8, 10, 6), middle=(8, 10, 6), ring=(10, 12, 8), pinky=(14, 14, 8), thumb=(0, 0, 0), thumb_side=0),
+    "open": dict(index=(8, 10, 6), middle=(8, 10, 6), ring=(10, 12, 8), pinky=(14, 14, 8), thumb=(0, 0, 0), thumb_side=0, thumb_in=25),
     # holds a handle, index on the trigger
-    "grip": dict(index=(28, 62, 30), middle=(62, 82, 52), ring=(64, 82, 52), pinky=(66, 82, 52), thumb=(4, 14, 10), thumb_side=-24),
+    "grip": dict(index=(28, 62, 30), middle=(62, 82, 52), ring=(64, 82, 52), pinky=(66, 82, 52), thumb=(4, 14, 10), thumb_side=-24, thumb_in=25),
     # wraps over the other hand (two-handed pistol)
-    "support": dict(index=(48, 58, 30), middle=(48, 58, 30), ring=(48, 58, 30), pinky=(50, 58, 30), thumb=(2, 8, 6), thumb_side=-34),
+    "support": dict(index=(52, 62, 36), middle=(48, 58, 30), ring=(48, 58, 30), pinky=(50, 58, 30), thumb=(2, 8, 6), thumb_side=-34, thumb_in=25),
     # holds a fat handguard, a pump or a tube from below
-    "cradle": dict(index=(34, 52, 34), middle=(34, 54, 36), ring=(36, 54, 36), pinky=(40, 54, 36), thumb=(-22, 14, 12), thumb_side=0),
+    "cradle": dict(index=(34, 52, 34), middle=(34, 54, 36), ring=(36, 54, 36), pinky=(40, 54, 36), thumb=(0, 10, 10), thumb_side=26, thumb_in=54),
 }
 
 
@@ -143,7 +133,7 @@ class Builder:
             rgb, slot = COLORS[c]
             poly.material_index = slots.index(slot)
             for i in poly.loop_indices:
-                layer.data[i].color = (*rgb, 1) if slot in ("hand", "gun") else (1, 1, 1, 1)  # neon: the material has it
+                layer.data[i].color = (*rgb, 1) if slot == "gun" else (1, 1, 1, 1)  # neon: the material has it
         ob = bpy.data.objects.new(PREFIX + name, me)
         collection.objects.link(ob)
         bm = bmesh.new()
@@ -161,69 +151,19 @@ CAP = [(0, 0.82), (0.14, 1), (0.86, 1), (1, 0.78)]  # rounded ends: gaps stay hi
 
 
 # ---------------------------------------------------------------- the hand
-def finger_joints(base, lengths, direction):
-    pts = [Vector(base)]
-    for length in lengths:
-        pts.append(pts[-1] + direction * length)
-    return pts
+HAND = []  # rig and mesh, made once: the textures take a while
 
 
 def build_hand(collection):
-    b = Builder()
-    o = lambda x, y, z: Vector((x, y, z)) - GRIP  # wrist space -> hand space
-    bones = {"hand": (o(0, 0, 0), o(0, 0.09, 0), None)}
-    bones["forearm"] = (o(0, 0, 0), ELBOW - GRIP, "hand")
-
-    # palm: heel, body, and the plate on its back
-    b.loft("hand", "glove", o(0, -0.012, 0), o(-0.001, 0.099, 0), (0.034, 0.062), (0.027, 0.086), rings=[(0, 0.8), (0.12, 1), (0.9, 1), (1, 0.85)])
-    b.loft("hand", "glove", o(-0.010, 0.012, 0.018), o(-0.012, 0.060, 0.030), (0.030, 0.034), (0.024, 0.026), rings=CAP)  # thumb muscle
-    b.loft("hand", "plate", o(0.016, 0.018, 0), o(0.0145, 0.082, 0), (0.008, 0.046), (0.008, 0.066), bevel=0.4)
-    b.loft("hand", "neon", o(0.0205, 0.030, 0), o(0.0190, 0.070, 0), (0.002, 0.005), (0.002, 0.005), bevel=0.2)
-
-    for name, (base, lengths, thick) in FINGERS.items():
-        pts = [p - GRIP for p in finger_joints(base, lengths, Vector((0, 1, 0)))]
-        b.loft("hand", "plate", pts[0] + Vector((0.010, -0.010, 0)), pts[0] + Vector((0.010, 0.008, 0)), (0.010, thick * 0.85), (0.008, thick * 0.75), bevel=0.4)  # knuckle
-        for i in range(3):
-            bone = f"{name}_{i + 1}"
-            bones[bone] = (pts[i], pts[i + 1], f"{name}_{i}" if i else "hand")
-            t = thick * (1 - 0.07 * i)
-            over = Vector((0, t * 0.32, 0))
-            b.loft(bone, "glove", pts[i] - over, pts[i + 1] + (over if i < 2 else Vector()), (t, t), (t * 0.94, t * 0.94), rings=CAP)
-            if i < 2:
-                d = pts[i + 1] - pts[i]
-                off = Vector((t * 0.47, 0, 0))
-                b.loft(bone, "plate", pts[i] + d * 0.24 + off, pts[i] + d * 0.86 + off, (0.005, t * 0.74), (0.005, t * 0.66), bevel=0.4)
-
-    base, lengths, thick = THUMB
-    pts = [p - GRIP for p in finger_joints(base, lengths, THUMB_DIR)]
-    for i in range(3):
-        bone = f"thumb_{i + 1}"
-        bones[bone] = (pts[i], pts[i + 1], f"thumb_{i}" if i else "hand")
-        t = thick * (1 - 0.07 * i)
-        over = THUMB_DIR * t * 0.32
-        b.loft(bone, "glove", pts[i] - over, pts[i + 1] + (over if i < 2 else Vector()), (t, t), (t * 0.92, t * 0.92), up=THUMB_AXIS, rings=CAP)
-
-    # forearm: cuff, sleeve and a small wrist screen
-    e = lambda t: (o(0, 0, 0)).lerp(ELBOW - GRIP, t)
-    b.loft("forearm", "glove", e(-0.05), e(0.16), (0.046, 0.058), (0.056, 0.066), rings=CAP)
-    b.loft("forearm", "plate", e(0.10), e(0.17), (0.062, 0.072), (0.066, 0.076), bevel=0.35)
-    b.loft("forearm", "neon", e(0.17), e(0.183), (0.0635, 0.0735), (0.0635, 0.0735), bevel=0.35)
-    b.loft("forearm", "sleeve", e(0.18), e(1.7), (0.066, 0.076), (0.110, 0.116), bevel=0.32)
-    b.loft("forearm", "plate", e(0.27) + Vector((0.036, 0, 0)), e(0.62) + Vector((0.045, 0, 0)), (0.012, 0.050), (0.012, 0.056), bevel=0.4)
-
-    arm = bpy.data.armatures.new(PREFIX + "hand")
-    rig = bpy.data.objects.new(PREFIX + "hand_rig", arm)
-    collection.objects.link(rig)
-    bpy.context.view_layer.objects.active = rig
-    bpy.ops.object.mode_set(mode="EDIT")
-    for name, (head, tail, parent) in bones.items():
-        eb = arm.edit_bones.new(name)
-        eb.head, eb.tail = head, tail
-        if parent:
-            eb.parent = arm.edit_bones[parent]
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    mesh = b.object("hand_mesh", collection)
+    if not HAND:
+        HAND.extend(ob.data for ob in hand_model.build(collection, PREFIX, GRIP))
+        for data in HAND:
+            data.use_fake_user = True
+        for ob in [ob for ob in collection.objects if ob.data in HAND]:
+            bpy.data.objects.remove(ob)
+    rig, mesh = (bpy.data.objects.new(PREFIX + name, data) for name, data in zip(("hand_rig", "hand_mesh"), HAND))
+    for ob in (rig, mesh):
+        collection.objects.link(ob)
     bind(mesh, rig)
     return rig, mesh
 
@@ -244,14 +184,15 @@ def turn(rig, bone, axis, degrees):
 
 def set_pose(rig, pose):
     P = POSES[pose]
-    for name in FINGERS:
+    for name in ("index", "middle", "ring", "pinky"):
         for i, deg in enumerate(P[name]):
             turn(rig, f"{name}_{i + 1}", (0, 0, 1), deg)
     side = Quaternion(Vector((1, 0, 0)), math.radians(P["thumb_side"]))
+    inward = Quaternion(Vector(THUMB_IN), math.radians(P["thumb_in"]))
     for i, deg in enumerate(P["thumb"]):
-        q = Quaternion(THUMB_AXIS, math.radians(deg))
+        q = Quaternion(hand_model.thumb_axis(), math.radians(deg))
         if i == 0:
-            q = side @ q
+            q = side @ inward @ q
         axis, angle = q.to_axis_angle()
         turn(rig, f"thumb_{i + 1}", axis, math.degrees(angle))
 
@@ -668,12 +609,13 @@ def add_socket(weapon, col, name, position, rotation=(0, 0, 0), pose=None):
 
 
 def export(objects, path, animations=False):
+    """animations: it is the hand, the only one with clips and with textures."""
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         for x in (o, *o.children_recursive):
             x.name = x.name.removeprefix(PREFIX)  # the game looks nodes up by name
             x.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_texcoords=False)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_yup=True, export_extras=True, export_animations=animations, export_animation_mode="NLA_TRACKS", export_texcoords=animations, export_image_format="WEBP" if animations else "AUTO", export_image_quality=88)
 
 
 def hull(points):
@@ -717,6 +659,8 @@ def export_models(names):
     export([rig], os.path.join(out, "hand.glb"), animations=True)
 
     for name in names:
+        if name == "hand":
+            continue
         weapon = ARSENAL[name]
         if "points" not in weapon:
             print("skipped, no points:", name)
@@ -741,8 +685,11 @@ def main(argv):
         i = argv.index("--out")
         out = os.path.abspath(argv[i + 1])
         del argv[i : i + 2]
+    if "--draft" in argv:  # small hand textures: seconds instead of half a minute
+        argv.remove("--draft")
+        hand_model.TEXTURE = 256
     command, names = (argv[0], argv[1:]) if argv else (None, [])
-    unknown = [n for n in names if n not in ARSENAL]
+    unknown = [n for n in names if n not in ARSENAL and (n != "hand" or command != "export")]
     if unknown or command not in (None, "preview", "export"):
         raise SystemExit(f"unknown: {unknown or command}. Weapons: {', '.join(ARSENAL)}")
     clean()

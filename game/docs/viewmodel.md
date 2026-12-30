@@ -2,7 +2,7 @@
 
 Status: **ten weapons are in the game**, with a selector. Their numbers still need balancing.
 
-Source of the models: `art/viewmodel/build_viewmodel.py`. How to add one, step by step: `.claude/skills/viewmodel-weapons/SKILL.md` (that folder is not in git).
+Source of the models: `art/viewmodel/build_viewmodel.py` (weapons, finger poses, export) and `art/viewmodel/build_hand.py` (the hand). How to add one, step by step: `.claude/skills/viewmodel-weapons/SKILL.md` (that folder is not in git).
 
 ## Why replace `fps_hands.glb`
 
@@ -14,12 +14,14 @@ Three independent things. A new weapon only adds the last one.
 
 | Part | What it is | How many |
 |---|---|---|
-| Hand | One low-poly right hand and forearm, 17 bones. The left one is the same model mirrored | 1 |
+| Hand | One right hand in a tactical glove and a sleeve, 17 bones. The left one is the same model mirrored | 1 |
 | Finger poses | Curl angles per joint: `grip`, `support`, `cradle`, `open` | 4 to about 7 |
 | Weapon | Its own GLB with named empties (sockets) | 1 per weapon |
 
-- **Rigid parts.** Every piece follows exactly one bone, so there is no weight painting. Changing a finger, a plate or a colour is a number in the script.
-- **No textures.** Flat colours and neon strips. A skin is a colour swap.
+- **A real hand under the glove.** `build_hand.py` cuts it from `art/gangs/source/gangster_2255.glb` ("Gangster 2255" by 00amza, CC-BY-4.0, credit required), smooths the nails away and stands the glove off the skin. Joints and weights are computed from where a point lies in the open hand (`JOINTS`, `weights`): no weight painting. The bones of the source are not used, they sit too far forward.
+- **Plates, strap and sleeve** are made in the script. Plates follow one bone; the strap borrows the weights of the glove under it, and the glove has no faces there, or it would come through when the wrist bends.
+- **Hand textures are baked** by the same script (colour, normal, occlusion + roughness + metal, 1024 px, WebP) from procedural materials. The colour carries some of the occlusion, for the cheap materials of the low tiers.
+- **Weapons have no textures yet.** Flat colours and neon strips.
 - **No full arm IK.** The hand sits on the socket and the forearm points at a fixed elbow place off screen.
 
 ## Weapon contract
@@ -54,6 +56,6 @@ Moving parts are separate objects. The game moves `slide` on each shot; others (
 ## Checked and not checked
 
 - Checked in the browser at `max`: hip and aimed view of all ten, each one kills a 300-health soldier, explosions, scope. At `low` with touch (892 x 412): start, tap a slot, aim, change weapon. No console errors.
-- Hand: 1,584 triangles. Weapons: 420 to 650. Everything together is about 0.6 MB; the first model was 8 MB.
+- Hand: 6,898 triangles each, 0.8 MB. Weapons: 420 to 650 triangles.
 - CPU time of one shot on the development PC at `max`: shotgun about 7 ms (nine rays), the others about 1 to 3 ms.
 - Not checked: a real phone, the `medium` and `high` tiers, the mouse wheel (the test browser cannot lock the pointer).
