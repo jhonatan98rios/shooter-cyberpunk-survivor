@@ -3,15 +3,41 @@
 
 let ctx: AudioContext | null = null;
 
+// Everything goes through one of two channels, whose volumes the player sets (hud/SettingsMenu.tsx).
+type Volumes = { music: number; effects: number }; // 0 to 1, as the sliders show them
+let volumes: Volumes = { music: 1, effects: 1 };
+let channels: { music: GainNode; effects: GainNode } | null = null;
+
+// Ears hear steps, not amounts: squared, the middle of a slider sounds like about half.
+export const loudness = (volume: number) => volume * volume;
+
+export function setVolumes(to: Volumes) {
+  volumes = to;
+  if (!ctx || !channels) return;
+  for (const name of ["music", "effects"] as const) channels[name].gain.setTargetAtTime(loudness(to[name]), ctx.currentTime, 0.03);
+}
+
+function audio() {
+  if (!ctx || !channels) {
+    ctx = new AudioContext();
+    channels = { music: ctx.createGain(), effects: ctx.createGain() };
+    for (const name of ["music", "effects"] as const) {
+      channels[name].gain.value = loudness(volumes[name]);
+      channels[name].connect(ctx.destination);
+    }
+  }
+  if (ctx.state === "suspended") void ctx.resume();
+  return { ctx, channels };
+}
+
 // Plays one sound. `build` connects its sources to `out`; the helper sets the volume envelope
 // (gain at the start, fading to silence after `duration` seconds). Sources must be started by `build`.
 export function playSound(gain: number, duration: number, build: (audio: AudioContext, out: GainNode, t: number) => void) {
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    const { ctx, channels } = audio();
     const t = ctx.currentTime;
     const out = ctx.createGain();
-    out.connect(ctx.destination);
+    out.connect(channels.effects);
     out.gain.setValueAtTime(gain, t);
     out.gain.exponentialRampToValueAtTime(0.001, t + duration);
     build(ctx, out, t);
@@ -40,13 +66,12 @@ export function loopNoise(build: (audio: AudioContext, src: AudioBufferSourceNod
   return {
     hold(gain: number) {
       try {
-        ctx ??= new AudioContext();
-        if (ctx.state === "suspended") void ctx.resume();
+        const { ctx, channels } = audio();
         const t = ctx.currentTime;
         if (!src || !out) {
           out = ctx.createGain();
           out.gain.value = 0;
-          out.connect(ctx.destination);
+          out.connect(channels.effects);
           src = noiseSource(ctx, 2, Infinity);
           src.loop = true;
           build(ctx, src, out);
@@ -90,15 +115,15 @@ export function loopFile(url: string) {
     play(gain: number) {
       on = true;
       if (broken || document.hidden) return;
+      if (volumes.music === 0) return file?.pause(); // not even downloaded
       try {
-        ctx ??= new AudioContext();
-        if (ctx.state === "suspended") void ctx.resume();
+        const { ctx, channels } = audio();
         if (!file || !out) {
           file = new Audio(url);
           file.loop = true;
           out = ctx.createGain(); // not the volume of the file: iOS ignores that one
           out.gain.value = 0;
-          ctx.createMediaElementSource(file).connect(out).connect(ctx.destination);
+          ctx.createMediaElementSource(file).connect(out).connect(channels.music);
           document.addEventListener("visibilitychange", onHidden);
         }
         if (file.paused && !asked) {
@@ -134,5 +159,5 @@ export function loopFile(url: string) {
 
 export function closeAudio() {
   void ctx?.close();
-  ctx = null;
+  ctx = channels = null;
 }
