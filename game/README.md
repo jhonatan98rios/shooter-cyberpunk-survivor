@@ -114,8 +114,8 @@ CyberpunkPsychoSurvivor/
 │   │       ├── cars/          car.ts (driving, walls, health: pure), crash.ts (two cars that hit each other: pure), motion.ts (moves them all together: pure), fleet.ts (loads, draws and moves them all), pilot.ts (the police driver: pure), driving.ts (getting in and out, chase camera), damage-fx.ts (engine smoke and flames)
 │   │       ├── buildings/     building.ts (who and what is hit: pure), buildings.ts (health, fall, ruin, clearing the street), fall.ts (Rapier), fractured.ts (draws all blocks as one skinned mesh per material), dust.ts (the smoke of a demolition)
 │   │       ├── cover/         probe.ts (the car between two points: pure)
-│   │       ├── config/        Tuning numbers: assets.ts (building models and their footprints), menu.ts (the main menu: camera, lightning, frame rate), levels.ts (the levels "Play" offers), buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, drones.ts, hacks.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), economy.ts (what a run pays, shop items and upgrades), render.ts, world.ts
-│   │       ├── core/          Shared helpers: math, audio (one AudioContext), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
+│   │       ├── config/        Tuning numbers: assets.ts (building models and their footprints), menu.ts (the main menu: camera, lightning, frame rate), levels.ts (the levels "Play" offers), buildings.ts, player.ts, cars.ts, cover.ts, weapons.ts, explosions.ts, enemies.ts, helicopter.ts, drones.ts, hacks.ts, threat.ts (hordes, stars), patrols.ts (police cars), progression.ts (levels, upgrade cards), economy.ts (what a run pays, shop items and upgrades), render.ts, world.ts, music.ts (volumes)
+│   │       ├── core/          Shared helpers: math, audio (one AudioContext, the music file), collision, pushback, blast (damage and shove by distance: pure), hits, target, textures, three-utils (disposeObject)
 │   │       ├── air/           The attack helicopter: pilot.ts (flight, attacks, health, fall: pure), helicopter.ts (model, hitboxes, searchlight, gun, rockets, crash). The combat drones: drone-pilot.ts (the same for one drone, and what it does once hacked: pure), drones.ts
 │   │       ├── hacks/         ram.ts (what loads: pure), car-hacks.ts (cars that circle: pure), aim.ts (the small target nearest to the crosshair: pure), hacks.ts (crosshair and wiring), fx.ts, sounds.ts
 │   │       ├── fx/            tracers.ts (bullet tracers, weapon and enemies), impacts.ts (bullet holes and sparks), rockets.ts (missiles and grenades in flight), explosions.ts (every explosion), puffs.ts (smoke and flame puffs), smoke.ts (the smoke cards of a demolition)
@@ -128,6 +128,7 @@ CyberpunkPsychoSurvivor/
 │   └── public/
 │       ├── 3D/                GLBs for the city, weapon and enemy (see §6)
 │       ├── buildings/commercial_01/   Fractured demo building (intact, collapse, metadata)
+│       ├── music/             One track per map (`CityMap.music`), and metadata.json: author, source and licence of each
 │       └── draco/             Draco decoder used by `*_optimized` GLBs
 └── .claude/
     ├── launch.json            Dev-server config for the Claude Code preview
@@ -222,6 +223,18 @@ Notes:
 ## 7. Prototype 2: first-person avenue (`/city`)
 
 **Play** on the home menu opens a carousel of the levels in `config/levels.ts` (`hud/LevelMenu.tsx`: arrows, arrow keys or a swipe); with only one level in the list it starts at once. A level is locked until he has the badge of the one before it (`lockedBy`), except while `ALL_LEVELS_OPEN` in the same file is true (for testing, turn it off before a release); for development its address opens it anyway (`/city?map=suburb&mode=fps`). Each level but the desert, which has none yet, opens with a video (`cutscene` in `config/levels.ts`, files in `public/cutscenes/`, kept by the browser for a year, so a changed video needs a new number in its name; the menu downloads those of the open levels ahead, `hud/Cutscene.tsx`) that plays while the map loads, in place of a loading screen; once it has loaded, Space or the Skip button end it. It plays every time he enters the level, not on Restart, and only with `mode=fps`. The game draws nothing behind it (`setCovered`). Opened from its address, without a click, the browser only allows it muted: a button turns the sound on. This section is about downtown (`/city?mode=fps`). Two parallel avenues (A1 at z = 0, A2 at z = 160), joined at both ends by side avenues (x = -440 and 440) through 90 degree bends, so the avenues are one closed ring; three connector streets between them (x = -220, 0, 220), a dead-end stub north of A1 at x = 0 (the only dead end), and 132 lots filled with the GLBs above. There are no invisible walls: buildings and the fences between them close the map (`plan.test.ts` checks that it is tight). A fence between two buildings is drawn further back, where their walls are (`drawn` in `plan.ts`), but stops people on the building line, like the buildings beside it. A new or changed model needs its `wall` measures in `ASSETS`. Kerbs, medians and lane lines are round in the bends; buildings, fences and collision keep the square corner.
+
+### Music
+
+One track per map, named by `CityMap.music` and played by `loopFile` in `core/audio.ts`; volumes in `config/music.ts`. It starts when he first takes control, after the cutscene, loops, and gets softer in the pause, the level-up menu and at the end of a run. A hidden tab stops it. `art/music/compress.sh` makes the files (AAC, 96 kbit/s, all at -14 LUFS) from the downloads in `art/music/originals/`, which are not in git.
+
+All three are by Anttu Janhunen ("Anders"), <https://soundcloud.com/anttu-janhunen>; credit required. Details in `public/music/metadata.json`.
+
+| Map | Track | Licence on SoundCloud |
+|---|---|---|
+| Downtown | [Into World Unknown](https://soundcloud.com/anttu-janhunen/into-world-unknown-royalty-free) | CC BY-NC-SA: not for commercial use |
+| Suburb | [Sixth Mass Extinction](https://soundcloud.com/anttu-janhunen/sixth-mass-extinction-royalty-free) | CC BY-NC-SA: not for commercial use |
+| Desert | [Path of Stars](https://soundcloud.com/anttu-janhunen/anders-path-of-stars) | All rights reserved; his profile says his music is "always FREE to use". Ask him before a release |
 
 ### Weapons
 

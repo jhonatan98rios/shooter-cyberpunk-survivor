@@ -1,4 +1,4 @@
-// Synthesised sound, no audio files. One shared AudioContext for the whole game.
+// Sound: made on the spot, except for the music, which is a file. One shared AudioContext for the whole game.
 // Every call is a no-op if audio is unavailable: the game still works without it.
 
 let ctx: AudioContext | null = null;
@@ -69,6 +69,65 @@ export function loopNoise(build: (audio: AudioContext, src: AudioBufferSourceNod
       }
       out?.disconnect();
       src = out = null;
+    },
+  };
+}
+
+// A sound file that goes round and round, played while it downloads. Nothing is downloaded before the first `play`.
+export function loopFile(url: string) {
+  let file: HTMLAudioElement | null = null;
+  let out: GainNode | null = null;
+  let on = false;
+  let asked = false; // to start: the answer takes a moment
+  let broken = false; // it cannot be played: do not ask again
+  let level = 0;
+  const onHidden = () => {
+    if (document.hidden) file?.pause(); // no frame comes to say so. The next `play` takes it up again
+  };
+  return {
+    on: () => on,
+    // Every frame it should be heard.
+    play(gain: number) {
+      on = true;
+      if (broken || document.hidden) return;
+      try {
+        ctx ??= new AudioContext();
+        if (ctx.state === "suspended") void ctx.resume();
+        if (!file || !out) {
+          file = new Audio(url);
+          file.loop = true;
+          out = ctx.createGain(); // not the volume of the file: iOS ignores that one
+          out.gain.value = 0;
+          ctx.createMediaElementSource(file).connect(out).connect(ctx.destination);
+          document.addEventListener("visibilitychange", onHidden);
+        }
+        if (file.paused && !asked) {
+          asked = true;
+          file.play().catch((err: DOMException) => {
+            broken = err.name === "NotSupportedError"; // else he has yet to touch the page, or it was paused at once
+          }).finally(() => {
+            asked = false;
+          });
+        }
+        if (gain === level) return;
+        level = gain;
+        out.gain.setTargetAtTime(gain, ctx.currentTime, 0.4);
+      } catch {
+        broken = true; // no audio available
+      }
+    },
+    pause() {
+      on = false;
+      file?.pause();
+    },
+    dispose() {
+      on = false;
+      document.removeEventListener("visibilitychange", onHidden);
+      file?.pause();
+      file?.removeAttribute("src"); // and no more of it is downloaded
+      file?.load();
+      out?.disconnect();
+      file = out = null;
     },
   };
 }

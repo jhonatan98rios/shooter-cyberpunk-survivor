@@ -10,6 +10,7 @@ import { buildStreet } from "./street";
 
 // Downtown: a closed ring of two long avenues joined by three streets, towers all around.
 export const DOWNTOWN: CityMap = {
+  music: "/music/into-world-unknown.m4a",
   lots: LOTS,
   fences: FENCES,
   nav: NAV,

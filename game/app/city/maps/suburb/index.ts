@@ -9,6 +9,7 @@ import { buildStreet } from "./street";
 
 // The suburb: two parallel streets of low houses, for running over the roofs.
 export const SUBURB: CityMap = {
+  music: "/music/sixth-mass-extinction.m4a",
   lots: LOTS,
   props: GARBAGE,
   openLots: true,

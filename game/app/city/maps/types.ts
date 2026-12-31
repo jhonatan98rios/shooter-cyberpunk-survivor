@@ -16,6 +16,7 @@ import type { Lot } from "./lot";
 // these and builds it any way it likes; the rest of the game never looks inside that folder. Units: metres, Y up.
 
 export type CityMap = {
+  music: string; // the file under public/. Who made it: public/music/metadata.json
   ground?: Ground; // how high the ground is; without, flat at 0
   sky?: { color: number; inline: number }; // of the sky and the fog; without, the night of the city. inline: as RENDER.skyInline
   sand?: boolean; // the wind carries sand here, instead of the rain

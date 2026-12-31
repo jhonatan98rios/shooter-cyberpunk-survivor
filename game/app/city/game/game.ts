@@ -39,7 +39,8 @@ import { DASH_FX, EYES_FX, HUD, PLAYER, TOUCH, JUMP_FX } from "../config/player"
 import { UPGRADES } from "../config/progression";
 import { RENDER } from "../config/render";
 import { WEAPON_ORDER, WEAPONS, type WeaponId } from "../config/weapons";
-import { closeAudio } from "../core/audio";
+import { MUSIC } from "../config/music";
+import { closeAudio, loopFile } from "../core/audio";
 import { rectFromCentre, roofUnder, type Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
 import { createCover, type Cover } from "../cover/probe";
@@ -670,6 +671,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       camera.updateProjectionMatrix();
       gfx.setShadowsLive(false);
       lightning?.clear();
+      music.pause();
       const dir = camera.getWorldDirection(new THREE.Vector3());
       controls.target.copy(camera.position).addScaledVector(dir, 20);
       controls.enabled = true;
@@ -699,6 +701,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
   const rainSound = map.sand ? createWindSound() : rain ? createRainSound() : null;
+  const music = loopFile(map.music);
   const lots = createLots(scene, map.lots, hits, lotRects ? [] : rects, quality, RENDER.puddles.mirrorRange);
   const props = createLots(scene, map.props ?? [], hits, [], quality, RENDER.puddles.mirrorRange); // apart: the lots are what can fall
 
@@ -817,6 +820,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     haze?.update(now / 1000);
     rain?.update(dt, camera.position);
     if (state.mode === "fps" && !paused) rainSound?.play();
+    // it starts with his first step, not under the cutscene, and then goes on, softer while the world waits
+    if (state.mode === "fps" && (!paused || music.on())) music.play(paused ? MUSIC.waiting : MUSIC.volume);
     if (storm && lightning && state.mode === "fps") {
       const played = paused ? 0 : dt;
       const { flash, thunder } = storm.update(played);
@@ -884,6 +889,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       jumpFx.dispose();
       hook.dispose();
       buildings.dispose();
+      music.dispose();
       closeAudio();
       input.dispose();
       stopPortrait?.();

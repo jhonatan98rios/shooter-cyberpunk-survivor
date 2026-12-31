@@ -18,6 +18,7 @@ const WRECKS = [
 ] as const;
 
 export const DESERT: CityMap = {
+  music: "/music/path-of-stars.m4a",
   ground: dunes,
   sky: { color: 0x2c1826, inline: 0x1a0a18 },
   sand: true,
