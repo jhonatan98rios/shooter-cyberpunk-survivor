@@ -2,7 +2,7 @@
 
   blender -b --factory-startup -P art/desert/build_robots.py -- <what> <out folder> [dt75_kazah.glb]
 
-what: rover, crawler, stalker (built from scratch), or dozer, dozer_armed (these need the tractor).
+what: rover, crawler, stalker (built from scratch), or dozer, dozer_armed, monster (these need the tractor).
 Writes <what>.glb and pictures of it. The tractor is "DT75_Kazah" by T 150 (CC BY 4.0,
 https://sketchfab.com/3d-models/dt75-kazah-7a1bd9ab6cbb4656a05a90234d2724e6), not in the repository.
 
@@ -16,7 +16,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 ORANGE, RUST, STEEL, DARK, TRACK, RED = (0.50, 0.19, 0.03), (0.20, 0.07, 0.03), (0.20, 0.20, 0.21), (0.035, 0.035, 0.045), (0.075, 0.055, 0.055), (0.26, 0.05, 0.035)
 CHROME, BONE, SOLAR, CONCRETE, LAMP, EYE = (0.45, 0.47, 0.5), (0.42, 0.37, 0.29), (0.02, 0.035, 0.10), (0.23, 0.20, 0.19), (1, 0.85, 0.6), (1, 0.03, 0.01)
@@ -34,6 +34,7 @@ class Part:
         self.name, self.origin = name, Vector(origin)
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.float_color.new("Color")
+        self.old = 0  # above 0: patches of rust this many metres wide
 
     def paint(self, faces, color):
         k = 1 if color in GLOW else rnd.uniform(0.86, 1.1)
@@ -70,7 +71,16 @@ class Part:
     def build(self):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0005)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
-        low, high = min(v.co.z for v in self.bm.verts), max(v.co.z for v in self.bm.verts)
+        if self.old:  # corners for the rust to change at
+            for _ in range(2):
+                bmesh.ops.subdivide_edges(self.bm, edges=[e for e in self.bm.edges if e.calc_length() > 2.2], cuts=1)
+            bmesh.ops.triangulate(self.bm, faces=self.bm.faces)
+            for f in self.bm.faces:
+                for l in f.loops:
+                    if f.material_index == 0:
+                        n = noise.noise(l.vert.co / self.old) + 0.5 * noise.noise(l.vert.co * 2.7 / self.old)
+                        k, soot = min(0.9, max(0, 0.45 + n * 1.3)), max(0, min(0.5, noise.noise(l.vert.co / self.old + Vector((9, 9, 9)))))
+                        l[self.col] = (*((a * (1 - k) + b * k) * (1 - soot) for a, b in zip(l[self.col][:3], (0.15, 0.05, 0.022))), 1)
         for f in self.bm.faces:  # sand and grime from below
             if f.material_index == 0:
                 for l in f.loops:
@@ -393,6 +403,145 @@ def tractor(src, armed):
     return [b, blade, *guns, t]
 
 
+def monster(src):
+    """The boss: a demolition machine far too large for its cab. In the metres of the game."""
+    bpy.ops.import_scene.gltf(filepath=src)
+    objects = {int(o.data.name.split("_")[1].split(".")[0]): o for o in bpy.data.objects if o.type == "MESH"}
+    name = lambda i: objects[i].material_slots[0].material.name.split(".")[0]
+    b = Part("Body")
+    b.lift, b.old = 0, 1.6
+    PAINT, PALE = (0.42, 0.17, 0.035), (0.36, 0.24, 0.12)
+
+    # tracks as high as a house, the driving wheel up behind
+    big = [(5.6, 1.95, 1.5), (-5.8, 1.7, 1.55), (-4.0, 4.7, 1.35)]
+    for s, first in ((1, 2), (-1, 32)):
+        y = s * 4.7
+        track(b, big + [(4.2, 0.55, 0.45), (-4.6, 0.55, 0.45)], y, 3.1, 0.74)
+        for (x, z, r), i in zip(big, (first + 3, first, first)):  # the spoked wheels of the tractor, enlarged
+            source = Vector((1.495, 0, 0.44)) if i == first + 3 else Vector((-1.345, 0, 0.52))
+            k = r / (0.325 if i == first + 3 else 0.355)
+            for j in range(i, i + 3):
+                b.mesh(objects[j], RED if name(j) == "material" else DARK, lambda v: Vector((x + (v.x - source.x) * k, y + (v.y - s * 0.66) * 7.6, z + (v.z - source.z) * k)))
+        for x in (-3.3, -1.7, -0.1, 1.5, 3.1):
+            wheel(b, x, y, 0.85, 0.72, 2.3, RED, RUST, 12)
+        # the frame between the wheels
+        b.side([(-5.4, 1.3), (5.2, 1.3), (5.0, 2.3), (1.6, 2.7), (-2.6, 4.5), (-4.6, 4.5)], y - 0.9, y + 0.9, RED)
+        b.side([(-4.2, 1.7), (3.6, 1.7), (3.4, 2.1), (1.2, 2.3), (-2.8, 3.8), (-3.9, 3.8)], y + s * 0.9, y + s * 1.2, RUST)
+        for x, z in ((-3.4, 2.5), (-2.2, 2.4), (-1.0, 2.2), (0.2, 2.0), (2.2, 1.9)):
+            b.tube((x, y + s * 1.2, z), (x, y + s * 1.34, z), 0.16, STEEL, 6)
+        # mudguard in torn pieces
+        for x, z, a, w in ((-3.6, 6.45, 3, 2.4), (-1.3, 5.75, 21, 2.2), (0.95, 4.95, 19, 2.0)):
+            b.box((x, y - s * 0.2, z), (w, 2.7, 0.12), rnd.choice((PAINT, RUST, PALE)), turn(y=a, x=rnd.uniform(-3, 3)))
+        # slabs of facade as armour, chained to it
+        for x, z, w, h, a in ((-2.9, 3.0, 3.5, 3.6, 5), (1.0, 2.45, 3.3, 2.7, -4)):
+            at, q = Vector((x, s * 6.75, z)), turn(x=-s * 5, y=a)
+            u, v = w / 2, h / 2
+            b.loft([[at + q @ Vector((X, Y, Z)) for X, Z in ((-u, -v * 0.8), (-u * 0.3, -v), (u * 0.8, -v * 0.9), (u, -v * 0.2), (u * 0.9, v * 0.8), (u * 0.2, v), (-u * 0.4, v * 0.75), (-u * 0.9, v))] for Y in (-0.18, 0.18)], CONCRETE)
+            for X in (-0.5, 0.15) if w < 3.4 else (-0.6, 0.0, 0.58):
+                for Z in (-0.42, 0.28):
+                    b.box(at + q @ Vector((X * u, s * 0.185, Z * v)), (0.62, 0.03, 0.72), DARK, q)
+                    b.box(at + q @ Vector((X * u, s * 0.24, Z * v - 0.42)), (0.76, 0.16, 0.09), STEEL, q)
+            for X in (-0.7, 0.7):
+                belt(b, at + q @ Vector((X * u, 0, v * 0.7)), (x + X * u * 0.7, s * 5.4, z + v + 0.9), 0.1, 2.2)
+
+    # hull between the tracks, and the engine on top, too large for its bonnet
+    b.side([(-6.4, 2.2), (-5.6, 1.2), (5.2, 1.2), (6.3, 2.4), (6.2, 4.4), (-6.0, 5.2)], -3.0, 3.0, RUST)
+    b.side([(-6.7, 4.4), (-3.0, 4.6), (-3.0, 6.2), (-6.2, 6.2)], -2.6, 2.6, PAINT)
+    bonnet = lambda v: Vector(((v.x - 0.2) * 3.75 - 1.6, v.y * 4.9, (v.z - 1.05) * 3.4 + 4.35))
+    for i in (127, *range(130, 141)):
+        b.mesh(objects[i], {"metal": DARK, "steel": STEEL, "material": PAINT, "dred": RUST, "black": DARK}[name(i)], bonnet)
+    for s in (1, -1):
+        b.box((1.7, s * 1.86, 5.5), (5.9, 0.12, 2.2), PAINT)
+        for x, z, w, h, c, a in ((-0.4, 5.6, 1.3, 1.4, RUST, 4), (0.9, 5.2, 1.0, 1.1, PALE, -6), (4.0, 5.9, 0.9, 0.9, STEEL, 9)):  # patches
+            b.box((x, s * 1.95, z), (w, 0.08, h), c, turn(y=a))
+        for k in range(5):
+            b.box((1.9 + k * 0.36, s * 1.94, 5.7), (0.14, 0.08, 1.3), DARK, turn(y=20))
+        b.tube((-1.0, s * 1.95, 4.75), (4.8, s * 1.95, 4.6), 0.13, STEEL, 6)  # pipes
+        b.tube((4.8, s * 1.95, 4.6), (5.3, s * 1.6, 3.9), 0.13, STEEL, 6)
+        # chimneys, no two the same
+        for k, x in enumerate((-0.6, 0.55, 1.7)):
+            h = (10.3, 9.4, 8.7)[k] + (0 if s > 0 else -0.45)
+            b.tube((x, s * 1.15, 6.5), (x, s * 1.15, h - 0.6), 0.27, DARK, 8)
+            b.tube((x, s * 1.15, 7.1), (x, s * 1.15, 7.7), 0.36, RUST, 8)
+            b.tube((x, s * 1.15, h - 0.65), (x - 0.55, s * 1.25, h + 0.25), 0.27, DARK, 8, 0.33)
+        for x in (5.15,):
+            b.box((x, s * 1.35, 7.0), (0.5, 0.75, 0.6), DARK)
+        # tanks at the back
+        b.tube((-7.0, s * 0.3, 5.5), (-7.0, s * 2.7, 5.5), 0.72, PALE if s > 0 else RUST, 10)
+        b.tube((-7.0, s * 1.4, 5.5), (-7.0, s * 1.6, 5.5), 0.78, DARK, 10)
+        # hooks that tear up the ground
+        b.side([(-6.2, 2.6), (-7.6, 3.1), (-8.7, 2.2), (-9.1, 0.4), (-8.4, 1.5), (-7.5, 2.2), (-6.2, 1.8)], s * 1.9 - 0.22, s * 1.9 + 0.22, STEEL)
+    b.side([(-6.2, 2.8), (-7.8, 3.3), (-9.0, 2.3), (-9.4, 0.3), (-8.6, 1.5), (-7.6, 2.3), (-6.2, 1.8)], -0.25, 0.25, STEEL)
+    b.box((5.42, 1.35, 7.0), (0.05, 0.55, 0.42), LAMP)  # the other one is broken
+
+    # the cab: made for a man, lost on top of it, and nobody inside
+    cab = lambda v: Vector(((v.x + 0.6) * 1.3 - 3.7 - 0.18 * max(0, v.z - 1.7) * (v.x > -0.2), v.y * 1.15 + 0.7, (v.z - 1.08) * 1.3 + 6.2))
+    for i in range(64, 87):
+        if i not in (67, 70, 75, 78, 72, 80, 83):
+            b.mesh(objects[i], DARK if i in WALLS else {"material": PAINT, "metal": DARK, "steel": STEEL, "black": DARK, "glass": (0.03, 0.045, 0.06)}[name(i)], cab)
+    for s in (1, -1):
+        b.box((-3.75, 0.7 + s * 0.93, 7.4), (1.8, 0.07, 1.25), STEEL)
+        b.box((-3.3, 0.7 + s * 0.98, 7.2), (0.7, 0.05, 0.8), RUST, turn(y=8))
+    b.box((-2.72, 0.7, 7.45), (0.1, 1.75, 1.3), STEEL, turn(y=-8))
+    b.box((-2.64, 0.7, 7.55), (0.08, 1.3, 0.36), DARK, turn(y=-8))
+    b.box((-2.59, 0.7, 7.55), (0.05, 1.0, 0.16), EYE, turn(y=-8))
+    for x, y, h in ((-4.6, 0.0, 11.4), (-4.7, 1.4, 10.2)):
+        b.tube((x, y, 8.2), (x - 0.3, y, h), 0.035, DARK, 4)
+
+    # the blade: wider than a street, patched, with the teeth of an excavator
+    blade = Part("Blade", (0.4, 0, 2.2))
+    blade.lift, blade.old = 0, 1.9
+    W = 8.2
+    front = [(9.5, 0.25), (8.7, 1.1), (8.25, 2.3), (8.2, 3.5), (8.5, 4.7), (9.1, 5.7)]
+    behind = [(8.7, 5.8), (8.05, 4.8), (7.75, 3.5), (7.8, 2.2), (8.3, 0.9), (9.1, 0.2)]
+    cuts = 8
+    for k in range(cuts):  # plates that no longer sit in line
+        y0, d = -W + k * 2 * W / cuts, rnd.uniform(-0.1, 0.1)
+        blade.side([(x + d, z + d) for x, z in front + behind], y0 + 0.02, y0 + 2 * W / cuts - 0.02, (PAINT, PAINT, RUST, PAINT, PALE, PAINT, PAINT, RUST)[k])
+        # the upper edge is torn
+        h = (0.7, 0.35, 0.95, 0.5, 0.2, 0.8, 0.45, 0.9)[k]
+        blade.side([(9.0, 5.6), (9.1 + h * 0.5, 5.7 + h), (8.95 + h * 0.5, 5.75 + h), (8.7, 5.7)], y0 + 0.15, y0 + 2 * W / cuts - 0.25, RUST)
+        blade.box((7.7, y0 + 1, 3.2), (0.35, 0.3, 4.6), RUST)
+    blade.side([(9.8, 0.0), (8.75, 1.05), (8.6, 0.95), (9.3, 0.0)], -W, W, STEEL)
+    for k in range(11):
+        blade.side([(9.0, 0.75), (9.7, 0.75), (11.0, 0.05), (9.3, 0.0)], (k - 5) * 1.5 - 0.27, (k - 5) * 1.5 + 0.27, STEEL)
+    for y, z, w, h, c, a in ((-5.6, 3.3, 1.9, 1.6, STEEL, 7), (-1.2, 2.9, 2.3, 1.3, RUST, -5), (3.4, 3.6, 1.6, 2.0, PALE, 9), (6.3, 2.8, 1.7, 1.5, DARK, -8)):
+        blade.box((8.36, y, z), (0.16, w, h), c, turn(x=a, y=-3))
+        for dy in (-1, 1):
+            for dz in (-1, 1):
+                blade.tube((8.4, y + dy * w * 0.4, z + dz * h * 0.4), (8.52, y + dy * w * 0.4, z + dz * h * 0.4), 0.08, STEEL, 5)
+    for s in (1, -1):
+        blade.side([(10.4, 0.0), (10.2, 2.0), (9.7, 5.2), (9.2, 6.9), (8.4, 6.9), (7.6, 5.2), (7.5, 1.2), (8.6, 0.0)], s * W, s * (W + 0.3), PAINT if s > 0 else RUST)
+        blade.side([(-0.8, 1.7), (0.4, 1.2), (7.9, 0.9), (7.9, 2.1), (0.4, 2.7), (-0.8, 2.5)], s * 7.0, s * 7.65, RUST)
+        blade.tube((0.0, s * 6.2, 2.1), (0.0, s * 7.8, 2.1), 0.5, STEEL, 10)
+        blade.tube((3.6, s * 7.3, 2.3), (7.8, s * 5.6, 4.4), 0.24, PAINT, 6)
+        for y, top in ((2.3, Vector((4.6, s * 2.3, 7.5))),):
+            foot = Vector((7.8, s * 3.6, 3.6))
+            blade.box(top, (1.0, 0.9, 1.0), PAINT, turn(y=40))
+            blade.tube(top, top.lerp(foot, 0.6), 0.42, PAINT, 10)
+            blade.tube(top.lerp(foot, 0.56), top.lerp(foot, 0.62), 0.48, DARK, 10)
+            blade.tube(top.lerp(foot, 0.6), foot, 0.2, CHROME, 8)
+        b.box((4.4, s * 2.2, 6.4), (0.9, 0.8, 1.8), DARK)
+
+    guns = []
+    for side, s in (("L", 1), ("R", -1)):
+        g = Part(f"Turret_{side}", (-3.4, s * 4.3, 6.6))
+        g.old = 1.2
+        g.tube((-3.4, s * 4.3, 6.4), (-3.4, s * 4.3, 6.9), 0.95, DARK, 12)
+        g.box((-3.5, s * 4.3, 7.4), (1.7, 1.5, 1.1), PAINT if s > 0 else RUST, top=(0.75, 0.8))
+        g.box((-4.5, s * 4.3, 7.35), (0.9, 1.1, 0.9), RUST)
+        gun(g, (-2.5, s * 4.3, 7.4), 2.7, 4.2)
+        guns.append(g)
+    t = Part("Turret_Top", (-3.9, -1.5, 6.2))
+    t.old = 1.0
+    t.tube((-3.9, -1.5, 6.1), (-3.9, -1.5, 6.6), 0.7, STEEL, 12)
+    t.side([(-4.7, 6.6), (-3.3, 6.6), (-3.05, 7.0), (-3.5, 7.5), (-4.5, 7.5)], -2.0, -1.0, PAINT)
+    t.box((-3.2, -1.5, 7.25), (0.08, 0.5, 0.12), EYE, turn(y=-45))
+    for y in (-2.25, -0.75):
+        gun(t, (-3.5, y, 7.05), 2.1, 2.3, 1)
+    return [b, blade, *guns, t]
+
+
 # ---- pictures ----
 
 def pictures(name, out, k):
@@ -426,9 +575,15 @@ def pictures(name, out, k):
     s.render.resolution_x, s.render.resolution_y = 800, 600
     s.render.threads_mode, s.render.threads = "FIXED", 6
     middle, size = (lo + hi) / 2, (hi - lo).length
-    for view, d in {"front": (0.75, -1, 0.42), "side": (1, 0.0, 0.12), "back": (-0.8, 1, 0.55)}.items():
+    views = {"front": (0.75, -1, 0.42), "side": (1, 0.0, 0.12), "back": (-0.8, 1, 0.55)}
+    if name == "monster":
+        views["low"] = (0.62, -1, -0.06)  # from the eyes of the player
+    for view, d in views.items():
         d = Vector(d).normalized()
         cam.location = middle + d * size * 2.0
+        if view == "low":
+            cam.location.z = 1.7
+            d = (cam.location - middle).normalized()
         cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
         s.render.filepath = os.path.join(out, f"{name}_{view}.png")
         bpy.ops.render.render(write_still=True)
@@ -437,14 +592,14 @@ def pictures(name, out, k):
 def main():
     what, out, *src = sys.argv[sys.argv.index("--") + 1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    parts = tractor(src[0], what == "dozer_armed") if src else {"rover": rover, "crawler": crawler, "stalker": stalker}[what]()
+    parts = monster(src[0]) if what == "monster" else tractor(src[0], what == "dozer_armed") if src else {"rover": rover, "crawler": crawler, "stalker": stalker}[what]()
     for o in [o for o in bpy.data.objects]:
         bpy.data.objects.remove(o)
     for p in parts:
         p.build()
     os.makedirs(out, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(out, f"{what}.glb"), export_format="GLB", export_texcoords=False, export_animations=False, export_vertex_color="ACTIVE")
-    pictures(what, out, 2.4 if src else 1)  # k: how much larger the game draws it
+    pictures(what, out, 2.4 if what.startswith("dozer") else 1)  # k: how much larger the game draws it
 
 
 main()
