@@ -34,7 +34,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 | 4 | Medium robot | to be made |
 | 5 | Boss | the only giant: a demolition machine that wears facades as armour, driven by the leader of the Urubus. He has to be killed to win |
 
-Until the robots exist, gangsters of the suburb stand in for them on foot.
+Until these exist, gangsters of the suburb stand in for them on foot. The Urubus are already there to be seen: two packs circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
 
 ## The map
 

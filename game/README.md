@@ -180,6 +180,8 @@ Every city GLB carries a big `Ground_Plane` slab (90–200 m) that is **not** pa
 | `cyberpunk_brutalist_tower.glb` | 17.4 × 48.6 × 13.1 | Slim tower. The entrance (`Tower_Door`) is made by `art/buildings/brutalist_door.py` |
 | `future_police_station.glb` | 46.6 × 35.1 × 25.2 | Police station |
 | `neon_grocery.glb` | 49.9 × 26 × 30.6 | Neon mall, placed at scale 1.0 |
+| `desert/ruin_*.glb` | 15 to 92 × 8 to 52 × 10 to 43 | Nine ruins, cut from copies of `public/buildings/*/collapse.glb` by `art/desert/build_ruins.py`, which also prints their entry for `config/assets.ts`. Vertex colours only, no textures. The lowest 4 m (`buried`) belong under the sand |
+| `desert/urubu_01.glb`, `urubu_02.glb` | 0.92 × 1.78 × 2.15 | A gangster on a motorcycle, one mesh, about 16,000 triangles (`art/desert/ride.py`). Motorcycle: "Moto 004" by Nive, CC-BY-4.0, source <https://sketchfab.com/3d-models/moto-004-1373e62f97004a949fea427ba58ecba6>; credit required |
 | `suburb/skip_01.glb`, `pile_01.glb` | 4.9 × 2.4 × 3.2, 2.7 × 1.8 × 1.4 | The garbage of the suburb, baked by the same script |
 | `suburb/*.glb` | 5 to 14 × 6 to 12 × 10 to 15 | The three houses, the market and the workshop of the suburb, and the mansion of its drug boss (31 × 14 × 29). Baked by `art/buildings/export_suburb.py`; no ground slab, but walls that reach 0.2 m below the floor |
 | `viewmodel/*.glb`, `*.svg` | — | First-person hand, weapons and their icons, built by `art/viewmodel/build_viewmodel.py` (see Weapons below) |
@@ -320,6 +322,16 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 - Houses can be brought down: 900 health for a house, 1800 for the market and the workshop, 2700 for the grocery, the housing block and the mansion, which is one, two and three missiles. The broken versions are in `DESTRUCTIBLE` (`config/buildings.ts`). Enemies on the roof die. The player has the 0.9 s of the charges to jump off, or he loses 50% of his full health, and with a chance of 35% he is buried: another 70%. What is left is 0.9 m high and can be walked over with a jump.
 
 **Every map needs all of this before it counts as done:** lamps with cones and light on the ground, coloured light, mist, glow, LEDs, wet street with reflections, rain and storm, shadows. Check it next to downtown in all four quality tiers, and measure that it is not slower.
+
+### The desert
+
+`/city?map=desert&mode=fps`, in development and not in the menu yet: the place is there, its enemies are not (gangsters of the suburb stand in for them). Lore and rules: `docs/desert.md`. 900 × 700 m of dunes with eleven groups of ruins, inside a line of posts.
+
+- **Hills.** `core/ground.ts` answers how high the ground is anywhere, 0 on the other maps. `CityMap.ground` sets it. Whatever stands on, aims over or lights the ground asks `groundAt`; `hasLineOfSight` with both heights also stops at a hill. New code must not take 0 for the ground.
+- **Dunes** (`maps/desert/dunes.ts`, pure): one function, stored on a 3 m grid and read as the same triangles that are drawn, so feet stand on what one sees. `terrain.ts` draws them in pieces of 96 m with three levels of detail; bullets march along the height instead of testing triangles.
+- **The city on the horizon** (`maps/desert/skyline.ts`): about a thousand boxes up to 2.2 km high, 2 to 6 km away, in one draw call, with windows drawn by the shader, plus one dome for the glow. It ignores the view distance and the fog, so every quality tier sees all of it.
+- **Air:** `CityMap.sky` and `keyLight` colour it, `CityMap.sand` blows sand and wind instead of rain (`RENDER.sand`, same shader as the rain). No puddles.
+- **The Urubus** (`maps/desert/riders.ts`) only circle outside the line for now, to be looked at.
 
 ### Grapple hook
 
