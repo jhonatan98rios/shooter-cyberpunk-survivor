@@ -11,6 +11,7 @@ import type { Target } from "../core/target";
 import { radialTexture } from "../core/textures";
 import type { Cover } from "../cover/probe";
 import type { Nav } from "../enemies/nav";
+import type { Dust } from "../fx/dust";
 import type { Explosion } from "../fx/explosions";
 
 // What the machines of the desert have in common.
@@ -30,6 +31,7 @@ export type MachineOpts = {
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   ram: (damage: number, push: { x: number; z: number }) => void; // one of them drove into him
   onKill: (xp: number) => void;
+  dust: Dust | null; // null where there is no sand
   shine: THREE.Color; // of the highlight
   simpleMaterials: boolean;
   liveShadows: boolean;

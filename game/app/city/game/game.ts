@@ -57,8 +57,10 @@ import { createStorm } from "../world/storm";
 import { createWindSound, createRainSound, playThunder } from "../world/weather-sounds";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
+import { DUST } from "../config/dust";
 import { createDrones } from "../air/drones";
 import { createHelicopter } from "../air/helicopter";
+import { createDust } from "../fx/dust";
 import { createHacks } from "../hacks/hacks";
 import { createMachines } from "../machines/machines";
 import { installDebug, removeDebug } from "./debug";
@@ -378,8 +380,29 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
   const bodies = () => [...squad.bodies(), ...machines.bodies()];
   const drones = createDrones({ shine, world: scene, hits, rects, nav: map.nav, cover, onCover, target: player, people: bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const dust = map.sand ? createDust(scene, quality.simpleMaterials) : null;
+  // Everybody's feet and wheels; the machines raise theirs themselves.
+  const raiseDust = (dt: number) => {
+    if (!dust) return;
+    if (!driving.car() && !movement.airborne()) {
+      const { x, z } = player.facing(look).setY(0).normalize();
+      dust.trail(player, { x: camera.position.x + x * DUST.ahead, z: camera.position.z + z * DUST.ahead }, DUST.player);
+    }
+    for (const { body } of squad.standing()) dust.trail(body, body.getWorldPosition(look), DUST.walker);
+    for (const car of fleet.cars) {
+      if (!car.moving) continue;
+      for (const side of [-1, 1]) dust.trail(wheelOf(car, side), car.toWorld({ x: side * car.type.half.x * 0.8, z: -car.type.wheelbase / 2 }), DUST.car);
+    }
+    dust.update(Math.min(dt, 0.05), camera);
+  };
+  const wheels = new WeakMap<Car, [object, object]>(); // a trail each
+  const wheelOf = (car: Car, side: number) => {
+    const pair = wheels.get(car) ?? [{}, {}];
+    wheels.set(car, pair);
+    return pair[side < 0 ? 0 : 1];
+  };
   const machines = createMachines(map.foes, {
-    shine, world: scene, hits, rects, nav: map.nav, bigNav: map.bigNav ?? map.nav, cover, onCover, target: player, explode: weapon.explode, onKill: gotKill,
+    dust, shine, world: scene, hits, rects, nav: map.nav, bigNav: map.bigNav ?? map.nav, cover, onCover, target: player, explode: weapon.explode, onKill: gotKill,
     feet: () => movement.feet(),
     fleet: () => fleet,
     driven: () => driving.car(),
@@ -528,6 +551,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const landed = pulled ? 0 : movement.update(dt, { ...intent, run: intent.run && !stance.crouched() }, dashed);
       if (landed) {
         jumpFx.land(feet(), landed);
+        dust?.burst(camera.position, DUST.landing.size, Math.round(DUST.landing.clouds * Math.min(1, landed / DUST.landing.fullSpeed)), DUST.landing.speed);
         weapon.land(Math.min(1, landed / JUMP_FX.fullSpeed));
       }
       rising = !pulled && movement.airborne() && movement.feet() > before;
@@ -556,6 +580,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     machines.update(dt, director.shooters() - drones.shooting());
     squad.update(dt, Math.max(1, director.shooters() - drones.shooting() - machines.shooting()));
     helicopter.update(dt);
+    raiseDust(dt);
     buildings.update(dt, camera);
     showBuilding();
     showBoss();
@@ -586,6 +611,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     helicopter.clear();
     drones.clear();
     machines.clear();
+    dust?.clear();
     jumpFx.clear();
     dash.reset();
     hook.begin(owned.includes("hook"));
@@ -633,6 +659,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       helicopter.clear();
       drones.clear();
       machines.clear();
+      dust?.clear();
       hacks.clear();
       gfx.setViewmodel(false);
       input.setActive(false);
@@ -745,7 +772,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
-        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...drones.prewarm(), ...machines.prewarm(), ...hacks.prewarm(), ...hook.prewarm(), ...buildings.prewarm()], weapon.scene);
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...drones.prewarm(), ...machines.prewarm(), ...(dust ? [dust.prewarm()] : []), ...hacks.prewarm(), ...hook.prewarm(), ...buildings.prewarm()], weapon.scene);
       } catch (err) {
         console.warn("shader warm-up failed, they will build on first use", err);
       }
@@ -849,6 +876,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       helicopter.dispose();
       drones.dispose();
       machines.dispose();
+      dust?.dispose();
       hacks.dispose();
       jumpFx.dispose();
       hook.dispose();

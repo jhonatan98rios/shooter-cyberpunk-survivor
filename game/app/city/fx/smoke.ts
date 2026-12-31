@@ -12,6 +12,7 @@ export type SmokeCard = {
   size: readonly [number, number]; // m, radius at the start and at the end
   life: number; // s
   shade: number; // brightness, 1 is normal
+  opacity?: number; // 0 to 1, full if missing
   heat?: number; // 0 to 1, how much it glows like fire at first
 };
 
@@ -205,7 +206,7 @@ export function createSmoke(world: THREE.Object3D, { count, fog = false, tint = 
         const grown = 1 - (1 - k) ** 3; // bursts out, then slows down
         const opacity = Math.min(1, p.age / 0.12) * (1 - THREE.MathUtils.smoothstep(k, 0.45, 1));
         card.setXYZW(i, p.at.x, p.at.y, p.at.z, THREE.MathUtils.lerp(p.size[0], p.size[1], grown));
-        look.setXYZW(i, p.shade, opacity * 0.95, p.turn, (p.heat ?? 0) * Math.exp(-p.age * 7));
+        look.setXYZW(i, p.shade, opacity * 0.95 * (p.opacity ?? 1), p.turn, (p.heat ?? 0) * Math.exp(-p.age * 7));
         tile.setX(i, p.tile);
       });
       geo.instanceCount = live.length;

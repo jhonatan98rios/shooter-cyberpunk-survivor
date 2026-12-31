@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DUST } from "../config/dust";
 import { URUBU as U } from "../config/machines";
 import { noiseSource, playSound } from "../core/audio";
 import { groundAt } from "../core/ground";
@@ -227,6 +228,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
           if (crash) hurt(m, crash.damage, false);
           if (!b.airborne && fleet.pushOut(b, U.radius)) b.bump();
         }
+        if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
         sync(m, Math.min(1, 9 * dt));
         if (!b.gone) continue;
         remove(m);

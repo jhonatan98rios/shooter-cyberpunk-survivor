@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { DUST } from "../config/dust";
 import { ROBOT as R } from "../config/machines";
 import { noiseSource, playSound } from "../core/audio";
 import { groundAt } from "../core/ground";
@@ -176,6 +177,7 @@ export function createRobots(opts: MachineOpts): Robots {
         if (crash) hurt(m, crash.damage, false);
         if (b.dead) continue;
         fleet.pushOut(b, R.radius);
+        opts.dust?.trail(b, b, DUST.robot);
         sync(m, Math.min(1, 10 * dt));
       }
       rattle(dt);
