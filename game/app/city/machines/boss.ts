@@ -299,13 +299,14 @@ export function createBoss(opts: MachineOpts, { call, onDown }: Extra): Boss {
   function place(): Point {
     const me = target.position;
     const [near, far] = B.arrival.dist;
-    const all = bigNav.nodes.filter((n) => Math.hypot(n.x - me.x, n.z - me.z) > near && bigNav.pathLength(me, n) < far * 2.5);
-    all.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
-    const inReach = all.filter((n) => Math.hypot(n.x - me.x, n.z - me.z) < far);
+    const off = (n: Point) => Math.hypot(n.x - me.x, n.z - me.z);
     const facing = target.facing(look);
-    const hidden = inReach.filter((n) => !isInView({ x: n.x, z: n.z, y: groundAt(n.x, n.z) + 9 }, me, facing, Math.PI / 3, rects));
-    const from = hidden.length ? hidden : inReach.length ? inReach : all.length ? all.slice(0, 1) : [...bigNav.nodes];
-    return from[Math.floor(Math.random() * from.length)];
+    const seen = (n: Point) => isInView({ x: n.x, z: n.z, y: groundAt(n.x, n.z) + 9 }, me, facing, Math.PI / 3, rects);
+    // the best ones first, those as good as each other in any order
+    const rank = (n: Point) => (off(n) < near ? 3 : off(n) > far ? 2 : seen(n) ? 1 : 0) + Math.random() * 0.9;
+    const all = bigNav.nodes.map((n) => ({ n, rank: rank(n) })).sort((a, b) => a.rank - b.rank);
+    // a way takes some ms to find: only until one will do
+    return (all.slice(0, 12).find(({ n }) => bigNav.pathLength(me, n) < far * 2.5) ?? all[0]).n;
   }
 
   let sightT = 0;
