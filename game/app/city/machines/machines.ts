@@ -1,0 +1,54 @@
+import type * as THREE from "three";
+import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { ROBOT } from "../config/machines";
+import { isMachine, type Foes, type MachineKind } from "../config/enemies";
+import type { WarmItem } from "../core/three-utils";
+import type { Boost } from "../enemies/enemy";
+import type { Point } from "../enemies/nav";
+import type { Mark } from "../player/optics";
+import type { MachineOpts } from "./parts";
+import { createRobots, type Robots } from "./robots";
+
+// The machines of a map, all of them behind one door. Only the kinds the map has are loaded; without any, all of this does nothing.
+
+export type Machines = {
+  load: (loader: GLTFLoader) => Promise<void>;
+  spawn: (kind: MachineKind, boost: Boost) => void; // one more, out of the player's sight (nothing until loaded)
+  alive: (kind: MachineKind) => number;
+  update: (dt: number, shooters: number) => void; // shooters: how many of them may shoot at the same time at most
+  shooting: () => number; // how many hold a turn now
+  marks: () => Mark[][]; // where to aim at each of them, the best place first
+  bodies: () => THREE.Object3D[]; // the hitboxes of those the hook and a hacked drone go for
+  pushOut: (p: Point, radius: number, reach: number) => boolean; // keeps a person out of those lower than `reach` m
+  highlight: (k: number) => void; // 0..1: how much they shine
+  clear: () => void;
+  prewarm: () => WarmItem[];
+  dispose: () => void;
+};
+
+export function createMachines(foes: Foes, opts: MachineOpts): Machines {
+  const has = (kind: MachineKind) => foes.tiers.flat().some((one) => isMachine(one) && one === kind);
+  const robots: Robots | null = has("robot") ? createRobots(opts) : null;
+  const all = [robots].filter((s) => s !== null);
+
+  return {
+    load: async (loader) => void (await Promise.all(all.map((s) => s.load(loader)))),
+    spawn(kind, boost) {
+      if (kind === "robot") robots?.spawn(boost);
+    },
+    alive: (kind) => (kind === "robot" ? (robots?.alive().length ?? 0) : 0),
+    update(dt, shooters) {
+      dt = Math.min(dt, 0.05);
+      if (dt <= 0) return;
+      robots?.update(dt, Math.max(1, Math.floor(shooters * ROBOT.turnShare)));
+    },
+    shooting: () => robots?.shooting() ?? 0,
+    marks: () => all.flatMap((s) => s.marks()),
+    bodies: () => all.flatMap((s) => s.bodies()),
+    pushOut: (p, radius, reach) => robots?.pushOut(p, radius, reach) ?? false,
+    highlight: (k) => all.forEach((s) => s.highlight(k)),
+    clear: () => all.forEach((s) => s.clear()),
+    prewarm: () => all.flatMap((s) => s.prewarm()),
+    dispose: () => all.forEach((s) => s.dispose()),
+  };
+}

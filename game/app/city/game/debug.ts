@@ -4,6 +4,7 @@ import type { Drones } from "../air/drones";
 import type { Helicopter } from "../air/helicopter";
 import type { Buildings } from "../buildings/buildings";
 import type { Hacks } from "../hacks/hacks";
+import type { Machines } from "../machines/machines";
 import type { Fleet } from "../cars/fleet";
 import type { Quality } from "../config/quality";
 import type { HitWorld } from "../core/hits";
@@ -48,6 +49,7 @@ export type AvenueDebug = {
   buildings: Buildings; // buildings.demolish(buildings.list()[0].lot) brings one down
   helicopter: Helicopter; // helicopter.send({ health: 1, damage: 1 }) brings it now
   drones: Drones; // drones.send(3, { health: 1, damage: 1 }) brings a group now
+  machines: Machines; // machines.spawn("robot", { health: 1, damage: 1 }) brings one now
   hacks: Hacks; // hacks.begin(["carHack"]) gives it without the shop, hacks.press() is the key
   dash: () => void; // run pressed twice
   aim: (on: boolean) => void; // the aim button

@@ -31,7 +31,7 @@ import { createSquad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
 import { BUILDINGS } from "../config/buildings";
 import { CARS } from "../config/cars";
-import { ENEMIES } from "../config/enemies";
+import { ENEMIES, isMachine, peopleOf } from "../config/enemies";
 import { PATROL } from "../config/patrols";
 import { EXPLOSION_DEATH_DELAY, EXPLOSIONS } from "../config/explosions";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
@@ -60,6 +60,7 @@ import { DRONES } from "../config/drones";
 import { createDrones } from "../air/drones";
 import { createHelicopter } from "../air/helicopter";
 import { createHacks } from "../hacks/hacks";
+import { createMachines } from "../machines/machines";
 import { installDebug, removeDebug } from "./debug";
 import { chances, draw, requeue } from "./draw";
 import { createDirector } from "./director";
@@ -246,7 +247,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // What the cars stop. The one he drives does not count: it is what enemies shoot at.
   const cover: Cover = (from, to) => inTheWay(from, to);
   const stance = createStance(cover, (crouched) => hud.set({ crouched }));
-  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r, reach) => fleet.pushOut(p, r, 0, reach), stance.eyeHeight, (p, reach) => fleet.floor(p, reach));
+  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r, reach) => [fleet.pushOut(p, r, 0, reach), machines.pushOut(p, r, reach)].includes(true), stance.eyeHeight, (p, reach) => fleet.floor(p, reach));
   const jumpFx = createJumpFx(scene);
   const dash = createDash();
   const showDash = () => {
@@ -347,18 +348,24 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const onKill = (type: EnemyType) => gotKill(type.xp);
   const onCover = weapon.sparks;
   const { tiers, crewFrom, helicopter: flown } = map.foes;
-  const foes = tiers.flat();
+  const foes = peopleOf(map.foes);
   const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
   const director = createDirector(Math.random, crewFrom, flown);
+  const bring = (tier: number) => {
+    const one = someone(tier);
+    if (isMachine(one)) machines.spawn(one, director.boost());
+    else squad.spawn(one, director.boost());
+  };
   // Everybody on the street or on his way in a police car, of each tier.
   const alive = () => {
     const aboard = patrols.aboard();
     const street = squad.alive(); // by type, in the order of `foes`
-    return tiers.map((types, tier) => aboard[tier] + types.reduce((n, type) => n + street[foes.indexOf(type)], 0));
+    return tiers.map((types, tier) => aboard[tier] + types.reduce((n, type) => n + (isMachine(type) ? machines.alive(type) : street[foes.indexOf(type)]), 0));
   };
   const relief = (type: EnemyType) => {
     const tier = director.relief(tiers.findIndex((types) => types.includes(type)), alive());
-    return tier === null ? null : { type: someone(tier), boost: director.boost() };
+    const next = tier === null ? null : someone(tier);
+    return !next || isMachine(next) ? null : { type: next, boost: director.boost() }; // a machine does not come in the place of a man
   };
   const shine = new THREE.Color(...EYES_FX.color);
   const squad = createSquad({ shine, types: foes, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
@@ -369,7 +376,21 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     director.helicopterDown();
     gotKill(HELICOPTER.xp);
   }, simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
-  const drones = createDrones({ shine, world: scene, hits, rects, nav: map.nav, cover, onCover, target: player, people: squad.bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const bodies = () => [...squad.bodies(), ...machines.bodies()];
+  const drones = createDrones({ shine, world: scene, hits, rects, nav: map.nav, cover, onCover, target: player, people: bodies, explode: weapon.explode, onKill: () => gotKill(DRONES.xp), simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live" });
+  const machines = createMachines(map.foes, {
+    shine, world: scene, hits, rects, nav: map.nav, bigNav: map.bigNav ?? map.nav, cover, onCover, target: player, explode: weapon.explode, onKill: gotKill,
+    feet: () => movement.feet(),
+    fleet: () => fleet,
+    driven: () => driving.car(),
+    ram: (damage, push) => {
+      if (driving.car()) return player.takeDamage(damage); // goes to the car
+      if (dash.active()) return;
+      movement.shove(push.x, push.z);
+      player.takeDamage(damage);
+    },
+    simpleMaterials: quality.simpleMaterials, liveShadows: quality.shadows === "live",
+  });
   gfx.addViewmodel(weapon.scene);
 
   // ---- cars ----
@@ -414,7 +435,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const inTheWay = createCover({ cars: fleet.cars, ground: fleet.ground, ignore: driving.car });
   const hacks = createHacks({ world: scene, camera, hits, fleet, drones, cover, onFoot: () => player.alive && !driving.car(), driven: driving.car });
   const hook = createHook({
-    world: scene, camera, movement, hits, rects, cover, fleet, drones, people: squad.bodies,
+    world: scene, camera, movement, hits, rects, cover, fleet, drones, people: bodies,
     onHit: (results) => {
       if (!results.length) return;
       feedback.hit = 1;
@@ -430,11 +451,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     prey: () => [
       ...squad.standing().map(({ body, head, chest }) => ({ marks: [{ at: head, box: head, weak: true }, { at: chest, box: body }], range: PLAYER.eyes.range })),
       ...drones.flying().map(({ box }) => ({ marks: [{ at: box, box }], range: PLAYER.eyes.range })),
+      ...machines.marks().map((marks) => ({ marks, range: PLAYER.eyes.range })),
       { marks: helicopter.marks(), range: PLAYER.eyes.airRange },
     ],
     show: (k) => {
       gfx.setFocus(k);
-      for (const seen of [squad, drones, helicopter]) seen.highlight(k);
+      for (const seen of [squad, drones, machines, helicopter]) seen.highlight(k);
     },
   });
   const showEyes = () => {
@@ -521,7 +543,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (player.alive) {
       const crew = director.patrol();
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
-      for (const tier of director.update(Math.min(dt, 0.05), alive())) squad.spawn(someone(tier), director.boost());
+      for (const tier of director.update(Math.min(dt, 0.05), alive())) bring(tier);
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
       const swarm = director.drones(drones.flying().length);
       if (swarm) drones.send(swarm, director.boost());
@@ -531,7 +553,8 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     // they share the turns to shoot with the ones on foot
     drones.update(dt, Math.floor(director.shooters() * DRONES.turnShare));
-    squad.update(dt, director.shooters() - drones.shooting());
+    machines.update(dt, director.shooters() - drones.shooting());
+    squad.update(dt, Math.max(1, director.shooters() - drones.shooting() - machines.shooting()));
     helicopter.update(dt);
     buildings.update(dt, camera);
     showBuilding();
@@ -562,6 +585,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     squad.clear();
     helicopter.clear();
     drones.clear();
+    machines.clear();
     jumpFx.clear();
     dash.reset();
     hook.begin(owned.includes("hook"));
@@ -608,6 +632,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       squad.clear();
       helicopter.clear();
       drones.clear();
+      machines.clear();
       hacks.clear();
       gfx.setViewmodel(false);
       input.setActive(false);
@@ -713,20 +738,21 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
         fleet.load(loader).catch((err) => console.error("cars failed to load", err)),
         helicopter.load(loader).catch((err) => console.error("the helicopter failed to load", err)),
         drones.load(loader).catch((err) => console.error("the drones failed to load", err)),
+        machines.load(loader).catch((err) => console.error("the machines failed to load", err)),
       ]);
       if (!placed) return;
       if (state.mode === "fps") startRun(); // first person was started while the models were loading
       if (disposed) return;
       performance.mark("avenue-warmup-start");
       try {
-        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...drones.prewarm(), ...hacks.prewarm(), ...hook.prewarm(), ...buildings.prewarm()], weapon.scene);
+        await gfx.warmup([...weapon.prewarm(), ...squad.prewarm(), ...helicopter.prewarm(), ...drones.prewarm(), ...machines.prewarm(), ...hacks.prewarm(), ...hook.prewarm(), ...buildings.prewarm()], weapon.scene);
       } catch (err) {
         console.warn("shader warm-up failed, they will build on first use", err);
       }
       performance.measure("avenue-warmup", "avenue-warmup-start");
       if (disposed) return;
       warmed = true;
-      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: map.fences, input, movement, stance, setMode, weapon, squad, enemies: foes, hits, fleet, driving, patrols, buildings, helicopter, drones, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
+      installDebug({ renderer: gfx.renderer, camera, quality, placed, lots, setView: moveCamera, fences: map.fences, input, movement, stance, setMode, weapon, squad, enemies: foes, hits, fleet, driving, patrols, buildings, helicopter, drones, machines, hacks, dash: inputEvents.onDash, jump: inputEvents.onJump, aim: inputEvents.onAim, aimTwice: inputEvents.onAimTwice, player: () => ({ hp: player.hp, dead: !player.alive, stats: player.stats, ...progression.get() }), gainXp, odds: () => chances(weaponDraw()), director, strike: () => { if (storm) lightning?.flash(storm.strike(), camera); }, step: (s) => { for (let t = 0; t < s; t += 1 / 30) simulate(1 / 30); } });
       hud.set({ status: "ready" });
       // the menu's "Play" button opens /city?mode=fps: start walking right away. On touch always: there is no toolbar to do it
       if (touch || new URLSearchParams(window.location.search).get("mode") === "fps") setMode("fps");
@@ -822,6 +848,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       fleet.dispose();
       helicopter.dispose();
       drones.dispose();
+      machines.dispose();
       hacks.dispose();
       jumpFx.dispose();
       hook.dispose();

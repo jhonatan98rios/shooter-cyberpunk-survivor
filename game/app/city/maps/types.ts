@@ -29,6 +29,7 @@ export type CityMap = {
   onKerb: (x: number, z: number) => boolean; // is the ground here as high as a kerb? If not, it is the road
   parkedCars: () => Parked[];
   start: Pose; // the player's
+  bigNav?: Nav; // the ways the boss fits through
   foes: Foes; // who comes after him
   views: { aerial: View } & Record<string, View>; // aerial: the first one
   keyLight: KeyLight;

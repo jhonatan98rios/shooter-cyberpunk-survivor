@@ -29,12 +29,12 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 | Star | Enemy | Notes |
 |---|---|---|
 | 1 | Gangster, on foot | the ones of the suburb |
-| 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. Model: `public/3D/desert/robot.glb` |
+| 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. It keeps its distance and goes around the player, its eye flares up and it beeps before each burst. Its back is weak. Model: `public/3D/desert/robot.glb` |
 | 3 | Combat drone | the one the game has, unchanged |
 | 4 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough |
 | 5 | Boss | the only giant robot: a hacked bulldozer that drives itself, with machine guns and slabs of facade as armour. Old, rusty and monstrous: tracks and blade are gigantic, out of all proportion to its tiny cab (`public/3D/desert/boss.glb`, 18 × 15 m). Both come from `art/desert/build_robots.py`. It has to be destroyed to win |
 
-Until the robot, the riding Urubus and the boss exist, gangsters on foot stand in for them. The Urubus are already there to be seen: two packs circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
+Whoever came at an earlier star keeps coming, in smaller numbers (`game/places.ts`). The machines are in `machines/`, their numbers in `config/machines.ts`. Until the riding Urubus and the boss exist, gangsters on foot stand in for them. The Urubus are already there to be seen: two packs circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
 
 A few old cars stand around, left behind in the evacuation. A motorcycle for the player may come one day, not now.
 

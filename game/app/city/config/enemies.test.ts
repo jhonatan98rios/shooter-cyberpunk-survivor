@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENEMIES, GANGS_AND_POLICE, OFFICER, POLICE, SOLDIER } from "./enemies";
+import { DESERT_FOES, ENEMIES, GANGS_AND_POLICE, OFFICER, peopleOf, POLICE, SOLDIER } from "./enemies";
 import { PLAYER } from "./player";
 
-const EVERYBODY = [...new Set([POLICE, GANGS_AND_POLICE].flatMap((f) => f.tiers.flat()))];
+const EVERYBODY = [...new Set([POLICE, GANGS_AND_POLICE, DESERT_FOES].flatMap(peopleOf))];
 
 describe("enemy classes", () => {
   test("names are unique, and a higher tier is worth more XP", () => {
@@ -28,7 +28,7 @@ describe("enemy classes", () => {
   });
   test("a gangster is worth about as much as the police of his tier, and none gets on a roof", () => {
     for (const tier of [0, 1]) {
-      const types = GANGS_AND_POLICE.tiers[tier];
+      const types = peopleOf({ ...GANGS_AND_POLICE, tiers: [GANGS_AND_POLICE.tiers[tier]] });
       const mean = (of: (e: (typeof types)[number]) => number) => types.reduce((n, e) => n + of(e), 0) / types.length;
       for (const of of [(e) => e.health, (e) => e.walkSpeed, (e) => e.damage / e.shotInterval] as ((e: (typeof types)[number]) => number)[]) {
         expect(Math.abs(mean(of) / of(ENEMIES[tier]) - 1)).toBeLessThan(0.25);
@@ -38,7 +38,7 @@ describe("enemy classes", () => {
   });
   test("from the third tier on the police come to every map, and only they come by car", () => {
     expect(GANGS_AND_POLICE.tiers.slice(2)).toEqual(POLICE.tiers.slice(2));
-    for (const f of [POLICE, GANGS_AND_POLICE]) for (const types of f.tiers.slice(f.crewFrom)) for (const e of types) expect(ENEMIES).toContain(e);
+    for (const f of [POLICE, GANGS_AND_POLICE]) for (const types of f.tiers.slice(f.crewFrom)) for (const e of types) expect(ENEMIES as readonly unknown[]).toContain(e);
   });
   test("everybody stops inside his own firing range, and can spawn inside the leash", () => {
     for (const e of EVERYBODY) {
