@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from "react";
+import { loudness } from "../core/audio";
+import { useSettings } from "./SettingsMenu";
 
 // The video that opens a level, in place of a loading screen. Space or the button skip it, but only once the level has
-// loaded (ready). It closes by itself when it is over and the level is ready.
+// loaded (ready). It closes by itself when it is over and the level is ready. As loud as the music; iOS only knows on and off.
 export function Cutscene({ src, ready, onDone }: { src: string; ready: boolean; onDone: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [over, setOver] = useState(false); // it reached the end, or could not be played
   const [muted, setMuted] = useState(false);
+
+  const { music } = useSettings();
+
+  useEffect(() => {
+    const v = video.current!;
+    v.volume = loudness(music);
+    v.muted = muted || music === 0;
+  }, [music, muted]);
 
   useEffect(() => {
     const v = video.current!;
@@ -44,7 +54,7 @@ export function Cutscene({ src, ready, onDone }: { src: string; ready: boolean; 
     <div role="dialog" aria-modal="true" aria-label="Cutscene" className="absolute inset-0 z-40 bg-black">
       <video ref={video} src={src} playsInline preload="auto" disablePictureInPicture onEnded={() => setOver(true)} onError={() => setOver(true)} className="h-full w-full object-contain" />
       {over && !ready && <Spinner />}
-      {muted && !over && (
+      {muted && music > 0 && !over && (
         <button type="button" onClick={unmute} className={`${BUTTON} left-4 sm:left-6`}>
           Sound on
         </button>
