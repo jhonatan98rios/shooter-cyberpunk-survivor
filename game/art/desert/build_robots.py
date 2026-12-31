@@ -605,7 +605,7 @@ def main():
     for p in parts:
         p.build()
     os.makedirs(out, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(out, f"{what}.glb"), export_format="GLB", export_texcoords=False, export_animations=False, export_vertex_color="ACTIVE")
+    bpy.ops.export_scene.gltf(filepath=os.path.join(out, f"{what}.glb"), export_format="GLB", export_texcoords=False, export_animations=False, export_vertex_color="MATERIAL")  # ACTIVE puts a white layer first, the only one the game shows
     pictures(what, out, 2.4 if what.startswith("dozer") else 1)  # k: how much larger the game draws it
 
 

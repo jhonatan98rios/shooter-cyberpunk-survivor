@@ -75,3 +75,14 @@ test("a route goes straight where it can, and its first step is always free", ()
   route.forget();
   expect(hasLineOfSight(me, route.next(DT, me, { x: 60, z: -20 }, WALLS), WALLS, 1.1)).toBe(true);
 });
+
+test("the models carry their paint in the one colour layer the game shows", async () => {
+  for (const name of ["robot", "boss"]) {
+    const file = await Bun.file(`public/3D/desert/${name}.glb`).arrayBuffer();
+    const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 20, new DataView(file).getUint32(12, true))));
+    const layers = gltf.meshes.flatMap((m: { primitives: { material: number; attributes: object }[] }) => m.primitives)
+      .filter((p: { material: number }) => gltf.materials[p.material].name === "R_body")
+      .map((p: { attributes: object }) => Object.keys(p.attributes).filter((k) => k.startsWith("COLOR")).join());
+    expect(new Set(layers)).toEqual(new Set(["COLOR_0"]));
+  }
+});
