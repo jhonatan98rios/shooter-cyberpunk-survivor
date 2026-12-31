@@ -290,7 +290,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     view: { simpleMaterials: quality.simpleMaterials, muzzleLight: quality.muzzleLight },
   });
   const progression = createProgression();
-  const earnings = createEarnings();
+  const earnings = createEarnings(map.foes.pay);
   const survived = () => director.threat().horde - 1; // hordes
   const showMoney = () => {
     const money = earnings.total(survived());

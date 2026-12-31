@@ -1,7 +1,7 @@
 // Money: what a run pays and what the shop sells. A first guess, to tune by playing (docs/cyberpunk-features.md).
 
 export const PAY = {
-  perXp: 1, // $ for each XP a kill gives, so a new enemy needs no price of its own
+  perXp: 1, // $ for each XP a kill gives, so a new enemy needs no price of its own. Later maps pay it several times (Foes.pay)
   horde: 10, // $ for each horde survived
 } as const;
 

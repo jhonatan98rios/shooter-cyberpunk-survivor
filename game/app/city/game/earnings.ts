@@ -10,13 +10,14 @@ export type Earnings = {
   reset: () => void;
 };
 
-export function createEarnings(): Earnings {
+// pay: how many times the money of a kill on this map (config/enemies.ts Foes)
+export function createEarnings(pay = 1): Earnings {
   let kills = 0; // $
   let paid = false;
   const total = (hordes: number) => kills + hordes * PAY.horde;
   return {
     kill(xp) {
-      kills += xp * PAY.perXp;
+      kills += xp * PAY.perXp * pay;
     },
     total,
     payOut(hordes) {

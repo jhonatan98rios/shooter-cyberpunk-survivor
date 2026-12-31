@@ -82,6 +82,14 @@ Damage per second they deal to somebody who stands in the open / damage per seco
 | Suburb | 34 / 46 | 48 / 65 | 74 / 101 | 126 / 185 | 211 / 337 |
 | Desert, without drones and boss | 84 / 111 | 127 / 195 | 186 / 303 | 231 / 550 | 253 / 725 |
 
+**Kills pay more on later maps:** x1 in downtown, x2 in the suburb, x4 in the desert (`pay` in `config/enemies.ts`). XP and the money of a horde stay the same. The first star of a map pays more per minute than the third of the one before, also checked by `ladder.test.ts`. Dollars per minute for killing all who come:
+
+| Map | 1 star | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Downtown | 20 | 39 | 77 | 190 | 440 |
+| Suburb | 84 | 119 | 209 | 442 | 916 |
+| Desert, without drones and boss | 240 | 329 | 438 | 761 | 975 |
+
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 
 **Winning a map:** surviving 4 hordes (2:00) at five stars, so 10:00 into the run (`WIN` in `config/threat.ts`). By the last of them enemies have 52% more health and 33% more damage. The player gets the badge of the map and the next map opens, both saved at once. The game then waits for his choice: **flee** ends the run, pays it and goes back to the menu; **fight** goes on with the same run, which is paid when he dies. It should hardly be possible in the first map without things from the shop.

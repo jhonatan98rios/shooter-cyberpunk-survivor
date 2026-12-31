@@ -15,6 +15,12 @@ describe("earnings", () => {
     expect(e.total(3)).toBe(21 * PAY.perXp + 3 * PAY.horde);
   });
 
+  test("a later map pays more for a kill, the same for a horde", () => {
+    const e = createEarnings(4);
+    e.kill(5);
+    expect(e.total(2)).toBe(20 * PAY.perXp + 2 * PAY.horde);
+  });
+
   test("a run is paid once, the next one again", () => {
     const e = createEarnings();
     e.kill(2);
