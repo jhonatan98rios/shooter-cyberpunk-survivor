@@ -19,7 +19,16 @@ export type AssetKey =
   | "workshop_01"
   | "mansion_01"
   | "skip_01"
-  | "pile_01";
+  | "pile_01"
+  | "ruin_bank"
+  | "ruin_block"
+  | "ruin_house"
+  | "ruin_mall"
+  | "ruin_offices"
+  | "ruin_site"
+  | "ruin_station"
+  | "ruin_tower"
+  | "ruin_tower_top";
 
 // `trimBelow`: the ground slab is baked into a real mesh (no Ground_Plane name), so triangles whose
 // vertices are all below this local Y are cut at load time.
@@ -32,7 +41,8 @@ export type Wall = { front: number; side: number; back: number };
 // detail: how far its small details are drawn, as a share of Quality.lodDistance: those of a low house are small themselves.
 // ledge: a roof edge or something on the roof: he can stand on it, but nobody makes his way over it. Measured on the GLBs.
 export type Solid = { x: readonly [number, number]; d: readonly [number, number]; top?: number; ledge?: true };
-export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; solids?: readonly Solid[]; trimBelow?: number; dropRods?: string; detail?: number }> = {
+// buried: m of it that belong under the ground.
+export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: number; wall: Wall; solids?: readonly Solid[]; trimBelow?: number; dropRods?: string; detail?: number; buried?: number }> = {
   money_tower: { file: "cyberpunk_money_tower_v2", w: 29.7, d: 22.3, h: 148, wall: { front: 2.5, side: 0.5, back: 0.4 }, trimBelow: -0.1, dropRods: "SM_MoneyTower_Props" },
   tower: { file: "cyberpunk_tower", w: 31.2, d: 29.7, h: 86.4, wall: { front: 2, side: 1.6, back: 1.1 } },
   brutalist: { file: "cyberpunk_brutalist_tower", w: 17.4, d: 13.1, h: 48.6, wall: { front: 1, side: 0.7, back: 0 } },
@@ -118,5 +128,142 @@ export const ASSETS: Record<AssetKey, { file: string; w: number; d: number; h: n
     { x: [0.07, 0.75], d: [0.62, 1.34], top: 1.42, ledge: true }, // the fridge
     { x: [-1.3, 0.07], d: [0.3, 1.34], top: 0.8, ledge: true }, // bags
     { x: [0.75, 1.3], d: [0.35, 1.34], top: 0.4, ledge: true }, // the crate and one more
+  ] },
+  // The ruins of the desert (art/desert/build_ruins.py prints these). Rubble low enough to stand on is a ledge: nobody runs over it.
+  ruin_bank: { file: "desert/ruin_bank", w: 57.66, d: 42.73, h: 32.62, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-26.8, 27.2], d: [8, 38] },
+    { x: [-22.8, 9.2], d: [6, 8] },
+    { x: [-24.8, -12.8], d: [2, 6] },
+    { x: [13.2, 25.2], d: [6, 8] },
+    { x: [-16.8, -12.8], d: [38, 40], top: 6, ledge: true },
+    { x: [-10.8, -6.8], d: [4, 6] },
+    { x: [-2.8, 1.2], d: [4, 6] },
+    { x: [1.2, 5.2], d: [38, 40], top: 7, ledge: true },
+    { x: [21.2, 25.2], d: [4, 6] },
+    { x: [-22.8, -20.8], d: [0, 2] },
+    { x: [9.2, 11.2], d: [4, 6] },
+    { x: [13.2, 15.2], d: [4, 6] },
+    { x: [23.2, 25.2], d: [2, 4] },
+  ] },
+  ruin_block: { file: "desert/ruin_block", w: 91.55, d: 33.83, h: 32.55, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-43.8, 32.2], d: [20, 34] },
+    { x: [-45.8, -21.8], d: [8, 20] },
+    { x: [18.2, 28.2], d: [8, 20] },
+    { x: [32.2, 40.2], d: [20, 32] },
+    { x: [-5.8, 18.2], d: [18, 20] },
+    { x: [-45.8, -43.8], d: [20, 30] },
+    { x: [-7.8, -3.8], d: [2, 6] },
+    { x: [28.2, 30.2], d: [10, 16], top: 8, ledge: true },
+    { x: [34.2, 40.2], d: [32, 34] },
+    { x: [40.2, 42.2], d: [24, 30] },
+    { x: [42.2, 44.2], d: [22, 28], top: 8, ledge: true },
+    { x: [16.2, 18.2], d: [2, 6] },
+    { x: [18.2, 20.2], d: [4, 8] },
+    { x: [28.2, 30.2], d: [16, 20], top: 7, ledge: true },
+    { x: [36.2, 40.2], d: [18, 20] },
+    { x: [42.2, 46.2], d: [28, 30], top: 6, ledge: true },
+    { x: [-3.8, -1.8], d: [2, 4] },
+    { x: [20.2, 22.2], d: [6, 8] },
+  ] },
+  ruin_house: { file: "desert/ruin_house", w: 15.41, d: 10.05, h: 8.48, buried: 2.28, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [0.3, 4.3], d: [2, 8], top: 4.28, ledge: true },
+    { x: [-5.7, -3.7], d: [0, 10] },
+    { x: [-3.7, 0.3], d: [2, 6], top: 5.28, ledge: true },
+    { x: [-3.7, 0.3], d: [0, 2], top: 7.28, ledge: true },
+    { x: [2.3, 6.3], d: [8, 10], top: 4.28, ledge: true },
+    { x: [4.3, 8.3], d: [6, 8], top: 4.28, ledge: true },
+  ] },
+  ruin_mall: { file: "desert/ruin_mall", w: 56.86, d: 31.33, h: 21.39, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-24.4, 23.6], d: [8, 30] },
+    { x: [-12.4, 21.6], d: [6, 8] },
+    { x: [-18.4, -4.4], d: [2, 6], top: 6, ledge: true },
+    { x: [-24.4, -18.4], d: [4, 8], top: 7, ledge: true },
+    { x: [-18.4, -10.4], d: [30, 32], top: 8, ledge: true },
+    { x: [-4.4, 3.6], d: [2, 4], top: 5, ledge: true },
+    { x: [-0.4, 5.6], d: [4, 6], top: 5, ledge: true },
+    { x: [3.6, 9.6], d: [30, 32] },
+    { x: [15.6, 21.6], d: [2, 4], top: 7, ledge: true },
+    { x: [-22.4, -18.4], d: [2, 4], top: 6, ledge: true },
+    { x: [-22.4, -18.4], d: [30, 32], top: 9, ledge: true },
+    { x: [-16.4, -12.4], d: [6, 8], top: 6, ledge: true },
+    { x: [-4.4, -0.4], d: [4, 6], top: 6, ledge: true },
+    { x: [15.6, 19.6], d: [0, 2], top: 8, ledge: true },
+    { x: [21.6, 23.6], d: [4, 8], top: 7, ledge: true },
+    { x: [23.6, 27.6], d: [18, 20], top: 8, ledge: true },
+    { x: [23.6, 25.6], d: [20, 24] },
+    { x: [-4.4, -2.4], d: [30, 32] },
+  ] },
+  ruin_offices: { file: "desert/ruin_offices", w: 19.55, d: 14.06, h: 18.84, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-7.8, 6.2], d: [2, 12] },
+    { x: [-5.8, 2.2], d: [0, 2] },
+    { x: [-9.8, -7.8], d: [8, 12] },
+    { x: [4.2, 6.2], d: [0, 2] },
+  ] },
+  ruin_site: { file: "desert/ruin_site", w: 23.55, d: 16.02, h: 21.3, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-9.8, 10.2], d: [2, 14] },
+    { x: [-11.8, -9.8], d: [4, 8], top: 8, ledge: true },
+    { x: [-9.8, -5.8], d: [0, 2], top: 8, ledge: true },
+  ] },
+  ruin_station: { file: "desert/ruin_station", w: 52.24, d: 30.59, h: 26.05, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-12.1, 25.9], d: [6, 26] },
+    { x: [-20.1, -12.1], d: [6, 14] },
+    { x: [-4.1, 23.9], d: [26, 28] },
+    { x: [-14.1, 1.9], d: [4, 6], top: 7, ledge: true },
+    { x: [-0.1, 11.9], d: [2, 4], top: 7, ledge: true },
+    { x: [1.9, 11.9], d: [4, 6], top: 8, ledge: true },
+    { x: [-14.1, -12.1], d: [14, 22] },
+    { x: [-20.1, -18.1], d: [20, 26], top: 6, ledge: true },
+    { x: [-16.1, -14.1], d: [20, 26], top: 7, ledge: true },
+    { x: [-6.1, -0.1], d: [2, 4], top: 6, ledge: true },
+    { x: [-24.1, -22.1], d: [12, 16] },
+    { x: [-20.1, -16.1], d: [14, 16] },
+    { x: [-18.1, -14.1], d: [16, 18], top: 9, ledge: true },
+    { x: [-18.1, -14.1], d: [18, 20], top: 8, ledge: true },
+    { x: [-14.1, -12.1], d: [22, 26], top: 9, ledge: true },
+    { x: [15.9, 17.9], d: [0, 4], top: 7, ledge: true },
+    { x: [19.9, 23.9], d: [4, 6], top: 9, ledge: true },
+    { x: [17.9, 19.9], d: [28, 30] },
+  ] },
+  ruin_tower: { file: "desert/ruin_tower", w: 40.97, d: 39.75, h: 51.53, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-12.5, 13.5], d: [4, 30] },
+    { x: [-14.5, -12.5], d: [0, 22] },
+    { x: [-8.5, 13.5], d: [30, 32] },
+    { x: [-18.5, -14.5], d: [26, 34] },
+    { x: [-16.5, -14.5], d: [12, 24] },
+    { x: [3.5, 7.5], d: [32, 38] },
+    { x: [13.5, 19.5], d: [10, 14] },
+    { x: [-16.5, -14.5], d: [4, 12], top: 6, ledge: true },
+    { x: [13.5, 15.5], d: [4, 10] },
+    { x: [-20.5, -18.5], d: [28, 32], top: 9, ledge: true },
+    { x: [-16.5, -14.5], d: [0, 4], top: 8, ledge: true },
+    { x: [7.5, 9.5], d: [34, 38] },
+    { x: [-18.5, -16.5], d: [34, 36] },
+    { x: [-12.5, -10.5], d: [30, 32] },
+    { x: [1.5, 3.5], d: [34, 36] },
+    { x: [5.5, 7.5], d: [38, 40] },
+    { x: [15.5, 17.5], d: [14, 16] },
+  ] },
+  ruin_tower_top: { file: "desert/ruin_tower_top", w: 44.05, d: 36.75, h: 31.13, buried: 4, wall: { front: 0, side: 0, back: 0 }, solids: [
+    { x: [-14, 18], d: [10, 28] },
+    { x: [6, 16], d: [2, 10] },
+    { x: [-12, -4], d: [4, 10] },
+    { x: [-20, -14], d: [16, 22] },
+    { x: [-12, 4], d: [28, 30] },
+    { x: [6, 16], d: [28, 30] },
+    { x: [-18, -14], d: [28, 32] },
+    { x: [-10, -2], d: [30, 32] },
+    { x: [-6, -2], d: [32, 36], top: 8, ledge: true },
+    { x: [2, 6], d: [4, 8] },
+    { x: [8, 16], d: [0, 2] },
+    { x: [18, 20], d: [22, 28] },
+    { x: [-18, -14], d: [14, 16] },
+    { x: [-14, -12], d: [0, 4], top: 7, ledge: true },
+    { x: [-16, -14], d: [12, 14] },
+    { x: [-16, -14], d: [22, 24] },
+    { x: [-14, -12], d: [8, 10] },
+    { x: [-6, -4], d: [2, 4] },
+    { x: [2, 4], d: [2, 4] },
+    { x: [4, 6], d: [8, 10] },
+    { x: [16, 18], d: [8, 10] },
   ] },
 };
