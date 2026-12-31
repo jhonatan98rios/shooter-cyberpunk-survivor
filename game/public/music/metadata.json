@@ -12,7 +12,7 @@
     {
       "map": "downtown",
       "level": 1,
-      "file": null,
+      "file": "into-world-unknown.m4a",
       "title": "Into World Unknown",
       "source_title": "Into World Unknown - Royalty Free",
       "source": "https://soundcloud.com/anttu-janhunen/into-world-unknown-royalty-free",
@@ -56,7 +56,7 @@
     {
       "map": "suburb",
       "level": 2,
-      "file": null,
+      "file": "sixth-mass-extinction.m4a",
       "title": "Sixth Mass Extinction",
       "source_title": "Sixth Mass Extinction - Royalty Free",
       "source": "https://soundcloud.com/anttu-janhunen/sixth-mass-extinction-royalty-free",
@@ -100,7 +100,7 @@
     {
       "map": "desert",
       "level": 3,
-      "file": null,
+      "file": "path-of-stars.m4a",
       "title": "Path of Stars",
       "source_title": "Path of Stars - Royalty Free",
       "source": "https://soundcloud.com/anttu-janhunen/anders-path-of-stars",
