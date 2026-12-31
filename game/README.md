@@ -325,7 +325,7 @@ People and drones up to 60 m away, the helicopter up to 75 m. Whoever lies on th
 
 ### The desert
 
-`/city?map=desert&mode=fps`, in development and not in the menu yet: the place is there, its enemies are not (gangsters of the suburb stand in for them). Lore and rules: `docs/desert.md`. 900 × 700 m of dunes with eleven groups of ruins, inside a line of posts.
+`/city?map=desert&mode=fps`, in development and not in the menu yet: the place is there, most of its enemies are not (gangsters of the suburb, who are its first star, stand in for them). Lore and rules: `docs/desert.md`. 900 × 700 m of dunes with eleven groups of ruins, inside a line of posts.
 
 - **Hills.** `core/ground.ts` answers how high the ground is anywhere, 0 on the other maps. `CityMap.ground` sets it. Whatever stands on, aims over or lights the ground asks `groundAt`; `hasLineOfSight` with both heights also stops at a hill. New code must not take 0 for the ground.
 - **Dunes** (`maps/desert/dunes.ts`, pure): one function, stored on a 3 m grid and read as the same triangles that are drawn, so feet stand on what one sees. `terrain.ts` draws them in pieces of 96 m with three levels of detail; bullets march along the height instead of testing triangles.

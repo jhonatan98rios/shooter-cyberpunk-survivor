@@ -268,5 +268,6 @@ export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 
 // The police stay out of the suburb until the third star; then they come on top of the gangs.
 export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };
 
-// Only until the desert has its own (docs/desert.md): the gangs of the suburb at every star, no police at all.
+// The gangs of the suburb are the first star of the desert. After it they only stand in for its own kinds until those
+// exist (docs/desert.md); the combat drones already come at the third star. No police at all.
 export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [LOOTER, SPIKE], [SPIKE, BRUTE], [SPIKE, BRUTE]], crewFrom: 5, helicopter: false };

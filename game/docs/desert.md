@@ -28,13 +28,15 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 | Star | Enemy | Notes |
 |---|---|---|
-| 1 | Small robot | to be made |
-| 2 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough |
+| 1 | Gangster, on foot | the ones of the suburb |
+| 2 | Robot | to be made |
 | 3 | Combat drone | the one the game has, unchanged |
-| 4 | Medium robot | to be made |
-| 5 | Boss | the only giant: a demolition machine that wears facades as armour, driven by the leader of the Urubus. He has to be killed to win |
+| 4 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough |
+| 5 | Boss | the only giant robot: a demolition machine that wears facades as armour, driven by the leader of the Urubus. He has to be killed to win |
 
-Until these exist, gangsters of the suburb stand in for them on foot. The Urubus are already there to be seen: two packs circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
+Until the robot, the riding Urubus and the boss exist, gangsters on foot stand in for them. The Urubus are already there to be seen: two packs circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
+
+A few old cars stand around, left behind in the evacuation. A motorcycle for the player may come one day, not now.
 
 ## The map
 
