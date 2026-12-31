@@ -226,7 +226,11 @@ Notes:
 
 ### Music
 
-One track per map, named by `CityMap.music` and played by `loopFile` in `core/audio.ts`; volumes in `config/music.ts`. It starts when he first takes control, after the cutscene, loops, and gets softer in the pause, the level-up menu and at the end of a run. A hidden tab stops it. `art/music/compress.sh` makes the files (AAC, 96 kbit/s, all at -14 LUFS) from the downloads in `art/music/originals/`, which are not in git.
+One track per map, named by `CityMap.music` and played by `loopFile` in `core/audio.ts`; volumes in `config/music.ts`. It starts when he first takes control, after the cutscene, loops, and gets softer in the pause, the level-up menu and at the end of a run. A hidden tab stops it.
+
+**Settings** has a volume for the music, which the cutscenes follow, and one for the effects, which is every other sound: `core/audio.ts` sends everything through one of two channels. Both are saved in the browser (`game/settings.ts`). At 0% the music is not even downloaded.
+
+`art/music/compress.sh` makes the files (AAC, 96 kbit/s, all at -14 LUFS) from the downloads in `art/music/originals/`, which are not in git.
 
 All three are by Anttu Janhunen ("Anders"), <https://soundcloud.com/anttu-janhunen>; credit required. Details in `public/music/metadata.json`.
 

@@ -5,7 +5,7 @@ import { MENU } from "../config/menu";
 import type { MenuScene } from "../game/menu-scene";
 import { settings } from "../game/settings";
 import { Preload } from "./Preload";
-import { useSettings } from "./SettingsMenu";
+import { useSettings, useVolumes } from "./SettingsMenu";
 
 // Behind the main menu: a still picture at once, then the city in 3D (game/menu-scene.ts) fades in over it. The
 // picture stays on the low tier, with data saver on, and where the 3D fails. The rest of the game downloads after the city.
@@ -13,6 +13,7 @@ export function MenuBackdrop() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<MenuScene | null>(null);
   const { quality, resolution } = useSettings();
+  useVolumes(); // of the storm
   const [ready, setReady] = useState(false);
   const [settled, setSettled] = useState(false); // the city is in, or there will be none
 

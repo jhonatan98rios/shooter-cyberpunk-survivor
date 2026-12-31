@@ -14,7 +14,7 @@ import { Cutscene, Spinner } from "./hud/Cutscene";
 import { useProfile } from "./hud/ShopMenu";
 import { HackPromptLine, ImplantPanel } from "./hud/HackHud";
 import { PerfMonitor } from "./hud/PerfMonitor";
-import { SettingsButton, useSettings } from "./hud/SettingsMenu";
+import { SettingsButton, useSettings, useVolumes } from "./hud/SettingsMenu";
 import { UpgradeMenu } from "./hud/UpgradeMenu";
 import { WinMenu } from "./hud/WinMenu";
 import { WeaponBar } from "./hud/WeaponBar";
@@ -43,6 +43,7 @@ export default function CityAvenue() {
   const [hud] = useState(createHudStore);
   const { status, message, mode, engaged, touch, toggles, crouched, pedals, portrait, ammo, car, boss, building, hack, canJump, dash, hook, eyes, hp, maxHp, progress, upgrade, win, threat, kills, money, dead } = useSyncExternalStore(hud.subscribe, hud.get, hud.get);
   const { quality, resolution, stats, off, map, firstPerson } = useSettings();
+  useVolumes();
   const { money: balance } = useProfile();
   const shownMoney = INFINITE_MONEY ? balance : money; // while playing. Else what this run has made
   const [run, setRun] = useState(0); // counts restarts: a new quality needs a new game

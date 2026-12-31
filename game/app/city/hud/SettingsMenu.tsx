@@ -1,14 +1,22 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { QUALITY_NAMES, RESOLUTION_NAMES, type QualityName } from "../config/quality";
+import { setVolumes } from "../core/audio";
 import { SERVER_SETTINGS, settings } from "../game/settings";
+import { playClick } from "../weapons/sounds";
 
-// Graphics settings: a button that opens the panel. Used by the main menu and by the pause screen.
-// Resolution and the fps monitor change at once. Quality rebuilds the game, so in game (onRestart given) it
+// Settings: a button that opens the panel. Used by the main menu and by the pause screen.
+// The volumes, resolution and the fps monitor change at once. Quality rebuilds the game, so in game (onRestart given) it
 // is only a choice until "Apply & restart" is pressed.
 
 export const useSettings = () => useSyncExternalStore(settings.subscribe, settings.get, () => SERVER_SETTINGS);
+
+// Keeps the sound at the volumes he chose. Every page that makes a sound calls it.
+export function useVolumes() {
+  const { music, effects } = useSettings();
+  useEffect(() => setVolumes({ music, effects }), [music, effects]);
+}
 
 const QUALITY_HINT: Record<QualityName, string> = {
   low: "For the weakest phones. No shadows, lights, reflections or rain, short view distance.",
@@ -63,6 +71,17 @@ function SettingsPanel({ onClose, onRestart }: { onClose: () => void; onRestart?
           </Choice>
         </Row>
 
+        <Volume label="Music" value={s.music} onChange={(music) => settings.set({ music })} />
+        <Volume
+          label="Effects"
+          value={s.effects}
+          onChange={(effects) => {
+            settings.set({ effects });
+            setVolumes({ music: s.music, effects }); // now, not after the render: the click tells how loud it is
+            playClick();
+          }}
+        />
+
         <div className="mt-4 flex justify-end gap-2 text-sm font-semibold tracking-wide uppercase">
           <button type="button" onClick={onClose} className="rounded-md border border-white/30 px-4 py-2 hover:bg-white/10">
             {pending ? "Cancel" : "Close"}
@@ -83,6 +102,19 @@ function SettingsPanel({ onClose, onRestart }: { onClose: () => void; onRestart?
         </div>
       </div>
     </div>
+  );
+}
+
+function Volume({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const percent = Math.round(value * 100);
+  return (
+    <label className="mb-3 block">
+      <span className="flex justify-between text-xs tracking-widest text-white/70 uppercase">
+        {label}
+        <span className="tabular-nums">{percent}%</span>
+      </span>
+      <input type="range" min={0} max={100} step={5} value={percent} onChange={(e) => onChange(Number(e.target.value) / 100)} aria-valuetext={`${percent}%`} className="h-9 w-full cursor-pointer accent-cyan-400" />
+    </label>
   );
 }
 
