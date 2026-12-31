@@ -36,7 +36,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 Whoever came at an earlier star keeps coming, in smaller numbers (`game/places.ts`). The machines are in `machines/`, their numbers in `config/machines.ts`. Two more packs of Urubus are only there to be seen: they circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
 
-It is the last level, so everybody is tougher than elsewhere, and more so with every star: from 1.2 times the health and 1.25 times the damage at the first to twice both at the fifth (`boost` of `DESERT_FOES`, `config/enemies.ts`). The boss has its own numbers. Without upgrades from the shop the third star should be hard to reach.
+It is the last level: its first star is harder than the third of the suburb (the ladder in `docs/bestiary.md`). On top of that everybody gets tougher with every star, from 1.2 times the health and 1.25 times the damage at the first to twice both at the fifth (`boost` of `DESERT_FOES`, `config/enemies.ts`). The boss has its own numbers.
 
 ### The boss
 

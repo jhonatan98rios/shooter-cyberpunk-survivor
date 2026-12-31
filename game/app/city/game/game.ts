@@ -352,7 +352,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const { tiers, crewFrom, helicopter: flown } = map.foes;
   const foes = peopleOf(map.foes);
   const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
-  const director = createDirector(Math.random, crewFrom, flown, { closed: tiers.flatMap((types, tier) => (types.length ? [] : [tier])), boss: map.foes.boss, boost: map.foes.boost });
+  const director = createDirector(Math.random, crewFrom, flown, { closed: tiers.flatMap((types, tier) => (types.length ? [] : [tier])), boss: map.foes.boss, table: map.foes.stars, base: map.foes.base, boost: map.foes.boost });
   const bring = (tier: number) => {
     const one = someone(tier);
     if (isMachine(one)) machines.spawn(one, director.boost());

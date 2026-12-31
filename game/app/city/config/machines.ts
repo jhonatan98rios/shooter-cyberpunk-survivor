@@ -128,9 +128,9 @@ export const BOSS = {
     rest: 2.6, // s it stands afterwards
     stunned: 4.5, // s when a ruin stopped it
   },
-  ram: { damage: 80, push: 36, again: 4 }, // by the blade: once in a charge
+  ram: { damage: 120, push: 36, again: 4 }, // by the blade: once in a charge
   arc: 0.6, // rad: how far a side gun turns over to the other side
-  tracks: { damage: 18, push: 13, again: 0.7 }, // by anything else of it that moves
+  tracks: { damage: 35, push: 13, again: 0.7 }, // by anything else of it that moves
   car: 1.2, // of the health of a car he drives, per second against it
 
   // Below this share of its health: faster, no two charges the same, and robots come to help
@@ -149,7 +149,7 @@ export const BOSS = {
       shots: 24,
       interval: 0.075,
       rest: [2.8, 4.4],
-      damage: 4.5,
+      damage: 9,
       hitChance: { base: 0.5, perMetre: 0.004, min: 0.15 },
       miss: 2.2,
     },
@@ -163,7 +163,7 @@ export const BOSS = {
       shots: 4,
       interval: 0.3,
       rest: [3, 4.5],
-      damage: 11,
+      damage: 22,
       hitChance: { base: 0.6, perMetre: 0.004, min: 0.2 },
       miss: 1.8,
     },

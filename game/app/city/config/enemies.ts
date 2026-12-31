@@ -3,6 +3,7 @@
 // (see docs/bestiary.md). The officer has a model of his own; the others come from art/soldiers/build_soldier.py.
 // Health, damage, fire rate, speed and XP grow from tier to tier by about the same factor each time: health x1.8,
 // damage x1.4, fire rate x1.25, speed x1.3, XP x2. A test holds them to it.
+import { DESERT_STARS, SUBURB_STARS, type Star } from "./threat";
 import type { EnemyType, Vec3 } from "../enemies/types";
 import { PLAYER } from "./player";
 
@@ -262,20 +263,22 @@ export const ENEMIES = [OFFICER, TROOPER, RIOT, TACTICAL, SOLDIER] as const;
 // crewFrom: the weakest tier (index) that comes in a police car; police only, from there on.
 // helicopter: false where it never comes. A tier may have machines too (config/machines.ts), or nobody.
 // boss: the big one comes at the last star, and only its end wins the map.
-// boost: what everybody but the boss has on top of his class, for each star; nothing without it. ENDLESS (threat.ts) comes on top.
+// stars, base: how much harder the map is than the first one: how many come (threat.ts), and what everybody but the boss has on
+// top of his class. boost: what they have on top of that for each star. ENDLESS (threat.ts) comes on top.
 export type MachineKind = "robot" | "urubu";
-export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean; boss?: boolean; boost?: readonly { health: number; damage: number }[] };
+export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean; boss?: boolean; stars?: readonly Star[]; base?: More; boost?: readonly More[] };
+type More = { health: number; damage: number };
 export const isMachine = (one: EnemyType | MachineKind): one is MachineKind => typeof one === "string";
 export const peopleOf = (foes: Foes): EnemyType[] => foes.tiers.flat().filter((one): one is EnemyType => !isMachine(one));
 
 export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 };
 
 // The police stay out of the suburb until the third star; then they come on top of the gangs.
-export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };
+export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2, stars: SUBURB_STARS, base: { health: 1.7, damage: 1.7 } };
 
 // The desert (docs/desert.md): gangsters, robots, the combat drones (with stronger gangsters under them), the Urubus, the boss
 // alone. No police at all. The last level: they are tougher than elsewhere, and more so with every star.
-export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], []], crewFrom: 5, helicopter: false, boss: true, boost: [
+export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], []], crewFrom: 5, helicopter: false, boss: true, stars: DESERT_STARS, base: { health: 2.4, damage: 2.1 }, boost: [
   { health: 1.2, damage: 1.25 },
   { health: 1.4, damage: 1.5 },
   { health: 1.6, damage: 1.7 },

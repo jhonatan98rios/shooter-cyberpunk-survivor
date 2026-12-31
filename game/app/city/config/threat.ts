@@ -27,11 +27,28 @@ export type Star = {
   shooters: number; // enemies shooting at the same time
 };
 
-// One entry per star, 1 to 5.
+// One entry per star, 1 to 5. The numbers of the first map.
 export const STARS: readonly Star[] = [
   { maxAlive: 5, perMinute: 20, shooters: 2 },
   { maxAlive: 10, perMinute: 30, shooters: 3 },
   { maxAlive: 15, perMinute: 36, shooters: 4 },
   { maxAlive: 20, perMinute: 52, shooters: 6 },
   { maxAlive: 25, perMinute: 70, shooters: 8 },
+];
+
+// The maps after it begin where the third star of the one before ends, so whoever has just won one is stuck in the next until
+// he has bought more. No map goes past 25 alive: the graphics are made for that many.
+export const SUBURB_STARS: readonly Star[] = [
+  { maxAlive: 15, perMinute: 42, shooters: 5 },
+  { maxAlive: 17, perMinute: 48, shooters: 6 },
+  { maxAlive: 20, perMinute: 54, shooters: 7 },
+  { maxAlive: 22, perMinute: 62, shooters: 8 },
+  { maxAlive: 25, perMinute: 72, shooters: 9 },
+];
+export const DESERT_STARS: readonly Star[] = [
+  { maxAlive: 20, perMinute: 60, shooters: 8 },
+  { maxAlive: 21, perMinute: 64, shooters: 9 },
+  { maxAlive: 23, perMinute: 68, shooters: 10 },
+  { maxAlive: 24, perMinute: 74, shooters: 11 },
+  { maxAlive: 25, perMinute: 80, shooters: 12 },
 ];

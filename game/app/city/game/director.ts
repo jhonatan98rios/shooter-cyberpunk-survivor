@@ -1,4 +1,4 @@
-import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
+import { ENDLESS, HORDE, STARS, WIN, type Star } from "../config/threat";
 import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { BOSS } from "../config/machines";
@@ -44,9 +44,9 @@ export type Director = {
 };
 
 // crewFrom: the weakest tier that comes by car, none if there is no such tier. helicopter: does it come? (config/enemies.ts Foes)
-// closed: tiers without anybody. boss: is there one? boost: of the map, for each star
-export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false, boost }: { closed?: readonly number[]; boss?: boolean; boost?: readonly Boost[] } = {}): Director {
-  const places = (stars: number) => placesAt(stars).map((n, tier) => (closed.includes(tier) ? 0 : n));
+// closed: tiers without anybody. boss: is there one? table, base, boost: of the map (config/enemies.ts Foes)
+export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false, table = STARS, base = { health: 1, damage: 1 }, boost }: { closed?: readonly number[]; boss?: boolean; table?: readonly Star[]; base?: Boost; boost?: readonly Boost[] } = {}): Director {
+  const places = (stars: number) => placesAt(stars, table).map((n, tier) => (closed.includes(tier) ? 0 : n));
   const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter
@@ -60,7 +60,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
 
   const horde = () => Math.floor(time / HORDE.time);
   const stars = () => Math.min(STARS.length, 1 + Math.floor(horde() / HORDE.perStar));
-  const star = () => STARS[stars() - 1];
+  const star = () => table[stars() - 1];
 
   function endless(): Boost {
     const n = Math.max(0, horde() - LAST_STAR_HORDE);
@@ -140,7 +140,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
     boost() {
       const more = boost?.[stars() - 1];
       const { health, damage } = endless();
-      return { health: health * (more?.health ?? 1), damage: damage * (more?.damage ?? 1) };
+      return { health: health * base.health * (more?.health ?? 1), damage: damage * base.damage * (more?.damage ?? 1) };
     },
     bossBoost: endless,
     shooters: () => star().shooters,

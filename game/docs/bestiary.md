@@ -26,7 +26,7 @@ Health, damage, fire rate, speed and XP grow by about the same factor from tier 
 
 ### The gangs of the suburb
 
-In the suburb the first two tiers are gangsters instead of police: with 1 and 2 stars nobody else comes. From the third star on riot police, tactical and soldiers come as they do downtown, mixed with the gangs. Each gangster of a tier is as likely as the others. They are on average worth about the officer and the trooper (within 25%, tested). They attack only the player.
+In the suburb the first two tiers are gangsters instead of police: with 1 and 2 stars nobody else comes. From the third star on riot police, tactical and soldiers come as they do downtown, mixed with the gangs. Each gangster of a tier is as likely as the others. They are on average worth about the officer and the trooper (within 25%, tested), before what the map adds. They attack only the player.
 
 | Tier | Class | Height | HP | Speed | Stops at | Damage / interval | XP |
 |---|---|---|---|---|---|---|---|
@@ -71,6 +71,16 @@ The heights are for a man standing straight; walking and shooting they stoop and
 | 3 | 15 | 7/5/3/0/0 | 36 | 4 |
 | 4 | 20 | 6/6/5/3/0 | 52 | 6 |
 | 5 | 25 | 5/6/6/5/3 | 70 | 8 |
+
+**The maps are a ladder.** The table above is downtown. The first star of each later map is harder than the third star of the map before it, so whoever has just won one is stuck in the next until he has bought more in the shop. Two things do it: more enemies from the start (`SUBURB_STARS`, `DESERT_STARS` in `config/threat.ts`, never more than 25) and more health and damage for all of them (`base` of `GANGS_AND_POLICE` and `DESERT_FOES`, `config/enemies.ts`). `config/ladder.test.ts` checks it.
+
+Damage per second they deal to somebody who stands in the open / damage per second that kills all who come:
+
+| Map | 1 star | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Downtown | 8 / 13 | 15 / 25 | 27 / 42 | 57 / 91 | 110 / 188 |
+| Suburb | 34 / 46 | 48 / 65 | 74 / 101 | 126 / 185 | 211 / 337 |
+| Desert, without drones and boss | 84 / 111 | 127 / 195 | 186 / 303 | 231 / 550 | 253 / 725 |
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 
