@@ -1,0 +1,69 @@
+import { describe, expect, test } from "bun:test";
+import { URUBU } from "../config/machines";
+import { mulberry32 } from "../core/math";
+import { hasLineOfSight } from "../enemies/nav";
+import { FENCES, NAV, WALLS } from "../maps/desert/plan";
+import { rectFromCentre } from "../core/collision";
+import { RiderBrain } from "./rider-brain";
+
+const DT = 1 / 30;
+const RECTS = [...WALLS, ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
+
+// How often it gets to him in this time, and how near, while he moves as `prey` says.
+function ride(seed: number, from: { x: number; z: number }, s: number, prey: (t: number) => { x: number; z: number; vx: number; vz: number }) {
+  const b = new RiderBrain(NAV, from, prey(0), { health: 1, damage: 1 }, mulberry32(seed));
+  let hits = 0;
+  let still = 0; // s it hardly moved
+  let away = 0;
+  for (let t = 0, wait = 0; t < s; t += DT) {
+    const p = prey(t);
+    b.update(DT, { prey: p, sees: hasLineOfSight({ x: b.x, z: b.z }, p, RECTS, URUBU.radius), others: [b], rects: RECTS });
+    wait -= DT;
+    const far = Math.hypot(b.x - p.x, b.z - p.z);
+    away = Math.max(away, t > 10 ? far : 0);
+    if (far < URUBU.hit.reach && wait <= 0) {
+      hits++;
+      wait = 1;
+      b.struck();
+    }
+    if (b.speed < 3) still += DT;
+    expect(WALLS.some((w) => b.x > w.x0 && b.x < w.x1 && b.z > w.z0 && b.z < w.z1)).toBe(false);
+  }
+  return { hits, still, away };
+}
+
+describe("an Urubu", () => {
+  const stand = { x: 0, z: 290, vx: 0, vz: 0 };
+  test("runs over whoever stands still, again and again, and never stops", () => {
+    for (const seed of [1, 2, 3]) {
+      const r = ride(seed, { x: 60, z: 335 }, 60, () => stand);
+      expect(r.hits).toBeGreaterThanOrEqual(5);
+      expect(r.hits).toBeLessThan(16); // he has time to shoot between two
+      expect(r.still).toBe(0);
+      expect(r.away).toBeWithin(20, 120);
+    }
+  });
+  test("misses who steps aside at the last moment", () => {
+    // he runs to and fro across its way
+    const speed = 7;
+    const dodge = (t: number) => {
+      const k = Math.floor(t / 0.9) % 2 ? -1 : 1;
+      const into = t % 0.9;
+      return { x: k > 0 ? into * speed : (0.9 - into) * speed, z: 290, vx: k * speed, vz: 0 };
+    };
+    const hits = [4, 5, 6, 7].reduce((n, seed) => n + ride(seed, { x: 0, z: 340 }, 60, dodge).hits, 0) / 4;
+    expect(hits).toBeLessThan(ride(4, { x: 0, z: 340 }, 60, () => stand).hits);
+  });
+  test("gets around the ruins to somebody behind one", () => {
+    const behind = { x: 60, z: -20, vx: 0, vz: 0 };
+    expect(ride(8, { x: 60, z: -130 }, 60, () => behind).hits).toBeGreaterThan(0);
+  });
+  test("falls and is gone a moment later", () => {
+    const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 });
+    expect(b.takeDamage(URUBU.health - 1)).toBe(false);
+    expect(b.takeDamage(2)).toBe(true);
+    for (let t = 0; t < URUBU.fall.time + 0.1; t += DT) b.update(DT, { prey: stand, sees: true, others: [], rects: RECTS });
+    expect(b.gone).toBe(true);
+    expect(Math.abs(b.lean)).toBeGreaterThan(1.2);
+  });
+});

@@ -7,6 +7,7 @@ import type { Boost } from "../enemies/enemy";
 import type { Point } from "../enemies/nav";
 import type { Mark } from "../player/optics";
 import type { MachineOpts } from "./parts";
+import { createRiderSquad, type Riders } from "./riders";
 import { createRobots, type Robots } from "./robots";
 
 // The machines of a map, all of them behind one door. Only the kinds the map has are loaded; without any, all of this does nothing.
@@ -29,18 +30,21 @@ export type Machines = {
 export function createMachines(foes: Foes, opts: MachineOpts): Machines {
   const has = (kind: MachineKind) => foes.tiers.flat().some((one) => isMachine(one) && one === kind);
   const robots: Robots | null = has("robot") ? createRobots(opts) : null;
-  const all = [robots].filter((s) => s !== null);
+  const riders: Riders | null = has("urubu") ? createRiderSquad(opts) : null;
+  const all = [robots, riders].filter((s) => s !== null);
 
   return {
     load: async (loader) => void (await Promise.all(all.map((s) => s.load(loader)))),
     spawn(kind, boost) {
       if (kind === "robot") robots?.spawn(boost);
+      else riders?.spawn(boost);
     },
-    alive: (kind) => (kind === "robot" ? (robots?.alive().length ?? 0) : 0),
+    alive: (kind) => (kind === "robot" ? robots : riders)?.alive().length ?? 0,
     update(dt, shooters) {
       dt = Math.min(dt, 0.05);
       if (dt <= 0) return;
       robots?.update(dt, Math.max(1, Math.floor(shooters * ROBOT.turnShare)));
+      riders?.update(dt);
     },
     shooting: () => robots?.shooting() ?? 0,
     marks: () => all.flatMap((s) => s.marks()),
