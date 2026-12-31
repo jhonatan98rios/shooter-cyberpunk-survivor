@@ -7,28 +7,36 @@ import { ROBOT, URUBU } from "./machines";
 import { STARS } from "./threat";
 
 // How hard a star of a map is, whatever its streets look like. fire: health per second it takes from somebody who stands in the
-// open and is always hit. work: damage per second that kills everybody who comes. pay: $ per minute for killing them all.
+// open and is always hit: by the guns that have a turn, robots first, and by every Urubu. work: damage per second that kills everybody who comes. pay: $ per minute for killing them all.
+const RAM = 7.5; // s between two times the same Urubu hits somebody who stands still, measured with rider-brain.ts
+
 function hardness(foes: Foes, star: number): { fire: number; work: number; pay: number } {
   const table = foes.stars ?? STARS;
   const more = foes.boost?.[star - 1];
-  const mean = (of: (one: EnemyType | "robot" | "urubu") => number) => {
+  const places = foes.places?.[star - 1] ?? placesAt(star, table);
+  const count = (kind: string) => places.reduce((n, p, tier) => n + (foes.tiers[tier][0] === kind ? p : 0), 0);
+  const mean = (of: (one: EnemyType | "robot" | "urubu") => number, who: (one: EnemyType | "robot" | "urubu") => boolean = () => true) => {
     let [sum, n] = [0, 0];
-    placesAt(star, table).forEach((places, tier) => {
-      const types = foes.tiers[tier];
+    places.forEach((places, tier) => {
+      const types = foes.tiers[tier].filter(who);
       if (!types.length) return;
       sum += places * (types.reduce((s, t) => s + of(t), 0) / types.length);
       n += places;
     });
-    return sum / n;
+    return n && sum / n;
   };
   const gun = ROBOT.gun;
   const burst = gun.aim + gun.shots * gun.interval + (gun.rest[0] + gun.rest[1]) / 2;
-  const fire = mean((t) => (isMachine(t) ? (t === "robot" ? (gun.damage * gun.shots) / burst : 0) : t.damage / t.shotInterval));
   const health = mean((t) => (isMachine(t) ? (t === "robot" ? ROBOT.health : URUBU.health) : t.health));
   const xp = mean((t) => (isMachine(t) ? (t === "robot" ? ROBOT.xp : URUBU.xp) : t.xp));
   const { shooters, perMinute } = table[star - 1];
+  const robots = Math.min(count("robot"), Math.floor(shooters * ROBOT.turnShare));
+  const fire =
+    (robots * gun.damage * gun.shots) / burst +
+    (shooters - robots) * mean((t) => (isMachine(t) ? 0 : t.damage / t.shotInterval), (t) => !isMachine(t)) +
+    (count("urubu") * URUBU.hit.damage) / RAM;
   return {
-    fire: shooters * fire * (foes.base?.damage ?? 1) * (more?.damage ?? 1),
+    fire: fire * (foes.base?.damage ?? 1) * (more?.damage ?? 1),
     work: (perMinute / 60) * health * (foes.base?.health ?? 1) * (more?.health ?? 1),
     pay: perMinute * xp * PAY.perXp * (foes.pay ?? 1),
   };

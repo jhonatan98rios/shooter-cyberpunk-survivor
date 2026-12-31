@@ -44,9 +44,9 @@ export type Director = {
 };
 
 // crewFrom: the weakest tier that comes by car, none if there is no such tier. helicopter: does it come? (config/enemies.ts Foes)
-// closed: tiers without anybody. boss: is there one? table, base, boost: of the map (config/enemies.ts Foes)
-export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false, table = STARS, base = { health: 1, damage: 1 }, boost }: { closed?: readonly number[]; boss?: boolean; table?: readonly Star[]; base?: Boost; boost?: readonly Boost[] } = {}): Director {
-  const places = (stars: number) => placesAt(stars, table).map((n, tier) => (closed.includes(tier) ? 0 : n));
+// closed: tiers without anybody. rows: the places of each tier by star, where the map has its own. boss: is there one? table, base, boost: of the map (config/enemies.ts Foes)
+export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], rows, boss = false, table = STARS, base = { health: 1, damage: 1 }, boost }: { closed?: readonly number[]; rows?: readonly (readonly number[])[]; boss?: boolean; table?: readonly Star[]; base?: Boost; boost?: readonly Boost[] } = {}): Director {
+  const places = (stars: number) => (rows?.[stars - 1] ?? placesAt(stars, table)).map((n, tier) => (closed.includes(tier) ? 0 : n));
   const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DESERT_FOES, ENEMIES, GANGS_AND_POLICE, OFFICER, peopleOf, POLICE, SOLDIER } from "./enemies";
+import { DRONES } from "./drones";
+import { BRUTE, DESERT_FOES, ENEMIES, GANGS_AND_POLICE, LOOTER, OFFICER, peopleOf, POLICE, RUNNER, SCAV, SOLDIER, SPIKE } from "./enemies";
 import { PLAYER } from "./player";
 
 const EVERYBODY = [...new Set([POLICE, GANGS_AND_POLICE, DESERT_FOES].flatMap(peopleOf))];
@@ -39,6 +40,17 @@ describe("enemy classes", () => {
   test("from the third tier on the police come to every map, and only they come by car", () => {
     expect(GANGS_AND_POLICE.tiers.slice(2)).toEqual(POLICE.tiers.slice(2));
     for (const f of [POLICE, GANGS_AND_POLICE]) for (const types of f.tiers.slice(f.crewFrom)) for (const e of types) expect(ENEMIES as readonly unknown[]).toContain(e);
+  });
+  test("the desert brings one kind per star: Urubus, robots, drones, gangsters, the boss", () => {
+    const { tiers, places, stars, boss } = DESERT_FOES;
+    expect(tiers.slice(0, 3)).toEqual([["urubu"], ["robot"], []]);
+    expect(DRONES.fromStar).toBe(3);
+    expect(tiers[3]).toEqual([RUNNER, SCAV, LOOTER, SPIKE, BRUTE]);
+    expect([tiers[4], boss]).toEqual([[], true]);
+    places!.forEach((row, i) => {
+      expect(row.reduce((a, b) => a + b, 0)).toBe(stars![i].maxAlive);
+      row.forEach((n, tier) => expect(n > 0).toBe(tier <= i && tiers[tier].length > 0));
+    });
   });
   test("everybody stops inside his own firing range, and can spawn inside the leash", () => {
     for (const e of EVERYBODY) {

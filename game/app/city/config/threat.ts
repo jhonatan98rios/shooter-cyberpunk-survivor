@@ -45,10 +45,11 @@ export const SUBURB_STARS: readonly Star[] = [
   { maxAlive: 22, perMinute: 62, shooters: 8 },
   { maxAlive: 25, perMinute: 72, shooters: 9 },
 ];
+// Few and tough until the gangsters come: one machine is worth four of them. maxAlive: all the places of the star (DESERT_FOES)
 export const DESERT_STARS: readonly Star[] = [
-  { maxAlive: 20, perMinute: 60, shooters: 8 },
-  { maxAlive: 21, perMinute: 64, shooters: 9 },
-  { maxAlive: 23, perMinute: 68, shooters: 10 },
-  { maxAlive: 24, perMinute: 74, shooters: 11 },
-  { maxAlive: 25, perMinute: 80, shooters: 12 },
+  { maxAlive: 10, perMinute: 14, shooters: 8 },
+  { maxAlive: 13, perMinute: 22, shooters: 9 },
+  { maxAlive: 13, perMinute: 30, shooters: 10 },
+  { maxAlive: 21, perMinute: 70, shooters: 11 },
+  { maxAlive: 25, perMinute: 84, shooters: 12 },
 ];

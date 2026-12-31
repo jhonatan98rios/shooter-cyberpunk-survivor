@@ -60,7 +60,7 @@ The heights are for a man standing straight; walking and shooting they stoop and
 - A horde lasts 30 s: continuous spawning with a peak in the last 10 s. The street does not need to be cleared.
 - Every 4 hordes survived add a star. The fifth arrives at 8:00.
 - Lower tiers keep coming, mixed with the new ones.
-- Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality.
+- Every star has a limit of enemies alive at the same time, and a number of places for each tier: 3 for the strongest, 5 for the one before it, and the weaker ones share the rest evenly. It is the same at every graphics quality. The desert has places of its own (`docs/desert.md`).
 - At the limit nobody comes and the spawn clock stands still. Then each new enemy takes one of the free places, at the star's pace.
 - The crew of a police car (3, from two stars on, no officers: the weakest class comes on foot only) comes even on a full street, on top of the limit. They count like everybody else, from inside the car on: nobody else comes until the street is below the limit again.
 
@@ -80,7 +80,7 @@ Damage per second they deal to somebody who stands in the open / damage per seco
 |---|---|---|---|---|---|
 | Downtown | 8 / 13 | 15 / 25 | 27 / 42 | 57 / 91 | 110 / 188 |
 | Suburb | 34 / 46 | 48 / 65 | 74 / 101 | 126 / 185 | 211 / 337 |
-| Desert, without drones and boss | 84 / 111 | 127 / 195 | 186 / 303 | 231 / 550 | 253 / 725 |
+| Desert, without drones and boss | 77 / 114 | 167 / 200 | 205 / 309 | 341 / 551 | 400 / 714 |
 
 **Kills pay more on later maps:** x1 in downtown, x2 in the suburb, x4 in the desert (`pay` in `config/enemies.ts`). XP and the money of a horde stay the same. The first star of a map pays more per minute than the third of the one before, also checked by `ladder.test.ts`. Dollars per minute for killing all who come:
 
@@ -88,7 +88,7 @@ Damage per second they deal to somebody who stands in the open / damage per seco
 |---|---|---|---|---|---|
 | Downtown | 20 | 39 | 77 | 190 | 440 |
 | Suburb | 84 | 119 | 209 | 442 | 916 |
-| Desert, without drones and boss | 240 | 329 | 438 | 761 | 975 |
+| Desert, without drones and boss | 336 | 426 | 554 | 848 | 968 |
 
 **Five stars is meant to beat the player**, like the top wanted level in GTA. Every horde there adds 15% enemy HP and 10% enemy damage, without end, while the player stops growing at level 50. The goal becomes how long you last at five stars, and the death screen shows that time.
 

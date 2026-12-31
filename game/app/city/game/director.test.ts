@@ -248,12 +248,24 @@ describe("the drones", () => {
 });
 
 describe("the director of the desert", () => {
-  const desert = (seed: number) => createDirector(mulberry32(seed), 5, false, { closed: [4], boss: true });
-  test("nobody comes of a tier that is closed", () => {
+  const desert = (seed: number) => createDirector(mulberry32(seed), 5, false, { closed: [2, 4], boss: true, rows: DESERT_FOES.places, table: DESERT_FOES.stars });
+  test("each tier comes from its star on, and nobody of a tier that is closed", () => {
     const d = desert(31);
-    const n = run(d, STAR_TIME * STARS.length);
-    expect(n[4]).toBe(0);
-    for (const tier of [0, 1, 2, 3]) expect(n[tier]).toBeGreaterThan(0);
+    for (let star = 1; star <= STARS.length; star++) {
+      const n = run(d, STAR_TIME - 1);
+      [0, 1, 2, 3, 4].forEach((tier) => expect(n[tier] > 0).toBe(tier < star && tier !== 2 && tier !== 4));
+      run(d, 1);
+    }
+  });
+  test("never more of a tier alive than the star has places for", () => {
+    const d = desert(33);
+    const alive = [0, 0, 0, 0, 0];
+    for (let t = 0; t < STAR_TIME * STARS.length - 1; t += 0.5) {
+      for (const tier of d.update(0.5, alive)) alive[tier]++;
+      const row = DESERT_FOES.places![d.threat().stars - 1];
+      alive.forEach((n, tier) => expect(n).toBeLessThanOrEqual(Math.max(row[tier], ...DESERT_FOES.places!.slice(0, d.threat().stars).map((r) => r[tier]))));
+    }
+    expect(alive[3]).toBeGreaterThan(5);
   });
   test("the boss comes once at the last star, and only its end wins", () => {
     const d = desert(32);
