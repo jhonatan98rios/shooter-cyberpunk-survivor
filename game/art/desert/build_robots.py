@@ -34,6 +34,7 @@ class Part:
         self.name, self.origin = name, Vector(origin)
         self.bm = bmesh.new()
         self.col = self.bm.loops.layers.float_color.new("Color")
+        self.scale = 1
         self.old = 0  # above 0: patches of rust this many metres wide
 
     def paint(self, faces, color):
@@ -89,14 +90,14 @@ class Part:
                     c = [a * (1 - worn) + b * worn for a, b in zip(c[:3], RUST)]
                     l[self.col] = (*(a * (1 - k) + b * k for a, b in zip(c, (0.17, 0.085, 0.05))), 1)
         for v in self.bm.verts:
-            v.co = FRONT @ (v.co - self.origin)
+            v.co = FRONT @ (v.co - self.origin) * self.scale
         me = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(me)
         me.color_attributes.active_color = me.color_attributes["Color"]
         for m in materials():
             me.materials.append(m)
         o = bpy.data.objects.new(self.name, me)
-        o.location = FRONT @ self.origin
+        o.location = FRONT @ self.origin * self.scale
         bpy.context.scene.collection.objects.link(o)
         return o
 
@@ -403,8 +404,11 @@ def tractor(src, armed):
     return [b, blade, *guns, t]
 
 
+SMALLER = 0.9
+
+
 def monster(src):
-    """The boss: a demolition machine far too large for its cab. In the metres of the game."""
+    """The boss: a demolition machine far too large for its cab. In the metres of the game, before SMALLER."""
     bpy.ops.import_scene.gltf(filepath=src)
     objects = {int(o.data.name.split("_")[1].split(".")[0]): o for o in bpy.data.objects if o.type == "MESH"}
     name = lambda i: objects[i].material_slots[0].material.name.split(".")[0]
@@ -539,7 +543,10 @@ def monster(src):
     t.box((-3.2, -1.5, 7.25), (0.08, 0.5, 0.12), EYE, turn(y=-45))
     for y in (-2.25, -0.75):
         gun(t, (-3.5, y, 7.05), 2.1, 2.3, 1)
-    return [b, blade, *guns, t]
+    parts = [b, blade, *guns, t]
+    for p in parts:
+        p.scale = SMALLER
+    return parts
 
 
 # ---- pictures ----
