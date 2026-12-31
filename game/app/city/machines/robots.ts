@@ -36,7 +36,7 @@ export type Robots = {
 const TOP = 1.3; // m: who is higher than this is over it
 
 type View = { root: THREE.Group; turret: THREE.Object3D; body: THREE.Mesh; back: THREE.Mesh; eye: THREE.MeshBasicMaterial };
-type Member = { brain: RobotBrain; view: View; sees: boolean; sightT: number; barrel: number };
+type Member = { brain: RobotBrain; view: View; sees: boolean; sightT: number; barrel: number; lostT: number };
 
 export function createRobots(opts: MachineOpts): Robots {
   const { world, hits, rects, nav, target, explode, onKill, shine } = opts;
@@ -145,7 +145,7 @@ export function createRobots(opts: MachineOpts): Robots {
     spawn(boost, near) {
       if (!model) return;
       const brain = new RobotBrain(nav, near ?? place(), target.position, boost);
-      const m: Member = { brain, view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * R.sightEvery, barrel: 0 };
+      const m: Member = { brain, view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * R.sightEvery, barrel: 0, lostT: 0 };
       hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => hurt(m, amount, false) });
       hits.addHitbox(m.view.back, { part: "head", applyDamage: (amount) => hurt(m, amount, true) });
       world.add(m.view.root);
@@ -160,7 +160,11 @@ export function createRobots(opts: MachineOpts): Robots {
       for (const m of [...members]) {
         const b = m.brain;
         if (b.dead) continue; // the blast of another one
-        if (Math.hypot(b.x - target.position.x, b.z - target.position.z) > R.lost) b.place(place());
+        m.lostT -= dt;
+        if (m.lostT <= 0 && Math.hypot(b.x - target.position.x, b.z - target.position.z) > R.lost) {
+          m.lostT = R.lostEvery;
+          b.place(place());
+        }
         if ((m.sightT -= dt) <= 0) {
           m.sightT = R.sightEvery;
           m.sees = target.alive && shots.clear(muzzle(m, 0));

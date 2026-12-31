@@ -16,8 +16,8 @@ type Spawn = EnemyType["spawn"];
 //   pops up next to him) and at most `S.maxPath` (not minutes of walking), and the straight distance is at
 //   most `S.maxDist` (the leash would respawn it at once if it were farther).
 // Pure: no scene access, so it is unit tested.
-export function isSpawnAcceptable(nav: Nav, p: Point, target: Point, facing: Point, S: Spawn, rects: readonly Rect[]): boolean {
-  const walk = nav.pathLength(target, p);
+export function isSpawnAcceptable(nav: Nav, p: Point, target: Point, facing: Point, S: Spawn, rects: readonly Rect[], walkTo = (to: Point) => nav.pathLength(target, to)): boolean {
+  const walk = walkTo(p);
   if (walk < S.dist || walk > S.maxPath || Math.hypot(p.x - target.x, p.z - target.z) > S.maxDist) return false;
   return !isInView(p, target, facing, S.hideAngle, rects);
 }
@@ -66,10 +66,15 @@ export function spawnPoint(
     return r.axis === "x" ? { x: along, z: across } : { x: across, z: along };
   };
 
+  // One search of the map for all candidates: on a map with many roads one for each would freeze the game.
+  let measured: ((to: Point) => number) | undefined;
+  const walkTo = (p: Point) => (measured ??= nav.measure(target))(p);
+  const acceptable = (p: Point) => isSpawnAcceptable(nav, p, target, facing, S, rects, walkTo);
+
   const fallback = { p: target, score: -Infinity };
   // a candidate within the limits always beats one beyond them; among those, the farther by road wins
   const consider = (p: Point) => {
-    const walk = nav.pathLength(target, p);
+    const walk = walkTo(p);
     const away = Math.hypot(p.x - target.x, p.z - target.z);
     const score = walk <= S.maxPath && away <= S.maxDist ? walk : -walk;
     if (score > fallback.score) {
@@ -87,14 +92,14 @@ export function spawnPoint(
       const along = pos + ahead * (S.dist + slot * S.slotSpacing + rand(0, S.jitter, rng) + i * S.scanStep);
       if (along < lo || along > hi) break; // the road ends here
       const p = at(road, along);
-      if (Math.abs(along - pos) >= S.farView || isSpawnAcceptable(nav, p, target, facing, S, rects)) return p;
+      if (Math.abs(along - pos) >= S.farView || acceptable(p)) return p;
     }
   }
   for (let i = 0; i < S.tries; i++) {
     const side = i % 2 === 0 ? ahead : -ahead;
     const offset = S.dist + slot * S.slotSpacing + rand(0, S.jitter, rng) + Math.floor(i / 2) * S.scanStep;
     const p = at(road, Math.min(hi, Math.max(lo, pos + side * offset)));
-    if (isSpawnAcceptable(nav, p, target, facing, S, rects)) return p;
+    if (acceptable(p)) return p;
     consider(p);
   }
 
@@ -108,12 +113,12 @@ export function spawnPoint(
     for (let k = 0; k < S.roadSamples; k++) {
       const offset = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * step; // 0, +step, -step, +2 steps, ...
       const p = at(r, Math.min(rhi, Math.max(rlo, level + offset)));
-      others.push({ p, len: nav.pathLength(target, p) });
+      others.push({ p, len: walkTo(p) });
     }
   }
   others.sort((a, b) => a.len - b.len);
   for (const { p } of others) {
-    if (isSpawnAcceptable(nav, p, target, facing, S, rects)) return p;
+    if (acceptable(p)) return p;
     consider(p);
   }
   return fallback.p;

@@ -305,8 +305,8 @@ export function createBoss(opts: MachineOpts, { call, onDown }: Extra): Boss {
     // the best ones first, those as good as each other in any order
     const rank = (n: Point) => (off(n) < near ? 3 : off(n) > far ? 2 : seen(n) ? 1 : 0) + Math.random() * 0.9;
     const all = bigNav.nodes.map((n) => ({ n, rank: rank(n) })).sort((a, b) => a.rank - b.rank);
-    // a way takes some ms to find: only until one will do
-    return (all.slice(0, 12).find(({ n }) => bigNav.pathLength(me, n) < far * 2.5) ?? all[0]).n;
+    const walkTo = bigNav.measure(me);
+    return (all.find(({ n }) => walkTo(n) < far * 2.5) ?? all[0]).n;
   }
 
   let sightT = 0;

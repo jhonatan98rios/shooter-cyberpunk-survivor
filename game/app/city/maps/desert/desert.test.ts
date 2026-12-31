@@ -3,9 +3,12 @@ import * as THREE from "three";
 import { rectFromCentre, resolveCircle, type Rect } from "../../core/collision";
 import { groundAt, hillBetween, setGround } from "../../core/ground";
 import { createHitWorld } from "../../core/hits";
-import { hasLineOfSight } from "../../enemies/nav";
+import { mulberry32 } from "../../core/math";
+import { hasLineOfSight, type Point } from "../../enemies/nav";
+import { spawnPoint } from "../../enemies/spawn";
 import { createJump } from "../../player/jump";
 import { ASSETS } from "../../config/assets";
+import { ROBOT, URUBU } from "../../config/machines";
 import { footprint, shapeOf } from "../lot";
 import { DESERT } from ".";
 import { duneHeight, FINE, HALF } from "./dunes";
@@ -134,4 +137,26 @@ test("no ruin hangs over the sand: the blocks at its foot reach into it everywhe
     for (let i = 0; i <= 12; i++) for (let k = 0; k <= 12; k++) lowest = Math.min(lowest, dunes(x0 + ((x1 - x0) * i) / 12, z0 + ((z1 - z0) * k) / 12));
     expect(l.y! + ASSETS[l.asset].buried! - lowest).toBeWithin(-0.5, 1);
   }
+});
+
+describe("somebody comes, anywhere among the ruins", () => {
+  const kinds = [ROBOT, URUBU] as const;
+  const places = (S: (typeof kinds)[number]["spawn"]) => {
+    const rng = mulberry32(5);
+    let searches = 0;
+    const nav = { ...NAV, measure: (p: Point) => (searches++, NAV.measure(p)), pathLength: () => (searches++, 0), findPath: () => (searches++, []) };
+    return GROUPS.flatMap((g) => Array.from({ length: 12 }, (_, i) => {
+      const [a, r] = [rng() * 6.28, rng() * 30];
+      const me = { x: g.x + Math.cos(a) * r, z: g.z + Math.sin(a) * r };
+      searches = 0;
+      const p = spawnPoint(nav, me, { x: Math.sin(a * 3), z: Math.cos(a * 3) }, i % 4, S, rng, rects);
+      return { far: Math.hypot(p.x - me.x, p.z - me.z), searches };
+    }));
+  };
+  test("with one search of the map at most: one for each place it tries froze the game", () => {
+    for (const k of kinds) expect(Math.max(...places(k.spawn).map((p) => p.searches))).toBeLessThanOrEqual(1);
+  });
+  test("and near enough not to count as lost at once", () => {
+    for (const k of kinds) for (const p of places(k.spawn)) expect(p.far).toBeLessThan(k.lost);
+  });
 });

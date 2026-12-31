@@ -34,7 +34,7 @@ const LIGHT = { front: { y: 0.98, z: 0.67, size: 0.13, color: 0xfff0c8, gain: 4 
 const BEAM = { length: 11, radius: 2.4, opacity: 0.07, color: 0xffe2b0 };
 
 type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; look: number };
-type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number };
+type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number; lostT: number };
 
 export function createRiderSquad(opts: MachineOpts): Riders {
   const { world, rects, nav, target, hits, explode, onKill, shine } = opts;
@@ -199,7 +199,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     },
     spawn(boost) {
       if (!models.length) return;
-      const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0 };
+      const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0, lostT: 0 };
       m.view.lights.visible = true;
       hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => hurt(m, amount, false) });
       hits.addHitbox(m.view.head, { part: "head", applyDamage: (amount) => hurt(m, amount, true) });
@@ -215,7 +215,11 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         const b = m.brain;
         m.hitT -= dt;
         if (!b.dead) {
-          if (Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost) b.place(place(), prey);
+          m.lostT -= dt;
+          if (m.lostT <= 0 && Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost) {
+            m.lostT = U.lostEvery;
+            b.place(place(), prey);
+          }
           if ((m.sightT -= dt) <= 0) {
             m.sightT = 0.2;
             m.sees = target.alive && hasLineOfSight({ x: b.x, z: b.z }, { x: chest.copy(target.position).x, z: chest.z }, rects, U.radius); // a dune does not stop a motorcycle

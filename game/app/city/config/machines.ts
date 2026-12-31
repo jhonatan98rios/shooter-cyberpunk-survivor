@@ -16,8 +16,9 @@ export const ROBOT = {
   ],
   back: { size: [0.8, 0.55, 0.3], at: [0, 0.75, -0.85] },
   radius: 0.9, // for walls
-  spawn: OFFICER.spawn,
-  lost: 95, // m from the player: it comes again from near him, as hurt as it was
+  spawn: { ...OFFICER.spawn, maxDist: 110 }, // nearer than lost, or it would come again at once
+  lost: 130, // m from the player: it comes again from near him, as hurt as it was
+  lostEvery: 5, // s between two times, when there is no place near enough
 
   // Driving
   speed: 3.4, // m/s
@@ -58,8 +59,9 @@ export const URUBU = {
   body: { size: [0.9, 1.35, 2.2], at: [0, 0.75, 0] },
   head: { radius: 0.24, at: [0, 1.58, -0.06] },
   radius: 0.7,
-  spawn: { ...OFFICER.spawn, dist: 80, maxDist: 230, maxPath: 340 },
-  lost: 170,
+  spawn: { ...OFFICER.spawn, dist: 80, maxDist: 160, maxPath: 340 },
+  lost: 200,
+  lostEvery: 5,
 
   // Riding. It never stops: it comes at him, goes past and turns around far behind him
   cruise: 15, // m/s

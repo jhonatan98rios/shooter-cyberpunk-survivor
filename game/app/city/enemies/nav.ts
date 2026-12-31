@@ -129,8 +129,13 @@ export function createNav(roads: readonly Road[]): Nav {
     // two extra nodes for the endpoints, joined to the nodes next to them on their road
     const n = nodes.length;
     const pts = [...nodes, from, to];
-    const all: Edge[] = [...edges];
-    for (const [id, p, r] of [[n, from, ra], [n + 1, to, rb]] as const) for (const m of neighbours(r, p)) all.push([id, m, dist(p, pts[m])]);
+    const ends = new Map<number, [number, number][]>([[n, []], [n + 1, []]]); // what they add to the links
+    for (const [id, p, r] of [[n, from, ra], [n + 1, to, rb]] as const)
+      for (const m of neighbours(r, p)) {
+        const len = dist(p, pts[m]);
+        ends.get(id)!.push([m, len]);
+        ends.set(m, [...(ends.get(m) ?? []), [id, len]]);
+      }
 
     // Dijkstra: tiny graph, so a linear scan for the closest unvisited node is enough
     const best = pts.map(() => Infinity);
@@ -142,13 +147,12 @@ export function createNav(roads: readonly Road[]): Nav {
       for (let i = 0; i < pts.length; i++) if (!done[i] && best[i] < Infinity && (u < 0 || best[i] < best[u])) u = i;
       if (u < 0 || u === n + 1) break;
       done[u] = true;
-      for (const [a, b, len] of all) {
-        const v = a === u ? b : b === u ? a : -1;
-        if (v >= 0 && best[u] + len < best[v]) {
-          best[v] = best[u] + len;
-          prev[v] = u;
-        }
-      }
+      for (const list of [links[u], ends.get(u)])
+        for (const [v, len] of list ?? [])
+          if (best[u] + len < best[v]) {
+            best[v] = best[u] + len;
+            prev[v] = u;
+          }
     }
     if (prev[n + 1] < 0) return { path: [], length: Infinity };
     const path: Point[] = [];
