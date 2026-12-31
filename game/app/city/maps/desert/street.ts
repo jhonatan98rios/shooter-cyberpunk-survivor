@@ -7,6 +7,7 @@ import type { LampHead } from "../../world/neon";
 import type { Street } from "../types";
 import { POST, POSTS, type P3 } from "./line";
 import { dunes, FIRES, GROUPS } from "./plan";
+import { createRiders } from "./riders";
 import { buildSkyline } from "./skyline";
 import { buildTerrain } from "./terrain";
 
@@ -132,13 +133,16 @@ export function buildStreet({ lampGlow }: { lampGlow: number }): Street {
 
   const terrain = buildTerrain();
   const skyline = buildSkyline();
-  group.add(terrain, skyline.group, built, lights, flames, pool);
+  const riders = createRiders();
+  group.add(terrain, skyline.group, riders.group, built, lights, flames, pool);
   return {
     group,
     lampHeads: ROADSIDE,
     poles,
+    load: riders.load,
     update(t) {
       skyline.update(t);
+      riders.update(t);
       FIRES.forEach((f, i) => {
         for (let k = 0; k < TONGUES; k++) {
           const wave = Math.sin(t * (7 + k * 2.3) + i * 2.1 + k * 4) * 0.5 + Math.sin(t * 13.7 + k * 9 + i) * 0.25;

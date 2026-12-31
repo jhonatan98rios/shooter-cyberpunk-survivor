@@ -5,7 +5,7 @@ import { mulberry32 } from "../../core/math";
 // the sand lies flatter. Pure, so it is unit tested. Units: metres.
 
 export const HALF = { x: 450, z: 350 }; // the line around the map
-export const FINE = { x: 576, z: 384, step: 3 }; // half size of the part that is stored, and what the mesh is made of there. Beyond it the height is worked out each time
+export const FINE = { x: 576, z: 480, step: 3 }; // half size of the part that is stored, and what the mesh is made of there. Beyond it the height is worked out each time
 
 const DUNE = { length: 112, back: 0.68, height: [5, 18], base: 3 }; // back: share of a dune that is its back
 const BEND = [{ over: 170, by: 46 }, { over: 62, by: 9 }]; // the crests wind: m between two bends, m to each side

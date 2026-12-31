@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Look, Pose } from "../cars/car";
 import type { CarType } from "../config/cars";
 import type { Foes } from "../config/enemies";
@@ -46,6 +47,7 @@ export type Street = {
   group: THREE.Group; // bullets stop on it
   lampHeads: LampHead[]; // real light and haze hang on them
   poles: Rect[]; // lamp and signal posts, for the cars
+  load?: (loader: GLTFLoader, simple: boolean) => Promise<void>; // models of its own. simple: Quality.simpleMaterials
   update?: (t: number) => boolean; // every frame, t in s: lights that blink, things that move. True when a lamp changed its level
 };
 

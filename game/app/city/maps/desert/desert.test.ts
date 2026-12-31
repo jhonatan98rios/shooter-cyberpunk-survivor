@@ -9,6 +9,7 @@ import { shapeOf } from "../lot";
 import { DESERT } from ".";
 import { duneHeight, FINE, HALF } from "./dunes";
 import { dunes, FENCES, FIRES, GROUPS, NAV, RUINS, START, WALLS } from "./plan";
+import { onLoop, ROUND } from "./riders";
 import { buildTerrain } from "./terrain";
 
 beforeAll(() => setGround(DESERT.ground!));
@@ -102,6 +103,16 @@ describe("the desert", () => {
   test("fires and cars stand on free sand", () => {
     for (const f of FIRES) expect(resolveCircle({ ...f }, 1.2, WALLS), `fire at ${f.x}, ${f.z}`).toBe(false);
     for (const { pose } of DESERT.parkedCars()) expect(resolveCircle({ x: pose.x, z: pose.z }, 2, rects), `car at ${pose.x}, ${pose.z}`).toBe(false);
+  });
+  test("the Urubus ride around it, always outside the line and without a jump", () => {
+    for (let s = 0; s < ROUND; s += 2) {
+      for (const side of [-4, 0, 4]) {
+        const [a, b] = [onLoop(s, side), onLoop(s + 0.1, side)];
+        expect(Math.abs(a.x) > HALF.x + 10 || Math.abs(a.z) > HALF.z + 10).toBe(true);
+        expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThan(0.12);
+        expect((b.x - a.x) * Math.sin(a.yaw) + (b.z - a.z) * Math.cos(a.yaw)).toBeGreaterThan(0.09); // looks where it goes
+      }
+    }
   });
   test("there is a way on foot to anywhere, clear of the ruins", () => {
     expect(NAV.nodes.length).toBeGreaterThan(300);

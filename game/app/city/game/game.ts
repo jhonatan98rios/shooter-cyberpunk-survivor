@@ -706,6 +706,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       const [placed] = await Promise.all([
         city,
         props.load(loader, () => disposed),
+        street.load?.(loader, quality.simpleMaterials).catch((err) => console.error("the models of the map failed to load", err)),
         buildings.load(loader, city).catch((err) => console.error("the fractured buildings failed to load", err)),
         weapon.load(loader, scene.environment as THREE.Texture | null).catch((err) => console.error("weapon failed to load", err)),
         squad.load(loader).catch((err) => console.error("enemies failed to load", err)),
