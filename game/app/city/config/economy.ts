@@ -45,12 +45,23 @@ export const ITEMS = {
 // In this world animals are almost legends: some implants carry their names.
 // Passive implants, bought level by level, each kept for good.
 // needsHack: on sale once he owns a hack, as without one it does nothing.
-// value: RAM; RAM loaded per second by each hack; share of the damage removed; how many times as fast he reloads; what the
+// value: how many times the damage; how many times the health; RAM; RAM loaded per second by each hack; share of the damage removed; how many times as fast he reloads; what the
 // eyes can do (EYES).
 // Level 0 is in valueAt (game/profile.ts).
 export type Upgrade = { name: string; description: string; needsHack?: boolean; levels: readonly { value: number; price: number }[] };
 
 export const UPGRADES = {
+  // These two are what opens the later maps (docs/bestiary.md, the ladder). A run in downtown that ends at three stars pays the first level of one.
+  bite: {
+    name: "Jaguar Bite",
+    description: "Every weapon hits harder. Multiplies the damage your levels give.",
+    levels: [{ value: 1.25, price: 300 }, { value: 1.5, price: 600 }, { value: 1.8, price: 1000 }, { value: 2.1, price: 1600 }, { value: 2.5, price: 2400 }],
+  },
+  heart: {
+    name: "Whale Heart",
+    description: "More health. Multiplies what your levels and cards give.",
+    levels: [{ value: 1.25, price: 300 }, { value: 1.5, price: 600 }, { value: 1.8, price: 1000 }, { value: 2.1, price: 1600 }, { value: 2.5, price: 2400 }],
+  },
   ram: {
     name: "More RAM",
     needsHack: true,

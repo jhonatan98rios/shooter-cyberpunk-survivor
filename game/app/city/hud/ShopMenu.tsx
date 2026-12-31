@@ -115,6 +115,8 @@ function UpgradeCard({ id, profile: { money, picked, levels } }: { id: UpgradeId
   const line = (l: number) => {
     const v = valueAt(id, l);
     if (id === "armor") return `${Math.round(v * 100)}% less damage`;
+    if (id === "bite") return `x${v} damage`;
+    if (id === "heart") return `x${v} health`;
     if (id === "hands") return `${Math.round((v - 1) * 100)}% faster`;
     if (id === "eyes") return EYES_DO[v];
     return `${id === "ram" ? `${v} RAM` : `x${v}`}: ${effect(id, v, picked)}`;

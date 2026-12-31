@@ -35,15 +35,21 @@ describe("statsAt", () => {
 
 describe("the passive implants", () => {
   const armor = UPGRADES.armor.levels.at(-1)!.value;
+  const bite = UPGRADES.bite.levels.at(-1)!.value;
+  const heart = UPGRADES.heart.levels.at(-1)!.value;
   const hands = UPGRADES.hands.levels.at(-1)!.value;
   test("each changes only its own number", () => {
     const base = statsAt(1);
     expect(statsAt(1, 0, NO_IMPLANTS)).toEqual(base);
     expect(statsAt(1, 0, { ...NO_IMPLANTS, armor })).toEqual({ ...base, armor });
     expect(statsAt(1, 0, { ...NO_IMPLANTS, hands })).toEqual({ ...base, reloadTime: 1 / hands });
+    expect(statsAt(1, 0, { ...NO_IMPLANTS, bite })).toEqual({ ...base, damage: bite });
+    expect(statsAt(1, 0, { ...NO_IMPLANTS, heart })).toEqual({ ...base, maxHp: PLAYER.hp * heart });
   });
   test("they multiply with the levels, and never stop all the damage", () => {
-    const last = statsAt(LEVELING.maxLevel, 0, { armor, hands });
+    const last = statsAt(LEVELING.maxLevel, 0, { bite, heart, armor, hands });
+    expect(last.damage).toBeCloseTo(LEVELING.atMaxLevel.damage * bite);
+    expect(last.maxHp).toBe(Math.round(statsAt(LEVELING.maxLevel).maxHp * heart));
     expect(last.armor).toBeCloseTo(0.52);
     expect(last.reloadTime).toBeCloseTo(1 / (LEVELING.atMaxLevel.reloadSpeed * hands));
   });

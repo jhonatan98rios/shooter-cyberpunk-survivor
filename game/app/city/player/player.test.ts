@@ -4,7 +4,7 @@ import { EVASION_MAX } from "../config/enemies";
 import { PLAYER } from "../config/player";
 import { LEVELING } from "../config/progression";
 import { Player } from "./player";
-import { statsAt } from "./stats";
+import { NO_IMPLANTS, statsAt } from "./stats";
 
 const make = () => {
   const events = { damage: [] as [number, number][], heals: [] as number[], deaths: 0 };
@@ -136,12 +136,12 @@ describe("Player", () => {
   });
   test("the armor implant holds through levels and health cards, until a run without it", () => {
     const { p } = make();
-    p.reset({ armor: 0.2, hands: 1.3 });
+    p.reset({ ...NO_IMPLANTS, armor: 0.2, hands: 1.3 });
     p.takeDamage(100);
     expect(p.hp).toBeCloseTo(PLAYER.hp - 80);
     p.levelUp(3);
     p.addHealthCard();
-    expect(p.stats).toEqual(statsAt(3, 1, { armor: 0.2, hands: 1.3 }));
+    expect(p.stats).toEqual(statsAt(3, 1, { ...NO_IMPLANTS, armor: 0.2, hands: 1.3 }));
     p.reset();
     expect(p.stats).toEqual(statsAt(1));
   });

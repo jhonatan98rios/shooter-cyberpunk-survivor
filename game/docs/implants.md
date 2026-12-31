@@ -1,6 +1,6 @@
 # Implants: plan
 
-Four new implants for the shop, by phase. A phase is built only when its owner says so. Prices are first guesses.
+New implants for the shop, by phase. A phase is built only when its owner says so. Prices are first guesses.
 
 | Phase | Tab | Implant | Price | State |
 |---|---|---|---|---|
@@ -9,6 +9,8 @@ Four new implants for the shop, by phase. A phase is built only when its owner s
 | 2 | Active | Dash | $700 | Built (2026-12-26) |
 | 3 | Active | Grapple hook, needs the super jump | $900 | Built (2026-12-26) |
 | 4 | Passive | Falcon eyed, 3 levels | $400 / $800 / $1600 | Built (2026-12-26) |
+| 5 | Passive | Jaguar Bite, 5 levels | $300 / $600 / $1000 / $1600 / $2400 | Built (2026-12-31) |
+| 5 | Passive | Whale Heart, 5 levels | $300 / $600 / $1000 / $1600 / $2400 | Built (2026-12-31) |
 
 What is bought always works: there are no slots to fill. The new passives are always on sale; RAM stays hidden until he owns a hack.
 
@@ -16,6 +18,12 @@ What is bought always works: there are no slots to fill. The new passives are al
 
 - Pangolin Skin: 7%, 14%, 20% less damage. Smart hands: reloads 10%, 20%, 30% faster.
 - They multiply with what the levels of a run give. At level 50, 40% armour and the last implant remove 52% of the damage.
+
+## Phase 5: strength
+
+- Jaguar Bite: x1.25, x1.5, x1.8, x2.1, x2.5 damage of every weapon. Whale Heart: the same for his health.
+- They multiply with what the levels and the cards of a run give. Hacks, the kick of the hook and cars are not changed.
+- They are the way up the ladder of the maps (`docs/bestiary.md`): with everything bought, the first star of the desert feels about like the third of downtown without anything.
 
 ## Phase 2: dash
 

@@ -603,7 +603,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     shotT = 0;
     deathT = 0;
     const { picked, levels, owned } = profile.get();
-    player.reset({ armor: valueAt("armor", levels.armor), hands: valueAt("hands", levels.hands) });
+    player.reset({ bite: valueAt("bite", levels.bite), heart: valueAt("heart", levels.heart), armor: valueAt("armor", levels.armor), hands: valueAt("hands", levels.hands) });
     stance.reset();
     weapon.reset();
     progression.reset();
