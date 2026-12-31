@@ -17,6 +17,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.noise import noise
@@ -39,6 +40,7 @@ RUINS = {
 SOLID = {'bank': 36, 'police': 22, 'tower': 82, 'neon_mall': 20}  # m: from here up small loose parts go
 CONCRETE, DARK, STONE, HOLE, SAND, STEEL = (0.47, 0.41, 0.35), (0.22, 0.195, 0.185), (0.56, 0.47, 0.36), (0.012, 0.01, 0.014), (0.42, 0.29, 0.17), (0.14, 0.075, 0.05)
 DEEP = 4     # m under the sand nothing is left: nobody sees it
+RUBBLE = 0.7  # m the loose blocks sink deeper than they need: the sand around a ruin is not level
 CELL = 2     # m, of the grid the solids are measured on
 LOW, HIGH = 0.6, 2.2  # m: what is in the way of a person
 CLIMB = 4.5  # m: lower ones can be stood on
@@ -145,9 +147,45 @@ def build(name, spec):
         a = rng.uniform(0, 6.3)
         at = Vector(((fx0 + fx1) / 2 + math.cos(a) * ((fx1 - fx0) / 2 + reach * .7), (fy0 + fy1) / 2 + math.sin(a) * ((fy1 - fy0) / 2 + reach * .7), 0))
         low = min(v.co.z for v in bm.verts)
-        bm.transform(Matrix.Translation(at + Vector((0, 0, -low * rng.uniform(.2, .7)))))
+        bm.transform(Matrix.Translation(at + Vector((0, 0, -low * rng.uniform(.2, .7) - RUBBLE))))
         rubble.append((bm, *src[1:]))
     return [b for b, _ in stands] + rubble, rng
+
+
+def drop_floating(bm):
+    """Whatever hangs in the air, because the blocks that carried it are gone. Pieces hold together where they touch (0.4 m)."""
+    size = 0.4
+    faces = list(bm.faces)
+    parent = list(range(len(faces)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    cells = {}
+    for i, f in enumerate(faces):
+        a, b, c = (np.array(v.co) for v in f.verts)
+        n = max(1, math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - a), np.linalg.norm(c - b)) / (size * 0.8)))
+        u, v = np.meshgrid(np.arange(n + 1) / n, np.arange(n + 1) / n)
+        inside = u + v <= 1 + 1e-9
+        points = a + u[inside][:, None] * (b - a) + v[inside][:, None] * (c - a)
+        for cell in set(map(tuple, np.floor(points / size).astype(int).tolist())):
+            other = cells.setdefault(cell, i)
+            if other != i:
+                parent[find(i)] = find(other)
+    for (x, y, z), i in cells.items():
+        for near in ((x + 1, y, z), (x, y + 1, z), (x, y, z + 1)):
+            if near in cells:
+                parent[find(i)] = find(cells[near])
+    low = {}
+    for i, f in enumerate(faces):
+        k = find(i)
+        low[k] = min(low.get(k, 1e9), *(v.co.z for v in f.verts))
+    gone = [f for i, f in enumerate(faces) if low[find(i)] > -0.3]
+    print('floating:', len({find(i) for i in range(len(faces)) if low[find(i)] > -0.3}), 'pieces,', len(gone), 'triangles')
+    bmesh.ops.delete(bm, geom=gone, context='FACES')
 
 
 def finish(name, blocks, rng):
@@ -186,6 +224,7 @@ def finish(name, blocks, rng):
     # nothing deep under the sand
     bmesh.ops.bisect_plane(out, geom=out.verts[:] + out.edges[:] + out.faces[:], plane_co=(0, 0, -DEEP), plane_no=(0, 0, -1), clear_outer=True)
     bmesh.ops.triangulate(out, faces=out.faces[:])
+    drop_floating(out)
     me = bpy.data.meshes.new(name)
     out.to_mesh(me)
     me.color_attributes.active_color_index = me.color_attributes.render_color_index = 0
