@@ -125,3 +125,12 @@ describe("the desert", () => {
     }
   });
 });
+
+test("no ruin hangs over the sand: the blocks at its foot reach into it everywhere", () => {
+  for (const l of RUINS) {
+    const { x0, x1, z0, z1 } = footprint(l);
+    let lowest = Infinity;
+    for (let i = 0; i <= 12; i++) for (let k = 0; k <= 12; k++) lowest = Math.min(lowest, dunes(x0 + ((x1 - x0) * i) / 12, z0 + ((z1 - z0) * k) / 12));
+    expect(l.y! + ASSETS[l.asset].buried! - lowest).toBeWithin(-0.5, 1);
+  }
+});

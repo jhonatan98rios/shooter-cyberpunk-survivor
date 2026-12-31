@@ -33,8 +33,8 @@ export const GROUPS: readonly Group[] = [
 
 export const dunes = createDunes(GROUPS);
 
-// Its lowest part still reaches into the sand, and as much as possible of the rest sticks out.
-const DEEPEST = 1.2; // m less than it has under the ground
+// Level with the sand where that is lowest around it, or nearly: the blocks at its foot would hang in the air there.
+const OVER = 0.4; // m above the lowest sand under it
 function put(id: string, [asset, side, dx, dz]: Ruin, g: Group): Lot {
   const { w, d, buried = 0 } = ASSETS[asset];
   const [x, z] = [g.x + dx, g.z + dz];
@@ -44,8 +44,7 @@ function put(id: string, [asset, side, dx, dz]: Ruin, g: Group): Lot {
   const { x0, x1, z0, z1 } = footprint(lot);
   const under: number[] = [];
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) under.push(dunes(x0 + ((x1 - x0) * i) / 4, z0 + ((z1 - z0) * j) / 4));
-  const mean = under.reduce((a, b) => a + b, 0) / under.length;
-  return { ...lot, y: Math.min(mean, Math.min(...under) + buried - DEEPEST) - buried };
+  return { ...lot, y: Math.min(...under) + OVER - buried };
 }
 export const RUINS: Lot[] = GROUPS.flatMap((g, i) => g.ruins.map((r, k) => put(`G${i + 1}R${k + 1}`, r, g)));
 export const WALLS: Rect[] = RUINS.flatMap(shapeOf);
