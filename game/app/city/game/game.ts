@@ -249,7 +249,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   // What the cars stop. The one he drives does not count: it is what enemies shoot at.
   const cover: Cover = (from, to) => inTheWay(from, to);
   const stance = createStance(cover, (crouched) => hud.set({ crouched }));
-  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r, reach) => [fleet.pushOut(p, r, 0, reach), machines.pushOut(p, r, reach)].includes(true), stance.eyeHeight, (p, reach) => fleet.floor(p, reach));
+  const movement = createMovement(camera, rects, () => player.stats.moveScale * (stance.crouched() ? PLAYER.crouch.speed : 1), (p, r, reach) => [fleet.pushOut(p, r, 0, reach), machines.pushOut(p, r, reach)].includes(true), stance.eyeHeight, (p, reach) => Math.max(fleet.floor(p, reach), machines.floor(p, reach)));
   const jumpFx = createJumpFx(scene);
   const dash = createDash();
   const showDash = () => {
@@ -352,7 +352,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const { tiers, crewFrom, helicopter: flown } = map.foes;
   const foes = peopleOf(map.foes);
   const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
-  const director = createDirector(Math.random, crewFrom, flown);
+  const director = createDirector(Math.random, crewFrom, flown, { closed: tiers.flatMap((types, tier) => (types.length ? [] : [tier])), boss: map.foes.boss });
   const bring = (tier: number) => {
     const one = someone(tier);
     if (isMachine(one)) machines.spawn(one, director.boost());
@@ -370,7 +370,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     return !next || isMachine(next) ? null : { type: next, boost: director.boost() }; // a machine does not come in the place of a man
   };
   const shine = new THREE.Color(...EYES_FX.color);
-  const squad = createSquad({ shine, types: foes, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => fleet.pushOut(p, r, slide), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
+  const squad = createSquad({ shine, types: foes, target: player, onKill, relief, world: scene, hits, cover, onCover, rects, nav: map.footNav ?? map.nav, pushOut: (p, r, slide) => [fleet.pushOut(p, r, slide), machines.pushOut(p, r, -Infinity)].includes(true), block: (p, r) => fleet.block(p, r), runOver: (p, r, dt) => {
     const crash = fleet.runOver(p, r, dt);
     return crash && { ...crash, credit: hacks.drives(crash.car) || !patrols.drives(crash.car) };
   }, simpleMaterials: quality.simpleMaterials, blobShadow: quality.shadows !== "live" });
@@ -406,6 +406,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     feet: () => movement.feet(),
     fleet: () => fleet,
     driven: () => driving.car(),
+    onBossDown: () => director.bossDown(),
     ram: (damage, push) => {
       if (driving.car()) return player.takeDamage(damage); // goes to the car
       if (dash.active()) return;
@@ -508,7 +509,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
 
   const showBoss = () => {
     const p = helicopter.pilot();
-    const next = p && p.state === "flying" ? { name: HELICOPTER.name, hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), incoming: p.arriving } : null;
+    const next = p && p.state === "flying" ? { name: HELICOPTER.name, hp: Math.ceil(p.hp), maxHp: Math.ceil(p.maxHp), incoming: p.arriving } : machines.boss();
     const now = hud.get().boss;
     if (next?.hp !== now?.hp || next?.incoming !== now?.incoming) hud.set({ boss: next });
   };
@@ -569,6 +570,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) bring(tier);
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
+      if (director.boss() && machines.sendBoss(director.boost())) director.bossSent();
       const swarm = director.drones(drones.flying().length);
       if (swarm) drones.send(swarm, director.boost());
       const threat = director.threat();
@@ -577,7 +579,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     // they share the turns to shoot with the ones on foot
     drones.update(dt, Math.floor(director.shooters() * DRONES.turnShare));
-    machines.update(dt, director.shooters() - drones.shooting());
+    machines.update(dt, director.shooters() - drones.shooting(), camera);
     squad.update(dt, Math.max(1, director.shooters() - drones.shooting() - machines.shooting()));
     helicopter.update(dt);
     raiseDust(dt);
@@ -835,6 +837,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       }
       fleet.draw(camera);
       const shake = state.mode === "fps" && !paused ? buildings.shake(camera.position, shaken) : null;
+      if (shake) machines.shake(camera.position, shake);
       if (shake) camera.position.add(shake);
       gfx.render(puddles ? () => {
         if (rain) rain.group.visible = false;

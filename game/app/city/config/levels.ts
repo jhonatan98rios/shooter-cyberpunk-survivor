@@ -11,7 +11,7 @@ export const LEVELS: readonly Level[] = [
   { map: "downtown", name: "Downtown", description: "Towers, neon and wide avenues. All of it can come down.", picture: "/menu/level-downtown.webp", cutscene: "/cutscenes/downtown.v1.mp4" },
   { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp", cutscene: "/cutscenes/suburb.v1.mp4" },
   // in development (docs/desert.md): no video yet
-  { map: "desert", name: "Desert", description: "Open sand where part of the city used to stand. Little cover but its ruins.", picture: "/menu/level-desert.webp" },
+  { map: "desert", name: "Desert", description: "Open sand where part of the city used to stand. At five stars something huge comes: only its end is a way out.", picture: "/menu/level-desert.webp" },
 ];
 
 // For testing: every level is open from the start. false before a release.

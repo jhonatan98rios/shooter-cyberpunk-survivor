@@ -1,6 +1,7 @@
 import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
 import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
+import { BOSS } from "../config/machines";
 import { PATROL } from "../config/patrols";
 import { rand, randIn } from "../core/math";
 import type { Boost } from "../enemies/enemy";
@@ -12,7 +13,8 @@ import { placesAt } from "./places";
 // a police car, the helicopter and the drones come on top of that.
 // Pure, so it is unit tested. Numbers are in config/threat.ts.
 
-// horde counts from 1; time is s since the run began, lastStarTime s since the last star came (0 before). won: he has survived long enough at the last star
+// horde counts from 1; time is s since the run began, lastStarTime s since the last star came (0 before).
+// won: he has survived long enough at the last star, or brought down the boss where there is one
 export type Threat = { stars: number; horde: number; time: number; lastStarTime: number; won: boolean };
 
 const LAST_STAR_HORDE = HORDE.perStar * (STARS.length - 1); // hordes to survive for the last star
@@ -30,6 +32,9 @@ export type Director = {
   helicopterSent: () => void; // it is on its way, instead of some others
   helicopterDown: () => void; // it crashed: the next one is on the clock
   drones: (flying: number) => number; // how many come now, 0 most of the time. flying: how many there are
+  boss: () => boolean; // it should come now. Answer with bossSent
+  bossSent: () => void;
+  bossDown: () => void; // he has won
   threat: () => Threat;
   relief: (tier: number, alive: Alive) => number | null; // a stronger tier with a free place for one of this tier who leaves, null if there is none
   boost: () => Boost; // what enemies entering now have on top of their class
@@ -38,13 +43,18 @@ export type Director = {
 };
 
 // crewFrom: the weakest tier that comes by car, none if there is no such tier. helicopter: does it come? (config/enemies.ts Foes)
-export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true): Director {
+// closed: tiers without anybody. boss: is there one?
+export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false }: { closed?: readonly number[]; boss?: boolean } = {}): Director {
+  const places = (stars: number) => placesAt(stars).map((n, tier) => (closed.includes(tier) ? 0 : n));
   const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter
   let patrolT = 0; // s until the next car; it only runs with enough stars
   let helicopterT: number = HELICOPTER.first; // s until the next one; it runs at the last star while there is none
   let inAir = false;
+  let bossT: number = BOSS.first; // s until it comes; it runs at the last star while it is not there
+  let bossHere = false;
+  let bossBeaten = false;
   let dronesT: number = DRONES.first; // s until the next group; it runs from their star on
 
   const horde = () => Math.floor(time / HORDE.time);
@@ -53,10 +63,10 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
 
   const full = (alive: Alive) => sum(alive) >= star().maxAlive;
 
-  // One of the places, each as likely as the others: its tier. Null if there is none.
-  function draw(places: readonly number[]): number | null {
-    let r = rng() * sum(places);
-    for (let tier = 0; tier < places.length; tier++) if ((r -= places[tier]) < 0) return tier;
+  // One of these places, each as likely as the others: its tier. Null if there is none.
+  function draw(open: readonly number[]): number | null {
+    let r = rng() * sum(open);
+    for (let tier = 0; tier < open.length; tier++) if ((r -= open[tier]) < 0) return tier;
     return null;
   }
 
@@ -64,7 +74,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
   function pickTier(alive: Alive, from = 0): number | null {
     // also full with free places left: after a police car, or when a new star has fewer places for a weak tier
     if (full(alive)) return null;
-    return draw(placesAt(stars()).map((n, tier) => (tier < from ? 0 : Math.max(0, n - alive[tier]))));
+    return draw(places(stars()).map((n, tier) => (tier < from ? 0 : Math.max(0, n - alive[tier]))));
   }
 
   return {
@@ -75,6 +85,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
       due = full(alive) ? Math.min(due, 0) : due + rate * dt;
       if (stars() >= firstPatrolStar) patrolT -= dt;
       if (stars() === STARS.length && !inAir) helicopterT -= dt;
+      if (boss && stars() === STARS.length && !bossHere) bossT -= dt;
       if (stars() >= DRONES.fromStar) dronesT -= dt;
       const now = [...alive];
       const tiers: number[] = [];
@@ -86,8 +97,8 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
     },
     patrol() {
       if (stars() < firstPatrolStar || patrolT > 0) return null;
-      const places = placesAt(stars()).map((n, tier) => (tier < crewFrom ? 0 : n)); // the others come on foot only
-      return Array.from({ length: PATROL.crew }, () => draw(places)!);
+      const police = places(stars()).map((n, tier) => (tier < crewFrom ? 0 : n)); // the others come on foot only
+      return Array.from({ length: PATROL.crew }, () => draw(police)!);
     },
     patrolSent(ok) {
       patrolT = ok ? randIn(PATROL.every, rng) : PATROL.retry;
@@ -101,6 +112,15 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
       inAir = false;
       helicopterT = randIn(HELICOPTER.every, rng);
     },
+    boss: () => boss && !bossHere && bossT <= 0,
+    bossSent() {
+      bossHere = true;
+    },
+    bossDown() {
+      bossHere = false;
+      bossBeaten = true;
+      bossT = BOSS.again;
+    },
     drones(flying) {
       if (dronesT > 0) return 0;
       const n = Math.min(Math.floor(rand(DRONES.group[0], DRONES.group[1] + 1, rng)), DRONES.maxAlive - flying);
@@ -110,7 +130,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
     relief(tier, alive) {
       return pickTier(alive.map((n, i) => (i === tier ? n - 1 : n)), tier + 1);
     },
-    threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time), won: horde() >= LAST_STAR_HORDE + WIN.hordes }),
+    threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time), won: boss ? bossBeaten : horde() >= LAST_STAR_HORDE + WIN.hordes }),
     boost() {
       const n = Math.max(0, horde() - LAST_STAR_HORDE);
       return { health: ENDLESS.health ** n, damage: ENDLESS.damage ** n };
@@ -122,6 +142,8 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
       patrolT = 0;
       helicopterT = HELICOPTER.first;
       inAir = false;
+      bossT = BOSS.first;
+      bossHere = bossBeaten = false;
       dronesT = DRONES.first;
     },
   };

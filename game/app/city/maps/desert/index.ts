@@ -3,7 +3,7 @@ import { OLD_CAR, OLD_TRUCK } from "../../config/cars";
 import type { NeonPoint } from "../../world/neon";
 import * as THREE from "three";
 import type { CityMap } from "../types";
-import { dunes, FENCES, FIRES, NAV, RUINS, START, VIEWS } from "./plan";
+import { BIG_NAV, dunes, FENCES, FIRES, NAV, RUINS, START, VIEWS } from "./plan";
 import { buildStreet } from "./street";
 
 // The desert: open dunes and the ruins the sand has not covered yet, with the whole city on the horizon (docs/desert.md).
@@ -26,6 +26,7 @@ export const DESERT: CityMap = {
   openLots: true,
   fences: FENCES,
   nav: NAV,
+  bigNav: BIG_NAV,
   sidewalk: 0,
   onKerb: () => false,
   parkedCars: () => WRECKS.map(([x, z, yaw], i) => ({ type: i % 3 === 1 ? OLD_TRUCK : OLD_CAR, pose: { x, z, yaw }, look: { skin: i % 3, load: false } })),

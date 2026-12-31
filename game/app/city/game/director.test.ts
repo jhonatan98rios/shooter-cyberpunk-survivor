@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { ENEMIES } from "../config/enemies";
 import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
+import { BOSS } from "../config/machines";
 import { PATROL } from "../config/patrols";
 import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
 import { mulberry32 } from "../core/math";
@@ -242,5 +243,33 @@ describe("the drones", () => {
     run(d, DRONES.every[1] - DRONES.every[0] + 2);
     expect(d.drones(DRONES.maxAlive)).toBe(0); // all alive: the next one waits for a free place
     expect(d.drones(DRONES.maxAlive - 1)).toBe(1);
+  });
+});
+
+describe("the director of the desert", () => {
+  const desert = (seed: number) => createDirector(mulberry32(seed), 5, false, { closed: [4], boss: true });
+  test("nobody comes of a tier that is closed", () => {
+    const d = desert(31);
+    const n = run(d, STAR_TIME * STARS.length);
+    expect(n[4]).toBe(0);
+    for (const tier of [0, 1, 2, 3]) expect(n[tier]).toBeGreaterThan(0);
+  });
+  test("the boss comes once at the last star, and only its end wins", () => {
+    const d = desert(32);
+    run(d, STAR_TIME * (STARS.length - 1) - 1);
+    expect(d.boss()).toBe(false);
+    run(d, BOSS.first + 2);
+    expect(d.boss()).toBe(true);
+    d.bossSent();
+    run(d, HORDE.time * WIN.hordes * 2);
+    expect(d.boss()).toBe(false);
+    expect(d.threat().won).toBe(false);
+    d.bossDown();
+    expect(d.threat().won).toBe(true);
+    expect(d.boss()).toBe(false);
+    run(d, BOSS.again + 1);
+    expect(d.boss()).toBe(true); // for whoever fights on
+    d.reset();
+    expect(d.threat().won).toBe(false);
   });
 });

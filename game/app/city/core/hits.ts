@@ -15,6 +15,7 @@ export type HitResult = { head: boolean; killed: boolean };
 
 export type HitTag = {
   part: "body" | "head";
+  owner?: object; // of something so large that it has many hitboxes: a blast hurts it once, by the part it hit or by how near its hull is
   applyDamage: (amount: number, push?: { x: number; z: number }) => HitResult | null; // push: m/s a blast shoves it at. null: already dead, the bullet did nothing
 };
 
@@ -36,6 +37,13 @@ export type HitWorld = {
   damage: (o: THREE.Object3D, amount: number, at?: THREE.Vector3) => HitResult | null; // damages whatever owns `o`, if anything, or the building at `at`
   blast: (centre: THREE.Vector3, blast: Blast, struck?: THREE.Object3D) => HitResult[]; // an explosion: reaches every creature in its radius (core/blast.ts). struck: what a missile flew into, which takes all its damage
 };
+
+// The place of a hitbox that is nearest to `p`.
+function nearestOf(o: THREE.Object3D, p: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
+  const { geometry } = o as THREE.Mesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return o.localToWorld(geometry.boundingBox!.clampPoint(o.worldToLocal(out.copy(p)), out));
+}
 
 export function createHitWorld(): HitWorld {
   const solid: THREE.Object3D[] = [];
@@ -78,10 +86,16 @@ export function createHitWorld(): HitWorld {
       structures?.blast(centre, blast);
       const results: HitResult[] = [];
       const at = new THREE.Vector3();
+      const direct = struck && tags.get(struck);
+      if (direct?.owner) {
+        const r = direct.applyDamage(blast.damage);
+        if (r) results.push(r);
+      }
       for (const o of [...all]) { // a copy: a death may take hitboxes out of the list
         const tag = tags.get(o);
         if (tag?.part !== "body") continue; // once per creature
-        const hit = blastAt(centre, o.getWorldPosition(at), blast);
+        if (tag.owner && tag.owner === direct?.owner) continue;
+        const hit = blastAt(centre, tag.owner ? nearestOf(o, centre, at) : o.getWorldPosition(at), blast);
         const r = hit && tag.applyDamage(o === struck ? blast.damage : hit.damage, hit.push);
         if (r) results.push(r);
       }

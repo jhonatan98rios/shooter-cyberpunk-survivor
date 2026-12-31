@@ -261,8 +261,9 @@ export const ENEMIES = [OFFICER, TROOPER, RIOT, TACTICAL, SOLDIER] as const;
 // Who comes on a map (CityMap.foes). tiers: the types of each tier, each as likely as the others.
 // crewFrom: the weakest tier (index) that comes in a police car; police only, from there on.
 // helicopter: false where it never comes. A tier may have machines too (config/machines.ts), or nobody.
+// boss: the big one comes at the last star, and only its end wins the map.
 export type MachineKind = "robot" | "urubu";
-export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean };
+export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean; boss?: boolean };
 export const isMachine = (one: EnemyType | MachineKind): one is MachineKind => typeof one === "string";
 export const peopleOf = (foes: Foes): EnemyType[] => foes.tiers.flat().filter((one): one is EnemyType => !isMachine(one));
 
@@ -271,6 +272,6 @@ export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 
 // The police stay out of the suburb until the third star; then they come on top of the gangs.
 export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };
 
-// The desert (docs/desert.md): gangsters, robots, the combat drones (with stronger gangsters under them), the Urubus, and
-// gangsters again until the boss exists. No police at all.
-export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], [SPIKE, BRUTE]], crewFrom: 5, helicopter: false };
+// The desert (docs/desert.md): gangsters, robots, the combat drones (with stronger gangsters under them), the Urubus, the boss
+// alone. No police at all.
+export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], []], crewFrom: 5, helicopter: false, boss: true };

@@ -34,7 +34,18 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 | 4 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins and parked cars stop it. Headlight and engine warn of it |
 | 5 | Boss | the only giant robot: a hacked bulldozer that drives itself, with machine guns and slabs of facade as armour. Old, rusty and monstrous: tracks and blade are gigantic, out of all proportion to its tiny cab (`public/3D/desert/boss.glb`, 18 × 15 m). Both come from `art/desert/build_robots.py`. It has to be destroyed to win |
 
-Whoever came at an earlier star keeps coming, in smaller numbers (`game/places.ts`). The machines are in `machines/`, their numbers in `config/machines.ts`. Until the boss exists, gangsters on foot stand in for it. Two more packs of Urubus are only there to be seen: they circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
+Whoever came at an earlier star keeps coming, in smaller numbers (`game/places.ts`). The machines are in `machines/`, their numbers in `config/machines.ts`. Two more packs of Urubus are only there to be seen: they circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
+
+### The boss
+
+It comes 10 s after the fifth star, once. Bringing it down wins the map at once; surviving is not enough here. What it does is in `machines/boss-brain.ts`, how it looks and hurts in `machines/boss.ts`, all numbers in `BOSS` (`config/machines.ts`).
+
+- **Blade:** it stops every shot from the front. The tanks at its back are the weak point, the cab takes a little more than the hull.
+- **Charge:** it stands, lowers the blade, sounds its horn and runs straight on. It hardly turns meanwhile: step aside. A ruin in its way stuns it, and that is the moment for its back.
+- **Turrets:** two machine guns at the sides, which whine before they shoot, and a heavy gun on top. Each has its own health and stays broken. The side guns do not reach across its own cab.
+- **Ruins:** it does not fit between them and drives around (`BIG_NAV` in `maps/desert/plan.ts`). They are the place to breathe.
+- **Half its health:** faster, shorter pauses, fire at the back, and three robots every 28 s.
+- **End:** blasts all over it, then a big one that hurts whoever stands near.
 
 A few old cars stand around, left behind in the evacuation. A motorcycle for the player may come one day, not now.
 

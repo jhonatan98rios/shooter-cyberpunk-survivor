@@ -80,3 +80,99 @@ export const URUBU = {
   explosion: { radius: 5, damage: 90, push: 11, player: { damage: 18, push: 6 } } satisfies Explosion,
   engine: { every: 0.07, gain: 0.1, near: 8, far: 90 },
 } as const;
+
+export const BOSS = {
+  name: "Tatu, the demolisher",
+  model: "/3D/desert/boss.glb", // art/desert/build_robots.py
+  xp: 120,
+  health: 15000,
+
+  // When it comes (game/director.ts)
+  first: 10, // s after the last star
+  again: 120, // s after its end, for whoever fights on
+
+  // Its size from above, for everything that touches it
+  half: 7.7, // m to each side
+  front: 9.9,
+  rear: -8.4,
+  deck: 5.7, // m high: somebody who gets that high stands on it
+  clearance: 9.5, // m between its middle and a ruin
+
+  // Hitboxes
+  hull: [{ size: [12.4, 5.4, 13.6], at: [0, 3, -0.4] }, { size: [4.2, 1.9, 6.2], at: [0, 6.5, 1.3] }],
+  weak: { size: [5.6, 4.2, 1.7], at: [0, 3.9, -6.75] }, // the tanks and the engine at the back
+  cab: { size: [2.1, 2.1, 2.1], at: [0.63, 6.7, -3.3] },
+  blade: { size: [15.4, 6.2, 2], at: [0, 1.2, 8] }, // from the axis it is lifted by
+  mul: { hull: 0.5, weak: 2.2, cab: 1.3, turret: 0.5 }, // of the damage, what it loses. The blade stops everything
+
+  // Driving
+  arrival: { dist: [110, 170], speed: 9 }, // m from the player
+  speed: 5.5, // m/s
+  accel: 3.5,
+  turnRate: 0.34, // rad/s: whoever runs around it gets to its back
+  near: 15, // m: it only turns
+  repath: 0.6,
+  charge: {
+    dist: [16, 85], // m
+    within: 0.3, // rad off its nose
+    every: [7, 11], // s between two
+    windup: 1.7, // s it stands, lowers the blade and roars
+    windupTurn: 0.5, // rad/s meanwhile
+    speed: 19,
+    accel: 13,
+    turnRate: 0.1,
+    past: 22, // m it goes on behind him
+    time: 6, // s at most
+    rest: 2.6, // s it stands afterwards
+    stunned: 4.5, // s when a ruin stopped it
+  },
+  ram: { damage: 65, push: 36, again: 4 }, // by the blade: once in a charge
+  arc: 0.6, // rad: how far a side gun turns over to the other side
+  tracks: { damage: 14, push: 13, again: 0.7 }, // by anything else of it that moves
+  car: 1.2, // of the health of a car he drives, per second against it
+
+  // Below this share of its health: faster, no two charges the same, and robots come to help
+  rage: { from: 0.5, speed: 1.3, every: 0.6, robots: 3, robotsEvery: 28 },
+
+  // Guns, each with its own health: gone, they are gone
+  sightEvery: 0.2,
+  turrets: {
+    side: {
+      health: 1300,
+      box: { size: [1.7, 1.7, 3.2], at: [0, 0.7, 0] },
+      muzzle: [0, 0.72, 4],
+      turn: 1.5, // rad/s
+      reach: 85, closest: 7, // m
+      aim: 1.3, // s the barrels turn before the first shot
+      shots: 24,
+      interval: 0.075,
+      rest: [2.8, 4.4],
+      damage: 3.5,
+      hitChance: { base: 0.5, perMetre: 0.004, min: 0.15 },
+      miss: 2.2,
+    },
+    top: {
+      health: 900,
+      box: { size: [2.2, 1.4, 1.9], at: [0, 0.8, 0] },
+      muzzle: [0.67, 0.77, 2.7],
+      turn: 2,
+      reach: 85, closest: 0,
+      aim: 0.9,
+      shots: 4,
+      interval: 0.3,
+      rest: [3, 4.5],
+      damage: 9,
+      hitChance: { base: 0.6, perMetre: 0.004, min: 0.2 },
+      miss: 1.8,
+    },
+  },
+  lostTurret: 0.05, // of its health it loses with each
+  tracer: { width: 0.035, color: [3.5, 1.1, 0.35], speed: 260, length: 8 },
+  eye: { calm: [3, 0.1, 0.04], angry: [14, 0.7, 0.2] },
+  turretExplosion: { radius: 5, damage: 60, push: 6, player: { damage: 8, push: 4 } } satisfies Explosion,
+  // Its end: small blasts all over it, then the big one
+  end: { time: 4.5, every: 0.32, small: { radius: 4, damage: 60, push: 6, player: { damage: 6, push: 4 } } satisfies Explosion, big: { radius: 18, damage: 500, push: 20, player: { damage: 45, push: 14 } } satisfies Explosion },
+  wreck: 25, // s it burns
+  engine: { every: 0.13, gain: 0.3, near: 14, far: 190 },
+  shake: { size: 0.05, charge: 0.16, reach: 70 }, // m the picture moves next to it
+} as const;

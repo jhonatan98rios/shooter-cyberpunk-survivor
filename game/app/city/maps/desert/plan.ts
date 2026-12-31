@@ -1,4 +1,5 @@
 import { ASSETS, type AssetKey } from "../../config/assets";
+import { BOSS } from "../../config/machines";
 import type { Pose } from "../../cars/car";
 import type { Rect } from "../../core/collision";
 import { createNav, hasLineOfSight, type Point, type Road } from "../../enemies/nav";
@@ -60,13 +61,12 @@ export const FENCES = [
 // ---- Ways ----
 // Open ground: a grid of ways as wide as the space between them, so that everywhere is on one. Where a ruin stands in
 // the middle of a way it is cut, and they walk around by the next one.
-const WAY = { every: 37.5, edge: 18.75, body: 1.2 }; // m
+const WAY = { every: 37.5, edge: 18.75, body: 1.2 }; // m. body: half of what has to fit through
 const lines = (half: number) => Array.from({ length: Math.round((2 * (half - WAY.edge)) / WAY.every) + 1 }, (_, i) => -half + WAY.edge + i * WAY.every);
 const XS = lines(HALF.x);
 const ZS = lines(HALF.z - 12.5); // 675 m of the 700
-const free = (a: Point, b: Point) => hasLineOfSight(a, b, WALLS, WAY.body);
-
-function ways(axis: "x" | "z", centre: number, nodes: Point[]): Road[] {
+function ways(axis: "x" | "z", centre: number, nodes: Point[], body: number): Road[] {
+  const free = (a: Point, b: Point) => hasLineOfSight(a, b, WALLS, body);
   const parts: Point[][] = [];
   nodes.forEach((n, i) => {
     if (!free(n, { x: n.x + 0.01, z: n.z })) return; // inside a ruin
@@ -77,7 +77,9 @@ function ways(axis: "x" | "z", centre: number, nodes: Point[]): Road[] {
   return parts.map((on) => ({ axis, centre, min: at(on[0]) - WAY.edge, max: at(on.at(-1)!) + WAY.edge, half: WAY.edge, nodes: on }));
 }
 const crossings = ZS.map((z) => XS.map((x): Point => ({ x, z })));
-export const NAV = createNav([...ZS.map((z, j) => ways("x", z, crossings[j])), ...XS.map((x, i) => ways("z", x, crossings.map((row) => row[i])))].flat());
+const grid = (body: number) => createNav([...ZS.map((z, j) => ways("x", z, crossings[j], body)), ...XS.map((x, i) => ways("z", x, crossings.map((row) => row[i]), body))].flat());
+export const NAV = grid(WAY.body);
+export const BIG_NAV = grid(BOSS.clearance); // of the boss: it does not fit between all the ruins
 
 // On the crest of the last dune before the first ruins, looking at the city.
 const CREST = Array.from({ length: 90 }, (_, i) => 250 + i).reduce((best, z) => (dunes(6, z) > dunes(6, best) ? z : best));
