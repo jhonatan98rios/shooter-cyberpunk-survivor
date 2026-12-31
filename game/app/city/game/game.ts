@@ -352,7 +352,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const { tiers, crewFrom, helicopter: flown } = map.foes;
   const foes = peopleOf(map.foes);
   const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
-  const director = createDirector(Math.random, crewFrom, flown, { closed: tiers.flatMap((types, tier) => (types.length ? [] : [tier])), boss: map.foes.boss });
+  const director = createDirector(Math.random, crewFrom, flown, { closed: tiers.flatMap((types, tier) => (types.length ? [] : [tier])), boss: map.foes.boss, boost: map.foes.boost });
   const bring = (tier: number) => {
     const one = someone(tier);
     if (isMachine(one)) machines.spawn(one, director.boost());
@@ -570,7 +570,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (crew) director.patrolSent(patrols.send(director.threat().stars, crew, director.boost()));
       for (const tier of director.update(Math.min(dt, 0.05), alive())) bring(tier);
       if (director.helicopter() && helicopter.send(director.boost())) director.helicopterSent();
-      if (director.boss() && machines.sendBoss(director.boost())) director.bossSent();
+      if (director.boss() && machines.sendBoss(director.bossBoost(), director.boost())) director.bossSent();
       const swarm = director.drones(drones.flying().length);
       if (swarm) drones.send(swarm, director.boost());
       const threat = director.threat();

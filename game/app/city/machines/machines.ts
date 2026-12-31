@@ -18,7 +18,7 @@ export type Machines = {
   load: (loader: GLTFLoader) => Promise<void>;
   spawn: (kind: MachineKind, boost: Boost) => void; // one more, out of the player's sight (nothing until loaded)
   alive: (kind: MachineKind) => number;
-  sendBoss: (boost: Boost) => boolean; // it comes; false when there is none, or it is there already
+  sendBoss: (boost: Boost, helpers?: Boost) => boolean; // it comes, helpers: for the robots it calls; false when there is none, or it is there already
   brain: () => BossBrain | null; // what it thinks (debug.ts)
   boss: () => BossHud | null; // its health bar, while it fights
   floor: (p: Point, reach: number) => number; // m, what somebody up there stands on; -Infinity: none of them
@@ -39,11 +39,11 @@ export function createMachines(foes: Foes, opts: MachineOpts & { onBossDown: () 
   const has = (kind: MachineKind) => foes.tiers.flat().some((one) => isMachine(one) && one === kind);
   const robots: Robots | null = has("robot") ? createRobots(opts) : null;
   const riders: Riders | null = has("urubu") ? createRiderSquad(opts) : null;
-  let bossBoost: Boost = { health: 1, damage: 1 };
+  let helpersBoost: Boost = { health: 1, damage: 1 };
   const boss: Boss | null = foes.boss
     ? createBoss(opts, {
         call: (n) => {
-          for (let i = 0; i < n; i++) robots?.spawn(bossBoost);
+          for (let i = 0; i < n; i++) robots?.spawn(helpersBoost);
         },
         onDown: opts.onBossDown,
       })
@@ -57,8 +57,8 @@ export function createMachines(foes: Foes, opts: MachineOpts & { onBossDown: () 
       else riders?.spawn(boost);
     },
     alive: (kind) => (kind === "robot" ? robots : riders)?.alive().length ?? 0,
-    sendBoss(boost) {
-      bossBoost = boost;
+    sendBoss(boost, helpers = boost) {
+      helpersBoost = helpers;
       return boss?.send(boost) ?? false;
     },
     brain: () => boss?.brain() ?? null,

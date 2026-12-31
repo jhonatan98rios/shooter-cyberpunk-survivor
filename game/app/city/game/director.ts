@@ -38,13 +38,14 @@ export type Director = {
   threat: () => Threat;
   relief: (tier: number, alive: Alive) => number | null; // a stronger tier with a free place for one of this tier who leaves, null if there is none
   boost: () => Boost; // what enemies entering now have on top of their class
+  bossBoost: () => Boost; // the same for the boss: its own numbers are made for the last star
   shooters: () => number; // how many enemies may shoot at once
   reset: () => void;
 };
 
 // crewFrom: the weakest tier that comes by car, none if there is no such tier. helicopter: does it come? (config/enemies.ts Foes)
-// closed: tiers without anybody. boss: is there one?
-export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false }: { closed?: readonly number[]; boss?: boolean } = {}): Director {
+// closed: tiers without anybody. boss: is there one? boost: of the map, for each star
+export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true, { closed = [], boss = false, boost }: { closed?: readonly number[]; boss?: boolean; boost?: readonly Boost[] } = {}): Director {
   const places = (stars: number) => placesAt(stars).map((n, tier) => (closed.includes(tier) ? 0 : n));
   const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
@@ -60,6 +61,11 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
   const horde = () => Math.floor(time / HORDE.time);
   const stars = () => Math.min(STARS.length, 1 + Math.floor(horde() / HORDE.perStar));
   const star = () => STARS[stars() - 1];
+
+  function endless(): Boost {
+    const n = Math.max(0, horde() - LAST_STAR_HORDE);
+    return { health: ENDLESS.health ** n, damage: ENDLESS.damage ** n };
+  }
 
   const full = (alive: Alive) => sum(alive) >= star().maxAlive;
 
@@ -132,9 +138,11 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1, he
     },
     threat: () => ({ stars: stars(), horde: horde() + 1, time, lastStarTime: Math.max(0, time - LAST_STAR_HORDE * HORDE.time), won: boss ? bossBeaten : horde() >= LAST_STAR_HORDE + WIN.hordes }),
     boost() {
-      const n = Math.max(0, horde() - LAST_STAR_HORDE);
-      return { health: ENDLESS.health ** n, damage: ENDLESS.damage ** n };
+      const more = boost?.[stars() - 1];
+      const { health, damage } = endless();
+      return { health: health * (more?.health ?? 1), damage: damage * (more?.damage ?? 1) };
     },
+    bossBoost: endless,
     shooters: () => star().shooters,
     reset() {
       time = 0;

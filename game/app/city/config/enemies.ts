@@ -262,8 +262,9 @@ export const ENEMIES = [OFFICER, TROOPER, RIOT, TACTICAL, SOLDIER] as const;
 // crewFrom: the weakest tier (index) that comes in a police car; police only, from there on.
 // helicopter: false where it never comes. A tier may have machines too (config/machines.ts), or nobody.
 // boss: the big one comes at the last star, and only its end wins the map.
+// boost: what everybody but the boss has on top of his class, for each star; nothing without it. ENDLESS (threat.ts) comes on top.
 export type MachineKind = "robot" | "urubu";
-export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean; boss?: boolean };
+export type Foes = { tiers: readonly (readonly (EnemyType | MachineKind)[])[]; crewFrom: number; helicopter?: boolean; boss?: boolean; boost?: readonly { health: number; damage: number }[] };
 export const isMachine = (one: EnemyType | MachineKind): one is MachineKind => typeof one === "string";
 export const peopleOf = (foes: Foes): EnemyType[] => foes.tiers.flat().filter((one): one is EnemyType => !isMachine(one));
 
@@ -273,5 +274,11 @@ export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 
 export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };
 
 // The desert (docs/desert.md): gangsters, robots, the combat drones (with stronger gangsters under them), the Urubus, the boss
-// alone. No police at all.
-export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], []], crewFrom: 5, helicopter: false, boss: true };
+// alone. No police at all. The last level: they are tougher than elsewhere, and more so with every star.
+export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], ["robot"], [LOOTER, SPIKE, BRUTE], ["urubu"], []], crewFrom: 5, helicopter: false, boss: true, boost: [
+  { health: 1.2, damage: 1.25 },
+  { health: 1.4, damage: 1.5 },
+  { health: 1.6, damage: 1.7 },
+  { health: 1.8, damage: 1.85 },
+  { health: 2, damage: 2 },
+] };

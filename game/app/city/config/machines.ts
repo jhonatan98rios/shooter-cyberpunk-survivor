@@ -87,7 +87,7 @@ export const BOSS = {
   name: "Tatu, the demolisher",
   model: "/3D/desert/boss.glb", // art/desert/build_robots.py
   xp: 120,
-  health: 15000,
+  health: 18000,
 
   // When it comes (game/director.ts)
   first: 10, // s after the last star
@@ -128,9 +128,9 @@ export const BOSS = {
     rest: 2.6, // s it stands afterwards
     stunned: 4.5, // s when a ruin stopped it
   },
-  ram: { damage: 65, push: 36, again: 4 }, // by the blade: once in a charge
+  ram: { damage: 80, push: 36, again: 4 }, // by the blade: once in a charge
   arc: 0.6, // rad: how far a side gun turns over to the other side
-  tracks: { damage: 14, push: 13, again: 0.7 }, // by anything else of it that moves
+  tracks: { damage: 18, push: 13, again: 0.7 }, // by anything else of it that moves
   car: 1.2, // of the health of a car he drives, per second against it
 
   // Below this share of its health: faster, no two charges the same, and robots come to help
@@ -140,7 +140,7 @@ export const BOSS = {
   sightEvery: 0.2,
   turrets: {
     side: {
-      health: 1300,
+      health: 1550,
       box: { size: [1.7, 1.7, 3.2], at: [0, 0.7, 0] },
       muzzle: [0, 0.72, 4],
       turn: 1.5, // rad/s
@@ -149,12 +149,12 @@ export const BOSS = {
       shots: 24,
       interval: 0.075,
       rest: [2.8, 4.4],
-      damage: 3.5,
+      damage: 4.5,
       hitChance: { base: 0.5, perMetre: 0.004, min: 0.15 },
       miss: 2.2,
     },
     top: {
-      health: 900,
+      health: 1100,
       box: { size: [2.2, 1.4, 1.9], at: [0, 0.8, 0] },
       muzzle: [0.67, 0.77, 2.7],
       turn: 2,
@@ -163,7 +163,7 @@ export const BOSS = {
       shots: 4,
       interval: 0.3,
       rest: [3, 4.5],
-      damage: 9,
+      damage: 11,
       hitChance: { base: 0.6, perMetre: 0.004, min: 0.2 },
       miss: 1.8,
     },

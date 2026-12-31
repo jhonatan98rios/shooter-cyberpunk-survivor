@@ -4,6 +4,7 @@ import { DRONES } from "../config/drones";
 import { HELICOPTER } from "../config/helicopter";
 import { BOSS } from "../config/machines";
 import { PATROL } from "../config/patrols";
+import { DESERT_FOES } from "../config/enemies";
 import { ENDLESS, HORDE, STARS, WIN } from "../config/threat";
 import { mulberry32 } from "../core/math";
 import { createDirector, type Director } from "./director";
@@ -272,4 +273,16 @@ describe("the director of the desert", () => {
     d.reset();
     expect(d.threat().won).toBe(false);
   });
+});
+
+test("a map can make its enemies tougher with every star; the boss keeps its own numbers", () => {
+  const { boost } = DESERT_FOES;
+  const d = createDirector(mulberry32(3), 5, false, { closed: [4], boss: true, boost });
+  for (let star = 0; star < STARS.length; star++) {
+    expect(d.threat().stars).toBe(star + 1);
+    expect(d.boost()).toEqual(boost![star]);
+    expect(d.bossBoost()).toEqual({ health: 1, damage: 1 });
+    if (star) expect(boost![star].health > boost![star - 1].health && boost![star].damage > boost![star - 1].damage).toBe(true);
+    for (let t = 0; t < HORDE.perStar * HORDE.time; t += 0.5) d.update(0.5, [99, 0, 0, 0, 0]);
+  }
 });
