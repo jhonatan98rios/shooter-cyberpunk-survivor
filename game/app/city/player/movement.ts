@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { PLAYER } from "../config/player";
 import { resolveCircle, roofUnder, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import { Pushback } from "../core/pushback";
 import type { MoveIntent } from "./input";
 import { createJump } from "./jump";
@@ -11,6 +12,8 @@ import type { Carried } from "./surf";
 // The intent is analog (a touch stick pushed halfway walks at half speed); it is capped at length 1
 // so diagonal keys are not faster than straight ones.
 
+const STEEPEST = 1.5; // m down per m forward, that he still walks down
+
 export type Movement = {
   enter: (x: number, z: number, yaw: number) => void;
   update: (dt: number, intent: MoveIntent, dash?: { x: number; z: number } | null) => number; // dash: m he dashes now, in place of his own steps. Returns m/s he landed at, 0 if he did not
@@ -20,7 +23,7 @@ export type Movement = {
   perch: () => void; // he stands where the cable took him
   fling: (up: number) => void; // m/s: thrown up from there
   airborne: () => boolean;
-  feet: () => number; // m above the street: in the air, on a car or on a roof
+  feet: () => number; // m, as high as they are: on the ground, in the air, on a car or on a roof
   teleport: (x: number, z: number) => void;
   nudge: (dx: number, dz: number) => void; // moves by a delta in 0.25 m steps with collision (tests)
   shove: (vx: number, vz: number) => void; // m/s: something threw him, he slides on top of his own steps
@@ -45,10 +48,10 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     vel.z += ride.z;
     ride.x = ride.z = 0;
   };
-  const stop = () => {
+  const stop = (x: number, z: number) => {
     speed = ride.x = ride.z = vel.x = vel.z = 0;
     push.stop();
-    jump.reset();
+    jump.reset(groundAt(x, z));
   };
   const clampSolid = () => {
     const p = { x: camera.position.x, z: camera.position.z };
@@ -72,8 +75,8 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
   return {
     enter(x, z, yaw) {
       camera.rotation.set(0, yaw, 0, "YXZ");
-      stop();
-      camera.position.set(x, eyeHeight(), z);
+      stop(x, z);
+      camera.position.set(x, jump.feet() + eyeHeight(), z);
     },
     update(dt, intent, dash) {
       const { x, z } = camera.position;
@@ -101,7 +104,9 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
       push.step(camera.position, PLAYER.radius, rects, dt, jump.reach());
       clampSolid();
       const reach = jump.reach();
-      const landed = jump.update(dt, Math.max(floor(camera.position, reach), roofUnder(camera.position, PLAYER.radius, rects, reach)));
+      // down a hill he keeps his feet on the ground, however fast he goes
+      const downhill = jump.feet() <= groundAt(x, z) + 0.01 ? Math.hypot(camera.position.x - x, camera.position.z - z) * STEEPEST : 0;
+      const landed = jump.update(dt, Math.max(floor(camera.position, reach), roofUnder(camera.position, PLAYER.radius, rects, reach)), PLAYER.jump.stick + downhill);
       camera.position.y = jump.feet() + eyeHeight();
       if (stood && jump.airborne()) leap(); // he walked off it, or it went away
       if (dt > 0) speed += (Math.hypot((camera.position.x - x) / dt + ride.x, (camera.position.z - z) / dt + ride.z) - speed) * (1 - Math.exp(-PLAYER.speedSmooth * dt));
@@ -121,7 +126,7 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     },
     pull(by, dt) {
       const { x, z } = camera.position;
-      jump.hold(jump.feet() + by.y); // first: over the bonnet of a car
+      jump.hold(jump.feet() + by.y, groundAt(x, z)); // first: over the bonnet of a car
       glide(by.x, by.z);
       camera.position.y = jump.feet() + eyeHeight();
       if (dt <= 0) return;
@@ -136,8 +141,8 @@ export function createMovement(camera: THREE.PerspectiveCamera, rects: Rect[], s
     airborne: jump.airborne,
     feet: jump.feet,
     teleport(x, z) {
-      stop();
-      camera.position.set(x, eyeHeight(), z);
+      stop(x, z);
+      camera.position.set(x, jump.feet() + eyeHeight(), z);
       clampSolid();
     },
     nudge: glide,

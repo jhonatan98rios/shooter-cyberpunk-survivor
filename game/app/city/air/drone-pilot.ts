@@ -1,6 +1,7 @@
 import { DRONES as D } from "../config/drones";
 import type { DroneHack } from "../config/hacks";
 import { clearShare, resolveCircle, roofUnder, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import { angleDiff, randIn, turnToward } from "../core/math";
 import { hasLineOfSight, type Nav, type Point, type Sight } from "../enemies/nav";
 
@@ -88,7 +89,7 @@ export class DronePilot {
   place(at: Point) {
     this.x = at.x;
     this.z = at.z;
-    this.y = D.start;
+    this.y = groundAt(at.x, at.z) + D.start;
     this.vx = this.vz = this.vy = 0;
     this.aimT = -1;
     this.shots = 0;
@@ -208,7 +209,7 @@ export class DronePilot {
     }
     this.steer(wx, wz, dt);
     this.move(dt, rects);
-    floor = Math.max(0, floor) + this.lift;
+    floor = floor + this.lift;
     const goalY = floor + this.height + Math.sin(this.time * D.bob.rate) * D.bob.size;
     this.y += clamp((goalY - this.y) * 2 * dt, -D.climb * dt, D.climb * dt);
 
@@ -281,11 +282,12 @@ export class DronePilot {
     this.y += this.vy * dt;
     this.yaw = turnToward(this.yaw, Math.atan2(dx, dz), D.turnRate * 2 * dt);
     this.pitch += (0.9 - this.pitch) * (1 - Math.exp(-D.tilt.rate * dt));
+    const ground = groundAt(this.x, this.z) + D.fall.ground;
     const wall = Math.hypot(free.x - this.x, free.z - this.z) > 0.01;
     // the step may jump past it: near enough is the closest point of the step
     const near = d <= V.hit + V.speed * dt;
-    if (!near && !wall && this.y > D.fall.ground && this.hackT < V.maxTime) return;
-    this.y = Math.max(this.y, D.fall.ground);
+    if (!near && !wall && this.y > ground && this.hackT < V.maxTime) return;
+    this.y = Math.max(this.y, ground);
     this.hp = 0;
     this.state = "crashed";
     on.crash();

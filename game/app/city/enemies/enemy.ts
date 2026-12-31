@@ -1,5 +1,6 @@
 import { PLAYER } from "../config/player";
 import { roofUnder, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import type { HitResult } from "../core/hits";
 import { randIn } from "../core/math";
 import { Pushback } from "../core/pushback";
@@ -21,6 +22,7 @@ const NO_BOOST: Boost = { health: 1, damage: 1 };
 
 export const EYES = 1.4; // m over his feet: where he looks and shoots from
 export const STEP_UP = PLAYER.jump.step; // m he gets up without a jump
+const STEP_DOWN = 0.25; // m the ground may drop from one frame to the next without him falling
 const GRAVITY = PLAYER.jump.gravity;
 const OVER = 0.8; // m a jump clears the higher of its two ends by
 
@@ -31,7 +33,7 @@ export class Enemy {
   x = 0;
   z = 0;
   yaw = 0; // radians, 0 faces +Z
-  feet = 0; // m above the street: on a roof or in the air
+  feet = 0; // m, as high as they are: on the ground, on a roof or in the air
   air = false; // jumping or falling: fly() moves him, he does nothing else
   private vy = 0; // m/s, up
   private jump: (Leap & { from: Point; feet: number; t: number; time: number }) | null = null; // t, time: s of it done, and in all
@@ -102,9 +104,15 @@ export class Enemy {
     this.waiting = false;
     this.push.stop();
     this.lastDist = Infinity;
-    this.feet = this.vy = 0;
+    this.feet = groundAt(p.x, p.z);
+    this.vy = 0;
     this.air = false;
     this.jump = null;
+  }
+
+  // m his feet are above the ground: on a roof or in the air.
+  get above(): number {
+    return this.feet - groundAt(this.x, this.z);
   }
 
   // The super jump: up from here and down exactly there, over whatever is lower than its two ends.
@@ -133,7 +141,7 @@ export class Enemy {
       this.vy = 0;
     }
     const floor = roofUnder(this, this.type.radius, rects, this.feet + STEP_UP);
-    if (this.feet > floor) {
+    if (this.feet > floor + (this.air ? 0 : STEP_DOWN)) {
       this.vy -= GRAVITY * dt;
       this.feet = Math.max(floor, this.feet + this.vy * dt);
     } else this.feet = floor;

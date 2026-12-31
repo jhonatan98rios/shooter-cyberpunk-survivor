@@ -1,6 +1,7 @@
 import type { Car } from "../cars/car";
 import { COVER } from "../config/cover";
 import { resolveCircle, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import type { Cover, P3 } from "../cover/probe";
 import type { Enemy, Post } from "./enemy";
 import { hasLineOfSight, type Point } from "./nav";
@@ -105,7 +106,7 @@ export class Reposition {
       placesAround(car, radius)
         .map((place) => {
           const p = car.toWorld(place);
-          const across = cover({ x: e.x, y: 0.5, z: e.z }, { x: p.x, y: 0.5, z: p.z }) ? R.around : 0;
+          const across = cover({ x: e.x, y: groundAt(e.x, e.z) + 0.5, z: e.z }, { x: p.x, y: groundAt(p.x, p.z) + 0.5, z: p.z }) ? R.around : 0;
           return { place, p, way: Math.hypot(p.x - e.x, p.z - e.z) + across };
         })
         .sort((a, b) => a.way - b.way)
@@ -128,7 +129,7 @@ function muzzleAt(e: Enemy, p: Point, target: Point): P3 {
   const d = Math.hypot(target.x - p.x, target.z - p.z) || 1;
   const sin = (target.x - p.x) / d;
   const cos = (target.z - p.z) / d;
-  return { x: p.x + mx * cos + mz * sin, y: my, z: p.z - mx * sin + mz * cos };
+  return { x: p.x + mx * cos + mz * sin, y: groundAt(p.x, p.z) + my, z: p.z - mx * sin + mz * cos };
 }
 
 // Next to the bodywork, all around it, corners included.

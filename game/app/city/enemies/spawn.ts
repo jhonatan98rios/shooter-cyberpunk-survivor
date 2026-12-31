@@ -1,4 +1,5 @@
 import type { Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import { rand } from "../core/math";
 import { EYES } from "./enemy";
 import { hasLineOfSight, type Nav, type Point, type Road, type Sight } from "./nav";
@@ -22,9 +23,9 @@ export function isSpawnAcceptable(nav: Nav, p: Point, target: Point, facing: Poi
 }
 
 // Could the player see somebody standing at `p`? True when the line is clear and `p` is inside his view cone.
-// p.y: height of the eyes there, as on the street if missing.
+// p.y: height of the eyes there, of somebody on the ground if missing.
 export function isInView(p: Sight, target: Sight, facing: Point, hideAngle: number, rects: readonly Rect[]): boolean {
-  if (!hasLineOfSight(target, { x: p.x, z: p.z, y: p.y ?? EYES }, rects)) return false;
+  if (!hasLineOfSight(target, { x: p.x, z: p.z, y: p.y ?? groundAt(p.x, p.z) + EYES }, rects)) return false;
   const f = Math.hypot(facing.x, facing.z);
   const d = Math.hypot(p.x - target.x, p.z - target.z);
   if (f < 1e-6 || d < 1e-6) return true; // looking straight up or down: the whole street counts as seen

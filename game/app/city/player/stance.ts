@@ -1,5 +1,6 @@
 import { COVER } from "../config/cover";
 import { PLAYER } from "../config/player";
+import { groundAt } from "../core/ground";
 import type { Cover, P3 } from "../cover/probe";
 
 // Standing or crouching: how high the player's eye is and how fast he walks. Movement asks it for both, and enemies
@@ -32,7 +33,7 @@ export function createStance(cover: Cover, onChange: (crouched: boolean) => void
   // Always from the crouched height, or he would lose sight of the car as he gets up.
   const carAhead = ({ x, z, dir }: View) => {
     const { reach, margin } = COVER.rise;
-    const y = C.eyeHeight - margin;
+    const y = groundAt(x, z) + C.eyeHeight - margin;
     return !!cover({ x, y, z }, { x: x + dir.x * reach, y: y + dir.y * reach, z: z + dir.z * reach });
   };
   return {

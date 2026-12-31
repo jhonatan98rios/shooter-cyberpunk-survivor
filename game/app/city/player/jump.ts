@@ -5,18 +5,18 @@ import { PLAYER } from "../config/player";
 
 export type Jump = {
   start: () => boolean; // false in the air: there is no second jump
-  update: (dt: number, floor: number) => number; // floor: m, what is under him. Returns the speed he landed at (m/s), 0 if he did not
+  update: (dt: number, floor: number, stick?: number) => number; // floor: m, what is under him. stick: m it may drop without him leaving it. Returns the speed he landed at (m/s), 0 if he did not
   feet: () => number; // m above the street
   reach: () => number; // m: he can get onto anything up to this height
   airborne: () => boolean;
-  hold: (y: number) => void; // in the air at this height: something else moves him
+  hold: (y: number, ground?: number) => void; // in the air at this height, not under the ground: something else moves him
   perch: () => void; // stands where he is held
   fling: (vy: number) => void; // m/s, up from where he is
-  reset: () => void; // on the street at once
+  reset: (ground?: number) => void; // on the ground at once, this high
 };
 
 export function createJump(): Jump {
-  const { height, gravity, step, airStep, stick } = PLAYER.jump;
+  const { height, gravity, step, airStep, stick: STICK } = PLAYER.jump;
   let y = 0;
   let vy = 0; // m/s, up
   let air = false;
@@ -27,7 +27,7 @@ export function createJump(): Jump {
       vy = Math.sqrt(2 * gravity * height);
       return true;
     },
-    update(dt, floor) {
+    update(dt, floor, stick = STICK) {
       if (!air) {
         if (floor >= y - stick) {
           y = floor;
@@ -48,8 +48,8 @@ export function createJump(): Jump {
     feet: () => y,
     reach: () => y + (air ? airStep : step),
     airborne: () => air,
-    hold(height) {
-      y = Math.max(0, height);
+    hold(height, ground = 0) {
+      y = Math.max(ground, height);
       vy = 0;
       air = true;
     },
@@ -61,8 +61,9 @@ export function createJump(): Jump {
       vy = up;
       air = true;
     },
-    reset() {
-      y = vy = 0;
+    reset(ground = 0) {
+      y = ground;
+      vy = 0;
       air = false;
     },
   };

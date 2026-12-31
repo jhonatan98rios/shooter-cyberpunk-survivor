@@ -245,10 +245,10 @@ export function createSquad(opts: Opts): Squad {
 
       if (e.push.active) {
         e.push.step(e, e.type.radius, rects, dt, e.feet + STEP_UP);
-        if (e.feet <= STEP_UP) opts.block?.(e, e.type.radius);
+        if (e.above <= STEP_UP) opts.block?.(e, e.type.radius);
       }
       e.fly(dt, rects);
-      const low = e.feet <= STEP_UP; // where cars can touch him
+      const low = e.above <= STEP_UP; // where cars can touch him
 
       if (e.dead) {
         e.deadT += dt;

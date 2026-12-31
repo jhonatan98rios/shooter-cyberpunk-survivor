@@ -1,4 +1,5 @@
 import { resolveCircle, roofUnder, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import { randIn, turnToward } from "../core/math";
 import { EYES, STEP_UP, type Enemy } from "./enemy";
 import { PATROL } from "../config/patrols";
@@ -36,7 +37,7 @@ export function think(nav: Nav, e: Enemy, target: TargetPoint, targetAlive: bool
   const los = hasLineOfSight({ x: e.x, z: e.z, y: e.feet + EYES }, target, rects, t.radius);
 
   const above = targetAlive && !!roofs?.prey();
-  const high = e.feet > STEP_UP; // he is on a roof himself
+  const high = e.above > STEP_UP; // he is on a roof himself
   e.repathT -= dt;
   const stays = high && los && dist <= t.stopDist;
   const step = t.leap === 0 || stays ? null : above ? climb(e, roofs!) : (high && targetAlive && roofs?.down(e, e.feet, t.radius)) || null;
@@ -122,7 +123,7 @@ const BELOW = { range: 0.8, near: 1.5, spread: 2 }; // share of his range he sta
 // The next step up, or over the roofs. From the street the choice of a way stays until the next route.
 function climb(e: Enemy, roofs: Roofs): Step | null {
   const t = e.type;
-  if (e.feet > STEP_UP) {
+  if (e.above > STEP_UP) {
     e.way = null;
     return roofs.step(e, e.feet, t.radius, t.leap);
   }
@@ -171,7 +172,7 @@ function aroundLow(e: Enemy, target: TargetPoint, rects: readonly Rect[]): Targe
       const a = (k / LOW.around) * 2 * Math.PI;
       const p = { x: target.x + Math.sin(a) * away, z: target.z + Math.cos(a) * away };
       const d = Math.hypot(p.x - e.x, p.z - e.z);
-      if (d >= bestD || !hasLineOfSight({ ...p, y: EYES }, target, rects, e.type.radius) || !hasLineOfSight({ x: e.x, z: e.z }, p, rects, e.type.radius)) continue;
+      if (d >= bestD || !hasLineOfSight({ ...p, y: groundAt(p.x, p.z) + EYES }, target, rects, e.type.radius) || !hasLineOfSight({ x: e.x, z: e.z }, p, rects, e.type.radius)) continue;
       best = p;
       bestD = d;
     }
@@ -185,7 +186,7 @@ function chaseGoal(nav: Nav, e: Enemy, target: TargetPoint, dist: number, los: b
   const t = e.type;
   if (los) {
     // First all the way to the place he was going to: at the edge of the cover the next step could hide the target again.
-    if (e.around && Math.hypot(e.around.x - e.x, e.around.z - e.z) > POST_REACHED && hasLineOfSight({ ...e.around, y: EYES }, target, rects, t.radius)) return e.around;
+    if (e.around && Math.hypot(e.around.x - e.x, e.around.z - e.z) > POST_REACHED && hasLineOfSight({ ...e.around, y: groundAt(e.around.x, e.around.z) + EYES }, target, rects, t.radius)) return e.around;
     e.around = null;
     // In the open: aim at a point `flank` metres to the side of the target, perpendicular to the approach.
     // If that point is not in sight (a wall beside the target), aim at the target itself.
@@ -193,6 +194,9 @@ function chaseGoal(nav: Nav, e: Enemy, target: TargetPoint, dist: number, los: b
     const side = { x: target.x + ((target.z - e.z) / dist) * e.flank, z: target.z - ((target.x - e.x) / dist) * e.flank };
     return hasLineOfSight(e, side, rects, t.radius) ? side : target;
   }
+
+  // only a hill in between, or a low wall he can walk past: over it
+  if (hasLineOfSight({ x: e.x, z: e.z }, { x: target.x, z: target.z }, rects, t.radius)) return target;
 
   if (e.repathT <= 0) {
     e.path = nav.findPath(e, target);
@@ -238,7 +242,7 @@ function strafe(e: Enemy, target: TargetPoint, dist: number, others: readonly (E
   const step = S.speed * dt;
   const goal = { x: x + ((target.z - z) / dist) * e.strafeDir * step, z: z - ((target.x - x) / dist) * e.strafeDir * step }; // perpendicular to the direction to the target
   walk(e, goal, S.speed, others, rects, dt);
-  if (e.feet > STEP_UP && roofUnder(e, 0.01, rects, e.feet + STEP_UP) < e.feet) Object.assign(e, { x, z }); // the edge of the roof
+  if (e.above > STEP_UP && roofUnder(e, 0.01, rects, e.feet + STEP_UP) < e.feet) Object.assign(e, { x, z }); // the edge of the roof
   if (Math.hypot(e.x - x, e.z - z) < step * 0.5) {
     e.strafeDir = 0;
     e.strafeT = randIn(S.pause, e.rng);

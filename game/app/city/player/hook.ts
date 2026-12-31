@@ -4,6 +4,7 @@ import type { Car } from "../cars/car";
 import type { Fleet } from "../cars/fleet";
 import { PLAYER } from "../config/player";
 import type { Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import type { HitResult, HitWorld } from "../core/hits";
 import type { WarmItem } from "../core/three-utils";
 import type { Cover } from "../cover/probe";
@@ -100,10 +101,10 @@ export function createHook({ world, camera, movement, hits, rects, cover, fleet,
   function goal(t: Target, from: P3): P3 {
     if (t.kind === "car") return roofOf(t.car);
     const at = spot(t);
-    if (t.kind === "drone") return { x: at.x, y: Math.max(0, at.y - H.under), z: at.z };
+    if (t.kind === "drone") return { x: at.x, y: Math.max(groundAt(at.x, at.z), at.y - H.under), z: at.z };
     const flat = Math.hypot(at.x - from.x, at.z - from.z);
     const k = flat > 0 ? Math.max(0, 1 - H.kick.gap / flat) : 0;
-    return { x: from.x + (at.x - from.x) * k, y: H.kick.height, z: from.z + (at.z - from.z) * k };
+    return { x: from.x + (at.x - from.x) * k, y: groundAt(at.x, at.z) + H.kick.height, z: from.z + (at.z - from.z) * k };
   }
 
   function arrive(t: Target, by: P3) {

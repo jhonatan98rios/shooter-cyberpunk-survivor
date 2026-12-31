@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Quality } from "../config/quality";
 import { LIGHT_POOLS, NEON_GLOW } from "../config/world";
+import { groundAt } from "../core/ground";
 import { mulberry32 } from "../core/math";
 
 // Neon and lamp light for every map (each places its own: maps/). Everything glows through bloom: colours are pushed above 1.0 and drawn
@@ -110,7 +111,7 @@ export function createLightPools(scene: THREE.Scene, lamps: LampHead[], neon: Ne
           return;
         }
         s.position.set(l.x, l.y, l.z);
-        s.target.position.set(l.x, 0, l.z);
+        s.target.position.set(l.x, groundAt(l.x, l.z), l.z);
         s.intensity = SPOT_I * (l.level ?? 1);
       });
       const nearNeon = neon.filter((n) => !n.off).sort((a, b) => d2(a) - d2(b)).slice(0, POINTS);

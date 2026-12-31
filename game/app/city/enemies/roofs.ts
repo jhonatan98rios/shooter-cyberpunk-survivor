@@ -1,4 +1,5 @@
 import { PLAYER } from "../config/player";
+import { groundAt } from "../core/ground";
 import { hasLineOfSight, type Nav, type Point } from "./nav";
 import { resolveCircle, type Rect } from "../core/collision";
 
@@ -77,7 +78,7 @@ export function createRoofs(rects: Rect[], nav: Nav): Roofs {
     let best: Rect | null = null;
     for (const r of roofs) {
       const top = topOf(r);
-      if (top < R.lowest || top > feet + R.footing || (best && top <= topOf(best))) continue;
+      if (top < groundAt(p.x, p.z) + R.lowest || top > feet + R.footing || (best && top <= topOf(best))) continue;
       const dx = p.x - Math.max(r.x0, Math.min(p.x, r.x1));
       const dz = p.z - Math.max(r.z0, Math.min(p.z, r.z1));
       if (dx * dx + dz * dz < radius * radius) best = r;
@@ -102,7 +103,7 @@ export function createRoofs(rects: Rect[], nav: Nav): Roofs {
       .filter(({ from }) => !resolveCircle({ ...from }, R.body, rects) && hasLineOfSight(from, nav.roadPoint(from), rects, R.body))
       .map((spot) => ({ roof, ...spot }));
   });
-  const usable = (leap: number) => (entries ??= findEntries()).filter((e) => topOf(roofs[e.roof]) <= leap);
+  const usable = (leap: number) => (entries ??= findEntries()).filter((e) => topOf(roofs[e.roof]) - groundAt(e.from.x, e.from.z) <= leap);
 
   // From every roof to the target's: Dijkstra backwards from there. The same for everybody, so it is kept until he
   // changes roofs or a house comes down.
@@ -153,7 +154,7 @@ export function createRoofs(rects: Rect[], nav: Nav): Roofs {
       const now = under(at, at.y - 0.5, PLAYER.radius); // whatever roof is below his eyes, also while he is over it in the air
       airT = now ? 0 : airT + dt;
       if (now) prey = now;
-      else if (at.y < PLAYER.eyeHeight + 0.3 || airT > R.airTime) prey = null;
+      else if (at.y < groundAt(at.x, at.z) + PLAYER.eyeHeight + 0.3 || airT > R.airTime) prey = null;
     },
     under,
     step(p, feet, radius, leap) {
@@ -179,7 +180,7 @@ export function createRoofs(rects: Rect[], nav: Nav): Roofs {
       const ways = (entries ??= findEntries()).filter((e) => e.roof === i);
       if (!ways.length) return null;
       const best = ways.reduce((a, b) => (flat(p, b.to) < flat(p, a.to) ? b : a));
-      return { goal: best.to, leap: leapTo(best.to, best.from, 0) };
+      return { goal: best.to, leap: leapTo(best.to, best.from, groundAt(best.from.x, best.from.z)) };
     },
   };
 }

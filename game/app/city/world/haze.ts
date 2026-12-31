@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RENDER } from "../config/render";
 import type { Quality } from "../config/quality";
+import { groundAt } from "../core/ground";
 import { mulberry32 } from "../core/math";
 import type { LampHead, LedRun, NeonPoint } from "./neon";
 
@@ -30,13 +31,13 @@ export function hazeCards({ lamps, neon, leds }: HazeLights, tone?: MistTone): H
   const tint = (hex: number, strength: number) => new THREE.Color(hex).multiplyScalar(strength);
   const misty = (hex: number, strength: number) => (tone ? new THREE.Color(tone.color).lerp(new THREE.Color(hex), tone.own).multiplyScalar(strength * tone.strength) : tint(hex, strength));
   const fog = (at: { x: number; z: number }, color: THREE.Color, light: HazeCard["light"] = null): HazeCard =>
-    ({ x: at.x, y: 0, z: at.z, radius: mist.radius, color, mist: true, light });
+    ({ x: at.x, y: groundAt(at.x, at.z), z: at.z, radius: mist.radius, color, mist: true, light });
   return [
     ...lamps.map((l): HazeCard => ({ ...l, radius: lamp.radius, color: tint(lamp.color, lamp.strength), mist: false, light: l })),
     ...lamps.map((l) => fog(l, misty(lamp.color, mist.lampStrength), l)),
     // Neon gets no halo: these lights hang in front of the facade with nothing to see there, and a halo looked like a
     // floating ball. The ones at sign height are too far up to colour the mist.
-    ...neon.filter((n) => n.y < mist.maxLightHeight).map((n) => fog(n, misty(n.color, mist.neonStrength), n)),
+    ...neon.filter((n) => n.y - groundAt(n.x, n.z) < mist.maxLightHeight).map((n) => fog(n, misty(n.color, mist.neonStrength), n)),
     ...leds.map((l) => fog(l, misty(l.color, mist.ledStrength))),
   ];
 }

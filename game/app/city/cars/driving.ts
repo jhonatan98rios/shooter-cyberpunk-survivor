@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { CARS, CHASE_CAMERA as C } from "../config/cars";
 import { PLAYER } from "../config/player";
 import { clearShare, resolveCircle, type Rect } from "../core/collision";
+import { groundAt } from "../core/ground";
 import { angleDiff } from "../core/math";
 import type { MoveIntent } from "../player/input";
 import type { Movement } from "../player/movement";
@@ -39,7 +40,8 @@ export function createDriving({ camera, fleet, player, movement, rects, onChange
 
   const place = (dt: number) => {
     if (!car) return;
-    position.set(car.x, 1.2, car.z);
+    const ground = fleet.ground(car);
+    position.set(car.x, ground + 1.2, car.z);
     side += angleDiff(shownYaw, camera.rotation.y);
     const fast = Math.min(1, Math.abs(car.speed) / car.type.maxSpeed);
     side *= Math.exp(-C.lookReturn * Math.min(1, fast * 4) * dt);
@@ -52,9 +54,10 @@ export function createDriving({ camera, fleet, player, movement, rects, onChange
     const back = C.distance + C.speedBack * fast;
     const clear = clearShare(car, { x: car.x - dx * (back + C.wallGap), z: car.z - dz * (back + C.wallGap) }, rects);
     const d = Math.max(0.5, clear * (back + C.wallGap) - C.wallGap);
-    camera.position.set(car.x - dx * d, C.height, car.z - dz * d);
+    const [x, z] = [car.x - dx * d, car.z - dz * d];
+    camera.position.set(x, Math.max(ground + C.height, groundAt(x, z) + C.overHill), z);
     shownYaw = angleDiff(0, yaw + Math.PI); // a camera looks along -Z
-    camera.rotation.set(-Math.atan2(C.height - 1, d + C.lookAhead), shownYaw, 0, "YXZ");
+    camera.rotation.set(-Math.atan2(camera.position.y - ground - 1, d + C.lookAhead), shownYaw, 0, "YXZ");
   };
 
   const drop = () => {

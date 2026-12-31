@@ -194,6 +194,7 @@ export const PARKING = {
 export const CHASE_CAMERA = {
   height: 9.5,
   distance: 10.5,
+  overHill: 3, // m over the ground at least, with a hill behind the car
   speedBack: 4, // m farther back at full speed
   lookAhead: 3.5, // m in front of the car that the camera aims at
   turnRate: 4, // 1/s: how fast it swings behind the car

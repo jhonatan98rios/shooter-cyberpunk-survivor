@@ -1,4 +1,5 @@
 import type { Rect } from "../core/collision";
+import { hillBetween } from "../core/ground";
 
 // Navigation for enemies. A map is a few long straight roads, so the "navmesh" is a road graph: nodes are the junction
 // centres, bends and dead ends, edges are the road pieces between neighbouring nodes. Each map lists its roads
@@ -12,7 +13,8 @@ export type Sight = Point & { y?: number }; // y: m, height of the eyes
 // ---- Line of sight ---------------------------------------------------------------------------
 // True when the segment a-b does not touch any rectangle once each is grown by `radius` (so a body of
 // that radius fits along the whole line). Touching an edge exactly does not count as blocked.
-// With the height of both ends the line may pass over a rectangle with a roof; without, every one is in the way.
+// With the height of both ends the line may pass over a rectangle with a roof; without, every one is in the way. Then a hill can be in
+// the way too (core/ground.ts).
 export function hasLineOfSight(a: Sight, b: Sight, rects: readonly Rect[], radius = 0): boolean {
   const dx = b.x - a.x;
   const dz = b.z - a.z;
@@ -45,7 +47,7 @@ export function hasLineOfSight(a: Sight, b: Sight, rects: readonly Rect[], radiu
     if (q.top !== undefined && a.y !== undefined && b.y !== undefined && a.y + (b.y - a.y) * (b.y < a.y ? t1 : t0) >= q.top) continue; // over its roof
     return false;
   }
-  return true;
+  return !hillBetween(a, b);
 }
 
 // ---- Road graph ------------------------------------------------------------------------------

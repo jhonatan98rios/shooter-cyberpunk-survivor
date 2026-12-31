@@ -3,6 +3,7 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CARS, type CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
+import { groundAt, groundNormal } from "../core/ground";
 import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture, shrinkBaked, shrinkTexture } from "../core/textures";
@@ -31,7 +32,7 @@ export type Fleet = {
   nearest: (p: { x: number; z: number }) => Car | null; // the car the player could get into from here
   pushOut: (p: { x: number; z: number }, radius: number, slide?: number, reach?: number) => boolean; // keeps a person out of the cars (see Car.pushOut), but not out of one whose bonnet he can step or land on: up to `reach` m high
   under: (p: { x: number; z: number }, reach: number) => Car | null; // the car he stands on or falls onto there
-  floor: (p: { x: number; z: number }, reach: number) => number; // m, the car he stands on or falls onto there; 0: the street
+  floor: (p: { x: number; z: number }, reach: number) => number; // m, the car he stands on or falls onto there; else the ground
   block: (p: { x: number; z: number }, radius: number) => void; // the same, but only out of the cars standing still
   runOver: (p: { x: number; z: number }, radius: number, dt: number) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt
   draw: (camera: THREE.Camera) => void; // once per frame, before rendering
@@ -61,6 +62,7 @@ type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 
 // A type of car: its meshes, with room for `count` cars, and the shape of its hitbox without and with its load.
 type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.InstancedMesh | null; hitGeo: { empty: THREE.BufferGeometry; loaded: THREE.BufferGeometry } };
 
+const UP = new THREE.Vector3(0, 1, 0);
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
 export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, textureScale, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
@@ -68,9 +70,10 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
   const parked = new Set<Car>();
   const heights = new Map<Car, number>(); // m, the ground under it, smoothed over the kerbs
   const heightOf = (car: Car) => heights.get(car) ?? 0;
-  // The highest bodywork over p that is not above `reach` m; the street when there is none.
+  const under = (car: Car) => groundAt(car.x, car.z) + (map.onKerb(car.x, car.z) ? KERB_H : 0);
+  // The highest bodywork over p that is not above `reach` m; the ground when there is none.
   const highest = (p: { x: number; z: number }, reach: number) => {
-    const best: { car: Car | null; top: number } = { car: null, top: 0 };
+    const best: { car: Car | null; top: number } = { car: null, top: groundAt(p.x, p.z) };
     for (const car of cars) {
       if (Math.hypot(p.x - car.x, p.z - car.z) > VIEW_RADIUS) continue;
       const ground = heightOf(car);
@@ -98,11 +101,14 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
   const middle = new THREE.Vector3();
+  const slope = new THREE.Vector3();
+  const turn = new THREE.Quaternion();
 
   const place = (car: Car) => {
     const box = hitboxes.get(car)!;
     box.position.set(car.x, heights.get(car)!, car.z);
-    box.rotation.y = car.yaw;
+    const up = groundNormal(car.x, car.z, car.type.wheelbase / 2);
+    box.quaternion.setFromUnitVectors(UP, slope.set(up.x, up.y, up.z)).multiply(turn.setFromAxisAngle(UP, car.yaw)); // as the ground slopes
     box.updateMatrixWorld(); // not in the scene: nothing else does it
   };
 
@@ -199,7 +205,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     const car = new Car(type, pose, look);
     const box = new THREE.Mesh(kinds.get(type)!.hitGeo[car.look.load ? "loaded" : "empty"], hitMat);
     cars.push(car);
-    heights.set(car, map.onKerb(car.x, car.z) ? KERB_H : 0);
+    heights.set(car, under(car));
     hitboxes.set(car, box);
     place(car);
     hits.addHitbox(box, {
@@ -242,7 +248,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       for (const car of cars.filter((c) => !parked.has(c))) remove(car);
       for (const car of cars) {
         car.reset();
-        heights.set(car, 0);
+        heights.set(car, under(car));
         place(car);
       }
     },
@@ -251,7 +257,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       time += dt;
       for (const car of moveCars(dt, cars, solids.flat(), drivers, onCrash)) {
         const y = heights.get(car)!;
-        heights.set(car, y + ((map.onKerb(car.x, car.z) ? KERB_H : 0) - y) * (1 - Math.exp(-14 * dt)));
+        heights.set(car, y + (under(car) - y) * (1 - Math.exp(-14 * dt)));
         place(car);
       }
       // a car broken by one of these explosions blows up in the next frame
@@ -291,7 +297,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     draw(camera) { // also with no car on the map: the models wait at the origin until this hides them
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(m.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse));
-      const seen = cars.filter((c) => frustum.intersectsSphere(sphere.set(sphere.center.set(c.x, 0.7, c.z), VIEW_RADIUS)));
+      const seen = cars.filter((c) => frustum.intersectsSphere(sphere.set(sphere.center.set(c.x, heightOf(c) + 0.7, c.z), VIEW_RADIUS)));
       for (const { type, parts, blob } of kinds.values()) {
         const list = seen.filter((c) => c.type === type);
         fill(parts, false, list);

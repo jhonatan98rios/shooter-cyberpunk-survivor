@@ -1,3 +1,5 @@
+import { groundAt } from "./ground";
+
 // 2D collision on the ground plane: circles (people) against axis-aligned rectangles (buildings,
 // fences). Shared by the player and the enemies. No physics engine needed.
 
@@ -48,9 +50,9 @@ export function resolveCircle(p: { x: number; z: number }, r: number, rects: Rec
 }
 
 // The highest roof under a circle, out of the ones not above `reach` m: exactly those resolveCircle lets it onto.
-// 0, the street, when there is none.
+// The ground, when there is none.
 export function roofUnder(p: { x: number; z: number }, r: number, rects: readonly Rect[], reach: number): number {
-  let best = 0;
+  let best = groundAt(p.x, p.z);
   for (const { x0, x1, z0, z1, top } of rects) {
     if (p.x - x1 >= r || x0 - p.x >= r || p.z - z1 >= r || z0 - p.z >= r) continue;
     if (top === undefined || top > reach || top <= best) continue;
