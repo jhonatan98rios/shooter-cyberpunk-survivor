@@ -12,16 +12,20 @@ export const LEVELS: readonly Level[] = [
   { map: "suburb", name: "Suburb", description: "Low roofs, close together: bring the super jump. From three stars on, so do they.", picture: "/menu/level-suburb.webp", cutscene: "/cutscenes/suburb.v1.mp4" },
 ];
 
+// For testing: every level is open from the start. false before a release.
+export const ALL_LEVELS_OPEN: boolean = true;
+
 const before = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) - 1];
 export const nextLevel = (map: MapName): Level | undefined => LEVELS[LEVELS.findIndex((l) => l.map === map) + 1];
 
 // The level he has to win first, null when this one is open. badges: the maps he has won.
-export function lockedBy(map: MapName, badges: readonly MapName[]): Level | null {
+export function lockedBy(map: MapName, badges: readonly MapName[], allOpen = ALL_LEVELS_OPEN): Level | null {
+  if (allOpen) return null;
   const needs = before(map);
   return needs && !badges.includes(needs.map) ? needs : null;
 }
 
 // The videos of the levels he can play, for the menu to download ahead.
-export const openCutscenes = (badges: readonly MapName[]) => LEVELS.filter((l) => !lockedBy(l.map, badges)).map((l) => l.cutscene);
+export const openCutscenes = (badges: readonly MapName[], allOpen = ALL_LEVELS_OPEN) => LEVELS.filter((l) => !lockedBy(l.map, badges, allOpen)).map((l) => l.cutscene);
 
 export const levelUrl = ({ map }: Level) => (map === "downtown" ? "/city?mode=fps" : `/city?map=${map}&mode=fps`);

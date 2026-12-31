@@ -13,18 +13,19 @@ describe("the levels of the menu", () => {
     expect(new Set(LEVELS.map((l) => l.map)).size).toBe(LEVELS.length);
   });
   test("the first is open, each other one opens with the badge of the one before", () => {
-    expect(lockedBy(LEVELS[0].map, [])).toBeNull();
+    expect(lockedBy(LEVELS[0].map, [], false)).toBeNull();
     LEVELS.slice(1).forEach((level, i) => {
-      expect(lockedBy(level.map, [])).toBe(LEVELS[i]);
-      expect(lockedBy(level.map, [level.map])).toBe(LEVELS[i]);
-      expect(lockedBy(level.map, [LEVELS[i].map])).toBeNull();
+      expect(lockedBy(level.map, [], false)).toBe(LEVELS[i]);
+      expect(lockedBy(level.map, [], true)).toBeNull();
+      expect(lockedBy(level.map, [level.map], false)).toBe(LEVELS[i]);
+      expect(lockedBy(level.map, [LEVELS[i].map], false)).toBeNull();
       expect(nextLevel(LEVELS[i].map)).toBe(level);
     });
     expect(nextLevel(LEVELS.at(-1)!.map)).toBeUndefined();
   });
   test("only the videos of open levels are downloaded ahead", () => {
-    expect(openCutscenes([])).toEqual([LEVELS[0].cutscene]);
-    expect(openCutscenes(LEVELS.map((l) => l.map))).toEqual(LEVELS.map((l) => l.cutscene));
+    expect(openCutscenes([], false)).toEqual([LEVELS[0].cutscene]);
+    expect(openCutscenes(LEVELS.map((l) => l.map), false)).toEqual(LEVELS.map((l) => l.cutscene));
   });
   test("each cutscene has a version in its name: browsers never ask for it again", () => {
     for (const { cutscene } of LEVELS) expect(cutscene).toMatch(/^\/cutscenes\/\w+\.v\d+\.mp4$/);
