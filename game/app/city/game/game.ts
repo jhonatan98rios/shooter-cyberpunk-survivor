@@ -4,6 +4,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { shapeOf } from "../maps/lot";
 import type { MapName } from "../maps/names";
+import { setGround } from "../core/ground";
 import type { CityMap } from "../maps/types";
 import { buildEnvironment, createLightPools } from "../world/neon";
 import { createInput, type Input, type MoveIntent } from "../player/input";
@@ -53,7 +54,7 @@ import { createLightning } from "../world/lightning";
 import { createPuddles } from "../world/puddles";
 import { createRain } from "../world/rain";
 import { createStorm } from "../world/storm";
-import { createRainSound, playThunder } from "../world/weather-sounds";
+import { createWindSound, createRainSound, playThunder } from "../world/weather-sounds";
 import { HELICOPTER } from "../config/helicopter";
 import { DRONES } from "../config/drones";
 import { createDrones } from "../air/drones";
@@ -101,6 +102,7 @@ export type GameOptions = { map: CityMap; name: MapName; quality: QualityName; r
 export function createGame(container: HTMLElement, hud: HudStore, options: GameOptions, onFeedback: (f: Feedback) => void): Game {
   hud.reset();
   const { map, name } = options;
+  setGround(map.ground ?? null); // first: everything below stands on it
   let disposed = false;
   let raf = 0;
   const state = { mode: "orbit" as Mode };
@@ -108,7 +110,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(RENDER.camera.fovOrbit, 1, RENDER.camera.near, RENDER.camera.far);
   const quality = qualityWithout(options.quality, options.off ?? []);
-  const sky = quality.post === "inline" ? RENDER.skyInline : RENDER.sky;
+  const sky = quality.post === "inline" ? (map.sky?.inline ?? RENDER.skyInline) : (map.sky?.color ?? RENDER.sky);
   scene.background = new THREE.Color(sky);
   scene.fog = new THREE.FogExp2(sky, RENDER.fogDensity);
   const gfx = createRenderer(container, scene, camera, quality, options.resolution);
@@ -344,10 +346,10 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   };
   const onKill = (type: EnemyType) => gotKill(type.xp);
   const onCover = weapon.sparks;
-  const { tiers, crewFrom } = map.foes;
+  const { tiers, crewFrom, helicopter: flown } = map.foes;
   const foes = tiers.flat();
   const someone = (tier: number) => tiers[tier][Math.floor(Math.random() * tiers[tier].length)];
-  const director = createDirector(Math.random, crewFrom);
+  const director = createDirector(Math.random, crewFrom, flown);
   // Everybody on the street or on his way in a police car, of each tier.
   const alive = () => {
     const aboard = patrols.aboard();
@@ -627,7 +629,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   scene.add(street.group);
   hits.addSolid(street.group);
   poles.push(...street.poles);
-  const puddles = quality.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
+  const puddles = quality.puddles && map.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene); // street and ground; the models do it as they load
   else scene.environment = buildEnvironment(gfx.renderer);
@@ -637,12 +639,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   const haze = quality.haze > 0 ? createHaze({ lamps: street.lampHeads, neon: neon.points, leds: neon.leds }, quality, map.mist) : null;
   if (haze) scene.add(haze.mesh);
   const pools = createLightPools(scene, street.lampHeads, neon.points, quality);
-  const rain = quality.rain > 0 ? createRain(camera, map, pools.lights, quality.rain, () => dom.height) : null;
+  const rain = quality.rain > 0 ? createRain(camera, map, pools.lights, quality.rain, () => dom.height, map.sand ? RENDER.sand : RENDER.rain) : null;
   if (rain) scene.add(rain.group);
   const storm = quality.rain > 0 ? createStorm() : null;
   const lightning = storm ? createLightning(quality.viewDistance) : null;
   if (lightning) scene.add(lightning.mesh);
-  const rainSound = rain ? createRainSound() : null;
+  const rainSound = map.sand ? createWindSound() : rain ? createRainSound() : null;
   const lots = createLots(scene, map.lots, hits, lotRects ? [] : rects, quality, RENDER.puddles.mirrorRange);
   const props = createLots(scene, map.props ?? [], hits, [], quality, RENDER.puddles.mirrorRange); // apart: the lots are what can fall
 
@@ -758,11 +760,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     if (street.update?.(now / 1000)) haze?.refresh();
     haze?.update(now / 1000);
     rain?.update(dt, camera.position);
+    if (state.mode === "fps" && !paused) rainSound?.play();
     if (storm && lightning && state.mode === "fps") {
       const played = paused ? 0 : dt;
       const { flash, thunder } = storm.update(played);
       if (thunder) playThunder(thunder);
-      if (!paused) rainSound?.play();
       if (flash) lightning.flash(flash, camera);
       lightning.update(played, camera.position);
     }

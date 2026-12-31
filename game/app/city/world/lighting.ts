@@ -10,6 +10,9 @@ import type { CityMap } from "../maps/types";
 
 // Where the key light of a map stands and what its shadows cover. zCentre: light and target are both moved by it
 export type KeyLight = {
+  color?: number; // without: as RENDER.sun says
+  intensity?: number;
+  fill?: { sky: number; ground: number }; // the light from everywhere, from above and from below
   zCentre: number;
   position: [number, number, number];
   shadowBox: { left: number; right: number; top: number; bottom: number; near: number; far: number };
@@ -19,8 +22,8 @@ export type Accent = { color: number; intensity: number; range: number; position
 export function addLighting(scene: THREE.Scene, { keyLight, accents }: Pick<CityMap, "keyLight" | "accents">, hits: HitWorld, quality: Quality): { dispose: () => void } {
   const R = RENDER;
   const lights: THREE.Light[] = [];
-  lights.push(new THREE.HemisphereLight(quality.simpleMaterials ? R.hemisphere.simpleSky : R.hemisphere.sky, R.hemisphere.ground, R.hemisphere.intensity * quality.ambient));
-  const sun = new THREE.DirectionalLight(R.sun.color, R.sun.intensity);
+  lights.push(new THREE.HemisphereLight(keyLight.fill?.sky ?? (quality.simpleMaterials ? R.hemisphere.simpleSky : R.hemisphere.sky), keyLight.fill?.ground ?? R.hemisphere.ground, R.hemisphere.intensity * quality.ambient));
+  const sun = new THREE.DirectionalLight(keyLight.color ?? R.sun.color, keyLight.intensity ?? R.sun.intensity);
   const zc = keyLight.zCentre;
   sun.position.set(keyLight.position[0], keyLight.position[1], keyLight.position[2] + zc);
   sun.target.position.set(0, 0, zc);

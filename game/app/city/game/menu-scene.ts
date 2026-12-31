@@ -5,6 +5,7 @@ import { MENU } from "../config/menu";
 import { qualityWithout, type EffectName, type QualityName, type ResolutionName } from "../config/quality";
 import { RENDER } from "../config/render";
 import { closeAudio } from "../core/audio";
+import { setGround } from "../core/ground";
 import { createHitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import { disposeObject } from "../core/three-utils";
@@ -60,11 +61,12 @@ export function createMenuScene(container: HTMLElement, { quality: name, resolut
 
   // ---- world ---- (the builders also want to know what bullets hit and where people cannot walk: nobody asks here)
   const map = DOWNTOWN;
+  setGround(null);
   const hits = createHitWorld();
   const lighting = addLighting(scene, map, hits, quality);
   const street = map.buildStreet({ shafts: quality.lampShafts, lampGlow: quality.lampGlow });
   scene.add(street.group);
-  const puddles = quality.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
+  const puddles = quality.puddles && map.puddles ? createPuddles(map.puddles, quality.rain > 0) : null;
   if (puddles) scene.add(puddles.mesh);
   if (quality.simpleMaterials) simplifyMaterials(scene);
   else scene.environment = buildEnvironment(gfx.renderer);

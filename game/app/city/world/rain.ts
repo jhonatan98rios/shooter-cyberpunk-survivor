@@ -127,9 +127,8 @@ const splashFragment = /* glsl */ `
   }
 `;
 
-// streaks: Quality.rain. lines: of the picture, top to bottom
-export function createRain(camera: THREE.PerspectiveCamera, { onKerb }: Pick<CityMap, "onKerb">, lights: readonly RainLight[], streaks: number, lines: () => number): Rain {
-  const R = RENDER.rain;
+// R: rain or sand. streaks: Quality.rain. lines: of the picture, top to bottom
+export function createRain(camera: THREE.PerspectiveCamera, { onKerb }: Pick<CityMap, "onKerb">, lights: readonly RainLight[], streaks: number, lines: () => number, R: typeof RENDER.rain | typeof RENDER.sand = RENDER.rain): Rain {
   const rng = mulberry32(3307);
   const group = new THREE.Group();
   const quad = new THREE.PlaneGeometry(1, 1);

@@ -260,9 +260,13 @@ export const ENEMIES = [OFFICER, TROOPER, RIOT, TACTICAL, SOLDIER] as const;
 
 // Who comes on a map (CityMap.foes). tiers: the types of each tier, each as likely as the others.
 // crewFrom: the weakest tier (index) that comes in a police car; police only, from there on.
-export type Foes = { tiers: readonly (readonly EnemyType[])[]; crewFrom: number };
+// helicopter: false where it never comes.
+export type Foes = { tiers: readonly (readonly EnemyType[])[]; crewFrom: number; helicopter?: boolean };
 
 export const POLICE: Foes = { tiers: ENEMIES.map((type) => [type]), crewFrom: 1 };
 
 // The police stay out of the suburb until the third star; then they come on top of the gangs.
 export const GANGS_AND_POLICE: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [RIOT], [TACTICAL], [SOLDIER]], crewFrom: 2 };
+
+// Only until the desert has its own (docs/desert.md): the gangs of the suburb at every star, no police at all.
+export const DESERT_FOES: Foes = { tiers: [[RUNNER, SCAV], [LOOTER, SPIKE, BRUTE], [LOOTER, SPIKE], [SPIKE, BRUTE], [SPIKE, BRUTE]], crewFrom: 5, helicopter: false };

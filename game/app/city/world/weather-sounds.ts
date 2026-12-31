@@ -45,3 +45,29 @@ export function createRainSound() {
   });
   return { play: () => loop.hold(S.rain), dispose: loop.stop };
 }
+
+// Wind over open ground: lower than the rain, and it comes and goes.
+export function createWindSound() {
+  const loop = loopNoise((a, src, out) => {
+    const band = a.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 420;
+    band.Q.value = 0.8;
+    const gust = a.createGain();
+    gust.gain.value = 0.65;
+    // two slow waves that never meet the same way: no gust sounds like the last one
+    for (const [rate, pitch, loud] of [[0.11, 160, 0.22], [0.037, 90, 0.12]]) {
+      const wave = a.createOscillator();
+      wave.frequency.value = rate;
+      for (const [to, by] of [[band.frequency, pitch], [gust.gain, loud]] as const) {
+        const depth = a.createGain();
+        depth.gain.value = by;
+        wave.connect(depth).connect(to);
+      }
+      wave.start();
+      src.addEventListener("ended", () => wave.stop());
+    }
+    src.connect(band).connect(gust).connect(out);
+  });
+  return { play: () => loop.hold(S.wind), dispose: loop.stop };
+}

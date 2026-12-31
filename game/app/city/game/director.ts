@@ -37,8 +37,8 @@ export type Director = {
   reset: () => void;
 };
 
-// crewFrom: the weakest tier that comes by car (config/enemies.ts Foes).
-export function createDirector(rng: () => number = Math.random, crewFrom = 1): Director {
+// crewFrom: the weakest tier that comes by car, none if there is no such tier. helicopter: does it come? (config/enemies.ts Foes)
+export function createDirector(rng: () => number = Math.random, crewFrom = 1, helicopter = true): Director {
   const firstPatrolStar = Math.max(Math.min(...PATROL.cars.map((c) => c.fromStar)), crewFrom + 1); // star N brings tier N
   let time = 0;
   let due: number = HORDE.opening; // spawns owed; whole ones enter
@@ -92,7 +92,7 @@ export function createDirector(rng: () => number = Math.random, crewFrom = 1): D
     patrolSent(ok) {
       patrolT = ok ? randIn(PATROL.every, rng) : PATROL.retry;
     },
-    helicopter: () => !inAir && helicopterT <= 0,
+    helicopter: () => helicopter && !inAir && helicopterT <= 0,
     helicopterSent() {
       inAir = true;
       due -= HELICOPTER.instead;

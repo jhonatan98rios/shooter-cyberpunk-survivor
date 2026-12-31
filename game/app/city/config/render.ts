@@ -61,6 +61,19 @@ export const RENDER = {
     splashes: { perStreak: 0.044, radius: 13, life: 0.28, size: [0.16, 0.1] }, // radius: m around the player. life: s. size: m
     rings: { strength: 0.14, tilt: 3, fade: 30 }, // in the puddles. fade: m, none past it
   },
+  // Sand in the wind, instead of the rain (CityMap.sand). It blows away from the city, low over the ground.
+  sand: {
+    box: [30, 3.4, 30],
+    lift: -0.4,
+    velocity: [2.5, -0.5, 13],
+    length: 0.35,
+    width: 0.007,
+    color: 0xc98a58,
+    strength: 0.16,
+    lightStrength: 0.5,
+    lightReach: 7,
+    splashes: { perStreak: 0, radius: 13, life: 0.28, size: [0.16, 0.1] },
+  },
   // Lightning inside the clouds (world/storm.ts, world/lightning.ts), wherever it rains (config/quality.ts). It lights a patch of
   // sky from behind the clouds and nothing in the city: only the puddles mirror it.
   storm: {
@@ -79,7 +92,7 @@ export const RENDER = {
       rise: 0.12, // s
       fade: 0.45, // s until a third is left
     },
-    sound: { thunder: 1.5, rain: 0.018 }, // volumes. rain: low, footsteps and shots come first
+    sound: { thunder: 1.5, rain: 0.018, wind: 0.05 }, // volumes. rain: low, footsteps and shots come first
   },
   // Wet-street puddles (world/puddles.ts): a planar mirror, one extra scene render per frame.
   puddles: {
