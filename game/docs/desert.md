@@ -1,6 +1,6 @@
 # The desert (level 3)
 
-Status: **in development**, not in the level menu yet. Play it at `/city?map=desert&mode=fps`.
+Status: **in development**. Third in the level menu, without an opening video yet. Also at `/city?map=desert&mode=fps`.
 
 ## What it is
 

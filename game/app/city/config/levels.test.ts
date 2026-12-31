@@ -24,15 +24,15 @@ describe("the levels of the menu", () => {
     expect(nextLevel(LEVELS.at(-1)!.map)).toBeUndefined();
   });
   test("only the videos of open levels are downloaded ahead", () => {
-    expect(openCutscenes([], false)).toEqual([LEVELS[0].cutscene]);
-    expect(openCutscenes(LEVELS.map((l) => l.map), false)).toEqual(LEVELS.map((l) => l.cutscene));
+    expect(openCutscenes([], false)).toEqual([LEVELS[0].cutscene!]);
+    expect(openCutscenes(LEVELS.map((l) => l.map), false)).toEqual(LEVELS.flatMap((l) => l.cutscene ?? []));
   });
   test("each cutscene has a version in its name: browsers never ask for it again", () => {
-    for (const { cutscene } of LEVELS) expect(cutscene).toMatch(/^\/cutscenes\/\w+\.v\d+\.mp4$/);
+    for (const { cutscene } of LEVELS) if (cutscene) expect(cutscene).toMatch(/^\/cutscenes\/\w+\.v\d+\.mp4$/);
   });
-  test("each has its picture and its cutscene", () => {
+  test("each has its picture, and its cutscene if it names one", () => {
     for (const { picture, cutscene } of LEVELS) {
-      for (const file of [picture, cutscene]) expect(existsSync(`${import.meta.dir}/../../../public${file}`)).toBe(true);
+      for (const file of [picture, cutscene ?? []].flat()) expect(existsSync(`${import.meta.dir}/../../../public${file}`)).toBe(true);
     }
   });
 });
