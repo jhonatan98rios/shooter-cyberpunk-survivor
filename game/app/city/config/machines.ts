@@ -81,6 +81,22 @@ export const URUBU = {
   crash: 0.35, // of its speed left after it hits a wall
   fall: { drag: 1.3, time: 1.1, lean: 1.45, lying: 0.3 }, // 1/s; s from its death to the blast; rad it ends at; m its middle is lifted by when it lies on its side
   knock: { bounce: 0.2, up: 3, spin: 0.28, settle: 2.6 }, // a car hit it: share of its speed it is thrown back with, on top of the shove; m/s; rad/s it skids round at per m/s; 1/s that dies out at
+  // The rider, when a car kills him (machines/thrown.ts)
+  bike: "rsMaterial1SG", // material of the motorcycle in the models: the rest of them is the rider
+  thrown: {
+    own: 0.6, // share of his own speed he keeps: over the bonnet of a parked car
+    shove: 0.5, // of the shove of the car
+    up: 4.5, // m/s
+    upPerSpeed: 0.08, // m/s more per m/s
+    spin: 4, // rad/s
+    spinPerSpeed: 0.3,
+    radius: 0.4, // m, for walls and cars
+    lying: 0.34, // m, his middle over the ground
+    bounce: { from: 2.5, up: 0.25, along: 0.6 }, // m/s he lands at; shares of his speed left
+    drag: 3.5, // 1/s on the ground
+    flop: 9, // 1/s: onto his side
+    time: 5, // s until he is gone
+  },
   explosion: { radius: 5, damage: 90, push: 11, player: { damage: 18, push: 6 } } satisfies Explosion,
   engine: { every: 0.07, gain: 0.1, near: 8, far: 90 },
 } as const;

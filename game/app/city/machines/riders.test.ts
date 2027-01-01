@@ -5,7 +5,9 @@ import { mulberry32 } from "../core/math";
 import { hasLineOfSight } from "../enemies/nav";
 import { FENCES, NAV, WALLS } from "../maps/desert/plan";
 import { rectFromCentre } from "../core/collision";
+import * as THREE from "three";
 import { RiderBrain } from "./rider-brain";
+import { Thrown } from "./thrown";
 
 const DT = 1 / 30;
 const RECTS = [...WALLS, ...FENCES.map((f) => rectFromCentre(f.x, f.z, f.sx, f.sz))];
@@ -82,5 +84,35 @@ describe("an Urubu", () => {
     expect(b.airborne).toBe(false);
     expect(Math.abs(b.yaw - yaw)).toBeGreaterThan(0.8);
     expect(b.lying).toBeGreaterThan(0.9);
+  });
+});
+
+describe("a rider thrown off", () => {
+  const fly = (own: { x: number; z: number }, shove: { x: number; z: number }, dt = DT, rects = RECTS) => {
+    const f = new Thrown({ x: 0, y: 0.97, z: 330 }, new THREE.Quaternion(), own, shove, mulberry32(3));
+    let top = 0;
+    for (let t = 0; t < 3; t += dt) {
+      f.update(dt, rects);
+      top = Math.max(top, f.y);
+    }
+    return { f, top };
+  };
+  test("flies over the bonnet of a parked car, lands and lies on his side", () => {
+    for (const dt of [1 / 20, 1 / 30, 1 / 60]) {
+      const { f, top } = fly({ x: 0, z: -15 }, { x: 0, z: 0 }, dt);
+      expect(top).toBeGreaterThan(1.7);
+      expect(330 - f.z).toBeWithin(5, 12);
+      expect(f.rests).toBe(true);
+      expect(f.y).toBeCloseTo(URUBU.thrown.lying);
+      expect(Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(f.rotation).y)).toBeGreaterThan(0.95);
+      expect(f.gone).toBe(false);
+    }
+  });
+  test("goes the way of the car that hits him", () => {
+    expect(fly({ x: 0, z: 0 }, { x: 22, z: 0 }).f.x).toBeWithin(7, 16);
+  });
+  test("is stopped by a wall", () => {
+    const wall = { x0: 4, x1: 4.3, z0: 320, z1: 340 };
+    expect(fly({ x: 0, z: 0 }, { x: 40, z: 0 }, 1 / 20, [wall]).f.x).toBeLessThan(4);
   });
 });

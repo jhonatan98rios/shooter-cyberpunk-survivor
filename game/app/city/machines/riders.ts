@@ -13,6 +13,7 @@ import { spawnPoint } from "../enemies/spawn";
 import type { Mark } from "../player/optics";
 import { boxesOf, darkSpot, loadMachine, type MachineOpts } from "./parts";
 import { RiderBrain } from "./rider-brain";
+import { Thrown } from "./thrown";
 
 // The Urubus who come for the player: models, hitboxes, lights, engines and what happens when they hit him. rider-brain.ts
 // rides them, the director says when they come. The packs outside the line are in maps/desert/riders.ts. Numbers: config/machines.ts.
@@ -33,7 +34,8 @@ export type Riders = {
 const LIGHT = { front: { y: 0.98, z: 0.67, size: 0.13, color: 0xfff0c8, gain: 4 }, back: { y: 0.87, z: -0.96, size: 0.07, color: 0xff1a10, gain: 2.5 } };
 const BEAM = { length: 11, radius: 2.4, opacity: 0.07, color: 0xffe2b0 };
 
-type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; look: number };
+type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; rider: THREE.Object3D[]; look: number };
+type Body = { root: THREE.Group; look: number }; // a rider without his motorcycle, around his middle
 type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number; lostT: number };
 
 export function createRiderSquad(opts: MachineOpts): Riders {
@@ -42,6 +44,8 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const highlights: Highlight[] = [];
   let members: Member[] = [];
   const idle: View[] = [];
+  let thrown: { flight: Thrown; body: Body }[] = [];
+  const idleBodies: Body[] = [];
   let made = 0;
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const bodyGeo = boxesOf([U.body]);
@@ -68,6 +72,56 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const chest = new THREE.Vector3();
   const at = new THREE.Vector3();
   const look = new THREE.Vector3();
+  const middles: THREE.Vector3[] = []; // of the riders, in their models
+
+  const isRider = (o: THREE.Object3D) => o instanceof THREE.Mesh && (o.material as THREE.Material).name !== U.bike;
+  const ridersOf = (root: THREE.Object3D) => {
+    const found: THREE.Object3D[] = [];
+    root.traverse((o) => isRider(o) && found.push(o));
+    return found;
+  };
+
+  function makeBody(kind: number): Body {
+    const root = new THREE.Group();
+    const copy = models[kind].clone(true);
+    copy.traverse((o) => {
+      o.raycast = () => {};
+      if (o instanceof THREE.Mesh) o.visible = isRider(o);
+    });
+    copy.position.sub(middles[kind]);
+    root.add(copy);
+    return { root, look: kind };
+  }
+
+  // Off he goes, and the motorcycle falls without him.
+  function throwOff({ brain: b, view }: Member, shove: { x: number; z: number }) {
+    const i = idleBodies.findIndex((q) => q.look === view.look);
+    const body = i < 0 ? makeBody(view.look) : idleBodies.splice(i, 1)[0];
+    at.copy(middles[view.look]);
+    at.z += U.middle;
+    thrown.push({ body, flight: new Thrown(view.root.localToWorld(at), view.root.quaternion, b.velocity, shove) });
+    view.rider.forEach((o) => (o.visible = false));
+    world.add(body.root);
+  }
+
+  function fly(dt: number) {
+    for (const one of [...thrown]) {
+      const { flight: f, body } = one;
+      const landings = f.landings;
+      f.update(dt, rects);
+      if (!f.rests) opts.fleet().pushOut(f, U.thrown.radius, 0, f.y - U.thrown.radius);
+      if (f.landings > landings && landings === 0) {
+        opts.dust?.burst(f, 1, 6, 2);
+        thud(Math.min(1, 12 / (1 + Math.hypot(f.x - prey.x, f.z - prey.z))));
+      }
+      body.root.position.set(f.x, f.y, f.z);
+      body.root.quaternion.copy(f.rotation);
+      if (!f.gone) continue;
+      body.root.removeFromParent();
+      idleBodies.push(body);
+      thrown.splice(thrown.indexOf(one), 1);
+    }
+  }
 
   function makeView(): View {
     const root = new THREE.Group();
@@ -84,7 +138,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     root.traverse((o) => {
       if (o !== body && o !== head) o.raycast = () => {};
     });
-    return { root, body, head, lights: own, look: kind };
+    return { root, body, head, lights: own, rider: ridersOf(copy), look: kind };
   }
 
   const place = () => spawnPoint(nav, target.position, target.facing(look), Math.floor(Math.random() * U.spawn.lanes), U.spawn, Math.random, rects);
@@ -145,8 +199,8 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     b.struck();
   }
 
-  function thud() {
-    playSound(0.4, 0.25, (a, out, t) => {
+  function thud(near = 1) {
+    playSound(0.4 * near, 0.25, (a, out, t) => {
       const o = a.createOscillator();
       o.frequency.setValueAtTime(130, t);
       o.frequency.exponentialRampToValueAtTime(40, t + 0.2);
@@ -189,18 +243,29 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const clear = () => {
     members.forEach(remove);
     members = [];
+    for (const { body } of thrown) {
+      body.root.removeFromParent();
+      idleBodies.push(body);
+    }
+    thrown = [];
     last = new WeakMap();
   };
 
   return {
     async load(loader) {
       models.push(...(await Promise.all(U.models.map((file) => loadMachine(loader, file, opts)))));
+      for (const m of models) {
+        const box = new THREE.Box3();
+        for (const o of ridersOf(m)) box.expandByObject(o);
+        middles.push(box.getCenter(new THREE.Vector3()));
+      }
       highlights.push(...models.map((m) => createHighlight(materialsOf(m), shine)));
     },
     spawn(boost) {
       if (!models.length) return;
       const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0, lostT: 0 };
       m.view.lights.visible = true;
+      m.view.rider.forEach((o) => (o.visible = true));
       hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => hurt(m, amount, false) });
       hits.addHitbox(m.view.head, { part: "head", applyDamage: (amount) => hurt(m, amount, true) });
       world.add(m.view.root);
@@ -229,7 +294,10 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         if (!b.dead) {
           if (target.alive && m.hitT <= 0) runInto(m);
           const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
-          if (crash && hurt(m, crash.damage, false)?.killed) b.knockDown(crash.push);
+          if (crash && hurt(m, crash.damage, false)?.killed) {
+            throwOff(m, crash.push);
+            b.knockDown(crash.push);
+          }
         }
         if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either
         if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
@@ -239,6 +307,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         members.splice(members.indexOf(m), 1);
         explode(at.set(b.x, b.y + 0.6, b.z), U.explosion);
       }
+      fly(dt);
       engines(dt);
     },
     alive: () => members.filter((m) => !m.brain.dead).map((m) => m.brain),
@@ -250,7 +319,8 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       if (!models.length) return [];
       const two = models.map(makeView);
       idle.push(...two);
-      return two.map((v) => ({ object: v.root }));
+      idleBodies.push(...models.map((_, kind) => makeBody(kind)));
+      return two.map((v) => ({ object: v.root })); // the bodies are drawn with the same materials
     },
     dispose() {
       clear();
