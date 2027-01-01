@@ -1,6 +1,6 @@
 # The desert (level 3)
 
-Status: **in development**. Third in the level menu, without an opening video yet. Also at `/city?map=desert&mode=fps`.
+Status: **in development**. Third in the level menu, with its opening video (`public/cutscenes/desert.v1.mp4`). Also at `/city?map=desert&mode=fps`.
 
 ## What it is
 
