@@ -215,14 +215,16 @@ export class Car {
 
   // m/s at which the bodywork ran into a person during the last dt seconds; 0 if it did not. Looks back along
   // the car's movement for the side that reached him: a passing car does not hurt someone who walks into its door.
-  impact(p: P, r: number, dt: number): number {
-    if (this.vx === 0 && this.vz === 0) return 0; // standing, or only spinning
+  // own: m/s, for somebody fast enough to be hurt by his own speed, on a motorcycle. He crashes into parked cars too.
+  impact(p: P, r: number, dt: number, own: P = { x: 0, z: 0 }): number {
+    const [vx, vz] = [this.vx - own.x, this.vz - own.z];
+    if (vx === 0 && vz === 0) return 0; // standing, or only spinning
     const l = this.toLocal(p);
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
     const sides = [
-      { at: l.x, half: this.type.half.x + r, v: this.vx * cos - this.vz * sin },
-      { at: l.z, half: this.type.half.z + r, v: this.speed },
+      { at: l.x, half: this.type.half.x + r, v: vx * cos - vz * sin },
+      { at: l.z, half: this.type.half.z + r, v: vx * sin + vz * cos },
     ];
     if (sides.some((s) => Math.abs(s.at) >= s.half)) return 0;
     const [first] = sides

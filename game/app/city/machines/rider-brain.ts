@@ -52,6 +52,16 @@ export class RiderBrain {
     return this.dead && this.fallT >= U.fall.time;
   }
 
+  // Low enough for a car to touch it: a hop over a crest is not.
+  get low() {
+    return this.y < groundAt(this.x, this.z) + U.clears;
+  }
+
+  // m/s
+  get velocity(): Point {
+    return { x: Math.sin(this.yaw) * this.speed, z: Math.cos(this.yaw) * this.speed };
+  }
+
   get airborne() {
     return this.y > groundAt(this.x, this.z) + 0.05;
   }

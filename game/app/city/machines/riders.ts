@@ -228,10 +228,10 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         b.update(dt, { prey, sees: m.sees && target.alive, others, rects });
         if (!b.dead) {
           if (target.alive && m.hitT <= 0) runInto(m);
-          const crash = b.airborne ? null : fleet.runOver(b, U.radius, dt);
+          const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
           if (crash) hurt(m, crash.damage, false);
-          if (!b.airborne && fleet.pushOut(b, U.radius)) b.bump();
         }
+        if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either
         if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
         sync(m, Math.min(1, 9 * dt));
         if (!b.gone) continue;

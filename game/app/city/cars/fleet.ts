@@ -34,7 +34,7 @@ export type Fleet = {
   under: (p: { x: number; z: number }, reach: number) => Car | null; // the car he stands on or falls onto there
   floor: (p: { x: number; z: number }, reach: number) => number; // m, the car he stands on or falls onto there; else the ground
   block: (p: { x: number; z: number }, radius: number) => void; // the same, but only out of the cars standing still
-  runOver: (p: { x: number; z: number }, radius: number, dt: number) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt
+  runOver: (p: { x: number; z: number }, radius: number, dt: number, own?: { x: number; z: number }) => Crash | null; // the hit a person here took from a car in the last dt seconds; null if none, or too slow to hurt. own: his speed, if that counts (see Car.impact)
   draw: (camera: THREE.Camera) => void; // once per frame, before rendering
   dispose: () => void;
 };
@@ -287,9 +287,9 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     block(p, radius) {
       for (const car of cars) if (!car.moving) car.pushOut(p, radius);
     },
-    runOver(p, radius, dt) {
+    runOver(p, radius, dt, own) {
       for (const car of cars) {
-        const damage = runOverDamage(car.impact(p, radius, dt));
+        const damage = runOverDamage(car.impact(p, radius, dt, own));
         if (damage > 0) return { car, damage, push: car.shove(p) };
       }
       return null;

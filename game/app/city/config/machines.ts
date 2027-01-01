@@ -77,6 +77,7 @@ export const URUBU = {
   lean: 0.55, // rad at most
   gravity: 16, // m/s²: it leaves the ground over a crest
   hit: { reach: 1.35, height: 1.6, damage: 22, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health; m/s; s before the same one hits him again
+  clears: 1.1, // m over the ground: from there on it jumps over a car
   crash: 0.35, // of its speed left after it hits a wall
   fall: { drag: 1.3, time: 1.1 }, // 1/s; s from its death to the blast
   explosion: { radius: 5, damage: 90, push: 11, player: { damage: 18, push: 6 } } satisfies Explosion,

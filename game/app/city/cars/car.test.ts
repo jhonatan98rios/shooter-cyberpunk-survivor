@@ -131,6 +131,42 @@ describe("Car.impact", () => {
   });
 });
 
+describe("Car.impact with somebody who is fast himself", () => {
+  const { x: hx, z: hz } = PANAMERA.half;
+  const R = 0.7;
+  const car = (vz: number) => Object.assign(make(), { vz });
+  // The speed of the first hit while he rides on and the car drives on.
+  const meet = (vz: number, from: { x: number; z: number }, own: { x: number; z: number }, dt: number) => {
+    const c = car(vz);
+    const p = { ...from };
+    for (let t = 0; t < 2; t += dt) {
+      c.z += vz * dt;
+      p.x += own.x * dt;
+      p.z += own.z * dt;
+      const v = c.impact(p, R, dt, own);
+      if (v) return v;
+      if (c.distanceTo(p) === 0) return 0; // inside
+    }
+    return 0;
+  };
+
+  test("both speeds count, at any frame rate and wherever the frame falls", () => {
+    for (const dt of [1 / 20, 1 / 30, 1 / 60]) {
+      for (let k = 0; k < 1; k += 0.05) {
+        expect(meet(18, { x: 0.3, z: 20 + k }, { x: 0, z: -21 }, dt)).toBeCloseTo(39); // head-on
+        expect(meet(0, { x: 0.3, z: 15 + k }, { x: 0, z: -15 }, dt)).toBeCloseTo(15); // parked, from the front
+        expect(meet(0, { x: 12 + k, z: 0.5 }, { x: -15, z: 0 }, dt)).toBeCloseTo(15); // parked, into the door
+        expect(meet(4, { x: -12 - k, z: 2 }, { x: 15, z: 0 }, dt)).toBeCloseTo(15); // slow, into the door
+      }
+    }
+  });
+  test("one who rides along with the car is not hit", () => {
+    expect(car(15).impact({ x: 0, z: hz + R - 0.1 }, R, 1 / 60, { x: 0, z: 15 })).toBe(0);
+    expect(car(20).impact({ x: 0, z: hz + R - 0.1 }, R, 1 / 60, { x: 0, z: 15 })).toBeCloseTo(5);
+    expect(car(0).impact({ x: hx + R - 0.1, z: 0 }, R, 1 / 60, { x: 15, z: 0 })).toBe(0); // on his way off
+  });
+});
+
 describe("Car.shove", () => {
   test("throws him ahead faster than the car, and out to the side he was on", () => {
     const car = Object.assign(make(), { vz: 10 });
