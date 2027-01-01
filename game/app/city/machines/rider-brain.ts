@@ -2,6 +2,7 @@ import { URUBU as U } from "../config/machines";
 import { resolveCircle, type Rect } from "../core/collision";
 import { groundAt } from "../core/ground";
 import { angleDiff, randIn, turnToward } from "../core/math";
+import { Pushback } from "../core/pushback";
 import type { Boost } from "../enemies/enemy";
 import type { Nav, Point } from "../enemies/nav";
 import { Route } from "./way";
@@ -32,6 +33,9 @@ export class RiderBrain {
   fallT = 0; // s since it was killed
   private t = 0; // s left of riding on
   private vy = 0;
+  private push = new Pushback(); // of a car that hit it
+  private spin = 0; // rad/s it skids round at
+  private side = 0; // it falls to: 1 its left, -1 its right, 0 not decided
   private route: Route;
 
   constructor(nav: Nav, at: Point, toward: Point, boost: Boost, private rng: () => number = Math.random) {
@@ -73,6 +77,23 @@ export class RiderBrain {
     return true;
   }
 
+  // A car hit it. shove: m/s, of the car. It leaves its wheels, skids away and lies.
+  knockDown(shove: Point) {
+    const { bounce, up, spin } = U.knock;
+    const own = this.velocity;
+    const [vx, vz] = [shove.x - own.x * bounce, shove.z - own.z * bounce];
+    this.push.add(vx, vz);
+    this.speed = 0;
+    this.vy = up;
+    this.side = Math.sign(vx * Math.cos(this.yaw) - vz * Math.sin(this.yaw)) || (this.rng() < 0.5 ? -1 : 1);
+    this.spin = this.side * spin * Math.hypot(vx, vz);
+  }
+
+  // 0..1: how far it lies on its side.
+  get lying() {
+    return Math.max(0, (Math.abs(this.lean) - U.lean) / (U.fall.lean - U.lean));
+  }
+
   place(at: Point, toward: Point) {
     this.x = at.x;
     this.z = at.z;
@@ -103,8 +124,7 @@ export class RiderBrain {
     if (this.dead) {
       this.fallT += dt;
       this.speed *= Math.exp(-U.fall.drag * dt);
-      this.lean += ((this.lean < 0 ? -1.45 : 1.45) - this.lean) * Math.min(1, 5 * dt);
-      return this.roll(dt, rects);
+      return this.topple(dt, rects);
     }
     const far = Math.hypot(prey.x - this.x, prey.z - this.z);
     const target = sees ? this.meet(prey, far) : prey;
@@ -152,6 +172,16 @@ export class RiderBrain {
       this.x += (ox / d) * (U.apart - d) * 2 * dt;
       this.z += (oz / d) * (U.apart - d) * 2 * dt;
     }
+    this.roll(dt, rects);
+  }
+
+  // Over onto its side, on along its nose or where a car threw it.
+  private topple(dt: number, rects: Rect[]) {
+    this.side ||= this.lean < 0 ? -1 : 1;
+    this.lean += (this.side * U.fall.lean - this.lean) * Math.min(1, 5 * dt);
+    this.yaw += this.spin * dt;
+    this.spin *= Math.exp(-U.knock.settle * dt);
+    this.push.step(this, U.radius, rects, dt);
     this.roll(dt, rects);
   }
 

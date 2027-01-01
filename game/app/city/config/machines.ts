@@ -79,7 +79,8 @@ export const URUBU = {
   hit: { reach: 1.35, height: 1.6, damage: 22, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health; m/s; s before the same one hits him again
   clears: 1.1, // m over the ground: from there on it jumps over a car
   crash: 0.35, // of its speed left after it hits a wall
-  fall: { drag: 1.3, time: 1.1 }, // 1/s; s from its death to the blast
+  fall: { drag: 1.3, time: 1.1, lean: 1.45, lying: 0.3 }, // 1/s; s from its death to the blast; rad it ends at; m its middle is lifted by when it lies on its side
+  knock: { bounce: 0.2, up: 3, spin: 0.28, settle: 2.6 }, // a car hit it: share of its speed it is thrown back with, on top of the shove; m/s; rad/s it skids round at per m/s; 1/s that dies out at
   explosion: { radius: 5, damage: 90, push: 11, player: { damage: 18, push: 6 } } satisfies Explosion,
   engine: { every: 0.07, gain: 0.1, near: 8, far: 90 },
 } as const;

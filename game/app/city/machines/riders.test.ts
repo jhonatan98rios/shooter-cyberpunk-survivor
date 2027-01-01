@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { URUBU } from "../config/machines";
+import { groundAt } from "../core/ground";
 import { mulberry32 } from "../core/math";
 import { hasLineOfSight } from "../enemies/nav";
 import { FENCES, NAV, WALLS } from "../maps/desert/plan";
@@ -65,5 +66,21 @@ describe("an Urubu", () => {
     for (let t = 0; t < URUBU.fall.time + 0.1; t += DT) b.update(DT, { prey: stand, sees: true, others: [], rects: RECTS });
     expect(b.gone).toBe(true);
     expect(Math.abs(b.lean)).toBeGreaterThan(1.2);
+  });
+  test("is thrown ahead of the car that kills it, skids round and lies", () => {
+    const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 });
+    const yaw = b.yaw;
+    b.takeDamage(1e6);
+    b.knockDown({ x: 20, z: 0 }); // from its side
+    let top = 0;
+    for (let t = 0; t < URUBU.fall.time; t += DT) {
+      b.update(DT, { prey: stand, sees: true, others: [], rects: RECTS });
+      top = Math.max(top, b.y - groundAt(b.x, b.z));
+    }
+    expect(b.x).toBeWithin(4, 9);
+    expect(top).toBeGreaterThan(0.15);
+    expect(b.airborne).toBe(false);
+    expect(Math.abs(b.yaw - yaw)).toBeGreaterThan(0.8);
+    expect(b.lying).toBeGreaterThan(0.9);
   });
 });

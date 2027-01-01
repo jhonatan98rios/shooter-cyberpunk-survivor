@@ -114,7 +114,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     const [dx, dz] = [(Math.sin(b.yaw) * U.axles) / 2, (Math.cos(b.yaw) * U.axles) / 2];
     const [ahead, behind] = [groundAt(b.x + dx, b.z + dz), groundAt(b.x - dx, b.z - dz)];
     const pitch = b.airborne ? root.rotation.x : -Math.atan2(ahead - behind, U.axles);
-    root.position.set(b.x, b.airborne ? b.y : (ahead + behind) / 2, b.z);
+    root.position.set(b.x, (b.airborne ? b.y : (ahead + behind) / 2) + b.lying * U.fall.lying, b.z);
     root.rotation.set(root.rotation.x + (pitch - root.rotation.x) * share, b.yaw, -b.lean);
     root.updateMatrixWorld();
   }
@@ -229,7 +229,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         if (!b.dead) {
           if (target.alive && m.hitT <= 0) runInto(m);
           const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
-          if (crash) hurt(m, crash.damage, false);
+          if (crash && hurt(m, crash.damage, false)?.killed) b.knockDown(crash.push);
         }
         if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either
         if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
