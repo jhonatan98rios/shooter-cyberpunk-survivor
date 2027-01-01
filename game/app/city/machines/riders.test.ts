@@ -69,6 +69,31 @@ describe("an Urubu", () => {
     expect(b.gone).toBe(true);
     expect(Math.abs(b.lean)).toBeGreaterThan(1.2);
   });
+  test("gets up again after a hit he survives, and comes back", () => {
+    const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 }, mulberry32(2));
+    const senses = { prey: stand, sees: true, others: [], rects: RECTS };
+    b.takeDamage(50);
+    b.knockDown({ x: 12, z: 0 });
+    const at = (s: number) => {
+      for (let t = 0; t < s; t += DT) b.update(DT, senses);
+    };
+    at(1.5);
+    expect([b.down, b.dead, b.lying > 0.9]).toEqual([true, false, true]);
+    b.bump(); // a car pushes it along
+    expect(b.down).toBe(true);
+    at(URUBU.knock.time + URUBU.knock.rise - 1.4);
+    expect([b.down, b.lying]).toEqual([false, 0]);
+    at(2);
+    expect(b.speed).toBeGreaterThan(10);
+    expect(b.hp).toBe(URUBU.health - 50);
+  });
+  test("shot while he lies there, he does not get up", () => {
+    const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 });
+    b.knockDown({ x: 12, z: 0 });
+    expect(b.takeDamage(1e6)).toBe(true);
+    for (let t = 0; t < 1.2; t += DT) b.update(DT, { prey: stand, sees: true, others: [], rects: RECTS });
+    expect([b.down, b.gone]).toEqual([false, true]);
+  });
   test("is thrown ahead of the car that kills it, skids round and lies", () => {
     const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 });
     const yaw = b.yaw;

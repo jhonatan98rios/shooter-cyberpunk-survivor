@@ -1,7 +1,7 @@
 import { URUBU as U } from "../config/machines";
 import { resolveCircle, type Rect } from "../core/collision";
 import { groundAt } from "../core/ground";
-import { angleDiff, randIn, turnToward } from "../core/math";
+import { angleDiff, easeInOut, randIn, turnToward } from "../core/math";
 import { Pushback } from "../core/pushback";
 import type { Boost } from "../enemies/enemy";
 import type { Nav, Point } from "../enemies/nav";
@@ -29,9 +29,10 @@ export class RiderBrain {
   hp: number;
   readonly maxHp: number;
   readonly damage: number;
-  mode: "hunt" | "charge" | "past" | "fallen" = "hunt";
+  mode: "hunt" | "charge" | "past" | "down" | "fallen" = "hunt"; // down: a car knocked it over, he lives and gets up again
   fallT = 0; // s since it was killed
   private t = 0; // s left of riding on
+  private downT = 0; // s since it was knocked over
   private vy = 0;
   private push = new Pushback(); // of a car that hit it
   private spin = 0; // rad/s it skids round at
@@ -50,6 +51,10 @@ export class RiderBrain {
 
   get dead() {
     return this.mode === "fallen";
+  }
+
+  get down() {
+    return this.mode === "down";
   }
 
   get gone() {
@@ -87,6 +92,9 @@ export class RiderBrain {
     this.vy = up;
     this.side = Math.sign(vx * Math.cos(this.yaw) - vz * Math.sin(this.yaw)) || (this.rng() < 0.5 ? -1 : 1);
     this.spin = this.side * spin * Math.hypot(vx, vz);
+    if (this.dead) return;
+    this.mode = "down";
+    this.downT = 0;
   }
 
   // 0..1: how far it lies on its side.
@@ -98,7 +106,8 @@ export class RiderBrain {
     this.x = at.x;
     this.z = at.z;
     this.y = groundAt(at.x, at.z);
-    this.vy = 0;
+    this.vy = this.spin = this.side = this.lean = 0;
+    this.push.stop();
     this.yaw = Math.atan2(toward.x - at.x, toward.z - at.z);
     this.mode = "hunt";
     this.route.forget();
@@ -125,6 +134,18 @@ export class RiderBrain {
       this.fallT += dt;
       this.speed *= Math.exp(-U.fall.drag * dt);
       return this.topple(dt, rects);
+    }
+    if (this.down) {
+      const { time, rise } = U.knock;
+      this.downT += dt;
+      if (this.downT < time) return this.topple(dt, rects);
+      this.lean = this.side * U.fall.lean * easeInOut(Math.max(0, 1 - (this.downT - time) / rise));
+      if (this.downT >= time + rise) {
+        this.mode = "hunt";
+        this.side = this.spin = 0;
+        this.route.forget();
+      }
+      return this.roll(dt, rects);
     }
     const far = Math.hypot(prey.x - this.x, prey.z - this.z);
     const target = sees ? this.meet(prey, far) : prey;
@@ -203,6 +224,6 @@ export class RiderBrain {
   // It ran into something.
   bump() {
     if (this.speed > U.cruise * U.crash) this.speed = U.cruise * U.crash;
-    if (!this.dead && this.mode !== "hunt") this.mode = "hunt";
+    if (!this.dead && !this.down && this.mode !== "hunt") this.mode = "hunt";
   }
 }

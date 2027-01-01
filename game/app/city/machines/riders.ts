@@ -220,7 +220,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     const E = U.engine;
     if ((engineT -= dt) > 0) return;
     engineT = E.every;
-    const list = members.filter((m) => !m.brain.dead).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => p.far - q.far).slice(0, 2);
+    const list = members.filter((m) => !m.brain.dead && !m.brain.down).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => p.far - q.far).slice(0, 2);
     for (const { b, far } of list) {
       const closing = ((last.get(b) ?? far) - far) / E.every;
       last.set(b, far);
@@ -281,7 +281,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         m.hitT -= dt;
         if (!b.dead) {
           m.lostT -= dt;
-          if (m.lostT <= 0 && Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost) {
+          if (!b.down && m.lostT <= 0 && Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost) {
             m.lostT = U.lostEvery;
             b.place(place(), prey);
           }
@@ -291,12 +291,12 @@ export function createRiderSquad(opts: MachineOpts): Riders {
           }
         }
         b.update(dt, { prey, sees: m.sees && target.alive, others, rects });
-        if (!b.dead) {
+        if (!b.dead && !b.down) {
           if (target.alive && m.hitT <= 0) runInto(m);
           const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
-          if (crash && hurt(m, crash.damage, false)?.killed) {
-            throwOff(m, crash.push);
-            b.knockDown(crash.push);
+          if (crash) {
+            if (hurt(m, crash.damage, false)?.killed) throwOff(m, crash.push);
+            b.knockDown(crash.push); // he who lives holds on to it
           }
         }
         if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either

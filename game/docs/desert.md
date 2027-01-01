@@ -28,7 +28,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 | Star | Enemy | Notes |
 |---|---|---|
-| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins and parked cars stop it. Headlight and engine warn of it |
+| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen. Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it |
 | 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. It keeps its distance and goes around the player, its eye flares up and it beeps before each burst. Its back is weak. Model: `public/3D/desert/robot.glb` |
 | 3 | Combat drone | the one the game has, unchanged. In groups, on top of the machines on the ground |
 | 4 | Gangsters, on foot | hordes of them: all five of the suburb, the weak and the strong together |
