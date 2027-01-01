@@ -109,7 +109,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       const { flight: f, body } = one;
       const landings = f.landings;
       f.update(dt, rects);
-      if (!f.rests) opts.fleet().pushOut(f, U.thrown.radius, 0, f.y - U.thrown.radius);
+      if (!f.rests) opts.fleet().pushOut(f, U.thrown.radius, 0, f.y); // over the ones lower than his middle
       if (f.landings > landings && landings === 0) {
         opts.dust?.burst(f, 1, 6, 2);
         thud(Math.min(1, 12 / (1 + Math.hypot(f.x - prey.x, f.z - prey.z))));
@@ -167,9 +167,11 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   function sync({ brain: b, view: { root } }: Member, share: number) {
     const [dx, dz] = [(Math.sin(b.yaw) * U.axles) / 2, (Math.cos(b.yaw) * U.axles) / 2];
     const [ahead, behind] = [groundAt(b.x + dx, b.z + dz), groundAt(b.x - dx, b.z - dz)];
+    // on its side it lies along the slope
+    const across = b.lying && Math.atan2(groundAt(b.x + dz, b.z - dx) - groundAt(b.x - dz, b.z + dx), U.axles);
     const pitch = b.airborne ? root.rotation.x : -Math.atan2(ahead - behind, U.axles);
     root.position.set(b.x, (b.airborne ? b.y : (ahead + behind) / 2) + b.lying * U.fall.lying, b.z);
-    root.rotation.set(root.rotation.x + (pitch - root.rotation.x) * share, b.yaw, -b.lean);
+    root.rotation.set(root.rotation.x + (pitch - root.rotation.x) * share, b.yaw, across * b.lying - b.lean);
     root.updateMatrixWorld();
   }
 

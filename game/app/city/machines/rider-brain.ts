@@ -33,6 +33,7 @@ export class RiderBrain {
   fallT = 0; // s since it was killed
   private t = 0; // s left of riding on
   private downT = 0; // s since it was knocked over
+  private away = 0; // rad, the way from the car that did it
   private vy = 0;
   private push = new Pushback(); // of a car that hit it
   private spin = 0; // rad/s it skids round at
@@ -95,6 +96,7 @@ export class RiderBrain {
     if (this.dead) return;
     this.mode = "down";
     this.downT = 0;
+    this.away = vx || vz ? Math.atan2(vx, vz) : this.yaw;
   }
 
   // 0..1: how far it lies on its side.
@@ -140,8 +142,10 @@ export class RiderBrain {
       this.downT += dt;
       if (this.downT < time) return this.topple(dt, rects);
       this.lean = this.side * U.fall.lean * easeInOut(Math.max(0, 1 - (this.downT - time) / rise));
+      this.yaw = turnToward(this.yaw, this.away, U.knock.turnRate * dt);
       if (this.downT >= time + rise) {
-        this.mode = "hunt";
+        this.mode = "past"; // not straight into the same car
+        this.t = U.knock.off;
         this.side = this.spin = 0;
         this.route.forget();
       }

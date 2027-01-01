@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { Car } from "../cars/car";
+import { OLD_CAR, OLD_TRUCK, PANAMERA, POLICE_CAR, POLICE_RANGER } from "../config/cars";
 import { URUBU } from "../config/machines";
 import { groundAt } from "../core/ground";
 import { mulberry32 } from "../core/math";
@@ -87,6 +89,21 @@ describe("an Urubu", () => {
     expect(b.speed).toBeGreaterThan(10);
     expect(b.hp).toBe(URUBU.health - 50);
   });
+  test("does not ride into the same parked car again once he is up", () => {
+    const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 9, damage: 1 }, mulberry32(2));
+    const car = new Car(OLD_CAR, { x: 0, z: 322, yaw: Math.PI / 2 }); // across his way
+    let crashes = 0;
+    for (let t = 0; t < 9; t += DT) {
+      b.update(DT, { prey: stand, sees: true, others: [], rects: RECTS });
+      if (!b.down && car.impact(b, URUBU.radius, DT, b.velocity) >= 5) {
+        crashes++;
+        b.knockDown(car.shove(b));
+      }
+      car.pushOut(b, URUBU.radius);
+    }
+    expect(crashes).toBe(1);
+    expect(b.down).toBe(false);
+  });
   test("shot while he lies there, he does not get up", () => {
     const b = new RiderBrain(NAV, { x: 0, z: 330 }, stand, { health: 1, damage: 1 });
     b.knockDown({ x: 12, z: 0 });
@@ -131,6 +148,17 @@ describe("a rider thrown off", () => {
       expect(f.y).toBeCloseTo(URUBU.thrown.lying);
       expect(Math.abs(new THREE.Vector3(1, 0, 0).applyQuaternion(f.rotation).y)).toBeGreaterThan(0.95);
       expect(f.gone).toBe(false);
+    }
+  });
+  test("gets over every parked car he rides into the side of", () => {
+    for (const type of [OLD_CAR, OLD_TRUCK, PANAMERA, POLICE_CAR, POLICE_RANGER]) {
+      const car = new Car(type, { x: 0, z: 0, yaw: 0 });
+      const f = new Thrown({ x: type.half.x + URUBU.radius, y: 0.97, z: 0 }, new THREE.Quaternion(), { x: -URUBU.cruise, z: 0 }, { x: 0, z: 0 }, mulberry32(3));
+      for (let t = 0; t < 3; t += DT) {
+        f.update(DT, []);
+        if (!f.rests && car.hullTop > f.y) car.pushOut(f, URUBU.thrown.radius);
+      }
+      expect(f.x).toBeLessThan(-type.half.x);
     }
   });
   test("goes the way of the car that hits him", () => {
