@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { runOverDamage, type Car } from "../cars/car";
 import { DUST } from "../config/dust";
 import { URUBU as U } from "../config/machines";
 import { noiseSource, playSound } from "../core/audio";
@@ -11,6 +12,7 @@ import { hasLineOfSight } from "../enemies/nav";
 import { spawnPoint } from "../enemies/spawn";
 import type { Mark } from "../player/optics";
 import { createBikes } from "./bikes";
+import { clash } from "./car-clash";
 import { createHeadlight, flare } from "./headlight";
 import { boxesOf, darkSpot, engineNote, layMotorcycle, loadMachine, type MachineOpts } from "./parts";
 import { RiderBrain } from "./rider-brain";
@@ -189,18 +191,43 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     Object.assign(prey, { x, z });
   }
 
+  // On foot.
   function runInto(m: Member) {
     const b = m.brain;
     const [dx, dz] = [target.position.x - b.x, target.position.z - b.z];
-    const inCar = opts.driven() !== null;
-    if (Math.hypot(dx, dz) > U.hit.reach + (inCar ? 1.6 : 0) || Math.abs(opts.feet() - b.y) > U.hit.height) return;
+    if (Math.hypot(dx, dz) > U.hit.reach || Math.abs(opts.feet() - b.y) > U.hit.height) return;
     m.hitT = U.hit.again;
     const side = Math.sign(dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw)) || 1; // he is thrown ahead and to the side he stood on
     const [fx, fz] = [Math.sin(b.yaw) + Math.cos(b.yaw) * side * 0.6, Math.cos(b.yaw) - Math.sin(b.yaw) * side * 0.6];
     const l = Math.hypot(fx, fz);
     thud();
-    opts.ram((inCar ? U.hit.damage : U.hit.onFoot) * b.damage, { x: (fx / l) * U.hit.push, z: (fz / l) * U.hit.push });
+    opts.ram(U.hit.onFoot * b.damage, { x: (fx / l) * U.hit.push, z: (fz / l) * U.hit.push });
     b.struck();
+  }
+
+  // He and the vehicle of the player touch: his attack, or the player ran him over.
+  function meetCar(m: Member, car: Car, dt: number) {
+    const b = m.brain;
+    const c = clash(car, b, dt);
+    if (!c) return;
+    const attacks = b.mode === "charge";
+    if (c.kind === "attack") {
+      if (m.hitT > 0) return;
+      const { mass, jolt, arm } = U.ram;
+      const j = Math.min(mass * c.speed, car.type.mass * jolt);
+      car.hit({ x: car.x + (b.x - car.x) * arm, z: car.z + (b.z - car.z) * arm }, -c.out.x * j, -c.out.z * j);
+      b.glance(c.out);
+    } else {
+      opts.collide(car, c.speed);
+      if (hurt(m, c.kind === "kill" ? Infinity : runOverDamage(c.speed), false)?.killed) throwOff(m, car.shove(b));
+      b.knockDown(car.shove(b)); // he who lives holds on to it
+    }
+    thud();
+    at.set(b.x - c.out.x * U.radius, b.y + 0.7, b.z - c.out.z * U.radius);
+    opts.onCover(at, look.set(c.out.x, 0, c.out.z)); // sparks
+    if (c.kind !== "attack" && (!attacks || car.type.bike)) return; // off a motorcycle he falls, that is enough
+    m.hitT = U.hit.again;
+    opts.ram((car.type.bike ? U.hit.onBike : U.hit.damage) * b.damage, { x: 0, z: 0 });
   }
 
   function thud(near = 1) {
@@ -298,15 +325,17 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         }
         b.update(dt, { prey, sees: m.sees && target.alive, others, rects });
         if (!b.dead && !b.down) {
-          if (target.alive && m.hitT <= 0 && !opts.driven()?.type.bike) runInto(m); // two motorcycles crash, below
-          const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
+          const driven = opts.driven();
+          if (driven && b.low && target.alive) meetCar(m, driven, dt);
+          else if (!driven && target.alive && m.hitT <= 0) runInto(m);
+          const crash = b.low && !b.dead && !b.down ? fleet.runOver(b, U.radius, dt, b.velocity, driven) : null;
           if (crash) {
             opts.collide(crash.car, crash.speed);
             if (hurt(m, crash.damage, false)?.killed) throwOff(m, crash.push);
             b.knockDown(crash.push); // he who lives holds on to it
           }
         }
-        if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either
+        if (b.low && fleet.pushOut(b, U.radius) && !b.glancing) b.bump(); // one that falls does not go through them either
         if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
         sync(m, Math.min(1, 9 * dt));
         warn(m, dt);

@@ -44,6 +44,9 @@ export class RiderBrain {
   stuck = 0; // s since it last got on
   private was: Point = { x: 0, z: 0 }; // where that was
   private detour = 0; // s left of leaving the circle, it got stuck among ruins
+  private aside = 0; // rad, the way he rides off after he hit a car
+  private asideT = 0; // s left of turning there
+  private swayT = Infinity; // s since then
   private route: Route;
 
   constructor(nav: Nav, at: Point, toward: Point, boost: Boost, private rng: () => number = Math.random) {
@@ -101,8 +104,26 @@ export class RiderBrain {
     this.spin = this.side * spin * Math.hypot(vx, vz);
     if (this.dead) return;
     this.mode = "down";
-    this.downT = this.stuck = 0;
+    this.downT = this.stuck = this.asideT = 0;
     this.away = vx || vz ? Math.atan2(vx, vz) : this.yaw;
+  }
+
+  // He hit the vehicle of the player and keeps his wheels: off along its side, swaying. out: away from it, of length 1.
+  glance(out: Point) {
+    const { off, push, keep, time } = U.glance;
+    const nose = { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
+    const across = nose.x * out.z - nose.z * out.x;
+    const side = Math.abs(across) < 0.1 ? (this.rng() < 0.5 ? -1 : 1) : Math.sign(across); // head on: either way
+    this.rideOn();
+    this.aside = Math.atan2(out.z * side + out.x * off, -out.x * side + out.z * off);
+    this.asideT = time;
+    this.swayT = 0;
+    this.speed *= keep;
+    this.push.add(out.x * push, out.z * push);
+  }
+
+  get glancing() {
+    return this.asideT > 0;
   }
 
   // 0..1: how far it lies on its side.
@@ -114,7 +135,7 @@ export class RiderBrain {
     this.x = at.x;
     this.z = at.z;
     this.y = groundAt(at.x, at.z);
-    this.vy = this.spin = this.side = this.lean = this.stuck = this.detour = 0;
+    this.vy = this.spin = this.side = this.lean = this.stuck = this.detour = this.asideT = 0;
     this.push.stop();
     this.yaw = Math.atan2(toward.x - at.x, toward.z - at.z);
     this.mode = "hunt";
@@ -211,6 +232,11 @@ export class RiderBrain {
       to = this.yaw + off;
       if (Math.abs(off) > 1.2 || !sees) this.rideOn(); // past him
     } else if (this.mode === "past") {
+      if (this.asideT > 0) {
+        this.asideT -= dt;
+        to = this.aside;
+        rate = U.glance.turnRate;
+      }
       if ((this.t -= dt) <= 0) this.mode = "hunt";
     } else if (this.mode === "circle") {
       const { at, speed } = this.around(prey, others);
@@ -239,8 +265,11 @@ export class RiderBrain {
     const before = this.yaw;
     if (!this.airborne) this.yaw = turnToward(this.yaw, to, rate * dt);
     const bend = angleDiff(before, this.yaw) / Math.max(dt, 1e-6);
-    const lean = Math.max(-U.lean, Math.min(U.lean, (bend * this.speed) / 28));
-    this.lean += (lean - this.lean) * Math.min(1, 7 * dt);
+    this.swayT += dt;
+    const { wobble, beat, settle } = U.glance;
+    const sway = this.swayT < 2 ? wobble * Math.sin(beat * this.swayT) * Math.exp(-settle * this.swayT) : 0;
+    const lean = Math.max(-U.lean, Math.min(U.lean, (bend * this.speed) / 28 + sway));
+    this.lean += (lean - this.lean) * Math.min(1, (sway ? 14 : 7) * dt);
     this.speed += Math.max(-U.brake * dt, Math.min(U.accel * dt, want - this.speed));
     for (const o of others) {
       if (o === this) continue;
@@ -250,6 +279,7 @@ export class RiderBrain {
       this.x += (ox / d) * (U.apart - d) * 2 * dt;
       this.z += (oz / d) * (U.apart - d) * 2 * dt;
     }
+    this.push.step(this, U.radius, rects, dt);
     this.roll(dt, rects);
   }
 

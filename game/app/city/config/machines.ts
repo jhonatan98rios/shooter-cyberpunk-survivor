@@ -81,7 +81,13 @@ export const URUBU = {
   repath: 0.5,
   lean: 0.55, // rad at most
   gravity: 16, // m/s²: it leaves the ground over a crest
-  hit: { reach: 1.35, height: 1.6, damage: 22, onFoot: 33, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health of somebody in a car; of somebody on foot: two hits kill him at any star; m/s; s before the same one hits him again
+  hit: { reach: 1.35, height: 1.6, damage: 22, onBike: 11, onFoot: 33, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health of a car he drives; of him and of the motorcycle he rides, each; of somebody on foot: two hits kill him at any star; m/s; s before the same one hits him again
+  // He and the vehicle the player drives (machines/car-clash.ts). touch: m between them that count as touching; closing: m/s they come
+  // together at, or nothing happens; knock, kill: m/s of the player's own speed towards him that knock him over, and that kill him at any
+  // star (50 km/h). Slower than that it is his attack: mass in kg of the blow, jolt: m/s it moves the vehicle by at most, arm: how far from its middle it
+  // strikes, as a share of the real distance: less spins it less
+  ram: { touch: 0.25, closing: 2, knock: 5, kill: 14, mass: 180, jolt: 2.5, arm: 0.2 },
+  glance: { off: 0.35, push: 5, keep: 0.8, time: 0.6, turnRate: 5, wobble: 1, beat: 14, settle: 3.5 }, // he bounces off it and rides on: share he turns away from it, along its side; m/s; share of his speed; s, rad/s of that turn; rad he sways, rad/s, 1/s
   clears: 1.1, // m over the ground: from there on it jumps over a car
   crash: 0.35, // of its speed left after it hits a wall
   fall: { drag: 1.3, time: 1.1, lean: 1.45, lying: 0.3 }, // 1/s; s from its death, by a car, to the blast; rad it ends at; m its middle is lifted by when it lies on its side

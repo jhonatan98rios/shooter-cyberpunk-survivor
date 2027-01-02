@@ -225,6 +225,21 @@ export class Car {
     return Math.hypot(Math.max(0, Math.abs(l.x) - this.type.half.x), Math.max(0, Math.abs(l.z) - this.type.half.z));
   }
 
+  // The way straight off the bodywork at p, of length 1.
+  outward(p: P): P {
+    const l = this.toLocal(p);
+    const { x: hx, z: hz } = this.type.half;
+    let x = l.x - Math.max(-hx, Math.min(hx, l.x));
+    let z = l.z - Math.max(-hz, Math.min(hz, l.z));
+    if (x === 0 && z === 0) { // inside: by the nearest side
+      if (hx - Math.abs(l.x) < hz - Math.abs(l.z)) x = l.x < 0 ? -1 : 1;
+      else z = l.z < 0 ? -1 : 1;
+    }
+    const d = Math.hypot(x, z);
+    const [sin, cos] = [Math.sin(this.yaw), Math.cos(this.yaw)];
+    return { x: (x * cos + z * sin) / d, z: (z * cos - x * sin) / d };
+  }
+
   // m/s at which the bodywork ran into a person during the last dt seconds; 0 if it did not. Looks back along
   // the car's movement for the side that reached him: a passing car does not hurt someone who walks into its door.
   // own: m/s, for somebody fast enough to be hurt by his own speed, on a motorcycle. He crashes into parked cars too.

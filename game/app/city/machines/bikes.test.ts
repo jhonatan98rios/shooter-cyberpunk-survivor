@@ -6,6 +6,8 @@ import { fallDamage } from "../cars/bike";
 import { createDriving } from "../cars/driving";
 import { createFleet } from "../cars/fleet";
 import { BIKE, LOOSE_BIKES } from "../config/bikes";
+import type { CarType } from "../config/cars";
+import { OLD_TRUCK } from "../config/cars";
 import { URUBU } from "../config/machines";
 import type { Rect } from "../core/collision";
 import { createHitWorld } from "../core/hits";
@@ -35,6 +37,8 @@ const loader = {
   },
 } as unknown as GLTFLoader;
 
+const TRUCK: CarType = { ...OLD_TRUCK, model: undefined, wreck: undefined }; // not drawn
+
 async function desert() {
   const world = new THREE.Scene();
   const hits = createHitWorld();
@@ -51,7 +55,7 @@ async function desert() {
     player.hurt(damage);
   };
   const fleet = createFleet({
-    world, visitors: [{ type: BIKE, count: LOOSE_BIKES.most }], viewer: camera.position, hits, map: { onKerb: () => false, parkedCars: () => [] }, rects, poles: [], simpleMaterials: false, textureScale: 1, liveShadows: true,
+    world, visitors: [{ type: BIKE, count: LOOSE_BIKES.most }, { type: TRUCK, count: 1 }], viewer: camera.position, hits, map: { onKerb: () => false, parkedCars: () => [] }, rects, poles: [], simpleMaterials: false, textureScale: 1, liveShadows: true,
     onHit() {},
     onCrash: (car, speed) => void (driving.car() === car && !car.broken && offBike(car, speed)),
     onExplode: (car) => void (driving.car() === car && player.kill()),
@@ -59,7 +63,10 @@ async function desert() {
   const driving = createDriving({ camera, fleet, player, movement, rects, onChange() {} });
   const riders = createRiderSquad({
     world, hits, rects, nav: NAV, target: player, feet: () => movement.feet(), fleet: () => fleet, driven: driving.car, dust: null, shine: new THREE.Color(), simpleMaterials: false, liveShadows: true,
-    explode: (at: THREE.Vector3) => void blasts.push(at.clone()), ram: (damage: number) => void rams.push(damage), onKill() {},
+    onCover() {}, explode: (at: THREE.Vector3) => void blasts.push(at.clone()), ram: (damage: number) => {
+      rams.push(damage);
+      if (driving.car()) player.takeDamage(damage);
+    }, onKill() {},
     collide: (car: Car, speed: number) => void (driving.car() === car && offBike(car, speed)),
   } as unknown as MachineOpts);
   await Promise.all([fleet.load(loader), riders.load(loader)]);
@@ -134,6 +141,47 @@ describe("the motorcycle of an Urubu", () => {
     expect(d.driving.enter()).toBe(true);
     d.riders.update(DT);
     expect(d.riders.alive().every((b) => b.order === "free")).toBe(true);
+  });
+  test("they hurt his truck while it stands and while it drives, and none of them falls off or over", async () => {
+    for (const forward of [0, 0.3]) {
+      const d = await desert();
+      for (let i = 0; i < 8; i++) d.riders.spawn({ health: 1, damage: 1 });
+      const truck = d.fleet.spawn(TRUCK, { x: d.player.position.x + 1.5, z: d.player.position.z, yaw: 0 })!;
+      expect(d.driving.enter()).toBe(true);
+      for (let i = 0; i < 200; i++) {
+        d.step(0.1, { ...STILL, forward: truck.speed < 4 ? forward : 0, strafe: forward });
+        expect(d.riders.alive().filter((b) => b.down).length).toBe(0);
+      }
+      expect(d.riders.alive().length).toBe(8);
+      expect(d.rams.length).toBeGreaterThan(4);
+      expect(d.rams.every((n) => n === URUBU.hit.damage)).toBe(true);
+      expect(TRUCK.health - truck.hp).toBeCloseTo(Math.min(TRUCK.health, d.rams.length * URUBU.hit.damage));
+    }
+  });
+  test("run over at 55 km/h an Urubu dies and his motorcycle blows up, however tough he is; at 30 he gets up again", async () => {
+    for (const [kmh, dies] of [[55, true], [30, false]] as const) {
+      const d = await desert();
+      const truck = d.fleet.spawn(TRUCK, { x: d.player.position.x + 1.5, z: d.player.position.z, yaw: 0 })!;
+      expect(d.driving.enter()).toBe(true);
+      d.riders.spawn({ health: 100, damage: 1 });
+      const [b] = d.riders.alive();
+      b.place({ x: truck.x, z: truck.z + 4 }, truck);
+      truck.vz = kmh / 3.6;
+      for (let i = 0; i < 12; i++) d.step(DT);
+      expect([b.dead, b.down]).toEqual([dies, !dies]);
+      d.step(2);
+      expect(d.blasts.length).toBe(dies ? 1 : 0);
+    }
+  });
+  test("they hurt him and his motorcycle, and do not throw him off it", async () => {
+    const d = await desert();
+    d.fleet.spawn(BIKE, { x: d.player.position.x + 1, z: d.player.position.z, yaw: 0 });
+    expect(d.driving.enter()).toBe(true);
+    const bike = d.driving.car()!;
+    for (let i = 0; i < 4; i++) d.riders.spawn({ health: 1, damage: 1 });
+    for (let i = 0; i < 300 && !d.rams.length; i++) d.step(0.1);
+    expect(d.driving.car()).toBe(bike);
+    expect([d.player.hp, bike.hp]).toEqual([d.player.stats.maxHp - URUBU.hit.onBike * d.rams.length, BIKE.health - URUBU.hit.onBike * d.rams.length]);
   });
   test("one shut in among ruins comes again from somewhere else", async () => {
     const d = await desert();
