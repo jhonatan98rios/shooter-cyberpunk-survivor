@@ -37,7 +37,7 @@ describe("Pilot", () => {
   ];
   for (const type of [POLICE_CAR, POLICE_RANGER]) {
     for (const { name, target, facing } of streets) {
-      test(`${type.model.split("/").pop()}, ${name}: stops across the road, right side to the target`, () => {
+      test(`${type.model!.split("/").pop()}, ${name}: stops across the road, right side to the target`, () => {
         const r = come(type, target, facing)!;
         expect(r).not.toBeNull();
         expect(r.t).toBeLessThan(15);

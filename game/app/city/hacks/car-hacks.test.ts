@@ -10,7 +10,7 @@ const CAR_HACK = CAR_HACKS.carHack;
 
 describe("a hacked car", () => {
   for (const type of [PANAMERA, POLICE_CAR, POLICE_RANGER]) {
-    test(`${type.model.split("/").pop()} goes round to its left, for 3 s, and then stops`, () => {
+    test(`${type.model!.split("/").pop()} goes round to its left, for 3 s, and then stops`, () => {
       const car = new Car(type, { x: 0, z: 0, yaw: 0 });
       const hacks = createCarHacks();
       hacks.start(car, CAR_HACK);

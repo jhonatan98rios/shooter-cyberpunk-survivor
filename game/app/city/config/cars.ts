@@ -1,8 +1,10 @@
+import type { Explosion } from "../fx/explosions";
+
 // Car numbers. Units: metres, seconds, radians.
 
 export type CarType = {
-  model: string; // GLB, front +Z, wheels standing on y = 0. Its wheel nodes are called Wheel_FL..., the rest is body
-  wreck: string; // GLB that replaces it once it has blown up, same origin. The node called Fire burns
+  model?: string; // none: somebody else draws it (config/bikes.ts). GLB, front +Z, wheels standing on y = 0. Its wheel nodes are called Wheel_FL..., the rest is body
+  wreck?: string; // GLB that replaces it once it has blown up, same origin. The node called Fire burns
   half: { x: number; z: number }; // half the width and length of the body
   hitbox: readonly { size: readonly [number, number, number]; y: number; z: number }[]; // boxes that stop bullets: hull and cabin
   load?: CarType["hitbox"][number]; // the same for what only some of them carry: the node called Load
@@ -10,6 +12,7 @@ export type CarType = {
   engine: { y: number; z: number }; // m: where the smoke comes out, on the bonnet
   health: number;
   mass: number; // kg: how the blow of a crash is shared
+  inertia?: number; // kg m²: how hard it is to spin. None: as a solid box
   wheelbase: number;
   wheelRadius: number;
   accel: number; // m/s², fades to 0 at maxSpeed
@@ -20,6 +23,15 @@ export type CarType = {
   steer: { max: number; atSpeed: number; rate: number }; // angle of the front wheels standing still and at maxSpeed; rate: 1/s
   scrapeTurn: number; // rad/s: how fast a wall it scrapes turns it parallel
   grip: { road: number; handbrake: number }; // 1/s: how fast a sideways slide dies out
+  explosion?: Explosion; // none: EXPLOSIONS.car
+  // A motorcycle: it leans, falls over and jumps over crests, and the player on it is hit by what is meant for him.
+  bike?: {
+    gravity: number; // m/s²
+    leanRate: number; // 1/s
+    fallRate: number; // 1/s, onto its side
+    crashShare: number; // of the health a crash costs a car
+    fall: { from: number; damage: number; most: number; keep: number; up: number }; // the crash that throws him off
+  };
 };
 
 export const PANAMERA: CarType = {

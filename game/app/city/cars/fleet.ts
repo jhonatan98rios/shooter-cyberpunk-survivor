@@ -5,10 +5,12 @@ import { CARS, type CarType } from "../config/cars";
 import type { Rect } from "../core/collision";
 import { groundAt, groundNormal } from "../core/ground";
 import type { HitWorld } from "../core/hits";
+import { angleDiff } from "../core/math";
 import { simplifyMaterials } from "../core/simple-materials";
 import { radialTexture, shrinkBaked, shrinkTexture } from "../core/textures";
 import { disposeObject } from "../core/three-utils";
 import { KERB_H } from "../config/world";
+import { hop, tilt } from "./bike";
 import { Car, runOverDamage, type Look, type Pose } from "./car";
 import { createDamageFx } from "./damage-fx";
 import { moveCars, type Drivers } from "./motion";
@@ -19,13 +21,13 @@ import type { CityMap } from "../maps/types";
 // there are; every frame the cars in view are written into it. Broken cars use a second set, made from the wreck model.
 // Cars of the types in `visitors` are not parked: they come and go during a run (spawn, remove).
 
-export type Crash = { car: Car; damage: number; push: { x: number; z: number } }; // push: m/s
+export type Crash = { car: Car; speed: number; damage: number; push: { x: number; z: number } }; // speed, push: m/s
 
 export type Fleet = {
   load: (loader: GLTFLoader) => Promise<void>;
   cars: readonly Car[]; // empty until loaded
   ground: (car: Car) => number; // m, how high it stands: on a kerb or not
-  spawn: (type: CarType, pose: Pose) => Car | null; // one more on the street; null when all of its type are in use
+  spawn: (type: CarType, pose: Pose, y?: number) => Car | null; // y: m, when it is in the air. One more on the street; null when all of its type are in use
   remove: (car: Car) => void; // takes one that spawn() gave away again
   reset: () => void; // every parked car back in its place, as new; the others are gone
   update: (dt: number, drivers?: Drivers) => void;
@@ -63,6 +65,8 @@ type Part = { mesh: THREE.InstancedMesh; broken: boolean; offset: THREE.Vector3 
 type Kind = { type: CarType; count: number; parts: Part[]; blob: THREE.InstancedMesh | null; hitGeo: { empty: THREE.BufferGeometry; loaded: THREE.BufferGeometry } };
 
 const UP = new THREE.Vector3(0, 1, 0);
+const AHEAD = new THREE.Vector3(0, 0, 1);
+const LYING = 0.35; // m the bottom of a motorcycle on its side is lifted by
 const VIEW_RADIUS = 6; // m around a car: with room for its shadow
 
 export function createFleet({ world, visitors, viewer, hits, map, rects, poles, simpleMaterials, textureScale, liveShadows, onHit, onCrash, onExplode }: Opts): Fleet {
@@ -75,6 +79,7 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
   const highest = (p: { x: number; z: number }, reach: number) => {
     const best: { car: Car | null; top: number } = { car: null, top: groundAt(p.x, p.z) };
     for (const car of cars) {
+      if (car.lying) continue;
       if (Math.hypot(p.x - car.x, p.z - car.z) > VIEW_RADIUS) continue;
       const ground = heightOf(car);
       const top = car.topAt(p, reach - ground);
@@ -109,6 +114,8 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     box.position.set(car.x, heights.get(car)!, car.z);
     const up = groundNormal(car.x, car.z, car.type.wheelbase / 2);
     box.quaternion.setFromUnitVectors(UP, slope.set(up.x, up.y, up.z)).multiply(turn.setFromAxisAngle(UP, car.yaw)); // as the ground slopes
+    if (car.lean) box.quaternion.multiply(turn.setFromAxisAngle(AHEAD, -car.lean));
+    if (car.lying) box.position.y += LYING;
     box.updateMatrixWorld(); // not in the scene: nothing else does it
   };
 
@@ -156,6 +163,9 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
 
   // Loads the models of a type, with room for `count` cars.
   const addKind = async (loader: GLTFLoader, type: CarType, count: number) => {
+    const boxes = (list: CarType["hitbox"]) => mergeGeometries(list.map((b) => new THREE.BoxGeometry(...b.size).translate(0, b.y, b.z)));
+    const hitGeo = { empty: boxes(type.hitbox), loaded: boxes(type.load ? [...type.hitbox, type.load] : type.hitbox) };
+    if (!type.model || !type.wreck) return void kinds.set(type, { type, count, parts: [], blob: null, hitGeo });
     const textures = new THREE.TextureLoader(loader.manager);
     const [{ scene: whole }, { scene: wreck }, ...colours] = await Promise.all([loader.loadAsync(type.model), loader.loadAsync(type.wreck), ...(type.skins ?? []).map((url) => textures.loadAsync(url))]);
     for (const t of colours) shrinkTexture(t, textureScale);
@@ -196,8 +206,6 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       blob.frustumCulled = false;
       world.add(blob);
     }
-    const boxes = (list: CarType["hitbox"]) => mergeGeometries(list.map((b) => new THREE.BoxGeometry(...b.size).translate(0, b.y, b.z)));
-    const hitGeo = { empty: boxes(type.hitbox), loaded: boxes(type.load ? [...type.hitbox, type.load] : type.hitbox) };
     kinds.set(type, { type, count, parts, blob, hitGeo });
   };
 
@@ -238,9 +246,12 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
       await Promise.all([...[...counts].map(([type, count]) => addKind(loader, type, count)), ...visitors.map((v) => addKind(loader, v.type, v.count))]);
       for (const { type, pose, look } of places) parked.add(add(type, pose, look));
     },
-    spawn(type, pose) {
+    spawn(type, pose, y) {
       const kind = kinds.get(type);
-      return kind && cars.filter((c) => c.type === type).length < kind.count ? add(type, pose) : null;
+      if (!kind || cars.filter((c) => c.type === type).length >= kind.count) return null;
+      const car = add(type, pose);
+      if (y !== undefined) heights.set(car, Math.max(y, under(car)));
+      return car;
     },
     remove,
     reset() {
@@ -255,9 +266,16 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     update(dt, drivers) {
       dt = Math.min(dt, 0.05);
       time += dt;
+      const bikes = cars.filter((c) => c.type.bike).map((car) => ({ car, yaw: car.yaw }));
       for (const car of moveCars(dt, cars, solids.flat(), drivers, onCrash)) {
+        if (car.type.bike) continue;
         const y = heights.get(car)!;
         heights.set(car, y + (under(car) - y) * (1 - Math.exp(-14 * dt)));
+        place(car);
+      }
+      for (const { car, yaw } of bikes) {
+        heights.set(car, hop(car, heights.get(car)!, under(car), dt));
+        tilt(car, angleDiff(yaw, car.yaw), dt);
         place(car);
       }
       // a car broken by one of these explosions blows up in the next frame
@@ -279,18 +297,20 @@ export function createFleet({ world, visitors, viewer, hits, map, rects, poles, 
     },
     pushOut(p, radius, slide, reach = 0) {
       let hit = false;
-      for (const car of cars) if (heightOf(car) + car.hullTop > reach) hit = car.pushOut(p, radius, slide) || hit;
+      for (const car of cars) if (!car.lying && heightOf(car) + car.hullTop > reach) hit = car.pushOut(p, radius, slide) || hit;
       return hit;
     },
     under: (p, reach) => highest(p, reach).car,
     floor: (p, reach) => highest(p, reach).top,
     block(p, radius) {
-      for (const car of cars) if (!car.moving) car.pushOut(p, radius);
+      for (const car of cars) if (!car.moving && !car.lying) car.pushOut(p, radius);
     },
     runOver(p, radius, dt, own) {
       for (const car of cars) {
-        const damage = runOverDamage(car.impact(p, radius, dt, own));
-        if (damage > 0) return { car, damage, push: car.shove(p) };
+        if (car.lying) continue;
+        const speed = car.impact(p, radius, dt, own);
+        const damage = runOverDamage(speed);
+        if (damage > 0) return { car, speed, damage, push: car.shove(p) };
       }
       return null;
     },

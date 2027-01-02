@@ -14,7 +14,7 @@ export type Drivers = ReadonlyMap<Car, Pedals>; // the cars with somebody at the
 // onCrash: a car hit another one or a wall at `speed` (m/s), fast enough to be damaged; it has already lost the health. wall: not another car.
 export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], drivers: Drivers = new Map(), onCrash?: (car: Car, speed: number, wall: boolean) => void): Set<Car> {
   const damage = (car: Car, speed: number, wall = false) => {
-    const lost = crashDamage(speed);
+    const lost = crashDamage(speed) * (car.type.bike?.crashShare ?? 1);
     if (lost === 0) return;
     car.takeDamage(lost);
     onCrash?.(car, speed, wall);
@@ -27,9 +27,10 @@ export function moveCars(dt: number, cars: readonly Car[], rects: Rect[], driver
     const touched = new Set(active); // with the ones they hit, which move from now on
     const done = new Set<Car>(); // each pair once
     for (const car of active) {
+      if (car.lying) continue;
       done.add(car);
       for (const other of cars) {
-        const speed = done.has(other) ? null : crash(car, other);
+        const speed = done.has(other) || other.lying ? null : crash(car, other);
         if (speed === null) continue;
         touched.add(other);
         damage(car, speed);

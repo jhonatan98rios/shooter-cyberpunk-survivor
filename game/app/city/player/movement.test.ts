@@ -99,7 +99,7 @@ describe("Movement with the super jump", () => {
     expect(m.position()[1]).toBeGreaterThan(-4.01 + PLAYER.radius);
   });
   for (const type of [PANAMERA, POLICE_CAR, POLICE_RANGER]) {
-    test(`he clears a ${type.model.split("/").pop()} running, without being pushed aside`, () => {
+    test(`he clears a ${type.model!.split("/").pop()} running, without being pushed aside`, () => {
       const { m, go } = setup(type);
       go(0.3, RUN);
       expect(m.jump()).toBe(true);

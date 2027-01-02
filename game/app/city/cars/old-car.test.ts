@@ -11,7 +11,7 @@ const read = (url: string) => {
 
 // The models (art/buildings/export_suburb.py, art/cars/build_wreck.py), read without a browser.
 describe.each([["old car", OLD_CAR], ["old truck", OLD_TRUCK]] as [string, CarType][])("the model of the %s", (_, type) => {
-  const { bytes, gltf } = read(type.model);
+  const { bytes, gltf } = read(type.model!);
   const nodes = gltf.nodes as Node[];
   const box = (n: Node, axis: number) => (["min", "max"] as const).map((key) => gltf.accessors[gltf.meshes[n.mesh!].primitives[0].attributes.POSITION][key][axis] + (n.translation?.[axis] ?? 0));
 
@@ -45,7 +45,7 @@ describe.each([["old car", OLD_CAR], ["old truck", OLD_TRUCK]] as [string, CarTy
     for (const url of type.skins!) expect(readFileSync(`public${url}`).length).toBeLessThan(200_000);
   });
   test("its wreck burns", () => {
-    expect((read(type.wreck).gltf.nodes as Node[]).map((n) => n.name).sort()).toEqual(["Fire", "Wreck"]);
+    expect((read(type.wreck!).gltf.nodes as Node[]).map((n) => n.name).sort()).toEqual(["Fire", "Wreck"]);
   });
 });
 

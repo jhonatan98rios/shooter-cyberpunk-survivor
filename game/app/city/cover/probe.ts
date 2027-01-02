@@ -25,7 +25,7 @@ export function createCover({ cars, ground = () => 0, ignore = () => null }: Opt
     let share = Infinity; // of the way from `from` to `to`
     let car: Car | null = null;
     for (const c of cars) {
-      if (c === skip) continue;
+      if (c === skip || c.lying) continue;
       // far from the line: most of them
       const k = flat2 > 0 ? Math.min(1, Math.max(0, ((c.x - from.x) * dx + (c.z - from.z) * dz) / flat2)) : 0;
       const reach = c.type.half.x + c.type.half.z;

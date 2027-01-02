@@ -37,6 +37,10 @@ export class Car {
   yawRate = 0; // rad/s a crash spins it at, on top of the steering
   loose = 0; // s left with little grip after a crash
   hp = 0;
+  lean = 0; // rad, positive to its left (cars/bike.ts)
+  lying = false; // on its side on the ground: nothing runs into it
+  airborne = false;
+  lift = 0; // m/s, up
   occupied = false; // somebody else is in it: the player cannot steal it
   private exploded = false;
 
@@ -51,7 +55,8 @@ export class Car {
   // Back to its parking place, as new.
   reset() {
     Object.assign(this, this.home);
-    this.vx = this.vz = this.steer = this.spin = this.yawRate = this.loose = 0;
+    this.vx = this.vz = this.steer = this.spin = this.yawRate = this.loose = this.lean = this.lift = 0;
+    this.lying = this.airborne = false;
     this.hp = this.type.health;
     this.exploded = false;
   }
@@ -72,7 +77,7 @@ export class Car {
   // kg m²: how hard it is to spin, as a solid box.
   get inertia() {
     const { x, z } = this.type.half;
-    return (this.type.mass * (x * x + z * z)) / 3;
+    return this.type.inertia ?? (this.type.mass * (x * x + z * z)) / 3;
   }
 
   // m/s of the point of the car that is at p.
@@ -103,7 +108,12 @@ export class Car {
 
   // One short step (motion.ts). pedals: null with nobody at the wheel.
   drive(dt: number, pedals: Pedals | null) {
-    const { throttle, steer, handbrake, fullLock } = this.broken || !pedals ? PARKED : pedals;
+    if (this.airborne) { // no wheel on the ground
+      this.x += this.vx * dt;
+      this.z += this.vz * dt;
+      return;
+    }
+    const { throttle, steer, handbrake, fullLock } = this.broken || this.lying || !pedals ? PARKED : pedals;
     const t = this.type;
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
