@@ -284,9 +284,10 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         }
         b.update(dt, { prey, sees: m.sees && target.alive, others, rects });
         if (!b.dead && !b.down) {
-          if (target.alive && m.hitT <= 0) runInto(m);
+          if (target.alive && m.hitT <= 0 && !opts.driven()?.type.bike) runInto(m); // two motorcycles crash, below
           const crash = b.low ? fleet.runOver(b, U.radius, dt, b.velocity) : null;
           if (crash) {
+            opts.collide(crash.car, crash.speed);
             if (hurt(m, crash.damage, false)?.killed) throwOff(m, crash.push);
             b.knockDown(crash.push); // he who lives holds on to it
           }

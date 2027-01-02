@@ -32,6 +32,7 @@ export type MachineOpts = {
   driven: () => Car | null; // the car he sits in
   explode: (at: THREE.Vector3, kind: Explosion) => void;
   ram: (damage: number, push: { x: number; z: number }) => void; // one of them drove into him
+  collide: (car: Car, speed: number) => void; // one on a motorcycle crashed into it, m/s
   onKill: (xp: number) => void;
   dust: Dust | null; // null where there is no sand
   shine: THREE.Color; // of the highlight

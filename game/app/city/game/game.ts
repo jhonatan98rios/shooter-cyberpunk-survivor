@@ -22,7 +22,8 @@ import { createStance } from "../player/stance";
 import { statsAt, weaponAt, type PlayerStats } from "../player/stats";
 import { createBuildings } from "../buildings/buildings";
 import type { Car } from "../cars/car";
-import { driverDamage } from "../cars/crash";
+import { fallDamage } from "../cars/bike";
+import { crashDamage, driverDamage } from "../cars/crash";
 import { createDriving } from "../cars/driving";
 import { createFleet } from "../cars/fleet";
 import { playBlast } from "../weapons/sounds";
@@ -278,6 +279,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       blast: ({ damage, push }, onlyPlayer) => {
         if (driving.car()) {
           if (onlyPlayer) player.takeDamage(damage); // goes to the car; any other explosion has already hurt it
+          else if (driving.car()?.type.bike && damage > 0) blowUp(() => player.hurt(damage));
           return;
         }
         if (dash.active()) return;
@@ -409,6 +411,11 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     fleet: () => fleet,
     driven: () => driving.car(),
     onBossDown: () => director.bossDown(),
+    collide: (car, speed) => {
+      if (driving.car() !== car || !car.type.bike) return;
+      car.takeDamage(crashDamage(speed) * car.type.bike.crashShare);
+      if (!car.broken) offBike(car, speed);
+    },
     ram: (damage, push) => {
       if (driving.car()) return player.takeDamage(damage); // goes to the car
       if (dash.active()) return;
@@ -431,7 +438,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     onCrash: (car, speed, wall) => {
       if (wall) buildings.ram(car, speed);
-      if (driving.car() === car && !car.broken) player.hurt(driverDamage(speed)); // a broken one blows up with him inside
+      if (driving.car() !== car || car.broken) return; // a broken one blows up with him inside
+      if (car.type.bike) offBike(car, speed);
+      else player.hurt(driverDamage(speed));
     },
     onExplode: (car, at) => {
       patrols.exploded(car);
@@ -439,6 +448,12 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
       if (driving.car() === car) blowUp(() => player.kill());
     },
   });
+  const offBike = (car: Car, speed: number) => {
+    const damage = fallDamage(car, speed);
+    if (damage === null) return;
+    driving.fall();
+    player.hurt(damage);
+  };
   const look = new THREE.Vector3();
   const patrols = createPatrols({
     fleet, rects, nav: map.nav,
@@ -504,9 +519,9 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     const driven = driving.car();
     const near = driven || !player.alive ? null : fleet.nearest(camera.position);
     const car = driven ?? (shotT > 0 ? shot : null) ?? near;
-    const next = car && { hp: Math.ceil(car.hp), maxHp: car.type.health, driving: !!driven, canEnter: !!near, kmh: driven ? Math.round(Math.abs(car.speed) * 3.6) : 0 };
+    const next = car && { hp: Math.ceil(car.hp), maxHp: car.type.health, driving: !!driven, canEnter: !!near, kmh: driven ? Math.round(Math.abs(car.speed) * 3.6) : 0, bike: !!car.type.bike };
     const now = hud.get().car;
-    if (next?.hp !== now?.hp || next?.driving !== now?.driving || next?.canEnter !== now?.canEnter || next?.kmh !== now?.kmh) hud.set({ car: next });
+    if (next?.hp !== now?.hp || next?.driving !== now?.driving || next?.canEnter !== now?.canEnter || next?.kmh !== now?.kmh || next?.bike !== now?.bike) hud.set({ car: next });
   };
 
   const showBoss = () => {

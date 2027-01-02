@@ -8,7 +8,7 @@ export const BIKE: CarType = {
   half: { x: 0.42, z: 1.07 },
   hitbox: [{ size: [0.7, 1, 2.1], y: 0.6, z: 0 }],
   engine: { y: 0.5, z: 0.1 },
-  health: 300, // the player has 100 and is hit by the same shots
+  health: 300, // the player starts with 150 and is hit by the same shots
   mass: 260,
   inertia: 600, // more than it would have: a knock does not turn it round and round
   wheelbase: URUBU.axles,

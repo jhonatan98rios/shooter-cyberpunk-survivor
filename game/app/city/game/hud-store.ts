@@ -16,7 +16,7 @@ export type Mode = "orbit" | "fps";
 export type Status = "loading" | "ready" | "error";
 
 // The car that matters now: the one he drives, else the one he has just shot, else the one he could get into.
-export type CarHud = { hp: number; maxHp: number; driving: boolean; canEnter: boolean; kmh: number };
+export type CarHud = { hp: number; maxHp: number; driving: boolean; canEnter: boolean; kmh: number; bike: boolean };
 
 // A big enemy with a bar of its own at the top. incoming: on its way.
 export type BossHud = { name: string; hp: number; maxHp: number; incoming: boolean };

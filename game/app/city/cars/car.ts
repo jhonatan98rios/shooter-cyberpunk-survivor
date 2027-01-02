@@ -120,7 +120,8 @@ export class Car {
     let v = this.speed;
     let side = this.vx * cos - this.vz * sin; // towards the car's left
 
-    const toZero = (by: number) => Math.sign(v) * Math.max(0, Math.abs(v) - by * dt);
+    const slower = (u: number, by: number) => Math.sign(u) * Math.max(0, Math.abs(u) - by * dt);
+    const toZero = (by: number) => slower(v, by);
     if (throttle * v < 0) v = toZero(t.brake * Math.abs(throttle)); // against the movement: brake
     else if (throttle > 0) v = Math.max(v, Math.min(t.maxSpeed, v + t.accel * throttle * (1 - v / t.maxSpeed) * dt));
     else if (throttle < 0) v = Math.min(v, Math.max(-t.reverseSpeed, v + t.accel * throttle * dt));
@@ -128,6 +129,7 @@ export class Car {
     if (handbrake) v = toZero(t.brake * 0.4);
     const slip = handbrake ? 1 : this.loose / CRASH.loose.time; // after a crash the grip comes back little by little
     side *= Math.exp(-(t.grip.road + (t.grip.handbrake - t.grip.road) * slip) * dt);
+    if (this.lying) side = slower(side, t.brake * 0.4); // it scrapes along whichever way it lies
     this.loose = Math.max(0, this.loose - dt);
     if (Math.abs(side) < 0.02) side = 0;
 

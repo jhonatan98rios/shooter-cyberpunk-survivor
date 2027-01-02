@@ -210,6 +210,7 @@ export const CHASE_CAMERA = {
   speedBack: 4, // m farther back at full speed
   lookAhead: 3.5, // m in front of the car that the camera aims at
   turnRate: 4, // 1/s: how fast it swings behind the car
+  hopRate: 5, // 1/s: how fast it follows a motorcycle up and down
   lookReturn: 1.5, // 1/s: how fast a look to the side with the mouse goes back while driving
   wallGap: 0.5, // m kept from a building
 } as const;
