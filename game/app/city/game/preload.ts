@@ -1,3 +1,4 @@
+import { LOOSE_BIKES } from "../config/bikes";
 import { DESTRUCTIBLE } from "../config/buildings";
 import { PANAMERA, type CarType } from "../config/cars";
 import { DRONES } from "../config/drones";
@@ -20,7 +21,7 @@ const AT_ONCE = 4;
 export const gameFiles = (lots: readonly Lot[], parked: readonly CarType[] = [PANAMERA], foes: Foes = POLICE): string[] => [
   ...new Set([
     ...[...PATROL.cars.map((c) => c.type), ...parked].flatMap((t) => [t.model, t.wreck, ...(t.skins ?? [])]).filter((f) => f !== undefined),
-    ...foes.tiers.flat().flatMap((t) => (!isMachine(t) ? [t.model] : t === "robot" ? [ROBOT.model] : URUBU.models)),
+    ...foes.tiers.flat().flatMap((t) => (!isMachine(t) ? [t.model] : t === "robot" ? [ROBOT.model] : [...URUBU.models, LOOSE_BIKES.rider])),
     ...(foes.boss ? [BOSS.model] : []),
     ...lots.map((l) => `/3D/${ASSETS[l.asset].file}.glb`),
     ...Object.entries(DESTRUCTIBLE).filter(([asset]) => lots.some((l) => l.asset === asset)).map(([, t]) => t.model),

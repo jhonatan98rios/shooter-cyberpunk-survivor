@@ -30,6 +30,7 @@ import { createWeapon } from "../weapons/weapon";
 import { createSquad } from "../enemies/squad";
 import type { EnemyType } from "../enemies/types";
 import { BUILDINGS } from "../config/buildings";
+import { BIKE, LOOSE_BIKES } from "../config/bikes";
 import { CARS } from "../config/cars";
 import { ENEMIES, isMachine, peopleOf } from "../config/enemies";
 import { PATROL } from "../config/patrols";
@@ -391,7 +392,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     }
     for (const { body } of squad.standing()) dust.trail(body, body.getWorldPosition(look), DUST.walker);
     for (const car of fleet.cars) {
-      if (!car.moving) continue;
+      if (!car.moving || car.type.bike) continue; // the motorcycles raise theirs themselves
       for (const side of [-1, 1]) dust.trail(wheelOf(car, side), car.toWorld({ x: side * car.type.half.x * 0.8, z: -car.type.wheelbase / 2 }), DUST.car);
     }
     dust.update(Math.min(dt, 0.05), camera);
@@ -423,7 +424,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
   let shot: Car | null = null; // the car the player shot last: its health bar is up for a moment
   let shotT = 0;
   const fleet = createFleet({
-    world: scene, visitors: PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), viewer: camera.position, hits, map, rects, poles, simpleMaterials: quality.simpleMaterials, textureScale: quality.textureScale, liveShadows: quality.shadows === "live",
+    world: scene, visitors: [...PATROL.cars.map(({ type }) => ({ type, count: PATROL.pool })), ...(tiers.flat().some((one) => isMachine(one) && one === "urubu") ? [{ type: BIKE, count: LOOSE_BIKES.most }] : [])], viewer: camera.position, hits, map, rects, poles, simpleMaterials: quality.simpleMaterials, textureScale: quality.textureScale, liveShadows: quality.shadows === "live",
     onHit: (car) => {
       shot = car;
       shotT = CARS.shownTime;
@@ -434,7 +435,7 @@ export function createGame(container: HTMLElement, hud: HudStore, options: GameO
     },
     onExplode: (car, at) => {
       patrols.exploded(car);
-      weapon.explode(at, EXPLOSIONS.car);
+      weapon.explode(at, car.type.explosion ?? EXPLOSIONS.car);
       if (driving.car() === car) blowUp(() => player.kill());
     },
   });

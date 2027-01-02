@@ -3,7 +3,6 @@ import type { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DUST } from "../config/dust";
 import { URUBU as U } from "../config/machines";
 import { noiseSource, playSound } from "../core/audio";
-import { groundAt } from "../core/ground";
 import { createHighlight, materialsOf, type Highlight } from "../core/highlight";
 import type { HitResult } from "../core/hits";
 import { disposeObject, type WarmItem } from "../core/three-utils";
@@ -11,7 +10,9 @@ import type { Boost } from "../enemies/enemy";
 import { hasLineOfSight } from "../enemies/nav";
 import { spawnPoint } from "../enemies/spawn";
 import type { Mark } from "../player/optics";
-import { boxesOf, darkSpot, loadMachine, type MachineOpts } from "./parts";
+import { createBikes } from "./bikes";
+import { createHeadlight } from "./headlight";
+import { boxesOf, darkSpot, engineNote, layMotorcycle, loadMachine, type MachineOpts } from "./parts";
 import { RiderBrain } from "./rider-brain";
 import { Thrown } from "./thrown";
 
@@ -31,12 +32,9 @@ export type Riders = {
   dispose: () => void;
 };
 
-const LIGHT = { front: { y: 0.98, z: 0.67, size: 0.13, color: 0xfff0c8, gain: 4 }, back: { y: 0.87, z: -0.96, size: 0.07, color: 0xff1a10, gain: 2.5 } };
-const BEAM = { length: 11, radius: 2.4, opacity: 0.07, color: 0xffe2b0 };
-
 type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; rider: THREE.Object3D[]; look: number };
 type Body = { root: THREE.Group; look: number }; // a rider without his motorcycle, around his middle
-type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number; lostT: number };
+type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number; lostT: number; shot: boolean }; // shot: dead, and not by a car
 
 export function createRiderSquad(opts: MachineOpts): Riders {
   const { world, rects, nav, target, hits, explode, onKill, shine } = opts;
@@ -46,27 +44,14 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const idle: View[] = [];
   let thrown: { flight: Thrown; body: Body }[] = [];
   const idleBodies: Body[] = [];
+  const bikes = createBikes(opts);
   let made = 0;
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const bodyGeo = boxesOf([U.body]);
   const headGeo = new THREE.SphereGeometry(U.head.radius, 8, 6);
   const spot = opts.liveShadows ? null : darkSpot(1.5, 3);
 
-  // The headlight is the warning: a bright lamp and a cone of dust in front of it.
-  const lights = new THREE.Group();
-  for (const { y, z, size, color, gain } of [LIGHT.front, LIGHT.back]) {
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(size, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(gain), toneMapped: false, fog: false }));
-    lamp.position.set(0, y, z);
-    lights.add(lamp);
-  }
-  const beamGeo = new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2); // from its tip along +Z
-  const reach = beamGeo.getAttribute("position");
-  beamGeo.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: reach.count }, (_, i) => Array(3).fill(1 - reach.getZ(i))).flat(), 3));
-  const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: BEAM.color, vertexColors: true, transparent: true, opacity: BEAM.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  beam.position.set(0, LIGHT.front.y, LIGHT.front.z);
-  beam.rotation.x = 0.06;
-  beam.scale.set(BEAM.radius, BEAM.radius, BEAM.length);
-  lights.add(beam);
+  const lights = createHeadlight(); // the warning
 
   const prey = { x: 0, z: 0, vx: 0, vz: 0 };
   const chest = new THREE.Vector3();
@@ -93,13 +78,13 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     return { root, look: kind };
   }
 
-  // Off he goes, and the motorcycle falls without him.
-  function throwOff({ brain: b, view }: Member, shove: { x: number; z: number }) {
+  // Off he goes, and the motorcycle falls without him. up: m/s
+  function throwOff({ brain: b, view }: Member, shove: { x: number; z: number }, up?: number) {
     const i = idleBodies.findIndex((q) => q.look === view.look);
     const body = i < 0 ? makeBody(view.look) : idleBodies.splice(i, 1)[0];
     at.copy(middles[view.look]);
     at.z += U.middle;
-    thrown.push({ body, flight: new Thrown(view.root.localToWorld(at), view.root.quaternion, b.velocity, shove) });
+    thrown.push({ body, flight: new Thrown(view.root.localToWorld(at), view.root.quaternion, b.velocity, shove, up) });
     view.rider.forEach((o) => (o.visible = false));
     world.add(body.root);
   }
@@ -164,15 +149,23 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     idle.push(m.view);
   }
 
+  // Dead, but not by a car: he falls off, and his motorcycle stays for whoever takes it.
+  function leaveBike(m: Member) {
+    throwOff(m, { x: 0, z: 0 }, U.thrown.shotUp);
+    bikes.drop(m.brain);
+    remove(m);
+    members.splice(members.indexOf(m), 1);
+  }
+
+  // By a bullet, a blast or a hack.
+  function shoot(m: Member, amount: number, head: boolean) {
+    const r = hurt(m, amount, head);
+    if (r?.killed) m.shot = true;
+    return r;
+  }
+
   function sync({ brain: b, view: { root } }: Member, share: number) {
-    const [dx, dz] = [(Math.sin(b.yaw) * U.axles) / 2, (Math.cos(b.yaw) * U.axles) / 2];
-    const [ahead, behind] = [groundAt(b.x + dx, b.z + dz), groundAt(b.x - dx, b.z - dz)];
-    // on its side it lies along the slope
-    const across = b.lying && Math.atan2(groundAt(b.x + dz, b.z - dx) - groundAt(b.x - dz, b.z + dx), U.axles);
-    const pitch = b.airborne ? root.rotation.x : -Math.atan2(ahead - behind, U.axles);
-    root.position.set(b.x, (b.airborne ? b.y : (ahead + behind) / 2) + b.lying * U.fall.lying, b.z);
-    root.rotation.set(root.rotation.x + (pitch - root.rotation.x) * share, b.yaw, across * b.lying - b.lean);
-    root.updateMatrixWorld();
+    layMotorcycle(root, b, share);
   }
 
   // Where he is and how fast he goes, on foot or in a car.
@@ -215,7 +208,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     });
   }
 
-  // The engines of the two nearest, higher the faster they go and as they come closer. In short pieces, so a pause silences them.
+  // The engines of the two nearest, higher the faster they go and as they come closer.
   let engineT = 0;
   let last = new WeakMap<RiderBrain, number>();
   function engines(dt: number) {
@@ -228,17 +221,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       last.set(b, far);
       if (far > E.far) continue;
       const pitch = (48 + b.speed * 4.2) * (1 + Math.max(-0.12, Math.min(0.12, closing / 180)));
-      playSound(E.gain * Math.min(1, E.near / far), E.every * 1.7, (a, out, t) => {
-        const o = a.createOscillator();
-        o.type = "sawtooth";
-        o.frequency.value = pitch + Math.random() * 5;
-        const lp = a.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = b.mode === "charge" ? 1500 : 800;
-        o.connect(lp).connect(out);
-        o.start(t);
-        o.stop(t + E.every * 1.7);
-      });
+      engineNote(pitch, E.gain * Math.min(1, E.near / far), b.mode === "charge" ? 1500 : 800);
     }
   }
 
@@ -250,12 +233,15 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       idleBodies.push(body);
     }
     thrown = [];
+    bikes.clear();
     last = new WeakMap();
   };
 
   return {
     async load(loader) {
-      models.push(...(await Promise.all(U.models.map((file) => loadMachine(loader, file, opts)))));
+      const [loaded] = await Promise.all([Promise.all(U.models.map((file) => loadMachine(loader, file, opts))), bikes.load(loader)]);
+      models.push(...loaded);
+      bikes.setModel(models[0]); // both ride the same one
       for (const m of models) {
         const box = new THREE.Box3();
         for (const o of ridersOf(m)) box.expandByObject(o);
@@ -265,11 +251,11 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     },
     spawn(boost) {
       if (!models.length) return;
-      const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0, lostT: 0 };
+      const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0, lostT: 0, shot: false };
       m.view.lights.visible = true;
       m.view.rider.forEach((o) => (o.visible = true));
-      hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => hurt(m, amount, false) });
-      hits.addHitbox(m.view.head, { part: "head", applyDamage: (amount) => hurt(m, amount, true) });
+      hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => shoot(m, amount, false) });
+      hits.addHitbox(m.view.head, { part: "head", applyDamage: (amount) => shoot(m, amount, true) });
       world.add(m.view.root);
       members.push(m);
       sync(m, 1);
@@ -279,6 +265,10 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       const fleet = opts.fleet();
       const others = members.filter((m) => !m.brain.dead).map((m) => m.brain);
       for (const m of [...members]) {
+        if (m.shot) {
+          leaveBike(m);
+          continue;
+        }
         const b = m.brain;
         m.hitT -= dt;
         if (!b.dead) {
@@ -310,6 +300,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         explode(at.set(b.x, b.y + 0.6, b.z), U.explosion);
       }
       fly(dt);
+      bikes.update(dt);
       engines(dt);
     },
     alive: () => members.filter((m) => !m.brain.dead).map((m) => m.brain),
@@ -322,10 +313,11 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       const two = models.map(makeView);
       idle.push(...two);
       idleBodies.push(...models.map((_, kind) => makeBody(kind)));
-      return two.map((v) => ({ object: v.root })); // the bodies are drawn with the same materials
+      return [...two.map((v) => v.root), ...bikes.prewarm()].map((object) => ({ object })); // the bodies are drawn with the same materials
     },
     dispose() {
       clear();
+      bikes.dispose();
       models.forEach(disposeObject);
       disposeObject(lights);
       if (spot) disposeObject(spot);

@@ -131,7 +131,7 @@ describe("an Urubu", () => {
 
 describe("a rider thrown off", () => {
   const fly = (own: { x: number; z: number }, shove: { x: number; z: number }, dt = DT, rects = RECTS) => {
-    const f = new Thrown({ x: 0, y: 0.97, z: 330 }, new THREE.Quaternion(), own, shove, mulberry32(3));
+    const f = new Thrown({ x: 0, y: 0.97, z: 330 }, new THREE.Quaternion(), own, shove, undefined, mulberry32(3));
     let top = 0;
     for (let t = 0; t < 3; t += dt) {
       f.update(dt, rects);
@@ -153,7 +153,7 @@ describe("a rider thrown off", () => {
   test("gets over every parked car he rides into the side of", () => {
     for (const type of [OLD_CAR, OLD_TRUCK, PANAMERA, POLICE_CAR, POLICE_RANGER]) {
       const car = new Car(type, { x: 0, z: 0, yaw: 0 });
-      const f = new Thrown({ x: type.half.x + URUBU.radius, y: 0.97, z: 0 }, new THREE.Quaternion(), { x: -URUBU.cruise, z: 0 }, { x: 0, z: 0 }, mulberry32(3));
+      const f = new Thrown({ x: type.half.x + URUBU.radius, y: 0.97, z: 0 }, new THREE.Quaternion(), { x: -URUBU.cruise, z: 0 }, { x: 0, z: 0 }, undefined, mulberry32(3));
       for (let t = 0; t < 3; t += DT) {
         f.update(DT, []);
         if (!f.rests && car.hullTop > f.y) car.pushOut(f, URUBU.thrown.radius);

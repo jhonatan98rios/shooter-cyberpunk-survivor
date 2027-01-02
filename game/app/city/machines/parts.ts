@@ -4,7 +4,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Fleet } from "../cars/fleet";
 import type { Car } from "../cars/car";
 import type { Rect } from "../core/collision";
-import { groundNormal } from "../core/ground";
+import { URUBU } from "../config/machines";
+import { playSound } from "../core/audio";
+import { groundAt, groundNormal } from "../core/ground";
 import type { HitWorld } from "../core/hits";
 import { simplifyMaterials } from "../core/simple-materials";
 import type { Target } from "../core/target";
@@ -76,4 +78,33 @@ export function layOnGround(root: THREE.Object3D, x: number, z: number, yaw: num
   const n = groundNormal(x, z, across);
   slope.setFromUnitVectors(up, normal.set(n.x, n.y, n.z)).multiply(heading.setFromAxisAngle(up, yaw));
   root.quaternion.slerp(slope, share);
+}
+
+// A motorcycle with both wheels on the slope, in the air, or on its side. lying: 0..1. share: 0..1, how much of the way it turns now.
+export function layMotorcycle(root: THREE.Object3D, b: { x: number; y: number; z: number; yaw: number; lean: number; lying: number; airborne: boolean }, share: number) {
+  const { axles, fall } = URUBU;
+  const [dx, dz] = [(Math.sin(b.yaw) * axles) / 2, (Math.cos(b.yaw) * axles) / 2];
+  const [ahead, behind] = [groundAt(b.x + dx, b.z + dz), groundAt(b.x - dx, b.z - dz)];
+  // on its side it lies along the slope
+  const across = b.lying && Math.atan2(groundAt(b.x + dz, b.z - dx) - groundAt(b.x - dz, b.z + dx), axles);
+  const pitch = b.airborne ? root.rotation.x : -Math.atan2(ahead - behind, axles);
+  root.position.set(b.x, (b.airborne ? b.y : (ahead + behind) / 2) + b.lying * fall.lying, b.z);
+  root.rotation.set(root.rotation.x + (pitch - root.rotation.x) * share, b.yaw, across * b.lying - b.lean);
+  root.updateMatrixWorld();
+}
+
+// A moment of an engine. In short pieces, so a pause silences it. cut: Hz, above it is muffled.
+export function engineNote(pitch: number, gain: number, cut: number) {
+  const { every } = URUBU.engine;
+  playSound(gain, every * 1.7, (a, out, t) => {
+    const o = a.createOscillator();
+    o.type = "sawtooth";
+    o.frequency.value = pitch + Math.random() * 5;
+    const lp = a.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = cut;
+    o.connect(lp).connect(out);
+    o.start(t);
+    o.stop(t + every * 1.7);
+  });
 }

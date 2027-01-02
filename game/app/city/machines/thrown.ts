@@ -3,7 +3,7 @@ import { URUBU } from "../config/machines";
 import { resolveCircle, type Rect } from "../core/collision";
 import { groundAt, groundNormal } from "../core/ground";
 
-// A rider a car threw off his motorcycle: he flies, turns over, lands, slides and lies on his side. He has no skeleton
+// A rider who is off his motorcycle, thrown by a car or shot: he flies, turns over, lands, slides and lies on his side. He has no skeleton
 // (art/desert/ride.py), so he stays as he sat. Pure: riders.ts draws him. x, y, z: the middle of his body.
 
 const T = URUBU.thrown;
@@ -29,8 +29,8 @@ export class Thrown {
   private readonly axis = new THREE.Vector3();
   private readonly rate: number; // rad/s
 
-  // own: m/s, how fast he rode. shove: m/s, of the car.
-  constructor(at: P, from: THREE.Quaternion, own: { x: number; z: number }, shove: { x: number; z: number }, rng: () => number = Math.random) {
+  // own: m/s, how fast he rode. shove: m/s, of the car. up: m/s
+  constructor(at: P, from: THREE.Quaternion, own: { x: number; z: number }, shove: { x: number; z: number }, up: number = T.up, rng: () => number = Math.random) {
     this.x = at.x;
     this.y = at.y;
     this.z = at.z;
@@ -38,7 +38,7 @@ export class Thrown {
     this.vx = own.x * T.own + shove.x * T.shove;
     this.vz = own.z * T.own + shove.z * T.shove;
     const speed = Math.hypot(this.vx, this.vz);
-    this.vy = T.up + speed * T.upPerSpeed;
+    this.vy = up + speed * T.upPerSpeed;
     this.axis.set(this.vz, (rng() - 0.5) * speed, -this.vx); // head over heels the way he flies, never quite straight
     if (speed < 1e-3) this.axis.set(1, 0, 0);
     this.axis.normalize();
