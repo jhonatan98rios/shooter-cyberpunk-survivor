@@ -11,7 +11,8 @@ export type Clash = {
   out: Point; // away from the bodywork, where they touch
 };
 
-export function clash(car: Car, b: Point & { velocity: Point }, dt: number): Clash | null {
+// steady: he only rides next to it, so whoever steers into him is the player.
+export function clash(car: Car, b: Point & { velocity: Point }, dt: number, steady = false): Clash | null {
   const own = b.velocity;
   if (car.distanceTo(b) > U.radius + U.ram.touch) return null;
   // from where he was before this step: a fast one may be deep inside already
@@ -19,5 +20,6 @@ export function clash(car: Car, b: Point & { velocity: Point }, dt: number): Cla
   const into = car.vx * out.x + car.vz * out.z;
   const speed = into - (own.x * out.x + own.z * out.z);
   if (speed < U.ram.closing) return null; // they ride side by side, or apart
+  if (steady && speed >= U.flank.swipe) return { kind: car.speed >= U.ram.kill ? "kill" : "knock", speed, out };
   return { kind: into >= U.ram.kill ? "kill" : into >= U.ram.knock ? "knock" : "attack", speed, out };
 }

@@ -1,10 +1,12 @@
 import { URUBU as U } from "../config/machines";
 import { resolveCircle, type Rect } from "../core/collision";
+import type { Car } from "../cars/car";
 import { groundAt } from "../core/ground";
 import { angleDiff, easeInOut, randIn, turnToward } from "../core/math";
 import { Pushback } from "../core/pushback";
 import type { Boost } from "../enemies/enemy";
 import { hasLineOfSight, type Nav, type Point } from "../enemies/nav";
+import type { Lane } from "./rider-chase";
 import { Route } from "./way";
 
 // What an Urubu on a motorcycle does: it never stops. It comes at the player, charges at where he will be, misses him or
@@ -15,6 +17,7 @@ export type RiderSenses = {
   sees: boolean;
   others: readonly Point[];
   rects: Rect[];
+  car?: Car | null; // the one the player drives
 };
 
 const FEELERS = [0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6]; // rad off the way it wants to go
@@ -32,7 +35,8 @@ export class RiderBrain {
   readonly maxHp: number;
   readonly damage: number;
   order: "free" | "circle" | "attack" = "free"; // circle: others attack, attack: it is its turn
-  mode: "hunt" | "circle" | "charge" | "past" | "down" | "fallen" = "hunt"; // down: a car knocked it over, he lives and gets up again
+  mode: "hunt" | "circle" | "charge" | "past" | "flank" | "swerve" | "down" | "fallen" = "hunt"; // flank: next to his car, swerve: against it, down: a car knocked it over, he lives and gets up again
+  lane: Lane | null = null; // its place next to a car it chases (rider-chase.ts)
   fallT = 0; // s since it was killed
   private t = 0; // s left of riding on
   private downT = 0; // s since it was knocked over
@@ -110,16 +114,65 @@ export class RiderBrain {
 
   // He hit the vehicle of the player and keeps his wheels: off along its side, swaying. out: away from it, of length 1.
   glance(out: Point) {
-    const { off, push, keep, time } = U.glance;
+    const { off, push, time } = U.glance;
+    const keep = this.lane ? U.flank.keep : U.glance.keep;
     const nose = { x: Math.sin(this.yaw), z: Math.cos(this.yaw) };
     const across = nose.x * out.z - nose.z * out.x;
     const side = Math.abs(across) < 0.1 ? (this.rng() < 0.5 ? -1 : 1) : Math.sign(across); // head on: either way
     this.rideOn();
     this.aside = Math.atan2(out.z * side + out.x * off, -out.x * side + out.z * off);
     this.asideT = time;
+    if (this.lane) this.t = U.flank.past;
     this.swayT = 0;
     this.speed *= keep;
     this.push.add(out.x * push, out.z * push);
+  }
+
+  // Its turn to attack the car it rides next to.
+  swerve() {
+    this.mode = "swerve";
+    this.t = U.flank.windup.time + U.flank.swerve.time;
+  }
+
+  // It says that it comes: on its turn, until it hit him.
+  get warns() {
+    return this.order === "attack" || this.mode === "swerve";
+  }
+
+  // It rides about the same way.
+  follows(car: Car) {
+    return Math.abs(angleDiff(this.yaw, car.yaw)) < 1.2;
+  }
+
+  // m in the axes of the car: its place in the column.
+  private berth(car: Car, lane: Lane): Point {
+    return { x: lane.side * (car.type.half.x + U.flank.gap), z: -lane.row * U.flank.spacing };
+  }
+
+  // At its place, and able to attack.
+  abreast(car: Car) {
+    if (this.mode !== "flank" || !this.lane || this.airborne) return false;
+    const [l, p] = [car.toLocal(this), this.berth(car, this.lane)];
+    return Math.abs(l.z - p.z) < U.flank.abreast[0] && Math.abs(l.x - p.x) < U.flank.abreast[1] && this.follows(car);
+  }
+
+  // Next to the car, or against its side. Returns where its nose should point and how fast it should go.
+  private ride(car: Car, lane: Lane): { to: number; want: number } {
+    const F = U.flank;
+    const l = car.toLocal(this);
+    const p = this.berth(car, lane);
+    const v = Math.max(0, car.speed);
+    const pace = (z: number) => Math.max(U.cruise * 0.4, Math.min(F.speed, v + (z - l.z) * F.gain));
+    if (this.mode === "swerve" && this.t < F.swerve.time) {
+      const inward = Math.min(F.swerve.most, Math.asin(Math.min(1, F.swerve.across / Math.max(v, 1))));
+      return { to: car.yaw - Math.sign(l.x || lane.side) * inward, want: Math.min(F.speed, pace(0) / Math.cos(inward)) };
+    }
+    if (this.mode === "swerve") p.x += lane.side * F.windup.off;
+    // it does not ride through the car: first out to its side
+    const clear = car.type.half.x + U.radius + 0.6;
+    if (l.x * lane.side < clear && l.z < -car.type.half.z) p.z = Math.min(p.z, -car.type.half.z - 3);
+    const aim = car.toWorld({ x: p.x, z: Math.max(p.z, l.z) + Math.max(6, v * F.lookAhead) });
+    return { to: Math.atan2(aim.x - this.x, aim.z - this.z), want: pace(p.z) };
   }
 
   get glancing() {
@@ -192,7 +245,7 @@ export class RiderBrain {
     return { x: prey.x + prey.vx * s, z: prey.z + prey.vz * s };
   }
 
-  update(dt: number, { prey, sees, others, rects }: RiderSenses) {
+  update(dt: number, { prey, sees, others, rects, car }: RiderSenses) {
     if (this.dead) {
       this.fallT += dt;
       this.speed *= Math.exp(-U.fall.drag * dt);
@@ -214,6 +267,13 @@ export class RiderBrain {
     }
     const far = Math.hypot(prey.x - this.x, prey.z - this.z);
     this.unstick(dt);
+    const beside = car && this.lane; // it chases him
+    if (!beside || !sees) {
+      if (this.mode === "flank" || this.mode === "swerve") {
+        this.mode = "hunt";
+        this.route.forget();
+      }
+    } else if (this.mode !== "past" && this.mode !== "swerve") this.mode = "flank";
     if (this.order === "circle") {
       if (this.mode !== "past") this.mode = far < U.circle.join && this.detour <= 0 ? "circle" : "hunt";
     } else if (this.mode === "circle") {
@@ -226,7 +286,11 @@ export class RiderBrain {
     let to = this.yaw;
     let want: number = U.cruise;
     let rate: number = U.turnRate;
-    if (this.mode === "charge") {
+    if (car && this.lane && (this.mode === "flank" || this.mode === "swerve")) {
+      ({ to, want } = this.ride(car, this.lane));
+      rate = U.flank.turnRate;
+      if (this.mode === "swerve" && (this.t -= dt) <= 0) this.mode = "flank"; // missed
+    } else if (this.mode === "charge") {
       want = U.charge.speed;
       rate = U.charge.turnRate;
       to = this.yaw + off;
@@ -251,15 +315,18 @@ export class RiderBrain {
       if (Math.abs(angleDiff(this.yaw, to)) > 0.8) want *= 0.75;
     }
 
+    if (car && this.lane && (this.mode === "past" || this.mode === "hunt")) want = Math.max(want, Math.min(U.flank.speed, car.speed)); // it keeps up with him
+
     // walls ahead: the nearest free way next to the one it wants
-    const reach = this.mode === "charge" ? Math.min(U.feelers, far) : U.feelers;
+    const reach = this.mode === "charge" ? Math.min(U.feelers, far) : U.feelers * Math.max(1, this.speed / U.charge.speed);
     const free = (m: number, clear = this.route.clear) => FEELERS.map((f) => to + f).find((a) => clear(this, { x: this.x + Math.sin(a) * m, z: this.z + Math.cos(a) * m }, rects));
     const open = free(reach) ?? free(reach / 3) ?? free(reach / 3, touching); // in a corner the way out is short, and along a wall it touches there is no room to spare
     if (open !== undefined && open !== to) {
       to = open;
-      rate = U.turnRate * 1.4;
-      want = Math.min(want, U.cruise * 0.7);
+      rate = Math.max(rate, U.turnRate * 1.4);
+      want = Math.min(want, beside ? U.cruise * 1.2 : U.cruise * 0.7);
       if (this.mode === "charge") this.rideOn();
+      if (this.mode === "swerve") this.mode = "flank";
     }
 
     const before = this.yaw;

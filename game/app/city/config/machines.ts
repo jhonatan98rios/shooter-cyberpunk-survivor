@@ -76,6 +76,25 @@ export const URUBU = {
   circle: { radius: 30, join: 50, ahead: 0.5, spread: 0.25, near: 9, stuck: { within: 6, time: 2, detour: 2 } }, // m; m from him: farther off they only come closer; rad along the circle it heads for; share of its speed it gives up or adds to keep the gaps even; m: an attacker this near who does not face him rides on; m it has to get on in s, or it leaves the circle for s
   turns: { every: 3.5, most: 7, blind: 1.5 }, // s from the start of one attack to the next; s one may take; s on top of `every` until one comes without seeing him
   flare: { lamp: 2, beam: 1.7, rate: 6, pitch: 1.3, gain: 1.7 }, // the warning of whoever attacks: times the size of his headlight, 1/s it gets there, times the pitch and the loudness of his engine
+  // Around a player who drives fast (machines/rider-chase.ts)
+  flank: {
+    from: 8, until: 5, // m/s he drives at: from there on they ride next to him, until he is slower than that
+    ahead: 6, // m in front of his bumper: whoever is farther ahead, and does not ride his way, charges at him
+    every: 2, // s from one attack to the next
+    gap: 2.8, // m between his side and them
+    spacing: 6, // m from one to the next in a column
+    back: 5, // s after his attack in which others go to the front
+    speed: 32, // m/s at most
+    gain: 0.9, // 1/s: how fast they close a gap to their place
+    lookAhead: 0.6, // s of his speed they aim ahead of their place
+    turnRate: 2.6, // rad/s
+    abreast: [3.5, 2], // m from his place, along and across: near enough to attack
+    windup: { time: 0.6, off: 1.8 }, // s he opens out before he comes in, m
+    swerve: { time: 1.2, across: 8, most: 0.6 }, // s at most; m/s towards him; rad off his way at most
+    keep: 0.95, // share of his speed he keeps when he bounces off
+    past: 0.9, // s until he looks for his place again
+    swipe: 3, // m/s: the player steers into one who does not attack, and hits him at this speed or more: he falls, or dies as if run over
+  },
   feelers: 13, // m it looks ahead for walls
   apart: 4,
   repath: 0.5,

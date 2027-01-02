@@ -16,6 +16,7 @@ import { clash } from "./car-clash";
 import { createHeadlight, flare } from "./headlight";
 import { boxesOf, darkSpot, engineNote, layMotorcycle, loadMachine, type MachineOpts } from "./parts";
 import { RiderBrain } from "./rider-brain";
+import { RiderChase } from "./rider-chase";
 import { RiderTurns } from "./rider-turns";
 import { Thrown } from "./thrown";
 
@@ -45,6 +46,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const highlights: Highlight[] = [];
   let members: Member[] = [];
   const turns = new RiderTurns();
+  const chase = new RiderChase();
   const idle: View[] = [];
   let thrown: { flight: Thrown; body: Body }[] = [];
   const idleBodies: Body[] = [];
@@ -175,7 +177,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   // His headlight says that he comes now.
   function warn({ brain: b, view }: Member, dt: number) {
     const F = U.flare;
-    view.glow += (Number(b.order === "attack") - view.glow) * Math.min(1, F.rate * dt);
+    view.glow += (Number(b.warns) - view.glow) * Math.min(1, F.rate * dt);
     flare(view.lights, 1 + (F.lamp - 1) * view.glow, 1 + (F.beam - 1) * view.glow);
   }
 
@@ -208,7 +210,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   // He and the vehicle of the player touch: his attack, or the player ran him over.
   function meetCar(m: Member, car: Car, dt: number) {
     const b = m.brain;
-    const c = clash(car, b, dt);
+    const c = clash(car, b, dt, b.mode === "flank");
     if (!c) return;
     const attacks = b.mode === "charge";
     if (c.kind === "attack") {
@@ -251,13 +253,13 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     const E = U.engine;
     if ((engineT -= dt) > 0) return;
     engineT = E.every;
-    const list = members.filter((m) => !m.brain.dead && !m.brain.down).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => Number(q.b.order === "attack") - Number(p.b.order === "attack") || p.far - q.far).slice(0, 2);
+    const list = members.filter((m) => !m.brain.dead && !m.brain.down).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => Number(q.b.warns) - Number(p.b.warns) || p.far - q.far).slice(0, 2);
     for (const { b, far } of list) {
       const closing = ((last.get(b) ?? far) - far) / E.every;
       last.set(b, far);
       if (far > E.far) continue;
       const pitch = (48 + b.speed * 4.2) * (1 + Math.max(-0.12, Math.min(0.12, closing / 180)));
-      const warns = b.order === "attack";
+      const warns = b.warns;
       engineNote(pitch * (warns ? U.flare.pitch : 1), E.gain * (warns ? U.flare.gain : 1) * Math.min(1, E.near / far), warns || b.mode === "charge" ? 1500 : 800);
     }
   }
@@ -272,6 +274,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     thrown = [];
     bikes.clear();
     turns.clear();
+    chase.clear();
     last = new WeakMap();
   };
 
@@ -305,6 +308,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       const others = members.filter((m) => !m.brain.dead).map((m) => m.brain);
       const seeing = new Set(members.filter((m) => m.sees).map((m) => m.brain));
       turns.update(dt, others, prey, (b) => seeing.has(b), target.alive, opts.driven() !== null);
+      chase.update(dt, others, target.alive ? opts.driven() : null, (b) => seeing.has(b));
       for (const m of [...members]) {
         if (m.shot) {
           leaveBike(m);
@@ -323,7 +327,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
             m.sees = target.alive && hasLineOfSight({ x: b.x, z: b.z }, { x: chest.copy(target.position).x, z: chest.z }, rects, U.radius); // a dune does not stop a motorcycle
           }
         }
-        b.update(dt, { prey, sees: m.sees && target.alive, others, rects });
+        b.update(dt, { prey, sees: m.sees && target.alive, others, rects, car: opts.driven() });
         if (!b.dead && !b.down) {
           const driven = opts.driven();
           if (driven && b.low && target.alive) meetCar(m, driven, dt);

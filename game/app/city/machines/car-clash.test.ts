@@ -77,3 +77,11 @@ test("he bounces off every side, stays on his wheels and rides away", () => {
         expect(car.distanceTo(b)).toBeGreaterThan(5);
       }
 });
+
+test("the player who steers into one who only rides next to him hits him, and not the other way round", () => {
+  const kind = (kmh: number, v: number, steady: boolean) => {
+    const car = driving(OLD_CAR, kmh * KMH);
+    return clash(car, touching(car, "left", { x: -v, z: kmh * KMH }), DT, steady)?.kind;
+  };
+  expect([kind(60, 4, true), kind(35, 4, true), kind(60, 4, false), kind(60, 2.5, true)]).toEqual(["kill", "knock", "attack", "attack"]);
+});
