@@ -28,7 +28,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 | Star | Enemy | Notes |
 |---|---|---|
-| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. Shot, he falls off and the motorcycle stays (see below). Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it. On foot he is attacked by one at a time, see below |
+| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. Shot, he falls off and the motorcycle stays (see below). Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and so does a parked car he runs into: it knocks him over, and if he lives he lifts the motorcycle up and comes back. The player's own car or motorcycle he attacks, see below. Headlight and engine warn of it. On foot he is attacked by one at a time, see below |
 | 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. It keeps its distance and goes around the player, its eye flares up and it beeps before each burst. Its back is weak. Model: `public/3D/desert/robot.glb` |
 | 3 | Combat drone | the one the game has, unchanged. In groups, on top of the machines on the ground |
 | 4 | Gangsters, on foot | hordes of them: all five of the suburb, the weak and the strong together |
@@ -49,7 +49,7 @@ The machines are in `machines/`, their numbers in `config/machines.ts`. Two more
 How the Urubus attack depends on how the player gets around (`machines/rider-turns.ts`, numbers in `circle`, `turns` and `flare` of `URUBU`):
 
 - **On foot**, standing or running, they surround him: all ride the same way around him, 30 m away and evenly spread, and go with him. Only one at a time attacks, whoever waited longest and sees him, 3.5 s after the last one began. His headlight grows and his engine gets louder before he charges. Such a hit costs half as much again as in a car (`hit.onFoot`): two kill him at any star, so every charge has to be dodged.
-- **In a car or on a motorcycle** nothing holds them back: all of them chase and charge whenever they can. When he gets out, the nearest one who charges goes on and the others return to the circle.
+- **In a car or on a motorcycle** nothing holds them back: all of them chase and charge whenever they can. Each hit, on whatever side, costs the vehicle health (`hit.damage`; on a motorcycle half of that, `hit.onBike`, but the player loses it too), shoves it a little and throws sparks. The Urubu sways, glances off and rides on: an attack of his own never knocks him over. The player gets rid of him by running into him, and only the player's own speed towards him counts (`machines/car-clash.ts`, numbers in `ram`): from 18 km/h on he falls and gets up again, from 50 km/h on he dies at any star and his motorcycle blows up. When he gets out, the nearest one who charges goes on and the others return to the circle.
 
 It is the last level: its first star is harder than the third of the suburb (the ladder in `docs/bestiary.md`). On foot, where the Urubus take turns, that only holds from the second star on. On top of that everybody gets tougher with every star, from 1.2 times the health and 1.25 times the damage at the first to twice both at the fifth (`boost` of `DESERT_FOES`, `config/enemies.ts`). The boss has its own numbers.
 
@@ -78,7 +78,7 @@ An Urubu only leaves his motorcycle dead. What kills him decides what is left of
 - It is exactly the same motorcycle, only the rider changes (`public/3D/desert/player_rider.glb`). Same key as for a car, same camera.
 - At most 4 lie around; the oldest one out of his sight goes. They are in nobody's way.
 - Shots hurt both, the player and the motorcycle. Out of health it blows up, and he dies with it. Smoke and flames warn of it, as on a car.
-- A crash from 32 km/h on, into a wall, a car or an Urubu, throws him off and hurts him, and costs the motorcycle health. If it is still whole he can take it again. A weaker one only slows him down.
+- A crash from 32 km/h on, into a wall, a car or an Urubu he runs into, throws him off and hurts him, and costs the motorcycle health. If it is still whole he can take it again. A weaker one only slows him down.
 - He does not shoot while he rides, and the wheels do not turn: they are one mesh with the rest.
 
 In the code it is a car of the fleet with `bike` in its type (`config/bikes.ts`): `cars/bike.ts` makes it lean, fall over and jump over crests, `cars/driving.ts` puts the player on it and throws him off, `machines/bikes.ts` draws it, with its light, sound and dust.
