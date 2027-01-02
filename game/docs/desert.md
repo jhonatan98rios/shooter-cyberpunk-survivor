@@ -28,7 +28,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 | Star | Enemy | Notes |
 |---|---|---|
-| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. Shot, he falls off and the motorcycle stays (see below). Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it |
+| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. Shot, he falls off and the motorcycle stays (see below). Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it. On foot he is attacked by one at a time, see below |
 | 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. It keeps its distance and goes around the player, its eye flares up and it beeps before each burst. Its back is weak. Model: `public/3D/desert/robot.glb` |
 | 3 | Combat drone | the one the game has, unchanged. In groups, on top of the machines on the ground |
 | 4 | Gangsters, on foot | hordes of them: all five of the suburb, the weak and the strong together |
@@ -46,7 +46,12 @@ Whoever came at an earlier star keeps coming, in smaller numbers. How many may b
 
 The machines are in `machines/`, their numbers in `config/machines.ts`. Two more packs of Urubus are only there to be seen: they circle outside the line (`maps/desert/riders.ts`, models by `art/desert/ride.py`).
 
-It is the last level: its first star is harder than the third of the suburb (the ladder in `docs/bestiary.md`). On top of that everybody gets tougher with every star, from 1.2 times the health and 1.25 times the damage at the first to twice both at the fifth (`boost` of `DESERT_FOES`, `config/enemies.ts`). The boss has its own numbers.
+How the Urubus attack depends on how the player gets around (`machines/rider-turns.ts`, numbers in `circle`, `turns` and `flare` of `URUBU`):
+
+- **On foot**, standing or running, they surround him: all ride the same way around him, 30 m away and evenly spread, and go with him. Only one at a time attacks, whoever waited longest and sees him, 3.5 s after the last one began. His headlight grows and his engine gets louder before he charges. Such a hit costs half as much again as in a car (`hit.onFoot`): two kill him at any star, so every charge has to be dodged.
+- **In a car or on a motorcycle** nothing holds them back: all of them chase and charge whenever they can. When he gets out, the nearest one who charges goes on and the others return to the circle.
+
+It is the last level: its first star is harder than the third of the suburb (the ladder in `docs/bestiary.md`). On foot, where the Urubus take turns, that only holds from the second star on. On top of that everybody gets tougher with every star, from 1.2 times the health and 1.25 times the damage at the first to twice both at the fifth (`boost` of `DESERT_FOES`, `config/enemies.ts`). The boss has its own numbers.
 
 ### The boss
 
