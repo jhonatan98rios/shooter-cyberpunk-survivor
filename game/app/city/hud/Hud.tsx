@@ -103,9 +103,9 @@ export function CarBar({ car }: { car: CarHud }) {
           <span className="text-xs text-white/70"> km/h</span>
         </div>
       )}
-      {(car.canEnter || car.driving) && <div className="mb-1 text-center text-xs text-amber-300">F · {car.driving ? "Get out" : "Steal car"}</div>}
+      {(car.canEnter || car.driving) && <div className="mb-1 text-center text-xs text-amber-300">F · {car.driving ? (car.bike ? "Get off" : "Get out") : car.bike ? "Steal motorcycle" : "Steal car"}</div>}
       <div className="mb-1 flex justify-between text-xs text-white/70">
-        <span>Car</span>
+        <span>{car.bike ? "Motorcycle" : "Car"}</span>
         <span className={low ? "text-rose-400" : "text-amber-300"}>{car.hp > 0 ? car.hp : "Wrecked"}</span>
       </div>
       <div className="h-2 overflow-hidden rounded bg-black/60">

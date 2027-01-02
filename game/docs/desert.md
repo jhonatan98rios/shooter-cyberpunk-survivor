@@ -28,7 +28,7 @@ One new kind per star. No police, no patrol cars, no police helicopter, no rain.
 
 | Star | Enemy | Notes |
 |---|---|---|
-| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. The bikes cannot be stolen yet. Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it |
+| 1 | Urubu on a motorcycle | never gets off, has no gun, only tries to run the player over. Shot, he falls off and the motorcycle stays (see below). Two looks are enough. It charges, misses whoever steps aside, dashes or jumps, rides on and turns around far away; ruins stop it, and a crash with a car, driven or parked, knocks it over: both speeds count, so most die of it, the rider flies off and the motorcycle blows up; who lives lifts it up and comes back. Headlight and engine warn of it |
 | 2 | Robot | not humanoid: a machine made for sand, on wheels or tracks, with machine guns bolted on. Low, on two tracks: slow and tough. It keeps its distance and goes around the player, its eye flares up and it beeps before each burst. Its back is weak. Model: `public/3D/desert/robot.glb` |
 | 3 | Combat drone | the one the game has, unchanged. In groups, on top of the machines on the ground |
 | 4 | Gangsters, on foot | hordes of them: all five of the suburb, the weak and the strong together |
@@ -59,7 +59,24 @@ It comes 10 s after the fifth star, once. Bringing it down wins the map at once;
 - **Half its health:** faster, shorter pauses, fire at the back, and three robots every 28 s.
 - **End:** blasts all over it, then a big one that hurts whoever stands near.
 
-A few old cars stand around, left behind in the evacuation. Planned: the player steals a motorcycle from the Urubus. It stays exactly the same one, only the rider changes (`public/3D/desert/player_rider.glb`). The model is there, riding it is not built yet.
+A few old cars stand around, left behind in the evacuation.
+
+### Stealing a motorcycle
+
+An Urubu only leaves his motorcycle dead. What kills him decides what is left of it:
+
+| He dies of | He | The motorcycle |
+|---|---|---|
+| a bullet, a blast, a hack | falls off | slides, lies there, and the player can take it |
+| a car that runs into him, or he into it | is thrown off | blows up a moment later |
+
+- It is exactly the same motorcycle, only the rider changes (`public/3D/desert/player_rider.glb`). Same key as for a car, same camera.
+- At most 4 lie around; the oldest one out of his sight goes. They are in nobody's way.
+- Shots hurt both, the player and the motorcycle. Out of health it blows up, and he dies with it. Smoke and flames warn of it, as on a car.
+- A crash from 32 km/h on, into a wall, a car or an Urubu, throws him off and hurts him, and costs the motorcycle health. If it is still whole he can take it again. A weaker one only slows him down.
+- He does not shoot while he rides, and the wheels do not turn: they are one mesh with the rest.
+
+In the code it is a car of the fleet with `bike` in its type (`config/bikes.ts`): `cars/bike.ts` makes it lean, fall over and jump over crests, `cars/driving.ts` puts the player on it and throws him off, `machines/bikes.ts` draws it, with its light, sound and dust.
 
 ## The map
 
