@@ -11,9 +11,10 @@ import { hasLineOfSight } from "../enemies/nav";
 import { spawnPoint } from "../enemies/spawn";
 import type { Mark } from "../player/optics";
 import { createBikes } from "./bikes";
-import { createHeadlight } from "./headlight";
+import { createHeadlight, flare } from "./headlight";
 import { boxesOf, darkSpot, engineNote, layMotorcycle, loadMachine, type MachineOpts } from "./parts";
 import { RiderBrain } from "./rider-brain";
+import { RiderTurns } from "./rider-turns";
 import { Thrown } from "./thrown";
 
 // The Urubus who come for the player: models, hitboxes, lights, engines and what happens when they hit him. rider-brain.ts
@@ -32,7 +33,7 @@ export type Riders = {
   dispose: () => void;
 };
 
-type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; rider: THREE.Object3D[]; look: number };
+type View = { root: THREE.Group; body: THREE.Mesh; head: THREE.Mesh; lights: THREE.Object3D; rider: THREE.Object3D[]; look: number; glow: number }; // glow: 0..1, he warns
 type Body = { root: THREE.Group; look: number }; // a rider without his motorcycle, around his middle
 type Member = { brain: RiderBrain; view: View; sees: boolean; sightT: number; hitT: number; lostT: number; shot: boolean }; // shot: dead, and not by a car
 
@@ -41,6 +42,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
   const models: THREE.Group[] = [];
   const highlights: Highlight[] = [];
   let members: Member[] = [];
+  const turns = new RiderTurns();
   const idle: View[] = [];
   let thrown: { flight: Thrown; body: Body }[] = [];
   const idleBodies: Body[] = [];
@@ -123,7 +125,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     root.traverse((o) => {
       if (o !== body && o !== head) o.raycast = () => {};
     });
-    return { root, body, head, lights: own, rider: ridersOf(copy), look: kind };
+    return { root, body, head, lights: own, rider: ridersOf(copy), look: kind, glow: 0 };
   }
 
   const place = () => spawnPoint(nav, target.position, target.facing(look), Math.floor(Math.random() * U.spawn.lanes), U.spawn, Math.random, rects);
@@ -168,6 +170,13 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     layMotorcycle(root, b, share);
   }
 
+  // His headlight says that he comes now.
+  function warn({ brain: b, view }: Member, dt: number) {
+    const F = U.flare;
+    view.glow += (Number(b.order === "attack") - view.glow) * Math.min(1, F.rate * dt);
+    flare(view.lights, 1 + (F.lamp - 1) * view.glow, 1 + (F.beam - 1) * view.glow);
+  }
+
   // Where he is and how fast he goes, on foot or in a car.
   function track(dt: number) {
     const { x, z } = target.position;
@@ -190,7 +199,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     const [fx, fz] = [Math.sin(b.yaw) + Math.cos(b.yaw) * side * 0.6, Math.cos(b.yaw) - Math.sin(b.yaw) * side * 0.6];
     const l = Math.hypot(fx, fz);
     thud();
-    opts.ram(U.hit.damage * b.damage, { x: (fx / l) * U.hit.push, z: (fz / l) * U.hit.push });
+    opts.ram((inCar ? U.hit.damage : U.hit.onFoot) * b.damage, { x: (fx / l) * U.hit.push, z: (fz / l) * U.hit.push });
     b.struck();
   }
 
@@ -208,20 +217,21 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     });
   }
 
-  // The engines of the two nearest, higher the faster they go and as they come closer.
+  // The engines of the two nearest and first of all of whoever attacks, higher the faster they go and as they come closer.
   let engineT = 0;
   let last = new WeakMap<RiderBrain, number>();
   function engines(dt: number) {
     const E = U.engine;
     if ((engineT -= dt) > 0) return;
     engineT = E.every;
-    const list = members.filter((m) => !m.brain.dead && !m.brain.down).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => p.far - q.far).slice(0, 2);
+    const list = members.filter((m) => !m.brain.dead && !m.brain.down).map(({ brain: b }) => ({ b, far: Math.hypot(b.x - prey.x, b.z - prey.z) })).sort((p, q) => Number(q.b.order === "attack") - Number(p.b.order === "attack") || p.far - q.far).slice(0, 2);
     for (const { b, far } of list) {
       const closing = ((last.get(b) ?? far) - far) / E.every;
       last.set(b, far);
       if (far > E.far) continue;
       const pitch = (48 + b.speed * 4.2) * (1 + Math.max(-0.12, Math.min(0.12, closing / 180)));
-      engineNote(pitch, E.gain * Math.min(1, E.near / far), b.mode === "charge" ? 1500 : 800);
+      const warns = b.order === "attack";
+      engineNote(pitch * (warns ? U.flare.pitch : 1), E.gain * (warns ? U.flare.gain : 1) * Math.min(1, E.near / far), warns || b.mode === "charge" ? 1500 : 800);
     }
   }
 
@@ -234,6 +244,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
     }
     thrown = [];
     bikes.clear();
+    turns.clear();
     last = new WeakMap();
   };
 
@@ -253,6 +264,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       if (!models.length) return;
       const m: Member = { brain: new RiderBrain(nav, place(), target.position, boost), view: idle.pop() ?? makeView(), sees: false, sightT: Math.random() * 0.2, hitT: 0, lostT: 0, shot: false };
       m.view.lights.visible = true;
+      m.view.glow = 0;
       m.view.rider.forEach((o) => (o.visible = true));
       hits.addHitbox(m.view.body, { part: "body", applyDamage: (amount) => shoot(m, amount, false) });
       hits.addHitbox(m.view.head, { part: "head", applyDamage: (amount) => shoot(m, amount, true) });
@@ -264,6 +276,8 @@ export function createRiderSquad(opts: MachineOpts): Riders {
       track(dt);
       const fleet = opts.fleet();
       const others = members.filter((m) => !m.brain.dead).map((m) => m.brain);
+      const seeing = new Set(members.filter((m) => m.sees).map((m) => m.brain));
+      turns.update(dt, others, prey, (b) => seeing.has(b), target.alive, opts.driven() !== null);
       for (const m of [...members]) {
         if (m.shot) {
           leaveBike(m);
@@ -273,7 +287,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         m.hitT -= dt;
         if (!b.dead) {
           m.lostT -= dt;
-          if (!b.down && m.lostT <= 0 && Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost) {
+          if (!b.down && m.lostT <= 0 && (Math.hypot(b.x - prey.x, b.z - prey.z) > U.lost || (b.stuck > U.stuck && !m.sees))) {
             m.lostT = U.lostEvery;
             b.place(place(), prey);
           }
@@ -295,6 +309,7 @@ export function createRiderSquad(opts: MachineOpts): Riders {
         if (b.low && fleet.pushOut(b, U.radius)) b.bump(); // one that falls does not go through them either
         if (!b.airborne) opts.dust?.trail(b, { x: b.x - Math.sin(b.yaw) * 0.7, z: b.z - Math.cos(b.yaw) * 0.7 }, DUST.bike);
         sync(m, Math.min(1, 9 * dt));
+        warn(m, dt);
         if (!b.gone) continue;
         remove(m);
         members.splice(members.indexOf(m), 1);

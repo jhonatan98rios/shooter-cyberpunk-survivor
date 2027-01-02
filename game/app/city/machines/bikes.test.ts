@@ -43,6 +43,7 @@ async function desert() {
   const player = new Player(camera, { onDamage() {}, onHeal() {}, onDeath() {} });
   const movement = createMovement(camera, rects);
   const blasts: THREE.Vector3[] = [];
+  const rams: number[] = [];
   const offBike = (car: Car, speed: number) => {
     const damage = fallDamage(car, speed);
     if (damage === null) return;
@@ -58,7 +59,7 @@ async function desert() {
   const driving = createDriving({ camera, fleet, player, movement, rects, onChange() {} });
   const riders = createRiderSquad({
     world, hits, rects, nav: NAV, target: player, feet: () => movement.feet(), fleet: () => fleet, driven: driving.car, dust: null, shine: new THREE.Color(), simpleMaterials: false, liveShadows: true,
-    explode: (at: THREE.Vector3) => void blasts.push(at.clone()), ram() {}, onKill() {},
+    explode: (at: THREE.Vector3) => void blasts.push(at.clone()), ram: (damage: number) => void rams.push(damage), onKill() {},
     collide: (car: Car, speed: number) => void (driving.car() === car && offBike(car, speed)),
   } as unknown as MachineOpts);
   await Promise.all([fleet.load(loader), riders.load(loader)]);
@@ -85,7 +86,7 @@ async function desert() {
     return bike;
   };
   const rider = () => world.getObjectByName("rider");
-  return { world, hits, rects, player, movement, fleet, driving, riders, blasts, step, shoot, mount, rider };
+  return { world, hits, rects, player, movement, fleet, driving, riders, blasts, rams, step, shoot, mount, rider };
 }
 
 describe("the motorcycle of an Urubu", () => {
@@ -117,6 +118,33 @@ describe("the motorcycle of an Urubu", () => {
     d.hits.damage(d.riders.bodies()[0], 10);
     d.step(1);
     expect([d.riders.alive().length, d.fleet.cars.length]).toEqual([1, 0]);
+  });
+  test("they hurt him more on foot than in a car, and one at a time; on a motorcycle they are all free", async () => {
+    const d = await desert();
+    for (let i = 0; i < 6; i++) d.riders.spawn({ health: 1, damage: 1 });
+    let most = 0;
+    for (let i = 0; i < 400; i++) {
+      d.step(0.1);
+      most = Math.max(most, d.riders.alive().filter((b) => b.mode === "charge").length);
+    }
+    expect(most).toBe(1);
+    expect(d.rams.length).toBeGreaterThan(3);
+    expect(d.rams.every((n) => n === URUBU.hit.onFoot)).toBe(true);
+    d.fleet.spawn(BIKE, { x: d.player.position.x + 1, z: d.player.position.z, yaw: 0 });
+    expect(d.driving.enter()).toBe(true);
+    d.riders.update(DT);
+    expect(d.riders.alive().every((b) => b.order === "free")).toBe(true);
+  });
+  test("one shut in among ruins comes again from somewhere else", async () => {
+    const d = await desert();
+    d.riders.spawn({ health: 1, damage: 1 });
+    const [b] = d.riders.alive();
+    const [x, z] = [b.x, b.z];
+    d.rects.push({ x0: x - 3, x1: x - 2, z0: z - 3, z1: z + 3 }, { x0: x + 2, x1: x + 3, z0: z - 3, z1: z + 3 }, { x0: x - 3, x1: x + 3, z0: z - 3, z1: z - 2 }, { x0: x - 3, x1: x + 3, z0: z + 2, z1: z + 3 });
+    d.step(URUBU.stuck - 1);
+    expect(Math.hypot(b.x - x, b.z - z)).toBeLessThan(3);
+    d.step(6);
+    expect(Math.hypot(b.x - x, b.z - z)).toBeGreaterThan(5);
   });
   test("there are never more than four", async () => {
     const d = await desert();

@@ -4,11 +4,11 @@ import { groundAt } from "../core/ground";
 import { angleDiff, easeInOut, randIn, turnToward } from "../core/math";
 import { Pushback } from "../core/pushback";
 import type { Boost } from "../enemies/enemy";
-import type { Nav, Point } from "../enemies/nav";
+import { hasLineOfSight, type Nav, type Point } from "../enemies/nav";
 import { Route } from "./way";
 
 // What an Urubu on a motorcycle does: it never stops. It comes at the player, charges at where he will be, misses him or
-// not, rides on and turns around far behind him. Pure: riders.ts draws it. Yaw 0 looks along +Z.
+// not, rides on and turns around far behind him. While it is not its turn (rider-turns.ts) it circles around him. Pure: riders.ts draws it. Yaw 0 looks along +Z.
 
 export type RiderSenses = {
   prey: Point & { vx: number; vz: number }; // m/s
@@ -18,6 +18,8 @@ export type RiderSenses = {
 };
 
 const FEELERS = [0, 0.35, -0.35, 0.75, -0.75, 1.2, -1.2, 1.8, -1.8, 2.6, -2.6]; // rad off the way it wants to go
+
+const touching = (a: Point, b: Point, rects: readonly Rect[]) => hasLineOfSight({ x: a.x, z: a.z }, { x: b.x, z: b.z }, rects, U.radius * 0.9);
 
 export class RiderBrain {
   x: number;
@@ -29,7 +31,8 @@ export class RiderBrain {
   hp: number;
   readonly maxHp: number;
   readonly damage: number;
-  mode: "hunt" | "charge" | "past" | "down" | "fallen" = "hunt"; // down: a car knocked it over, he lives and gets up again
+  order: "free" | "circle" | "attack" = "free"; // circle: others attack, attack: it is its turn
+  mode: "hunt" | "circle" | "charge" | "past" | "down" | "fallen" = "hunt"; // down: a car knocked it over, he lives and gets up again
   fallT = 0; // s since it was killed
   private t = 0; // s left of riding on
   private downT = 0; // s since it was knocked over
@@ -38,6 +41,9 @@ export class RiderBrain {
   private push = new Pushback(); // of a car that hit it
   private spin = 0; // rad/s it skids round at
   private side = 0; // it falls to: 1 its left, -1 its right, 0 not decided
+  stuck = 0; // s since it last got on
+  private was: Point = { x: 0, z: 0 }; // where that was
+  private detour = 0; // s left of leaving the circle, it got stuck among ruins
   private route: Route;
 
   constructor(nav: Nav, at: Point, toward: Point, boost: Boost, private rng: () => number = Math.random) {
@@ -95,7 +101,7 @@ export class RiderBrain {
     this.spin = this.side * spin * Math.hypot(vx, vz);
     if (this.dead) return;
     this.mode = "down";
-    this.downT = 0;
+    this.downT = this.stuck = 0;
     this.away = vx || vz ? Math.atan2(vx, vz) : this.yaw;
   }
 
@@ -108,7 +114,7 @@ export class RiderBrain {
     this.x = at.x;
     this.z = at.z;
     this.y = groundAt(at.x, at.z);
-    this.vy = this.spin = this.side = this.lean = 0;
+    this.vy = this.spin = this.side = this.lean = this.stuck = this.detour = 0;
     this.push.stop();
     this.yaw = Math.atan2(toward.x - at.x, toward.z - at.z);
     this.mode = "hunt";
@@ -123,6 +129,40 @@ export class RiderBrain {
   // It hit him.
   struck() {
     this.rideOn();
+  }
+
+  // No way on along the circle: for a moment it takes the one to him, which leads out of every corner.
+  private unstick(dt: number) {
+    const { within, time, detour } = U.circle.stuck;
+    this.detour -= dt;
+    this.stuck += dt;
+    if (Math.hypot(this.x - this.was.x, this.z - this.was.z) > within) {
+      this.was = { x: this.x, z: this.z };
+      this.stuck = 0;
+    } else if (this.stuck > time && this.detour <= 0) {
+      this.detour = detour;
+      this.route.forget();
+    }
+  }
+
+  // The next place on the circle around him, and how fast to go there to keep the gaps even.
+  private around(prey: Point, others: readonly Point[]): { at: Point; speed: number } {
+    const { radius, join, ahead, spread } = U.circle;
+    const mine = Math.atan2(this.x - prey.x, this.z - prey.z);
+    let gap = Math.PI * 2; // rad to the next one ahead
+    let n = 1;
+    for (const o of others) {
+      if (o === this || Math.hypot(o.x - prey.x, o.z - prey.z) > join) continue;
+      n++;
+      const a = angleDiff(mine, Math.atan2(o.x - prey.x, o.z - prey.z));
+      gap = Math.min(gap, a < 0 ? a + Math.PI * 2 : a);
+    }
+    const even = (Math.PI * 2) / n;
+    const a = mine + ahead;
+    return {
+      at: { x: prey.x + Math.sin(a) * radius, z: prey.z + Math.cos(a) * radius },
+      speed: U.cruise * (1 + spread * Math.max(-1, Math.min(1, (gap - even) / even))),
+    };
   }
 
   // Ahead of him by the time it needs to get there.
@@ -152,6 +192,13 @@ export class RiderBrain {
       return this.roll(dt, rects);
     }
     const far = Math.hypot(prey.x - this.x, prey.z - this.z);
+    this.unstick(dt);
+    if (this.order === "circle") {
+      if (this.mode !== "past") this.mode = far < U.circle.join && this.detour <= 0 ? "circle" : "hunt";
+    } else if (this.mode === "circle") {
+      this.mode = "hunt";
+      this.route.forget();
+    }
     const target = sees ? this.meet(prey, far) : prey;
     const off = angleDiff(this.yaw, Math.atan2(target.x - this.x, target.z - this.z));
 
@@ -165,8 +212,13 @@ export class RiderBrain {
       if (Math.abs(off) > 1.2 || !sees) this.rideOn(); // past him
     } else if (this.mode === "past") {
       if ((this.t -= dt) <= 0) this.mode = "hunt";
-    } else if (sees && far < U.charge.from && Math.abs(off) < U.charge.within) this.mode = "charge";
-    else if (sees && far < U.wide) this.rideOn(); // too near to turn towards him
+    } else if (this.mode === "circle") {
+      const { at, speed } = this.around(prey, others);
+      want = speed;
+      const p = this.route.next(dt, this, at, rects); // around the ruins on the circle
+      to = Math.atan2(p.x - this.x, p.z - this.z);
+    } else if (this.order !== "circle" && sees && far < U.charge.from && Math.abs(off) < U.charge.within) this.mode = "charge";
+    else if (sees && far < (this.order === "attack" ? U.circle.near : U.wide)) this.rideOn(); // too near to turn towards him
     else {
       const p = this.route.next(dt, this, target, rects);
       to = Math.atan2(p.x - this.x, p.z - this.z);
@@ -175,7 +227,8 @@ export class RiderBrain {
 
     // walls ahead: the nearest free way next to the one it wants
     const reach = this.mode === "charge" ? Math.min(U.feelers, far) : U.feelers;
-    const open = FEELERS.map((f) => to + f).find((a) => this.route.clear(this, { x: this.x + Math.sin(a) * reach, z: this.z + Math.cos(a) * reach }, rects));
+    const free = (m: number, clear = this.route.clear) => FEELERS.map((f) => to + f).find((a) => clear(this, { x: this.x + Math.sin(a) * m, z: this.z + Math.cos(a) * m }, rects));
+    const open = free(reach) ?? free(reach / 3) ?? free(reach / 3, touching); // in a corner the way out is short, and along a wall it touches there is no room to spare
     if (open !== undefined && open !== to) {
       to = open;
       rate = U.turnRate * 1.4;

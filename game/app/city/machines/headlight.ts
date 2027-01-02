@@ -23,3 +23,9 @@ export function createHeadlight(): THREE.Group {
   lights.add(beam);
   return lights;
 }
+
+// Times the size of the lamp in front and the width of its beam.
+export function flare(lights: THREE.Object3D, lamp: number, beam: number) {
+  lights.children[0].scale.setScalar(lamp);
+  lights.children[2].scale.set(BEAM.radius * beam, BEAM.radius * beam, BEAM.length * beam);
+}

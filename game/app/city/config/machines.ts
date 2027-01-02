@@ -62,6 +62,7 @@ export const URUBU = {
   spawn: { ...OFFICER.spawn, dist: 80, maxDist: 160, maxPath: 340 },
   lost: 200,
   lostEvery: 5,
+  stuck: 8, // s it does not get on, out of his sight: it comes again too
 
   // Riding. It never stops: it comes at him, goes past and turns around far behind him
   cruise: 15, // m/s
@@ -71,12 +72,16 @@ export const URUBU = {
   wide: 26, // m: nearer than this and not in front of it, it rides on and turns around later
   charge: { from: 65, within: 0.45, speed: 21, turnRate: 0.75, lead: 0.7 }, // m; rad off its nose; m/s; rad/s: whoever steps aside late enough is missed; share of his own movement it aims ahead of him
   past: [1.1, 2.2], // s straight on after a charge
+  // Around a player on foot (machines/rider-turns.ts). They all ride the same way around
+  circle: { radius: 30, join: 50, ahead: 0.5, spread: 0.25, near: 9, stuck: { within: 6, time: 2, detour: 2 } }, // m; m from him: farther off they only come closer; rad along the circle it heads for; share of its speed it gives up or adds to keep the gaps even; m: an attacker this near who does not face him rides on; m it has to get on in s, or it leaves the circle for s
+  turns: { every: 3.5, most: 7, blind: 1.5 }, // s from the start of one attack to the next; s one may take; s on top of `every` until one comes without seeing him
+  flare: { lamp: 2, beam: 1.7, rate: 6, pitch: 1.3, gain: 1.7 }, // the warning of whoever attacks: times the size of his headlight, 1/s it gets there, times the pitch and the loudness of his engine
   feelers: 13, // m it looks ahead for walls
   apart: 4,
   repath: 0.5,
   lean: 0.55, // rad at most
   gravity: 16, // m/s²: it leaves the ground over a crest
-  hit: { reach: 1.35, height: 1.6, damage: 22, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health; m/s; s before the same one hits him again
+  hit: { reach: 1.35, height: 1.6, damage: 22, onFoot: 33, push: 12, again: 1 }, // m from its middle; m his feet may be over the ground; health of somebody in a car; of somebody on foot: two hits kill him at any star; m/s; s before the same one hits him again
   clears: 1.1, // m over the ground: from there on it jumps over a car
   crash: 0.35, // of its speed left after it hits a wall
   fall: { drag: 1.3, time: 1.1, lean: 1.45, lying: 0.3 }, // 1/s; s from its death, by a car, to the blast; rad it ends at; m its middle is lifted by when it lies on its side
